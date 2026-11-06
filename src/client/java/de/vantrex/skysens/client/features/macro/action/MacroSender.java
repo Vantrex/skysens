@@ -75,7 +75,7 @@ public final class MacroSender {
             return ActionOutcome.failed("empty command");
         }
         if (command.length() <= MAX_LENGTH && TransferWaitQueue.shouldWait(command)) {
-            if (!TransferWaitQueue.enqueue(command, false)) {
+            if (!TransferWaitQueue.enqueue(command)) {
                 return ActionOutcome.failed("too many commands waiting for the transfer cooldown");
             }
             return ActionOutcome.waiting(TransferCooldownTracker.getInstance().remainingMs());

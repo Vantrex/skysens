@@ -36,8 +36,7 @@
               "code": -1,
               "mods": []
             },
-            "mode": "SINGLE",
-            "inGuis": false
+            "mode": "SINGLE"
           },
           "name": "Press"
         },
@@ -48,7 +47,6 @@
           "y": 0,
           "params": {
             "command": "/storage",
-            "closeScreenFirst": false,
             "cooldownMs": 0
           }
         },
@@ -63,8 +61,7 @@
               "code": -1,
               "mods": []
             },
-            "mode": "DOUBLE_TAP",
-            "inGuis": false
+            "mode": "DOUBLE_TAP"
           },
           "name": "Double tap"
         },
@@ -75,7 +72,6 @@
           "y": 90,
           "params": {
             "command": "/pets",
-            "closeScreenFirst": false,
             "cooldownMs": 0
           }
         },
@@ -90,8 +86,7 @@
               "code": -1,
               "mods": []
             },
-            "mode": "LONG_HOLD",
-            "inGuis": false
+            "mode": "LONG_HOLD"
           },
           "name": "Hold"
         },
@@ -102,7 +97,6 @@
           "y": 180,
           "params": {
             "command": "/wardrobe",
-            "closeScreenFirst": false,
             "cooldownMs": 0
           }
         }

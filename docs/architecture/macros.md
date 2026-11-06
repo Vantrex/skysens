@@ -7,8 +7,10 @@ Hotkeys whose action depends on the game state, built in an in-game node editor.
 
 ## Rules that shape everything
 
-- **One action per key press** (Hypixel macro rules). A press resolves to at most one action node, no sequences, no
-  delays. The only extra step is "close inventory first".
+- **One action per key press** (Hypixel macro rules). A press resolves to at most one action node: no sequences, no
+  delays, no extra steps, and a refused command is never resent. A chord (`Ctrl+X`) is its own key; the same chord bound
+  twice still runs only the first match.
+- **Never inside a menu.** Macros only fire with no screen open: no containers, inventories, chat or other screens.
 - **SkyBlock only**, except in the dev client with Dev -> "Macros Outside SkyBlock".
 - **First match wins**, in workflow order and then trigger position on the canvas. More than one match only produces a
   warning.
@@ -25,7 +27,7 @@ Hotkeys whose action depends on the game state, built in an in-game node editor.
 | `condition/` | `ConditionType` + `ConditionTypes` registry, `ConditionRule`, `RuleGroup`, `Tri`, `RuleResult`, `ReasonSink`, `MacroActivity`; `condition/impl` holds the 17 condition types |
 | `facts/` | Per-press read-only views of game state (`MacroContext` and `LocationFacts`, `PartyFacts`, `SlayerFacts`, `DungeonFacts`, `PetFacts`, `ItemFacts`, `MayorFacts`, `TimeFacts`, `SidebarFacts`, `ScreenFacts`) |
 | `engine/` | Input pipeline: `MacroEngine`, `MacroGate`, `InputChord`, `InputTracker`, `TriggerIndex`, `GraphWalker`, `Resolution`, `ExecutionLog`, `MatchWarnings`, `PressMode` |
-| `action/` | What happens after the walker found an action: `ActionNodeType`, `ActionOutcome`, `ActionParams`, `MacroSender`, `TransferWaitQueue`, `CooldownTracker`, `CloseScreenStep`, `MacroToasts`, `SkysensScreenTarget`; `action/placeholder` (`PlaceholderRegistry`, `PlaceholderRenderer`) |
+| `action/` | What happens after the walker found an action: `ActionNodeType`, `ActionOutcome`, `ActionParams`, `MacroSender`, `TransferWaitQueue`, `CooldownTracker`, `MacroToasts`, `SkysensScreenTarget`; `action/placeholder` (`PlaceholderRegistry`, `PlaceholderRenderer`) |
 | `analysis/` | Editor/`debug` diagnostics: `GraphValidator`, `OverlapAnalyzer`, `KeybindConflicts`, `NodeIssue`, `ValidationResult` |
 | `template/` | `MacroTemplates`: five shipped macros as JSON in `assets/skysens/macro/templates/` |
 | `config/` | `MacroCategory`, `MatchWarningDisplay` |
@@ -57,14 +59,14 @@ the list is the evaluation order.
   "viewport": { "x": 0, "y": 0, "zoom": 1.0 },
   "nodes": [
     { "id": "t", "type": "trigger.hotkey", "x": 0, "y": 0,
-      "params": { "input": { "device": "KEYBOARD", "code": 75, "mods": ["CTRL"] }, "mode": "SINGLE", "inGuis": false } },
+      "params": { "input": { "device": "KEYBOARD", "code": 75, "mods": ["CTRL"] }, "mode": "SINGLE" } },
     { "id": "sw", "type": "logic.switch", "x": 240, "y": -10,
       "params": { "rules": [ { "id": "r_1", "name": "Island", "combinator": "AND",
                                "conditions": [ { "id": "c_1", "type": "island", "negate": false,
                                                  "params": { "islands": ["HUB"] } } ] } ],
                   "fallback": true } },
     { "id": "a", "type": "action.command", "x": 520, "y": 0,
-      "params": { "command": "/hub", "closeScreenFirst": false, "cooldownMs": 1000 } }
+      "params": { "command": "/hub", "cooldownMs": 1000 } }
   ],
   "connections": [ { "from": "t", "port": "main", "to": "sw" },
                    { "from": "sw", "port": "rule:r_1", "to": "a" } ]
@@ -153,7 +155,7 @@ Nothing is discovered by scanning. Everything below is an explicit `register(...
 ### Add an action node
 
 1. Create `node/action/<Name>Node.java` implementing `ActionNodeType`: `id()` (`"action.<name>"`, persisted),
-   `displayName()`, `icon()`, `params()` built with `ActionParams.with(own specs...)` (adds *Close inventory first* and
+   `displayName()`, `icon()`, `params()` built with `ActionParams.with(own specs...)` (adds
    *Cooldown (ms)*), `summary(node)`, `validate(node, issues)`, and
    `execute(node, ctx)` returning an `ActionOutcome` (`ran()`, `failed(msg)`, ...).
 2. Text parameters use `ParamKind.TEMPLATE_TEXT` and `PlaceholderRenderer.render(...)`; send through `MacroSender` (it
@@ -194,8 +196,8 @@ and no default; a toast just leaves the gap.
   could send the wrong command.
 
 Which conditions can be unknown and when is in the table in
-[skyblock-and-integrations.md](skyblock-and-integrations.md#known-vs-unknown). Pure client state (held item, open
-container, sneaking, the SkyBlock clock/calendar) is never unknown.
+[skyblock-and-integrations.md](skyblock-and-integrations.md#known-vs-unknown). Pure client state (held item, sneaking,
+the SkyBlock clock/calendar) is never unknown.
 
 ## Engine flow
 
@@ -216,10 +218,8 @@ KeyboardHandlerMixin / MouseMixin (HEAD, cancellable)
 - **Mixin contract:** `RawInputFeature.keyPress$Head` / `mouseButton$Head`, called for every key/button event of the
   game window, off SkyBlock too. The feature gates itself.
 - **Gate (`MacroGate.check`)**: `BLOCKED` unless macros are enabled, a player exists and we are on SkyBlock (or the dev
-  bypass is on). No screen -> `WORLD`. An `AbstractContainerScreen` -> `GUI`, unless a text field that can consume input is
-  focused (AH/bazaar search, anvil, sign) -> `BLOCKED`. Every other screen (chat, the macro editor, the config, pause) is
-  `BLOCKED`. In `GUI` only triggers with *Also fire in inventories* apply. Left/right mouse buttons are validated as
-  errors for `inGuis` because they would break clicking.
+  bypass is on). No screen -> `WORLD`. Any open screen -> `BLOCKED`: containers and inventories (chest, bazaar, AH,
+  player inventory), chat, the macro editor, the config, pause. There is no in-menu mode.
 - **Trigger index (`TriggerIndex.build`)**: only active workflows and enabled (not `disabled`) hotkey nodes with a bound
   key. Order: workflow list order, then the trigger's `y`, then `x`. All triggers on one chord form a `BindingGroup`
   split by press mode.
@@ -230,9 +230,9 @@ KeyboardHandlerMixin / MouseMixin (HEAD, cancellable)
     keeps the pending press and the client tick / key release resolves it: long hold after 450 ms held, single press after
     release (after the 250 ms window when a double tap trigger exists), double tap on the second press inside the window
     (this one is resolved synchronously and can be swallowed). SINGLE and LONG_HOLD resolved late never consume.
-  - If no double tap path reaches an action (its condition is false, state unknown, no candidate in a GUI), both presses
-    fall back to single presses: the first resolves as SINGLE at once, the second becomes pending. If a double tap action
-    was chosen but blocked (cooldown, rate limit), the press is dropped (first match wins).
+  - **The modes exclude each other.** A double tap never also runs a single press, even when its own macro doesn't run
+    (condition false, unknown state, cooldown): the first tap is finished unresolved and the second press is not pending.
+    A press that reached the long hold time resolves as LONG_HOLD only, never SINGLE as well.
   - Missed releases: every tick `InputTracker.tick` asks GLFW whether held/pending keys are still physically down and
     releases those that are not, so a long hold can't fire for a key that was let go and a stale consumed key can't
     swallow later repeats. While *Enable Macros* is off the mixins skip the feature, so the engine tick resets the tracker.
@@ -263,8 +263,8 @@ KeyboardHandlerMixin / MouseMixin (HEAD, cancellable)
   also waits while another one is *in flight* or commands are already queued, so it never overtakes them.
   *Transfer Cooldown Queue* decides what a second press does: `KEEP_NEWEST` (default, replaces the waiting one) or
   `QUEUE_ALL` (at most `MAX_HELD` = 3; a fourth press fails with a hint). A command that was sent anyway and refused
-  (`TransferCooldownDeniedEvent` within 2 s, and only if the refused command is the one the macro sent) is re-queued
-  once, at the front.
+  (`TransferCooldownDeniedEvent` within 2 s for the command the macro sent) is **not** resent (one press, one command);
+  the player gets a "was refused, press again" hint.
   **The queue never bursts.** `TransferWaitQueue.pump()` runs every tick and on `TransferCooldownEndEvent` and sends at most
   one command, only when: the player is in a world, no cooldown runs, no transfer-limited command is in flight, and at
   least `QUEUE_SEND_GAP_MS` (1.2 s) passed since the last macro send. A sent transfer-limited command stays in flight until
@@ -281,8 +281,8 @@ KeyboardHandlerMixin / MouseMixin (HEAD, cancellable)
 
 ## Context and facts
 
-`MacroContext` is one snapshot per resolution (shared by all candidate paths of that press): chord, press mode, the
-screen that was open at the press (kept even if *Close inventory first* closes it) and lazily created facts objects. The
+`MacroContext` is one snapshot per resolution (shared by all candidate paths of that press): chord, press mode and
+lazily created facts objects. The
 held item's `ExtraAttributes` are read once per press (`ItemFacts.heldExtraAttributes`).
 
 ## The editor

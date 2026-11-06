@@ -3,7 +3,6 @@ package de.vantrex.skysens.client.features.macro.condition;
 import de.vantrex.skysens.client.features.macro.condition.impl.ActivityCondition;
 import de.vantrex.skysens.client.features.macro.condition.impl.ActivePetCondition;
 import de.vantrex.skysens.client.features.macro.condition.impl.CalendarEventCondition;
-import de.vantrex.skysens.client.features.macro.condition.impl.ContainerCondition;
 import de.vantrex.skysens.client.features.macro.condition.impl.DungeonClassCondition;
 import de.vantrex.skysens.client.features.macro.condition.impl.DungeonFloorCondition;
 import de.vantrex.skysens.client.features.macro.condition.impl.MayorCondition;
@@ -37,7 +36,6 @@ public final class ConditionTypes {
         register(new HeldItemCondition());
         register(new InventoryItemCondition());
         register(new ItemPathCondition());
-        register(new ContainerCondition());
         register(new SneakingCondition());
         register(new MayorCondition());
         register(new SkyblockTimeCondition());

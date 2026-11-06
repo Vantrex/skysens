@@ -76,7 +76,7 @@ public final class TriggerIndex {
                 }
                 final BindingGroup group = map.computeIfAbsent(spec.chord(),
                         k -> new BindingGroup(k, new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
-                group.forMode(spec.mode()).add(new TriggerRef(i, workflow, node, spec.chord(), spec.mode(), spec.inGuis()));
+                group.forMode(spec.mode()).add(new TriggerRef(i, workflow, node, spec.chord(), spec.mode()));
                 count++;
             }
         }

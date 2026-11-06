@@ -36,8 +36,7 @@
               "code": -1,
               "mods": []
             },
-            "mode": "SINGLE",
-            "inGuis": false
+            "mode": "SINGLE"
           }
         },
         {
@@ -92,7 +91,6 @@
           "y": -30,
           "params": {
             "command": "/hub",
-            "closeScreenFirst": false,
             "cooldownMs": 1000
           }
         },
@@ -103,7 +101,6 @@
           "y": 40,
           "params": {
             "command": "/warp forge",
-            "closeScreenFirst": false,
             "cooldownMs": 1000
           }
         },
@@ -114,7 +111,6 @@
           "y": 110,
           "params": {
             "command": "/is",
-            "closeScreenFirst": false,
             "cooldownMs": 1000
           }
         }

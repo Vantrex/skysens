@@ -68,11 +68,11 @@ public final class InputTracker {
 
     /**
      * A press of a deferred chord. If it is the second press of a pending first press inside the double tap window,
-     * that first press is finished and returned: the caller resolves the double tap synchronously, and if no double
-     * tap action runs it resolves the returned first press as SINGLE and adds this press with {@link #addPending}.
-     * Otherwise this press becomes a new pending press and the result is null.
+     * that first press is finished without resolving it (a double tap never also counts as a single press) and the
+     * result is true: the caller resolves the double tap synchronously. Otherwise this press becomes a new pending
+     * press and the result is false.
      */
-    public @Nullable Pending press(TriggerIndex.BindingGroup group, InputDevice device, int code, BiConsumer<Pending, PressMode> resolver) {
+    public boolean press(TriggerIndex.BindingGroup group, InputDevice device, int code, BiConsumer<Pending, PressMode> resolver) {
         final long now = now();
         // finish what is overdue first, so a late second press doesn't count as a double tap
         this.tick(resolver, (d, c) -> true);
@@ -81,17 +81,12 @@ public final class InputTracker {
                 if (!p.done && !p.down && p.group.chord().equals(group.chord()) && now - p.downAt <= MacroConstants.DOUBLE_TAP_MS) {
                     p.done = true;
                     this.pending.remove(p);
-                    return p;
+                    return true;
                 }
             }
         }
-        this.addPending(group, device, code);
-        return null;
-    }
-
-    /** Adds a press as pending, e.g. the second press of a double tap that ran no action. */
-    public void addPending(TriggerIndex.BindingGroup group, InputDevice device, int code) {
-        this.pending.add(new Pending(group, device, code, now()));
+        this.pending.add(new Pending(group, device, code, now));
+        return false;
     }
 
     /** Forgets all held and pending presses without resolving them (the macro feature was turned off). */

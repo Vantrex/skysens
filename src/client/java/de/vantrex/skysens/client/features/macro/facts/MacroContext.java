@@ -2,17 +2,14 @@ package de.vantrex.skysens.client.features.macro.facts;
 
 import de.vantrex.skysens.client.features.macro.engine.InputChord;
 import de.vantrex.skysens.client.features.macro.engine.PressMode;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
 /**
  * Per-press snapshot of what placeholders and conditions read. One instance per resolution, shared by every path walked
- * for it; each facts object is created on first use. The screen is the one open at the press, even if it is closed
- * again by "close inventory first".
+ * for it; each facts object is created on first use.
  */
 public final class MacroContext {
 
@@ -29,10 +26,10 @@ public final class MacroContext {
     private SidebarFacts sidebar;
     private PetFacts pet;
 
-    public MacroContext(InputChord chord, PressMode mode, @Nullable Screen screen) {
+    public MacroContext(InputChord chord, PressMode mode) {
         this.chord = chord;
         this.mode = mode;
-        this.screen = new ScreenFacts(screen);
+        this.screen = new ScreenFacts();
     }
 
     public InputChord chord() {

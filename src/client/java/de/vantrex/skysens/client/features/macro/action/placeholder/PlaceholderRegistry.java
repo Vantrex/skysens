@@ -46,7 +46,6 @@ public final class PlaceholderRegistry {
         });
         RESOLVERS.put("slayer.boss", ctx -> ctx.slayer().bossName());
         RESOLVERS.put("slayer.tier", ctx -> ctx.slayer().tier() > 0 ? String.valueOf(ctx.slayer().tier()) : null);
-        RESOLVERS.put("container.title", ctx -> ctx.screen().containerTitle());
         RESOLVERS.put("mayor", ctx -> ctx.mayor().mayor());
         RESOLVERS.put("minister", ctx -> ctx.mayor().minister());
         RESOLVERS.put("time", ctx -> ctx.time().timeText());

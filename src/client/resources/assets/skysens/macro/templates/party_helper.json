@@ -36,8 +36,7 @@
               "code": -1,
               "mods": []
             },
-            "mode": "SINGLE",
-            "inGuis": false
+            "mode": "SINGLE"
           }
         },
         {
@@ -66,7 +65,6 @@
           "y": -20,
           "params": {
             "command": "/p warp",
-            "closeScreenFirst": false,
             "cooldownMs": 3000
           }
         },
@@ -97,7 +95,6 @@
           "params": {
             "channel": "PARTY",
             "message": "{{ player }} is ready",
-            "closeScreenFirst": false,
             "cooldownMs": 0
           }
         },
@@ -110,7 +107,6 @@
             "title": "Not in a party",
             "subtitle": "",
             "display": "DEFAULT",
-            "closeScreenFirst": false,
             "cooldownMs": 0
           }
         }

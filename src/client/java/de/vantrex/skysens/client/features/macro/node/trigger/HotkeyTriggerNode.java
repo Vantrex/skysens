@@ -25,7 +25,7 @@ public final class HotkeyTriggerNode implements NodeType {
     public static final String ID = "trigger.hotkey";
 
     /** What a trigger node is bound to. */
-    public record Spec(InputChord chord, PressMode mode, boolean inGuis) {
+    public record Spec(InputChord chord, PressMode mode) {
     }
 
     /** The binding of a trigger node, or null when it is unbound or malformed. */
@@ -34,8 +34,7 @@ public final class HotkeyTriggerNode implements NodeType {
         if (chord == null) {
             return null;
         }
-        return new Spec(chord, Params.getEnum(node.params, "mode", PressMode.class, PressMode.SINGLE),
-                Params.getBool(node.params, "inGuis", false));
+        return new Spec(chord, Params.getEnum(node.params, "mode", PressMode.class, PressMode.SINGLE));
     }
 
     @Override
@@ -67,8 +66,7 @@ public final class HotkeyTriggerNode implements NodeType {
         return List.of(
                 ParamSpec.of("input", "Key", "Key or mouse button to press", ParamKind.KEYBIND, unbound),
                 new ParamSpec("mode", "Press", "How the key is pressed", ParamKind.ENUM, new JsonPrimitive(PressMode.SINGLE.name()),
-                        () -> List.of(new Choice("SINGLE", "Single press"), new Choice("DOUBLE_TAP", "Double tap"), new Choice("LONG_HOLD", "Long hold")), null),
-                ParamSpec.of("inGuis", "Also fire in inventories", "Fire while a container screen is open (never while typing in a text field)", ParamKind.BOOL, new JsonPrimitive(false))
+                        () -> List.of(new Choice("SINGLE", "Single press"), new Choice("DOUBLE_TAP", "Double tap"), new Choice("LONG_HOLD", "Long hold")), null)
         );
     }
 
@@ -96,9 +94,8 @@ public final class HotkeyTriggerNode implements NodeType {
             return;
         }
         if (spec.chord().isPrimaryMouseButton()) {
-            out.add(new NodeIssue(spec.inGuis() ? NodeIssue.Severity.ERROR : NodeIssue.Severity.WARNING, node.id,
-                    spec.inGuis() ? "Left/right mouse buttons cannot fire in inventories (they would break clicking)"
-                            : "Left/right mouse buttons are blocked for attacking/using whenever an action runs"));
+            out.add(new NodeIssue(NodeIssue.Severity.WARNING, node.id,
+                    "Left/right mouse buttons are blocked for attacking/using whenever an action runs"));
         }
     }
 

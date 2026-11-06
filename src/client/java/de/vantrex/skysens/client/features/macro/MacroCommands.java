@@ -90,7 +90,7 @@ public final class MacroCommands {
             };
             final StringBuilder line = new StringBuilder("§7[" + (now - record.time()) / 1000 + "s ago] §f" + record.chord().displayName()
                     + " §8" + record.mode().name().toLowerCase().replace('_', ' ')
-                    + (record.inGui() ? " (gui)" : "") + " " + color + outcomeLabel(resolution.outcome()));
+                    + " " + color + outcomeLabel(resolution.outcome()));
             if (path != null) {
                 line.append(" §7").append(path.ref().workflow().name).append(" -> ")
                         .append(NodeTypes.resolve(path.action().type).displayName())

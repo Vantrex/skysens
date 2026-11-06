@@ -149,7 +149,7 @@ public final class ExecutionsPanel {
         final String chord = UiText.ellipsize(record.chord().displayName(), rowW - 16 - chipW - 8, UiText.Weight.SEMIBOLD);
         UiText.draw(g, chord, rowX + 8, top + 6, Theme.TEXT, UiText.Weight.SEMIBOLD);
         final int modeX = rowX + 8 + UiText.width(chord, UiText.Weight.SEMIBOLD) + 6;
-        final String mode = UiText.enumLabel(record.mode()).toLowerCase() + (record.inGui() ? " (inventory)" : "");
+        final String mode = UiText.enumLabel(record.mode()).toLowerCase();
         UiText.draw(g, UiText.ellipsize(mode, Math.max(0, chipRight - chipW - 6 - modeX)), modeX, top + 6, Theme.TEXT_FAINT);
 
         final GraphWalker.PathResult chosen = resolution.chosenPath();

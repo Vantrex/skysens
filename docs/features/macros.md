@@ -11,8 +11,9 @@ For developers: [../architecture/macros.md](../architecture/macros.md).
 Hypixel allows a macro to do exactly one thing per key press. SkySens follows that:
 
 - A press runs **at most one action**. There are no sequences and no delays.
-- The only extra step is the optional **Close inventory first**, which closes the open screen right before the action.
-- Macros only work on **SkyBlock**, never while chat, the macro editor or a menu with a text field is open.
+- **One key, one command.** `Ctrl+X` counts as its own key. If the same key is bound twice, only the first macro runs.
+- Macros only work on **SkyBlock** and **never while a menu is open**: no chests, inventories, chat or other screens.
+- A command Hypixel refuses is never sent again by itself; you get a hint and can press again.
 - Macro commands and chat messages are spaced at least half a second apart.
 
 ## Turning macros on
@@ -74,15 +75,15 @@ rows to reorder them. Inside one macro, triggers are checked from top to bottom 
 | Press: Single press | Fires when you press the key |
 | Press: Double tap | Fires on the second press within a quarter of a second |
 | Press: Long hold | Fires when you hold the key for about half a second |
-| Also fire in inventories | Also works while a chest, bazaar or other container is open (never while you type into a search field) |
 
 Notes:
 
 - If a key has a double tap or long hold macro, the **single press fires slightly later** (after the double tap time)
   and the key still reaches the game normally. Only the second press of a double tap is swallowed.
+- Single press, double tap and long hold never mix: a double tap or a long hold never also runs the single press macro,
+  even when the double tap or long hold macro itself doesn't run (for example because its condition is false).
 - The key is swallowed (the game does not see it) **only when an action actually ran**. Otherwise the game and other
   mods get the key as usual.
-- Left and right mouse buttons are not allowed to fire in inventories, they would break clicking.
 - Shift and Ctrl held only as sneak or sprint do not stop a key from firing: a macro on `N` still works while sneaking.
 
 ## Logic nodes
@@ -108,7 +109,6 @@ node does nothing.
 | Held item | The item in your hand has this SkyBlock id (wildcards like `*_SWORD`), reforge, rarity or enchantment |
 | Inventory item | You carry at least N items with this SkyBlock id |
 | Item attribute | A raw attribute of your held item (`ExtraAttributes` path) exists, equals or contains a value |
-| Open container | The open menu's title equals or contains your text (`Bazaar`, `Storage`, ...) |
 | Sneaking | You are sneaking |
 | Mayor | The mayor or minister is a given person and/or has a given perk |
 | SkyBlock time | The SkyBlock clock is inside the chosen months, seasons, days of the month and hours |
@@ -125,8 +125,7 @@ read this way, use the *Active pet* condition.
 
 ## Actions
 
-Every action has two extra settings: **Close inventory first** and **Cooldown (ms)** (minimum time between two runs of
-that action, 0 for none).
+Every action has one extra setting: **Cooldown (ms)** (minimum time between two runs of that action, 0 for none).
 
 | Action | What it does |
 |---|---|
@@ -151,7 +150,6 @@ available.
 | `heldItem.id`, `heldItem.name`, `heldItem.reforge` | Your held item |
 | `party.leader`, `party.size`, `party.members` | Your party |
 | `slayer.boss`, `slayer.tier` | Your slayer quest |
-| `container.title` | Title of the open menu |
 | `mayor`, `minister` | Current mayor and minister |
 | `time`, `date` | SkyBlock clock (`14:05`) and date (`Late Autumn 29, Year 450`) |
 | `dungeon.floor`, `dungeon.class`, `dungeon.classLevel` | Your dungeon run |

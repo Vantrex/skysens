@@ -34,18 +34,18 @@ import java.util.Locale;
  *     its age counts from when it was queued or from the last command the queue sent, whichever is later, so the
  *     third of three queued transfers is not dropped just for waiting behind the other two.</li>
  * </ul>
- * A command that was sent anyway and got the cooldown message is queued once more ({@link TransferCooldownDeniedEvent}).
+ * One press sends at most one command: a command Hypixel refused is not sent again (only a hint is shown).
  */
 public final class TransferWaitQueue {
 
-    private record Held(String command, boolean retry, long queuedAtMs) {
+    private record Held(String command, long queuedAtMs) {
     }
 
-    private record Sent(String command, long atMs, boolean retry) {
+    private record Sent(String command, long atMs) {
     }
 
     private static final Deque<Held> QUEUE = new ArrayDeque<>();
-    /** The last command a macro sent, to re-queue it if Hypixel refuses it. */
+    /** The last command a macro sent, to tell the player when Hypixel refused it. */
     private static @Nullable Sent lastSent;
     /** The last transfer-limited command sent whose result (transfer or refusal) is not known yet. */
     private static @Nullable Sent inFlight;
@@ -82,18 +82,11 @@ public final class TransferWaitQueue {
      * Holds a command until it may be sent, as the queue mode says. Returns false when the queue is full and the
      * command was not held.
      */
-    static boolean enqueue(String command, boolean retry) {
-        final Held held = new Held(command, retry, System.currentTimeMillis());
+    static boolean enqueue(String command) {
+        final Held held = new Held(command, System.currentTimeMillis());
         if (SkysensConfig.getInstance().generalCategory.transferCooldownQueueMode == TransferCooldownQueueMode.KEEP_NEWEST) {
-            if (retry && !QUEUE.isEmpty()) {
-                return true; // what is held is newer than the command that was refused
-            }
             QUEUE.clear();
             QUEUE.addLast(held);
-            return true;
-        }
-        if (retry) {
-            QUEUE.addFirst(held); // it was sent before everything that is waiting
             return true;
         }
         if (QUEUE.size() >= MacroConstants.MAX_HELD) {
@@ -105,7 +98,7 @@ public final class TransferWaitQueue {
 
     /** Called by {@link MacroSender} for every command a macro sent. */
     static void noteSent(String command) {
-        final Sent sent = new Sent(command, System.currentTimeMillis(), false);
+        final Sent sent = new Sent(command, System.currentTimeMillis());
         lastSent = sent;
         if (TransferCooldownTracker.getInstance().isTransferLimited(command)) {
             inFlight = sent;
@@ -152,9 +145,6 @@ public final class TransferWaitQueue {
             return;
         }
         lastProgressMs = now;
-        if (held.retry() && lastSent != null) {
-            lastSent = new Sent(lastSent.command(), lastSent.atMs(), true); // never retried a second time
-        }
     }
 
     private static boolean isInFlight(long now) {
@@ -169,6 +159,18 @@ public final class TransferWaitQueue {
         return true;
     }
 
+    /** The command a macro sent was refused anyway: never resend it (one press, one command), just say so. */
+    private static void onDenied(TransferCooldownDeniedEvent event) {
+        inFlight = null;
+        final Sent sent = lastSent;
+        if (sent == null || event.getCommand() == null || !sameCommand(event.getCommand(), sent.command())
+                || System.currentTimeMillis() - sent.atMs() > TransferCooldownTracker.RECENT_SEND_MS) {
+            return; // not a macro's command
+        }
+        lastSent = null;
+        MacroHints.show("/" + sent.command() + " was refused (transfer cooldown), press again");
+    }
+
     /** Whether the refused command is the one the macro sent (Hypixel refused the last command, not necessarily ours). */
     private static boolean sameCommand(String refused, String sent) {
         return normalize(refused).equals(normalize(sent));
@@ -177,19 +179,6 @@ public final class TransferWaitQueue {
     private static String normalize(String command) {
         final String trimmed = command.trim();
         return (trimmed.startsWith("/") ? trimmed.substring(1) : trimmed).trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
-    }
-
-    private static void onDenied(TransferCooldownDeniedEvent event) {
-        inFlight = null;
-        final Sent sent = lastSent;
-        if (sent == null || sent.retry() || event.getCommand() == null
-                || !sameCommand(event.getCommand(), sent.command())
-                || System.currentTimeMillis() - sent.atMs() > TransferCooldownTracker.RECENT_SEND_MS
-                || !SkysensConfig.getInstance().generalCategory.waitForTransferCooldown) {
-            return;
-        }
-        lastSent = null;
-        enqueue(sent.command(), true);
     }
 
 }

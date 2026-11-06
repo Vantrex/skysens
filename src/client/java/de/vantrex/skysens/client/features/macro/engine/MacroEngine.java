@@ -5,7 +5,6 @@ import de.vantrex.skysens.client.features.macro.MacroService;
 import de.vantrex.skysens.client.features.macro.action.ActionNodeType;
 import de.vantrex.skysens.client.features.macro.action.ActionOutcome;
 import de.vantrex.skysens.client.features.macro.action.ActionParams;
-import de.vantrex.skysens.client.features.macro.action.CloseScreenStep;
 import de.vantrex.skysens.client.features.macro.action.CooldownTracker;
 import de.vantrex.skysens.client.features.macro.action.MacroHints;
 import de.vantrex.skysens.client.features.macro.action.MacroSender;
@@ -99,51 +98,23 @@ public final class MacroEngine {
             ClientUtil.sendDebug("Macro key " + chord.displayName() + " ignored: gated");
             return;
         }
-        final boolean gui = state == MacroGate.State.GUI;
         if (!group.isDeferred()) {
             // Only SINGLE triggers: resolved right now, and the key is swallowed when an action ran.
-            if (this.run(chord, PressMode.SINGLE, applicable(group.single(), gui), gui)) {
+            if (this.run(chord, PressMode.SINGLE, group.single())) {
                 this.tracker.consume(device, code);
                 ci.cancel();
             }
             return;
         }
-        if (gui && applicable(group.single(), true).isEmpty() && applicable(group.doubleTap(), true).isEmpty()
-                && applicable(group.longHold(), true).isEmpty()) {
-            return;
-        }
         // Double tap / long hold on this key: the press reaches vanilla and is resolved later; only the second press
         // of a double tap can be swallowed.
-        final InputTracker.Pending firstTap = this.tracker.press(group, device, code, this::resolveDeferred);
-        if (firstTap == null) {
-            return;
-        }
-        final Resolution doubleTap = this.resolveAndLog(chord, PressMode.DOUBLE_TAP, applicable(group.doubleTap(), gui), gui);
-        if (doubleTap != null && doubleTap.ran()) {
+        // A double tap is only ever a double tap: when its macro doesn't run (condition false, cooldown...), neither tap
+        // turns into a single press.
+        if (this.tracker.press(group, device, code, this::resolveDeferred)
+                && this.run(chord, PressMode.DOUBLE_TAP, group.doubleTap())) {
             this.tracker.consume(device, code);
             ci.cancel();
-            return;
         }
-        if (doubleTap != null && doubleTap.chosenPath() != null) {
-            return; // a double tap action was chosen but blocked (cooldown, rate limit): the press is dropped
-        }
-        // No double tap path reached an action (e.g. its condition is false): both presses count as single presses.
-        // The first one resolves now, the second one is pending like any other press.
-        this.resolveDeferred(firstTap, PressMode.SINGLE);
-        this.tracker.addPending(group, device, code);
-    }
-
-    private static List<TriggerRef> applicable(List<TriggerRef> refs, boolean gui) {
-        if (!gui) {
-            return refs;
-        }
-        final List<TriggerRef> out = new ArrayList<>();
-        for (TriggerRef ref : refs) {
-            if (ref.inGuis()) {
-                out.add(ref);
-            }
-        }
-        return out;
     }
 
     /** A pending press reached its single press or long hold. The gate is checked again: a screen may have opened. */
@@ -152,24 +123,23 @@ public final class MacroEngine {
         if (state == MacroGate.State.BLOCKED) {
             return;
         }
-        final boolean gui = state == MacroGate.State.GUI;
-        this.run(pending.group().chord(), mode, applicable(pending.group().forMode(mode), gui), gui);
+        this.run(pending.group().chord(), mode, pending.group().forMode(mode));
     }
 
     /** Resolves, logs and warns. Returns whether an action ran. */
-    private boolean run(InputChord chord, PressMode mode, List<TriggerRef> candidates, boolean gui) {
-        final Resolution resolution = this.resolveAndLog(chord, mode, candidates, gui);
+    private boolean run(InputChord chord, PressMode mode, List<TriggerRef> candidates) {
+        final Resolution resolution = this.resolveAndLog(chord, mode, candidates);
         return resolution != null && resolution.ran();
     }
 
     /** Resolves, logs and warns; null when there was no candidate. */
-    private @Nullable Resolution resolveAndLog(InputChord chord, PressMode mode, List<TriggerRef> candidates, boolean gui) {
+    private @Nullable Resolution resolveAndLog(InputChord chord, PressMode mode, List<TriggerRef> candidates) {
         if (candidates.isEmpty()) {
             return null;
         }
-        final MacroContext ctx = new MacroContext(chord, mode, Minecraft.getInstance().gui.screen());
+        final MacroContext ctx = new MacroContext(chord, mode);
         final Resolution resolution = this.resolve(ctx, candidates);
-        ExecutionLog.getInstance().add(new ExecutionRecord(System.currentTimeMillis(), chord, mode, gui, resolution));
+        ExecutionLog.getInstance().add(new ExecutionRecord(System.currentTimeMillis(), chord, mode, resolution));
         MatchWarnings.maybeWarn(chord, resolution);
         return resolution;
     }
@@ -217,9 +187,6 @@ public final class MacroEngine {
             }
         }
 
-        if (Params.getBool(node.params, ActionParams.CLOSE_SCREEN_FIRST, false)) {
-            CloseScreenStep.run();
-        }
         final ActionOutcome outcome = type.execute(node, ctx);
         if (type.sendsToServer() && (outcome.isRan() || outcome.isWaiting())) {
             MacroSender.admit();

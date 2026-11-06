@@ -21,7 +21,7 @@
           "w": 420,
           "h": 80,
           "params": {
-            "text": "Bind a key. It opens the Bazaar, also from inside an inventory, except during a dungeon run where it only shows a hint.",
+            "text": "Bind a key. It opens the Bazaar, except during a dungeon run where it only shows a hint.",
             "color": "YELLOW"
           }
         },
@@ -36,8 +36,7 @@
               "code": -1,
               "mods": []
             },
-            "mode": "SINGLE",
-            "inGuis": true
+            "mode": "SINGLE"
           }
         },
         {
@@ -68,7 +67,6 @@
             "title": "No Bazaar in dungeons",
             "subtitle": "The macro did nothing",
             "display": "DEFAULT",
-            "closeScreenFirst": false,
             "cooldownMs": 0
           }
         },
@@ -79,7 +77,6 @@
           "y": 60,
           "params": {
             "command": "/bz",
-            "closeScreenFirst": true,
             "cooldownMs": 1000
           }
         }

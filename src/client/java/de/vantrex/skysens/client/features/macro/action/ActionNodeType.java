@@ -10,7 +10,7 @@ import de.vantrex.skysens.client.features.macro.node.PortKind;
 
 import java.util.List;
 
-/** A node that does something. Cooldown, rate limit and "close inventory first" are handled by the engine. */
+/** A node that does something. Cooldown and rate limit are handled by the engine. */
 public interface ActionNodeType extends NodeType {
 
     ActionOutcome execute(MacroNode node, MacroContext ctx);

@@ -92,8 +92,7 @@ final class OverlapAnalyzer {
             final TriggerRef later = refs.get(j);
             for (int i = 0; i < j; i++) {
                 final TriggerRef earlier = refs.get(i);
-                // an earlier trigger that only fires outside inventories doesn't shadow one that also fires inside them
-                if ((earlier.inGuis() || !later.inGuis()) && alwaysReachesAction(earlier)) {
+                if (alwaysReachesAction(earlier)) {
                     add(issues, later, NodeIssue.Severity.WARNING, "Never reached: \"" + earlier.workflow().name
                             + "\" always handles " + later.chord().displayName());
                     break;
