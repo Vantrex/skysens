@@ -1,13 +1,12 @@
 package de.vantrex.skysens.client.features.macro.engine;
 
-import de.vantrex.skysens.client.SkysensClient;
-import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.macro.MacroService;
 import de.vantrex.skysens.client.features.macro.action.ActionNodeType;
 import de.vantrex.skysens.client.features.macro.action.ActionOutcome;
 import de.vantrex.skysens.client.features.macro.action.ActionParams;
 import de.vantrex.skysens.client.features.macro.action.CloseScreenStep;
 import de.vantrex.skysens.client.features.macro.action.CooldownTracker;
+import de.vantrex.skysens.client.features.macro.action.MacroHints;
 import de.vantrex.skysens.client.features.macro.action.MacroSender;
 import de.vantrex.skysens.client.features.macro.action.TransferWaitQueue;
 import de.vantrex.skysens.client.skyblock.server.TransferCooldownTracker;
@@ -15,11 +14,9 @@ import de.vantrex.skysens.client.features.macro.facts.MacroContext;
 import de.vantrex.skysens.client.features.macro.model.MacroNode;
 import de.vantrex.skysens.client.features.macro.node.param.Params;
 import de.vantrex.skysens.client.util.ClientUtil;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
@@ -189,12 +186,18 @@ public final class MacroEngine {
             CloseScreenStep.run();
         }
         final ActionOutcome outcome = type.execute(node, ctx);
+        if (type.sendsToServer() && (outcome.isRan() || outcome.isWaiting())) {
+            MacroSender.admit();
+        }
         if (outcome.isRan()) {
             CooldownTracker.getInstance().start(cooldownKey, Params.getInt(node.params, ActionParams.COOLDOWN_MS, 0));
             return new Resolution(paths, chosen, Resolution.Outcome.RAN, null);
         }
         if (outcome.isWaiting()) {
-            this.hint("Waiting for transfer cooldown (" + formatSeconds(TransferCooldownTracker.getInstance().remainingMs()) + ")");
+            final long cooldownLeft = TransferCooldownTracker.getInstance().remainingMs();
+            this.hint(cooldownLeft > 0
+                    ? "Waiting for transfer cooldown (" + formatSeconds(cooldownLeft) + ")"
+                    : "Queued after the previous transfer command");
             CooldownTracker.getInstance().start(cooldownKey, Params.getInt(node.params, ActionParams.COOLDOWN_MS, 0));
             return new Resolution(paths, chosen, Resolution.Outcome.RAN, outcome.message());
         }
@@ -213,16 +216,7 @@ public final class MacroEngine {
     }
 
     private void hint(String text) {
-        if (!SkysensConfig.getInstance().macroCategory.showBlockedHint) {
-            return;
-        }
-        final Component message = Component.literal(text).withStyle(ChatFormatting.RED);
-        if (SkysensClient.getInstance().isOnSkyBlock()) {
-            ClientUtil.sendSecondaryActionBar(message, 1500);
-        } else {
-            // Only reachable with the dev bypass: the secondary action bar is only drawn on SkyBlock.
-            ClientUtil.sendActionBar(message);
-        }
+        MacroHints.show(text);
     }
 
     /** The modifier bits of Shift/Ctrl/Alt keys that are bound to sneak or sprint and currently held. */

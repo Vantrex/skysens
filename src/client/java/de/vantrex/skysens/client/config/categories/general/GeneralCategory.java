@@ -58,7 +58,7 @@ public class GeneralCategory {
     @Expose
     public boolean waitForTransferCooldown;
 
-    @ConfigOption(name = "Transfer Cooldown Queue", desc = "What happens when a macro command comes in while another one waits for the transfer cooldown: keep only the newest, or queue all of them and send them one by one")
+    @ConfigOption(name = "Transfer Cooldown Queue", desc = "What happens when a macro command comes in while another one waits for the transfer cooldown: keep only the newest, or queue up to 3 and send them one by one, each after the previous one is done")
     @ConfigEditorDropdown
     @Expose
     public TransferCooldownQueueMode transferCooldownQueueMode = TransferCooldownQueueMode.KEEP_NEWEST;

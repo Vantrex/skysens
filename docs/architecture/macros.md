@@ -219,7 +219,7 @@ KeyboardHandlerMixin / MouseMixin (HEAD, cancellable)
 - **Trigger index (`TriggerIndex.build`)**: only active workflows and enabled (not `disabled`) hotkey nodes with a bound
   key. Order: workflow list order, then the trigger's `y`, then `x`. All triggers on one chord form a `BindingGroup`
   split by press mode.
-- **Press modes** (`MacroConstants`: double tap 250 ms, long hold 450 ms, rate limit 500 ms, warning throttle 10 s;
+- **Press modes** (`MacroConstants`: double tap 250 ms, long hold 450 ms, rate limit 500 ms + 3 presses / 2 s, warning throttle 10 s;
   constants, not options):
   - Chord with only SINGLE triggers: resolved at the press; swallowed if an action ran.
   - Chord with a double tap or long hold trigger is *deferred*: the first press **always reaches vanilla**. `InputTracker`
@@ -234,8 +234,10 @@ KeyboardHandlerMixin / MouseMixin (HEAD, cancellable)
 - **First match wins, drop on block (decision Q1):** if the chosen action is on cooldown or the global rate limit
   blocks it, the press is dropped (passes through to vanilla) and no other candidate is tried.
 - **Cooldown** is per action node (`CooldownTracker`, key `workflowId:nodeId`, not persisted) and starts when the action ran
-  or started waiting. **Rate limit** (`MacroSender.rateLimitRemaining`) is global, 500 ms after each macro send, and only
-  applies to actions with `sendsToServer()`.
+  or started waiting. **Rate limit** (`MacroSender.rateLimitRemaining`) is global and only applies to actions with
+  `sendsToServer()`: 500 ms after each macro send, and a sliding window of 3 accepted presses per 2 s
+  (`PRESS_WINDOW_MAX`/`PRESS_WINDOW_MS`). The engine counts a press with `MacroSender.admit()` when the action ran *or*
+  started waiting, so spamming a key cannot fill the transfer queue (counted at the press, like CommandKeys does).
 - **Passthrough rules:** consumed = `Resolution.ran()` (outcome `RAN`, which includes "waiting for the transfer cooldown").
   `RATE_LIMITED`, `ON_COOLDOWN`, `FAILED`, `NO_ACTION`, `NO_MATCH_UNKNOWN_STATE` all pass the key through. A consumed key's
   repeats are also swallowed until its release.
@@ -247,11 +249,19 @@ KeyboardHandlerMixin / MouseMixin (HEAD, cancellable)
 - **Transfer cooldown wait** (General -> *Wait for Transfer Cooldown*, default off). `MacroSender.sendCommand` asks
   `TransferWaitQueue.shouldWait`: option on, `TransferCooldownTracker.isActive()` and the command's root is transfer-limited
   (`DEFAULT_TRANSFER_LIMITED` plus learned commands). Then the command is queued and the action returns `WAITING`, which
-  the engine treats as *ran* (key consumed, red "Waiting for transfer cooldown (1.8s)" hint). `TransferWaitQueue.pump()`
-  runs every tick and on `TransferCooldownEndEvent`, sending one command when no cooldown and no rate limit applies.
+  the engine treats as *ran* (key consumed, red "Waiting for transfer cooldown (1.8s)" hint). A transfer-limited command
+  also waits while another one is *in flight* or commands are already queued, so it never overtakes them.
   *Transfer Cooldown Queue* decides what a second press does: `KEEP_NEWEST` (default, replaces the waiting one) or
-  `QUEUE_ALL`. A command that was sent anyway and refused (`TransferCooldownDeniedEvent` within 2 s) is re-queued once.
-  The queue is cleared on `SkyblockQuitEvent` and disconnect. Chat messages, party/co-op chat (sent as `/pc`, `/cc`) and
+  `QUEUE_ALL` (at most `MAX_HELD` = 3; a fourth press fails with a hint). A command that was sent anyway and refused
+  (`TransferCooldownDeniedEvent` within 2 s) is re-queued once, at the front.
+  **The queue never bursts.** `TransferWaitQueue.pump()` runs every tick and on `TransferCooldownEndEvent` and sends at most
+  one command, only when: the player is in a world, no cooldown runs, no transfer-limited command is in flight, and at
+  least `QUEUE_SEND_GAP_MS` (1.2 s) passed since the last macro send. A sent transfer-limited command stays in flight until
+  a `TransferCooldownStartEvent` (it moved the player, or Hypixel refused it) or `TRANSFER_IN_FLIGHT_TIMEOUT_MS` (5 s,
+  e.g. `/bz` does not transfer; long enough for a slow transfer). A held command is dropped with a hint when the queue sent
+  nothing for `HELD_MAX_AGE_MS` (10 s), counted from when it was queued or the queue's last send, whichever is later.
+  While a command waits only because of in-flight/queued commands, the hint says "Queued after the previous transfer command". A server switch does not
+  clear the queue (sending after it is the point); `SkyblockQuitEvent` and disconnect do. Chat messages, party/co-op chat (sent as `/pc`, `/cc`) and
   client-side actions are never delayed.
 - **Keys vs. layouts:** a trigger stores GLFW key codes, which are physical US-layout positions. The same macro on a QWERTZ
   keyboard binds the key at the same position, its label (`InputChord.displayName`) uses the local layout.
