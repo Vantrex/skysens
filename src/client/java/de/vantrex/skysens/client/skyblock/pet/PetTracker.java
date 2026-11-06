@@ -33,7 +33,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -428,9 +427,14 @@ public final class PetTracker implements GameMessageListeningFeature, AfterTickF
         }
         return new Pet(old.type(), fresh.name(), fresh.rarity() != PetRarity.UNKNOWN ? fresh.rarity() : old.rarity(),
                 fresh.level() > 0 ? fresh.level() : old.level(),
-                Objects.requireNonNullElse(fresh.heldItem(), old.heldItem()),
-                Objects.requireNonNullElse(fresh.skin(), old.skin()),
-                Objects.requireNonNullElse(fresh.uuid(), old.uuid()), Math.max(fresh.candyUsed(), old.candyUsed()));
+                orOld(fresh.heldItem(), old.heldItem()),
+                orOld(fresh.skin(), old.skin()),
+                orOld(fresh.uuid(), old.uuid()), Math.max(fresh.candyUsed(), old.candyUsed()));
+    }
+
+    /** The fresh value, else the old one; null when neither is known (Objects.requireNonNullElse would throw). */
+    private static <T> @Nullable T orOld(@Nullable T fresh, @Nullable T old) {
+        return fresh != null ? fresh : old;
     }
 
 }
