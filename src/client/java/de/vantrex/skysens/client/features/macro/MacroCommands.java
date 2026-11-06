@@ -1,5 +1,6 @@
 package de.vantrex.skysens.client.features.macro;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.vantrex.skysens.client.features.macro.analysis.NodeIssue;
 import de.vantrex.skysens.client.features.macro.condition.RuleResult;
@@ -12,6 +13,7 @@ import de.vantrex.skysens.client.features.macro.engine.Resolution;
 import de.vantrex.skysens.client.features.macro.model.MacroNode;
 import de.vantrex.skysens.client.features.macro.model.Workflow;
 import de.vantrex.skysens.client.features.macro.node.NodeTypes;
+import de.vantrex.skysens.client.skyblock.server.TransferCooldownTracker;
 import de.vantrex.skysens.client.util.ClientUtil;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -35,7 +37,33 @@ public final class MacroCommands {
                 .then(ClientCommands.literal("debug")
                         .executes(context -> debug()))
                 .then(ClientCommands.literal("log")
-                        .executes(context -> log()));
+                        .executes(context -> log()))
+                .then(ClientCommands.literal("transfer")
+                        .executes(context -> listTransferCommands())
+                        .then(ClientCommands.literal("forget")
+                                .executes(context -> forgetAllTransferCommands())
+                                .then(ClientCommands.argument("command", StringArgumentType.greedyString())
+                                        .executes(context -> forgetTransferCommand(StringArgumentType.getString(context, "command"))))));
+    }
+
+    private static int listTransferCommands() {
+        final List<String> learned = TransferCooldownTracker.getInstance().learnedCommands();
+        ClientUtil.sendPrefixed("§7Transfer-limited by default: §f" + String.join(", ", TransferCooldownTracker.DEFAULT_TRANSFER_LIMITED.stream().sorted().toList()));
+        ClientUtil.sendPrefixed(learned.isEmpty() ? "§7No commands learned yet."
+                : "§7Learned: §f" + String.join(", ", learned) + " §8(/skysens macros transfer forget [command])");
+        return 1;
+    }
+
+    private static int forgetAllTransferCommands() {
+        final int count = TransferCooldownTracker.getInstance().forgetAll();
+        ClientUtil.sendPrefixed("§7Forgot " + count + " learned transfer command" + (count == 1 ? "" : "s") + ".");
+        return 1;
+    }
+
+    private static int forgetTransferCommand(String command) {
+        final boolean removed = TransferCooldownTracker.getInstance().forget(command);
+        ClientUtil.sendPrefixed(removed ? "§7Forgot \"" + command + "\"." : "§c\"" + command + "\" was not learned.");
+        return 1;
     }
 
     private static int reload() {

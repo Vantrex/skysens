@@ -116,6 +116,9 @@ public final class RepositoryRegistry {
     }
 
     public static void saveRepository(Object repository) {
+        if (repository instanceof MacroRepository macros && macros.readOnly) {
+            return; // written by a newer SkySens: rewriting it would drop what this version doesn't know
+        }
         initBaseDir();
         final String fileName = repository.getClass().getSimpleName() + ".json";
         final File file = BASE_DIR.resolve(fileName).toFile();

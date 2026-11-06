@@ -183,8 +183,8 @@ public final class MayorService {
             if (!root.has("success") || !root.get("success").getAsBoolean()) {
                 throw new IllegalStateException("Election API reported an unsuccessful response");
             }
-            perks = collectPerks(root);
             fresh = collectElection(root);
+            perks = perkSet(fresh);
             success = true;
         } catch (Exception e) {
             LOGGER.warn("Could not refresh Hypixel mayor data; keeping the previous perks", e);
@@ -200,26 +200,11 @@ public final class MayorService {
         }
     }
 
-    /** The lower-cased names of all perks of the mayor and the minister. */
-    private static Set<String> collectPerks(JsonObject root) {
+    /** The lower-cased names of all perks of the mayor and the minister, derived from the parsed election. */
+    private static Set<String> perkSet(Election election) {
         final Set<String> perks = new HashSet<>();
-        final JsonObject mayor = object(root, "mayor");
-        if (mayor != null) {
-            addPerks(perks, mayor.get("perks"), false);
-        }
-        JsonObject minister = mayor == null ? null : object(mayor, "minister");
-        if (minister == null) {
-            minister = object(root, "minister");
-        }
-        if (minister != null) {
-            addName(perks, minister.get("perk"));
-        }
-        if (mayor != null) {
-            final JsonObject ministerCandidate = electionMinister(mayor);
-            if (ministerCandidate != null) {
-                addPerks(perks, ministerCandidate.get("perks"), true);
-            }
-        }
+        election.mayorPerks().forEach(perk -> perks.add(perk.toLowerCase(Locale.ROOT)));
+        election.ministerPerks().forEach(perk -> perks.add(perk.toLowerCase(Locale.ROOT)));
         return Set.copyOf(perks);
     }
 
@@ -253,39 +238,6 @@ public final class MayorService {
             }
         }
         return ministerCandidate;
-    }
-
-    /** Adds the perks of an array; with {@code ministerOnly} only those flagged {@code "minister": true}. */
-    private static void addPerks(Set<String> out, @Nullable JsonElement perks, boolean ministerOnly) {
-        if (perks == null || !perks.isJsonArray()) {
-            return;
-        }
-        for (final JsonElement perk : perks.getAsJsonArray()) {
-            if (ministerOnly) {
-                if (!perk.isJsonObject()) {
-                    continue;
-                }
-                final JsonElement minister = perk.getAsJsonObject().get("minister");
-                if (minister == null || minister.isJsonNull() || !minister.getAsBoolean()) {
-                    continue;
-                }
-            }
-            addName(out, perk);
-        }
-    }
-
-    private static void addName(Set<String> out, @Nullable JsonElement perk) {
-        if (perk == null || perk.isJsonNull()) {
-            return;
-        }
-        if (perk.isJsonObject()) {
-            final JsonElement name = perk.getAsJsonObject().get("name");
-            if (name != null && !name.isJsonNull()) {
-                out.add(name.getAsString().toLowerCase(Locale.ROOT));
-            }
-        } else if (perk.isJsonPrimitive()) {
-            out.add(perk.getAsString().toLowerCase(Locale.ROOT));
-        }
     }
 
     private static @Nullable JsonObject object(JsonObject parent, String key) {

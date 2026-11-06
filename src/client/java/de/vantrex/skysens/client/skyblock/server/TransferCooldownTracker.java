@@ -15,8 +15,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -35,8 +37,12 @@ import java.util.regex.Pattern;
  * Outgoing commands are remembered through Fabric's {@code ClientSendMessageEvents.COMMAND}, which also sees commands
  * SkySens sends itself.
  * <p>
- * {@link #isActive()} is the cooldown state, not the usual always-true feature flag: this feature only listens to chat,
- * which is not gated by it, and ticks through its own Fabric callback.
+ * {@link #isActive()} is always true (the tracker must see every refusal message); the cooldown state is
+ * {@link #isCooldownActive()}.
+ * <p>
+ * Learning is guarded, because the refusal message does not name the command: chat-like roots ({@link #NEVER_LEARN})
+ * are never learned, a root is only saved after it was refused {@link #LEARN_AFTER_REFUSALS} times in a session, and
+ * learned roots can be removed again ({@link #forget}, {@code /skysens macros transfer forget}).
  */
 public final class TransferCooldownTracker implements GameMessageListeningFeature {
 
@@ -59,6 +65,13 @@ public final class TransferCooldownTracker implements GameMessageListeningFeatur
             "bz", "ah",
             "p warp", "party warp");
 
+    /** Roots that send chat or messages and never transfer; never learned as transfer-limited. */
+    private static final Set<String> NEVER_LEARN = Set.of(
+            "pc", "cc", "ac", "gc", "oc", "msg", "w", "tell", "r", "reply", "message", "chat", "p", "party",
+            "g", "guild", "f", "friend", "ignore", "boop", "emote");
+    /** How often a root has to be refused in one session before it is saved. */
+    static final int LEARN_AFTER_REFUSALS = 2;
+
     private static final Pattern DENIED = Pattern.compile("^You may only use this command after (\\d+)s on the server!(?: \\(\\d+\\))?$");
 
     private @Nullable String serverName;
@@ -69,6 +82,8 @@ public final class TransferCooldownTracker implements GameMessageListeningFeatur
 
     private @Nullable String lastSentCommand;
     private long lastSentAtMs;
+    /** Refusal counts of roots not learned yet, this session only. */
+    private final Map<String, Integer> refusedRoots = new HashMap<>();
 
     private TransferCooldownTracker() {
         ClientSendMessageEvents.COMMAND.register(this::onCommandSent);
@@ -78,9 +93,14 @@ public final class TransferCooldownTracker implements GameMessageListeningFeatur
 
     // ---------------------------------------------------------------- read API
 
-    /** Whether the transfer cooldown is running. */
+    /** Always true: the feature flag, so no dispatcher ever skips the refusal messages. */
     @Override
     public boolean isActive() {
+        return true;
+    }
+
+    /** Whether the transfer cooldown is running. */
+    public boolean isCooldownActive() {
         return System.currentTimeMillis() < this.endsAtMs;
     }
 
@@ -112,7 +132,47 @@ public final class TransferCooldownTracker implements GameMessageListeningFeatur
     }
 
     private boolean learned(String root) {
-        return this.learnedCommands().contains(root);
+        final TransferCooldownRepository repository = RepositoryRegistry.TRANSFER_COOLDOWN_REPOSITORY;
+        if (repository == null) {
+            return false;
+        }
+        synchronized (repository) {
+            return repository.learnedCommands.contains(root);
+        }
+    }
+
+    /** Removes a learned root ("warp", "/p warp x" ...). Returns false when it was not learned. */
+    public boolean forget(@NotNull String command) {
+        final String root = commandRoot(command);
+        final TransferCooldownRepository repository = RepositoryRegistry.TRANSFER_COOLDOWN_REPOSITORY;
+        if (repository == null || root.isEmpty()) {
+            return false;
+        }
+        final boolean removed;
+        synchronized (repository) {
+            removed = repository.learnedCommands.remove(root);
+        }
+        this.refusedRoots.remove(root);
+        if (removed) {
+            RepositoryRegistry.saveRepository(repository);
+        }
+        return removed;
+    }
+
+    /** Removes every learned root. Returns how many were removed. */
+    public int forgetAll() {
+        final TransferCooldownRepository repository = RepositoryRegistry.TRANSFER_COOLDOWN_REPOSITORY;
+        if (repository == null) {
+            return 0;
+        }
+        final int count;
+        synchronized (repository) {
+            count = repository.learnedCommands.size();
+            repository.learnedCommands.clear();
+        }
+        this.refusedRoots.clear();
+        RepositoryRegistry.saveRepository(repository);
+        return count;
     }
 
     // ---------------------------------------------------------------- server switch and sending
@@ -162,9 +222,16 @@ public final class TransferCooldownTracker implements GameMessageListeningFeatur
 
     private void learn(String command) {
         final String root = commandRoot(command);
-        if (root.isEmpty() || root.equals("p") || root.equals("party") || this.isTransferLimited(root)) {
-            return; // "p" alone is not a transfer command, only "p warp"
+        if (root.isEmpty() || root.contains(" ") || NEVER_LEARN.contains(root) || this.isTransferLimited(root)) {
+            // chat commands never transfer; two-word roots are party subcommands ("p chat", "party list"), and the
+            // only ones that transfer ("p warp", "party warp") are defaults
+            return;
         }
+        // the message does not name the command: only trust a root that was refused more than once
+        if (this.refusedRoots.merge(root, 1, Integer::sum) < LEARN_AFTER_REFUSALS) {
+            return;
+        }
+        this.refusedRoots.remove(root);
         final TransferCooldownRepository repository = RepositoryRegistry.TRANSFER_COOLDOWN_REPOSITORY;
         if (repository == null) {
             return;

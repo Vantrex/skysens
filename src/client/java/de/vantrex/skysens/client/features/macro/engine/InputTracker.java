@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client.features.macro.engine;
 
 import de.vantrex.skysens.client.features.macro.MacroConstants;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -8,6 +9,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 
 /**
  * Press state for raw input.
@@ -66,26 +68,36 @@ public final class InputTracker {
 
     /**
      * A press of a deferred chord. If it is the second press of a pending first press inside the double tap window,
-     * that first press is finished and the result is DOUBLE_TAP (the caller resolves it synchronously). Otherwise it
-     * becomes a new pending press and the result is NONE.
+     * that first press is finished and returned: the caller resolves the double tap synchronously, and if no double
+     * tap action runs it resolves the returned first press as SINGLE and adds this press with {@link #addPending}.
+     * Otherwise this press becomes a new pending press and the result is null.
      */
-    public enum PressResult { NONE, DOUBLE_TAP }
-
-    public PressResult press(TriggerIndex.BindingGroup group, InputDevice device, int code, BiConsumer<Pending, PressMode> resolver) {
+    public @Nullable Pending press(TriggerIndex.BindingGroup group, InputDevice device, int code, BiConsumer<Pending, PressMode> resolver) {
         final long now = now();
         // finish what is overdue first, so a late second press doesn't count as a double tap
-        this.tick(resolver);
+        this.tick(resolver, (d, c) -> true);
         if (group.hasDoubleTap()) {
             for (Pending p : this.pending) {
                 if (!p.done && !p.down && p.group.chord().equals(group.chord()) && now - p.downAt <= MacroConstants.DOUBLE_TAP_MS) {
                     p.done = true;
                     this.pending.remove(p);
-                    return PressResult.DOUBLE_TAP;
+                    return p;
                 }
             }
         }
-        this.pending.add(new Pending(group, device, code, now));
-        return PressResult.NONE;
+        this.addPending(group, device, code);
+        return null;
+    }
+
+    /** Adds a press as pending, e.g. the second press of a double tap that ran no action. */
+    public void addPending(TriggerIndex.BindingGroup group, InputDevice device, int code) {
+        this.pending.add(new Pending(group, device, code, now()));
+    }
+
+    /** Forgets all held and pending presses without resolving them (the macro feature was turned off). */
+    public void reset() {
+        this.consumedHeld.clear();
+        this.pending.clear();
     }
 
     /** The key went up: a pending press of it may resolve now. */
@@ -100,10 +112,26 @@ public final class InputTracker {
         this.pending.removeIf(p -> p.done);
     }
 
-    /** Resolves pending presses whose window or threshold has passed. Called every client tick. */
-    public void tick(BiConsumer<Pending, PressMode> resolver) {
+    /**
+     * Resolves pending presses whose window or threshold has passed. Called every client tick. A key that is held here
+     * but no longer physically down missed its release event (e.g. the window lost focus or the event went elsewhere):
+     * it is released now, so a long hold can't fire for a key that was let go and stale consumed keys don't swallow
+     * the repeats of a later press.
+     */
+    public void tick(BiConsumer<Pending, PressMode> resolver, BiPredicate<InputDevice, Integer> physicallyDown) {
+        for (Long held : new ArrayList<>(this.consumedHeld)) {
+            final InputDevice device = InputDevice.values()[(int) (held >>> 32)];
+            if (!physicallyDown.test(device, (int) (long) held)) {
+                this.consumedHeld.remove(held);
+            }
+        }
         if (this.pending.isEmpty()) {
             return;
+        }
+        for (Pending p : new ArrayList<>(this.pending)) {
+            if (p.down && !physicallyDown.test(p.device, p.code)) {
+                p.down = false;
+            }
         }
         final long now = now();
         for (Pending p : new ArrayList<>(this.pending)) {

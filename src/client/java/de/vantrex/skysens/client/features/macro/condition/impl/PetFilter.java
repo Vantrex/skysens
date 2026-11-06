@@ -37,7 +37,7 @@ public final class PetFilter {
     public static List<ParamSpec> specs() {
         return List.of(
                 new ParamSpec(TYPE, "Pet type", "Pet type id, e.g. GOLDEN_DRAGON (type it or pick one). Empty = any", ParamKind.TEXT_CHOICES,
-                        new JsonPrimitive(""), () -> PetFacts.typeChoices(heldPet()), null),
+                        new JsonPrimitive(""), () -> PetFacts.typeChoices(heldPet().orElse(null)), null),
                 new ParamSpec(RARITIES, "Pet rarity", "Matches when the pet has any of these rarities. None = any", ParamKind.ENUM_MULTI,
                         new JsonArray(), PetFacts::rarityChoices, null),
                 ParamSpec.of(MIN_LEVEL, "Minimum pet level", "0 = any level", ParamKind.INT, new JsonPrimitive(0)));

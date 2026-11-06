@@ -1,5 +1,6 @@
 package de.vantrex.skysens.client.features.macro.engine;
 
+import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.macro.MacroService;
 import de.vantrex.skysens.client.features.macro.action.ActionNodeType;
 import de.vantrex.skysens.client.features.macro.action.ActionOutcome;
@@ -17,6 +18,8 @@ import de.vantrex.skysens.client.util.ClientUtil;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.InputWithModifiers;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
@@ -39,8 +42,22 @@ public final class MacroEngine {
 
     /** Called every client tick (also off SkyBlock): resolves double tap windows and long holds. */
     public void tick() {
-        this.tracker.tick(this::resolveDeferred);
+        if (!SkysensConfig.getInstance().macroCategory.enabled) {
+            // the input mixins skip an inactive feature, so releases would never arrive: forget held keys
+            this.tracker.reset();
+        } else {
+            this.tracker.tick(this::resolveDeferred, MacroEngine::isPhysicallyDown);
+        }
         TransferWaitQueue.pump();
+    }
+
+    /** Asks GLFW whether a key or mouse button is held right now, to catch missed releases. */
+    private static boolean isPhysicallyDown(InputDevice device, int code) {
+        final long window = Minecraft.getInstance().getWindow().handle();
+        return switch (device) {
+            case KEYBOARD -> code >= 0 && GLFW.glfwGetKey(window, code) == GLFW.GLFW_PRESS;
+            case MOUSE -> code >= 0 && GLFW.glfwGetMouseButton(window, code) == GLFW.GLFW_PRESS;
+        };
     }
 
     /** action: 1 press, 0 release, 2 repeat. Cancels {@code ci} only when an action ran for this press. */
@@ -97,11 +114,23 @@ public final class MacroEngine {
         }
         // Double tap / long hold on this key: the press reaches vanilla and is resolved later; only the second press
         // of a double tap can be swallowed.
-        if (this.tracker.press(group, device, code, this::resolveDeferred) == InputTracker.PressResult.DOUBLE_TAP
-                && this.run(chord, PressMode.DOUBLE_TAP, applicable(group.doubleTap(), gui), gui)) {
+        final InputTracker.Pending firstTap = this.tracker.press(group, device, code, this::resolveDeferred);
+        if (firstTap == null) {
+            return;
+        }
+        final Resolution doubleTap = this.resolveAndLog(chord, PressMode.DOUBLE_TAP, applicable(group.doubleTap(), gui), gui);
+        if (doubleTap != null && doubleTap.ran()) {
             this.tracker.consume(device, code);
             ci.cancel();
+            return;
         }
+        if (doubleTap != null && doubleTap.chosenPath() != null) {
+            return; // a double tap action was chosen but blocked (cooldown, rate limit): the press is dropped
+        }
+        // No double tap path reached an action (e.g. its condition is false): both presses count as single presses.
+        // The first one resolves now, the second one is pending like any other press.
+        this.resolveDeferred(firstTap, PressMode.SINGLE);
+        this.tracker.addPending(group, device, code);
     }
 
     private static List<TriggerRef> applicable(List<TriggerRef> refs, boolean gui) {
@@ -129,14 +158,20 @@ public final class MacroEngine {
 
     /** Resolves, logs and warns. Returns whether an action ran. */
     private boolean run(InputChord chord, PressMode mode, List<TriggerRef> candidates, boolean gui) {
+        final Resolution resolution = this.resolveAndLog(chord, mode, candidates, gui);
+        return resolution != null && resolution.ran();
+    }
+
+    /** Resolves, logs and warns; null when there was no candidate. */
+    private @Nullable Resolution resolveAndLog(InputChord chord, PressMode mode, List<TriggerRef> candidates, boolean gui) {
         if (candidates.isEmpty()) {
-            return false;
+            return null;
         }
         final MacroContext ctx = new MacroContext(chord, mode, Minecraft.getInstance().gui.screen());
         final Resolution resolution = this.resolve(ctx, candidates);
         ExecutionLog.getInstance().add(new ExecutionRecord(System.currentTimeMillis(), chord, mode, gui, resolution));
         MatchWarnings.maybeWarn(chord, resolution);
-        return resolution.ran();
+        return resolution;
     }
 
     private Resolution resolve(MacroContext ctx, List<TriggerRef> candidates) {

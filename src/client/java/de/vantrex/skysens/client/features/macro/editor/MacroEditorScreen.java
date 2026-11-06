@@ -159,11 +159,11 @@ public class MacroEditorScreen extends Screen {
 
     /** Writes the working copy into the repository and rebuilds the trigger index (Ctrl+S and when the screen closes). */
     private void save(boolean announce) {
-        MacroService.getInstance().commit(this.state.workflows());
+        final boolean written = MacroService.getInstance().commit(this.state.workflows());
         this.state.clearDirty();
         this.state.clearViewportDirty();
         if (announce) {
-            this.state.toast("Saved", false);
+            this.state.toast(written ? "Saved" : "Not saved: macros are from a newer SkySens", !written);
         }
     }
 

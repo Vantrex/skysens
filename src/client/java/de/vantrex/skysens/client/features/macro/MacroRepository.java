@@ -22,4 +22,7 @@ public class MacroRepository {
     @Expose
     public List<JsonObject> workflows = new ArrayList<>();
 
+    /** Set when the file comes from a newer SkySens: then it is never written (not saved, not part of the JSON). */
+    public transient boolean readOnly;
+
 }

@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Locale;
 
 /**
  * Holds macro commands that Hypixel would refuse right after a server switch, and sends them when the transfer
@@ -74,7 +75,7 @@ public final class TransferWaitQueue {
         if (!tracker.isTransferLimited(command)) {
             return false;
         }
-        return tracker.isActive() || isInFlight(System.currentTimeMillis()) || !QUEUE.isEmpty();
+        return tracker.isCooldownActive() || isInFlight(System.currentTimeMillis()) || !QUEUE.isEmpty();
     }
 
     /**
@@ -140,7 +141,7 @@ public final class TransferWaitQueue {
             return stale;
         });
         if (QUEUE.isEmpty()
-                || TransferCooldownTracker.getInstance().isActive()
+                || TransferCooldownTracker.getInstance().isCooldownActive()
                 || isInFlight(now)
                 || MacroSender.sendGapRemaining(now) > 0
                 || MacroSender.sinceLastSend() < MacroConstants.QUEUE_SEND_GAP_MS) {
@@ -168,10 +169,21 @@ public final class TransferWaitQueue {
         return true;
     }
 
+    /** Whether the refused command is the one the macro sent (Hypixel refused the last command, not necessarily ours). */
+    private static boolean sameCommand(String refused, String sent) {
+        return normalize(refused).equals(normalize(sent));
+    }
+
+    private static String normalize(String command) {
+        final String trimmed = command.trim();
+        return (trimmed.startsWith("/") ? trimmed.substring(1) : trimmed).trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
     private static void onDenied(TransferCooldownDeniedEvent event) {
         inFlight = null;
         final Sent sent = lastSent;
         if (sent == null || sent.retry() || event.getCommand() == null
+                || !sameCommand(event.getCommand(), sent.command())
                 || System.currentTimeMillis() - sent.atMs() > TransferCooldownTracker.RECENT_SEND_MS
                 || !SkysensConfig.getInstance().generalCategory.waitForTransferCooldown) {
             return;

@@ -8,6 +8,8 @@ import de.vantrex.skysens.client.skyblock.pet.PetRarity;
 import de.vantrex.skysens.client.skyblock.pet.PetTracker;
 import net.minecraft.world.item.ItemStack;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,11 +59,13 @@ public final class PetFacts {
     }
 
     /** Pet type suggestions: the active and held pet, the pets seen in the /pets menu and some common ones. */
-    public static List<Choice> typeChoices(Optional<Pet> held) {
+    public static List<Choice> typeChoices(@Nullable Pet held) {
         final Map<String, String> out = new LinkedHashMap<>();
         final PetTracker tracker = PetTracker.getInstance();
         tracker.getActivePet().ifPresent(p -> out.putIfAbsent(p.type(), p.name()));
-        held.ifPresent(p -> out.putIfAbsent(p.type(), p.name()));
+        if (held != null) {
+            out.putIfAbsent(held.type(), held.name());
+        }
         for (Pet pet : tracker.getKnownPets()) {
             out.putIfAbsent(pet.type(), pet.name());
         }

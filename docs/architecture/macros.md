@@ -105,7 +105,10 @@ Copy, cut, export and templates use the same parser (`MacroJson.read/write`, `Ma
 - Limits (`MacroClipboard`): 500 nodes, 256 KiB of text. Pasted/imported content is **always re-parsed** and gets new
   ids (`IdRemap`); imported macros and templates arrive **switched off**, with a unique name and (templates) no key bound.
 - Versioning: `MacroFormatUpgrader` runs for clipboard imports and templates (`MacroJson.read`) and for the saved
-  repository (`MacroService.parse()` upgrades when the stored `version` is older than `CURRENT_VERSION`). When you bump
+  repository (`MacroService.parse()` upgrades when the stored `version` is older than `CURRENT_VERSION`). A repository
+  with a *newer* version is loaded as far as possible but never written back: `MacroRepository.readOnly` (transient)
+  makes `RepositoryRegistry.saveRepository` skip it, `MacroService.commit` returns false, warns once in chat and the
+  editor shows "Not saved". When you bump
   `CURRENT_VERSION`, add the step to `MacroFormatUpgrader` only.
 
 ## Registries and extension points
@@ -143,7 +146,8 @@ Nothing is discovered by scanning. Everything below is an explicit `register(...
 4. If the condition needs a new parameter editor, add a `ParamKind` constant and a branch in `editor/field/ParamFields.create`
    (and a `ParamField` subclass).
 5. If it depends on data that must be fetched in the background (like the mayor), look at how `MacroService.rebuildIndex`
-   sets `usesMayor` and refreshes in its tick.
+   sets `usesMayor` (walks the parsed params: a rule object with `"type": "mayor"` or a `{{ mayor }}`/`{{ minister }}`
+   placeholder) and refreshes in its tick, so the first press isn't UNKNOWN.
 6. Test offline with the dev bypass, see [../testing.md](../testing.md#macros).
 
 ### Add an action node
@@ -226,6 +230,12 @@ KeyboardHandlerMixin / MouseMixin (HEAD, cancellable)
     keeps the pending press and the client tick / key release resolves it: long hold after 450 ms held, single press after
     release (after the 250 ms window when a double tap trigger exists), double tap on the second press inside the window
     (this one is resolved synchronously and can be swallowed). SINGLE and LONG_HOLD resolved late never consume.
+  - If no double tap path reaches an action (its condition is false, state unknown, no candidate in a GUI), both presses
+    fall back to single presses: the first resolves as SINGLE at once, the second becomes pending. If a double tap action
+    was chosen but blocked (cooldown, rate limit), the press is dropped (first match wins).
+  - Missed releases: every tick `InputTracker.tick` asks GLFW whether held/pending keys are still physically down and
+    releases those that are not, so a long hold can't fire for a key that was let go and a stale consumed key can't
+    swallow later repeats. While *Enable Macros* is off the mixins skip the feature, so the engine tick resets the tracker.
   - `resolveDeferred` re-checks the gate, a screen may have opened meanwhile.
 - **Walker (`GraphWalker.walk`)**: from the trigger's `main` port follow the wire; at an If/Switch ask `route`; stop at an
   action (`ACTION`), a missing wire (`NO_ACTION`), a disabled node (`DISABLED`), a missing/unknown node (`INVALID`) or an
@@ -247,13 +257,14 @@ KeyboardHandlerMixin / MouseMixin (HEAD, cancellable)
 - **Warnings:** `MatchWarnings` lists every extra matching path or Switch rule, throttled to once per 10 s per chord, as
   chat or toast (*Several Matches Warning*). `ExecutionLog` is an in-memory ring buffer (*Execution Log Size*, default 50).
 - **Transfer cooldown wait** (General -> *Wait for Transfer Cooldown*, default off). `MacroSender.sendCommand` asks
-  `TransferWaitQueue.shouldWait`: option on, `TransferCooldownTracker.isActive()` and the command's root is transfer-limited
+  `TransferWaitQueue.shouldWait`: option on, `TransferCooldownTracker.isCooldownActive()` and the command's root is transfer-limited
   (`DEFAULT_TRANSFER_LIMITED` plus learned commands). Then the command is queued and the action returns `WAITING`, which
   the engine treats as *ran* (key consumed, red "Waiting for transfer cooldown (1.8s)" hint). A transfer-limited command
   also waits while another one is *in flight* or commands are already queued, so it never overtakes them.
   *Transfer Cooldown Queue* decides what a second press does: `KEEP_NEWEST` (default, replaces the waiting one) or
   `QUEUE_ALL` (at most `MAX_HELD` = 3; a fourth press fails with a hint). A command that was sent anyway and refused
-  (`TransferCooldownDeniedEvent` within 2 s) is re-queued once, at the front.
+  (`TransferCooldownDeniedEvent` within 2 s, and only if the refused command is the one the macro sent) is re-queued
+  once, at the front.
   **The queue never bursts.** `TransferWaitQueue.pump()` runs every tick and on `TransferCooldownEndEvent` and sends at most
   one command, only when: the player is in a world, no cooldown runs, no transfer-limited command is in flight, and at
   least `QUEUE_SEND_GAP_MS` (1.2 s) passed since the last macro send. A sent transfer-limited command stays in flight until

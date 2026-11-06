@@ -53,7 +53,7 @@ act on a guess. The convention for every tracker in `skyblock/`:
 | `DianaTracker` | `Optional` getters; `getChainProgress()` is `null` | mayor data fetched (ritual), player present (spade); the burrow chain only comes from chat | quit; an island change resets the burrow state |
 | `MayorService` | `isDataKnown()` | the first successful election fetch | never within a session |
 | `SkyblockCalendar`, `SkyblockEventCalendar` | always known (pure math on the real clock) | n/a | n/a |
-| `TransferCooldownTracker` | `isActive()` is a plain state (cooldown running), not tri-state | n/a | n/a |
+| `TransferCooldownTracker` | `isCooldownActive()` is a plain state (cooldown running), not tri-state; `isActive()` is always true | n/a | n/a |
 
 Macro conditions turn these into `Tri` values, see [macros.md](macros.md#tri-state-semantics).
 
@@ -165,7 +165,11 @@ Mayor condition.
 (/warp, /hub, ...) for a few seconds after a server switch. A cooldown (4 s, `DEFAULT_COOLDOWN_MS`) starts on every server
 switch seen in the Mod API location packet (`onServerSwitch`), is corrected by the chat message "You may only use this command
 after Ns on the server!" and then also learns the command sent just before as transfer-limited (saved in
-`TransferCooldownRepository.learnedCommands`; do not rename). API: `isActive()` (cooldown running), `remainingMs()`,
+`TransferCooldownRepository.learnedCommands`; do not rename). The message doesn't name the command, so learning is
+guarded: chat-like roots (`NEVER_LEARN`: pc, cc, msg, p, ...) and two-word party roots (`p chat`, `party list`) are never learned, and a root is only saved after
+`LEARN_AFTER_REFUSALS` (2) refusals in a session. `forget(command)` / `forgetAll()` remove learned roots
+(`/skysens macros transfer [forget [command]]`). API: `isCooldownActive()` (cooldown running; `isActive()` is the
+always-true feature flag so no dispatcher skips the refusal message), `remainingMs()`,
 `isTransferLimited(command)` (defaults in `DEFAULT_TRANSFER_LIMITED`: warp, is, hub, visit, lobby, l, play, server, garden,
 dungeon_hub, bz, ah, `p warp`, `party warp`; add new roots there) and `learnedCommands()`. Outgoing commands are seen through
 Fabric's `ClientSendMessageEvents.COMMAND`. Fires `TransferCooldownStartEvent`, `TransferCooldownEndEvent` and
