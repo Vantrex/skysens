@@ -3,7 +3,7 @@
 Design for the SkySens BI system: the mod records what the player does in SkyBlock (economy and time), keeps live
 totals locally, and uploads the events to a SkySens backend that stores the history and answers dashboard queries.
 This is the agreed design that the BI tickets (T003-T017) implement. Where it says "decided", the user decided it
-(ticket T001); where something still needs the user, it is listed under [Open questions](#open-questions).
+(tickets T001 and T013, and the answers to this spec's open questions on 2026-12-02, see [Decisions](#decisions)).
 
 ## Principles
 
@@ -92,7 +92,7 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 
 | Area (ticket) | `type` | kind | `key` | `amount` | `coins` | notes / attributes |
 |---|---|---|---|---|---|---|
-| Session (T005) | `session.start` / `session.end` | MARK | - | - | - | `modVersion` |
+| Session (T005) | `session.start` / `session.end` | MARK | - | - | - | `modVersion`, `reason` (`JOIN`/`QUIT`/`BI_ON`/`BI_OFF`/`SHUTDOWN`). Mark the start and end of *tracked* time, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | Session (T005) | `time.active` | SPAN | island mode | - | - | Active (non-AFK) time on SkyBlock, emitted every few minutes and on quit. Basis for "per hour" rates |
 | Drops (T007) | `drop.item` | DELTA | item id | count | value at drop time | `rarity`, `magicFind`, `activity` |
 | Drops (T007) | `drop.chest` | DELTA | `DUNGEON_F7`, `KUUDRA_T5`, ... | 1 | profit (revenue - cost) | `revenue`, `cost`, `chest` |
@@ -225,6 +225,7 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 | GET | `/events` | `profile`, `from`, `to`, `types`, `limit`, `cursor` | Raw events for timelines (paged) |
 | GET | `/coop/{profileId}` | | Sharing state of the co-op, see [Co-op](#co-op-sharing) |
 | PUT | `/coop/{profileId}/share` | `ShareRequest { members: [playerUuid] }` | The player's share grant for that profile (empty list = stop sharing) |
+| GET | `/stats/coverage` | `profile`, `from`, `to`, `member` | Tracked intervals `[{ from, to, member }]`, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | DELETE | `/me/data` | optional `profile` | Deletes the player's events (all, or one profile) and share grants |
 
 - The player is always the token's subject. `member` on the stats endpoints is either the caller, `ALL` (co-op
@@ -321,8 +322,9 @@ CREATE TABLE coop_share (
 - Aggregates are computed from `event` with `GROUP BY` on the indexed columns. If queries get slow, add an hourly
   rollup table (`event_hourly`: player, profile, type, key, island, hour, sums, count) filled on ingest. That is an
   optimisation inside T006, not part of the contract.
-- **Retention**: proposal is to keep raw events indefinitely until size makes that a problem, and to delete a player's
-  data on request (`DELETE /me/data`). The real policy is an [open question](#open-questions).
+- **Retention** (decided): raw events are kept indefinitely. A player's data is deleted on request: `DELETE /me/data`,
+  reached from the in-game command `/skysens bi delete` (with a confirmation) and a button in the BI category (T012).
+  The rollup table above, if added, is a cache and never replaces raw events.
 
 ## Mod side
 
@@ -352,8 +354,9 @@ persisted names:
 | Option | Key | Default | Notes |
 |---|---|---|---|
 | Enable BI | `biCategory.enabled` | off | `@ConfirmEnable` with a short text of what is uploaded and where. Off: nothing is queued or sent |
-| Backend URL | `biCategory.backendUrl` | the SkySens production URL once one exists; until then `http://localhost:8080` | Origin used for `JoinHash` |
+| Backend URL | `biCategory.backendUrl` | `http://localhost:8080` (decided; changes when the production server is set up) | Origin used for `JoinHash` |
 | Share with co-op | `biCategory.shareWithCoop` | off | Per player; see [Co-op](#co-op-sharing). Hidden until T011 is done |
+| Queue size limit (MB) | `biCategory.queueLimitMb` | 50 | Slider. When the queue is larger, the oldest segments are dropped (one warning in chat) |
 | Upload status | (button, not saved) | | Shows logged in / queue size / last upload / last error |
 
 ### Opt-in boundary
@@ -361,7 +364,7 @@ persisted names:
 | State | Session cache (`!profit`, overlay, HUD) | Upload queue | Network |
 |---|---|---|---|
 | BI off (default) | fed | **nothing written** | none |
-| BI on, not logged in yet | fed | events written (see open question) | login attempts only |
+| BI on, not logged in (backend or Mojang down, login failed) | fed | events written to the account's queue (decided) | login retries only; the queue is uploaded after the next successful login |
 | BI on, logged in | fed | events written | uploads |
 | BI turned off again | fed | stops writing; the existing queue is kept but not sent | none |
 
@@ -372,15 +375,17 @@ explicit [legacy import](#migration-of-existing-data), which also needs a login.
 ### Upload queue
 
 - Directory `config/skysens/bi/queue/` (not a `RepositoryRegistry` repository: those are rewritten whole on save,
-  the queue is append-only). One subdirectory per player UUID, so switching Minecraft accounts never uploads one
-  account's events with another's token: `queue/<playerUuid>/<segmentStartMillis>.jsonl`.
+  the queue is append-only). One subdirectory per Minecraft account UUID (the local session's profile id, known
+  before any backend login), so switching accounts never uploads one account's events with another's token:
+  `queue/<playerUuid>/<segmentStartMillis>.jsonl`. A queue is only uploaded with a token whose `sub` equals its UUID.
 - `BiRecorder` appends one JSON line per event to the open segment and flushes; a segment is closed at 500 events or
   after 60 s. A crash loses at most the unflushed line.
 - `BiUploader` sends closed segments oldest first, one segment per batch. On a response with `accepted + duplicates +
   rejected` covering the segment it deletes the file. Network error or 5xx: exponential backoff from 10 s up to
   10 min. 401: log in again and retry. 413: split the segment. 429: wait for `Retry-After`.
-- Cap: if the queue exceeds 50 MB the oldest segments are dropped with one warning in chat. A malformed line is skipped
-  and logged.
+- Cap: `biCategory.queueLimitMb` (default 50 MB, all accounts together). Above it the oldest segments are dropped
+  with one warning in chat; the lost time shows as "not tracked" on the dashboard because its session markers are
+  gone too. A malformed line is skipped and logged.
 - Upload cadence: when a segment closes, and once on quit (best effort, never delays shutdown).
 
 ### Session cache vs existing local stores
@@ -396,6 +401,31 @@ source for their features:
 
 This keeps the migration risk near zero: no existing file changes shape, and every feature keeps working when the
 backend is down or BI is off. The backend adds history and the dashboard on top.
+
+**What "BI absorbs !profit and the bazaar tracking" means** (decided with the user):
+
+- The old local files stay the source for `!profit` and the bazaar overlay, for every player, also with BI off.
+- The **backend is the only source for the dashboard**. The dashboard never reads `ProfitRepository`,
+  `BazaarOrderRepository` or `ActivityTracker.json` directly; their history reaches it only through the one-time
+  [import](#migration-of-existing-data). Only the in-game dashboard's "this session" live view may use
+  `BiSessionCache` while the backend is unreachable, labelled as local.
+- So `!profit` all-time and the dashboard all-time can differ: `!profit` also counts time with BI off, the dashboard
+  doesn't (see below).
+
+### Tracked and not tracked periods
+
+The dashboard must show periods in which BI was off (or nothing was recorded) as **"not tracked"**, never as zero.
+
+- Tracked time is defined by `session.start`/`session.end` markers. The mod writes `session.start` when recording
+  starts (joining SkyBlock with BI on, or turning BI on while on SkyBlock) and `session.end` when it stops (leaving
+  SkyBlock, turning BI off, closing the game), with the `reason` attribute.
+- A session without `session.end` (crash, dropped queue segment) ends at its last event.
+- The backend derives tracked intervals per player and profile from these markers and returns them from
+  `GET /stats/coverage`. Charts shade everything outside them as "not tracked"; totals for a range say how much of
+  the range was tracked.
+- Time off SkyBlock is outside sessions as well and shows the same way.
+- Imported legacy data is outside any session: the "before BI" bucket for profit, and imported activity spans shown in
+  the timeline as "imported" while the coverage band stays "not tracked".
 
 ## Co-op sharing
 
@@ -425,12 +455,12 @@ claim the same profile id" alone can be spoofed. Options:
 
 | Option | How | For | Against |
 |---|---|---|---|
-| **A. Owner-named grants** (recommended for v1) | Only the owner's own client names the recipients, from the co-op list it reads in game. The backend stores exactly those grants and nothing else. A reader can never add themselves | No Hypixel API key needed; the owner decides who sees the data; works offline-first | Trusts the owner's client to name the right people. That is the owner's own data, so a wrong grant only exposes what the owner chose to share |
-| **B. A + Hypixel API check** | Additionally, the backend checks with the Hypixel API (`/v2/skyblock/profile?profile=<id>`) that owner and member are both members of that profile before storing a grant | Stops sharing with someone who is not in the co-op, even by a buggy client | Needs a Hypixel API key on the backend. Personal keys are not meant for public applications; a production key needs Hypixel's approval |
+| **A. Owner-named grants** (decided, v1) | Only the owner's own client names the recipients, from the co-op list it reads in game. The backend stores exactly those grants and nothing else. A reader can never add themselves | No Hypixel API key needed; the owner decides who sees the data; works offline-first | Trusts the owner's client to name the right people. That is the owner's own data, so a wrong grant only exposes what the owner chose to share |
+| **B. A + Hypixel API check** (decided, later) | Additionally, the backend checks with the Hypixel API (`/v2/skyblock/profile?profile=<id>`) that owner and member are both members of that profile before storing a grant | Stops sharing with someone who is not in the co-op, even by a buggy client | Needs a Hypixel API key on the backend. Personal keys are not meant for public applications; a production key needs Hypixel's approval |
 | C. Mutual claims only | Both players claim the same profile id | Simple | Spoofable; not acceptable |
 
-Recommendation: A for v1, designed so B can be added later without an API change (the check sits in front of storing
-a grant). The key policy question for B is an [open question](#open-questions) for the user. Name to UUID
+A for v1, designed so B can be added later without an API change (the check sits in front of storing
+a grant). Decided: A now, B later as an additional check once there is a backend API key. Name to UUID
 resolution uses Mojang's public profile lookup on the backend (no key), or the UUIDs from the Hypixel Mod API party
 data where available; T011 decides.
 
@@ -446,8 +476,10 @@ what was tracked before BI. The files themselves are not changed, renamed or del
   `RepositoryRegistry.KEY_VALUE_REPOSITORY` (`bi.migrated.<playerUuid>`), set only after the backend accepted the batch.
 - Event ids are deterministic: name-based UUID (v3) of `"skysens-import|" + playerUuid + "|" + what`, so a retry or a
   second install can't import twice.
-- `source = import`, `occurredAt` = the import time (the files have no per-event times), `sessionId` = a fixed
-  import session id, `profileId` = `null` (see open questions).
+- `source = import`, `occurredAt` = the import time (the files have no per-event times; `ActivityTracker.json`
+  entries keep their own), `sessionId` = a fixed import session id, `profileId` = `null`. The dashboard shows
+  `profileId = null` as an **"unknown profile"** bucket (decided): the old files are not per profile, and guessing the
+  current profile would attribute other profiles' profit to it.
 
 ### `ProfitRepository.json`
 
@@ -471,10 +503,11 @@ emits one `bazaar.order.snapshot` per open order (`key` = item id, `amount` = `a
 `pricePerUnit`, `filled`, `complete`), so the backend can match later `filled`/`claimed` events to orders it never saw
 placed. The file keeps driving the overlay.
 
-### `ActivityTracker.json` (optional)
+### `ActivityTracker.json`
 
-Its timeline (up to 300 entries) can be imported as `activity.span` events with their real `start`/`end` times. Cheap
-and useful for the time tab; it is part of T009 if the user wants it (see open questions).
+Decided: imported. Its timeline (up to 300 entries) becomes `activity.span` events with their real times
+(`occurredAt` = `end`, `durationMs` = `end - start`, `key` = `type`, `amount` = `count`, attribute `label`), each
+with a deterministic id from its `type`, `start` and `label`. Part of T009. The file keeps driving `!activity`.
 
 ## Persisted names
 
@@ -485,7 +518,7 @@ These become permanent with the first release that contains them. Never rename; 
 | Event types | Every string in `EventTypes`, see the tables above |
 | Attribute keys | Every string in `AttributeKeys` |
 | `EventKind` constants | `DELTA`, `SNAPSHOT`, `SPAN`, `MARK` |
-| Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop` |
+| Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb` |
 | Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl`, key-value entries `bi.migrated.<playerUuid>` |
 | Auth | `JoinHash` prefix `skysens-bi-v1` (changing it breaks login between old mods and a new backend) |
 | API | `/api/v1/...` paths and JSON field names of the shared DTOs |
@@ -531,35 +564,35 @@ The breakdown holds. Corrections and additions, to be applied to the tickets by 
 |---|---|
 | T003 | No change. Module/dir/package names in [Module layout](#module-layout) follow whatever T003 lands |
 | T004 | Add: `JoinHash` in shared (client-derived serverId, not a pass-through), single-use username-bound challenges, dev login endpoint only in the `local` profile on loopback, no `Authorization` header in logs. Depends on T003 |
-| T005 | Add: dev login use in the dev client, per-player queue directories, `BiSessionCache` fed even when BI is off, queue writes only when on; legacy import (`BiMigration`) belongs here or in T007/T008 (proposal: framework in T005, the per-file mapping in T007/T008). Depends on T003, T004 |
-| T006 | Add: prove `ON CONFLICT DO NOTHING` on H2 (`MODE=PostgreSQL`) with a test, else use `MERGE`; `DELETE /me/data`; per-event rejection. Depends on T004 |
+| T005 | Add: queue while BI is on but not logged in (per account, upload after the next login), `queueLimitMb` option, `session.start`/`end` markers on BI on/off, dev login use in the dev client, per-player queue directories, `BiSessionCache` fed even when BI is off, queue writes only when on; legacy import (`BiMigration`) belongs here or in T007/T008 (proposal: framework in T005, the per-file mapping in T007/T008). Depends on T003, T004 |
+| T006 | Add: `/stats/coverage` (tracked intervals from session markers), prove `ON CONFLICT DO NOTHING` on H2 (`MODE=PostgreSQL`) with a test, else use `MERGE`; `DELETE /me/data`; per-event rejection. Depends on T004 |
 | T007 | Clarify: `ProfitRepository` stays the local store for `!profit`, migration = one-time aggregate import with deterministic ids, avoid double counting `overall` vs activities |
 | T008 | Clarify: `BazaarOrderRepository` stays the overlay state; migration = open-order snapshots. AH chat formats must be captured in the dev client / by the user first (like T014) |
-| T009 | Add: optional import of `ActivityTracker.json`; `time.active` spans as the basis for per-hour rates. Purse sidebar format to be captured first |
+| T009 | Add: import of `ActivityTracker.json`; `time.active` spans as the basis for per-hour rates. Purse sidebar format to be captured first |
 | T010 | Split or mark: the events that already exist (slayer, dungeon, Diana, pets, sidebar events, mayor, co-op changes) are S; deaths outside dungeons and bits/motes have **unverified formats** and need capturing in game first, like T014 |
 | T011 | T013 done, risk accepted by the user, so not blocked by it. Implement option A; option B only if the user decides on a backend API key |
-| T012 | Depends on T006 (queries) and T005 (session cache). Include the delete-my-data button and the upload status |
+| T012 | Depends on T006 (queries) and T005 (session cache). Shows "not tracked" periods from `/stats/coverage` and the "unknown profile" bucket; dashboard data only from the backend (live session view excepted). Include the delete-my-data button, `/skysens bi delete` and the upload status |
 | T013 | Done; its outcome is the [Hypixel rules](#hypixel-rules) section, which every BI ticket must follow |
 | T014-T016 | Covered by the generic model (see [v2 categories](#v2-categories-in-the-same-envelope)): new event types only, no backend change. T016's API option depends on the API key question |
-| T017 | **Needs its own login design**: a browser can't do the Mojang `joinServer` handshake. Proposal: the player runs `/skysens bi weblogin` in game, the mod (already logged in) requests a one-time code from the backend and opens/prints a link that exchanges it for a web session |
+| T017 | **Needs its own login design**: a browser can't do the Mojang `joinServer` handshake. Decided direction: web login with Discord OAuth; a Discord account is linked to a Minecraft UUID once from the authenticated mod, e.g. `/skysens bi link` gets a short-lived link code from the backend that the logged-in web session redeems (or the reverse). Details are up to T017 |
 | new | Backend deployment / hosting for the production server ("own server later"): URL, TLS, PostgreSQL, secrets, backups. Needed before the default `backendUrl` can point anywhere but localhost |
 
-## Open questions
+## Decisions
 
-These are the user's call. The design above works with any answer unless noted.
+The open questions of the first draft, answered by the user on 2026-12-02. The sections above already follow them.
 
-1. **Queue while not logged in.** With BI on but the login failing (backend down, Mojang down), should events be
-   written to the local queue and uploaded later (proposal: yes, that is what "buffers on disk" is for), or only
-   after the first successful login?
-2. **Retention.** Keep raw events forever, or delete them after N days and keep only hourly/daily rollups? Proposal:
-   forever until it becomes a size problem, plus delete-on-request.
-3. **Co-op verification.** Option A (owner names the recipients, no Hypixel API key) for v1, or require option B (backend
-   checks membership with a Hypixel API key, which needs a production key from Hypixel)?
-4. **Legacy profit without a profile.** `ProfitRepository` is not per profile. Import it as "unknown profile"
-   (proposal), or attribute it to the profile active at import time?
-5. **Import `ActivityTracker.json`** into the backend as well (proposal: yes, cheap), or leave the activity timeline
-   local-only?
-6. **Production backend.** Where will it run, under which URL, and who operates it? Until then the default
-   `backendUrl` is `http://localhost:8080`, i.e. BI only works for people running the backend themselves.
-7. **Web dashboard login** (T017): is the in-game one-time-code link acceptable?
-8. **Queue size cap.** 50 MB, then drop the oldest events with a warning: acceptable, or should the cap be an option?
+1. **Queue while not logged in**: yes. Events are queued per account while BI is on and login fails, and uploaded
+   after the next successful login.
+2. **Retention**: raw events are kept forever; data is deleted on request (`DELETE /me/data`, an in-game command and
+   a button).
+3. **Co-op verification**: option A now (each member's client grants access to the co-op members it sees); option B
+   (Hypixel API check with a backend key) later as an additional check. Co-op sharing is in scope; the user accepted
+   the rules risk (T013).
+4. **Legacy profit**: imported into an "unknown profile" bucket.
+5. **`ActivityTracker.json`**: imported.
+6. **Production host**: the user has a server; not relevant yet. The default `backendUrl` stays `http://localhost:8080`;
+   the hosting ticket stays in the breakdown.
+7. **Web dashboard login** (T017): Discord account link instead of a one-time login link; details in T017.
+8. **Queue size cap**: a config option (`biCategory.queueLimitMb`), default 50 MB, oldest dropped.
+9. **"Absorb"**: the old local files stay the source for `!profit` and the overlay (also with BI off); the backend is
+   the only source for the dashboard; periods with BI off show as "not tracked".
