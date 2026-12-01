@@ -1,4 +1,4 @@
-package de.vantrex.skysens.client.features.warp;
+package de.vantrex.skysens.client.ui;
 
 import de.vantrex.skysens.client.skyblock.coop.CoopMemberTracker;
 import de.vantrex.skysens.client.skyblock.coop.CoopRepository.Coop;

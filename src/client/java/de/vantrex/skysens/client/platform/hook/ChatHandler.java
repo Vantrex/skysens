@@ -1,7 +1,7 @@
 package de.vantrex.skysens.client.platform.hook;
 
 import de.vantrex.skysens.client.SkysensClient;
-import de.vantrex.skysens.client.features.warp.WarpToMenuScreen;
+import de.vantrex.skysens.client.ui.WarpToMenuScreen;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.core.feature.FeatureRegistry;
 import de.vantrex.skysens.client.core.feature.FeatureService;
