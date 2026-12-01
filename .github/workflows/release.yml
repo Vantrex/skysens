@@ -85,4 +85,5 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: SkySens ${{ env.VERSION }}
           body_path: changelog.md
-          files: build/libs/skysens-${{ env.VERSION }}.jar
+          files: mod/build/libs/skysens-${{ env.VERSION }}.jar
+          fail_on_unmatched_files: true

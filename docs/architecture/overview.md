@@ -1,12 +1,31 @@
 # Architecture overview
 
+## Gradle modules
+
+The repository is one Gradle build with three modules (`settings.gradle.kts`). The root has no build script; each
+module declares its own plugins. `gradle.properties` (versions, `mod_version`) stays at the root and applies to all.
+
+| Module | Directory | What it is |
+|---|---|---|
+| `:mod` | `mod/` | The Fabric client mod (Loom). Builds the release jar `mod/build/libs/skysens-<version>.jar` |
+| `:shared` | `shared/` | Plain Java 25 library (`de.vantrex.skysens.shared`) for DTOs and helpers used by both the mod and the backend. No Minecraft, Fabric or Spring dependencies. Shaded (not relocated) into the mod jar |
+| `:backend` | `backend/` | Spring Boot server (`de.vantrex.skysens.backend`). Built and tested in CI, never published |
+
+Dependencies: `mod` → `shared` ← `backend`. The mod and the backend never depend on each other.
+
+`sh ./gradlew build` builds all three. `sh ./gradlew runClient` starts the mod's dev client with the game directory
+`run/` at the repository root (set via `runDir("../run")` in `mod/build.gradle.kts`).
+`sh ./gradlew :backend:bootRun` starts the backend on port 8080 with the `local` profile, which keeps an H2 file
+database in `backend/data/` (git-ignored; delete it to start empty). Without a profile, e.g. in the backend's tests,
+H2 runs in memory. `GET /api/status` and `/actuator/health` show that it is up.
+
 ## Source sets
 
-Loom splits the code into two source sets (`splitEnvironmentSourceSets()` in `build.gradle.kts`):
+Loom splits the mod's code into two source sets (`splitEnvironmentSourceSets()` in `mod/build.gradle.kts`):
 
-- `src/main/` holds only resources and an empty `Skysens` main initializer: `fabric.mod.json`,
+- `mod/src/main/` holds only resources and an empty `Skysens` main initializer: `fabric.mod.json`,
   `skysens.client.mixins.json` and `skysens.accesswidener`.
-- `src/client/` holds the actual mod: `de.vantrex.skysens.client.*`, plus `assets/skysens/` (lang file and the
+- `mod/src/client/` holds the actual mod: `de.vantrex.skysens.client.*`, plus `assets/skysens/` (lang file and the
   config screen fonts).
 
 ## Startup

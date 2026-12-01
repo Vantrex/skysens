@@ -1,0 +1,5 @@
+# Local development (`sh ./gradlew :backend:bootRun` activates it): H2 file database in backend/data/.
+# Nothing to install, no Docker. Delete backend/data/ to start with an empty database.
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/skysens;AUTO_SERVER=FALSE
