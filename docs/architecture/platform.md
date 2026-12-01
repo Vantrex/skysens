@@ -22,7 +22,8 @@ injection point and delegates to them.
 | `EntityRenderStateMixin` | `EntityRenderState` | Duck interface `SkysensRenderStateExt` (extra fields on the render state) |
 | `ItemEntityRendererMixin` | `ItemEntityRenderer` | Dropped item scale |
 | `ItemInHandRendererMixin` | `ItemInHandRenderer` | `HeldItemRenderFeature`: held item transform |
-| `MinecraftMixin` | `Minecraft` | `CameraFeature`: perspective cycling |
+| `MinecraftMixin` | `Minecraft` | `CameraFeature`: perspective cycling; `stop()` asks `DevUpdateService` before quitting |
+| `WindowMixin` | `Window` | Skips the close-button callback (shutdown watchdog) while the dev update question will show |
 | `HudMixin` | `Hud` | `CameraFeature`: forced crosshair |
 | `MouseMixin` | `MouseHandler` | `MouseFeature`: sensitivity |
 | `ClientPlayNetworkMixin` | `ClientPacketListener` | Strips "Don't <action>!" from titles |

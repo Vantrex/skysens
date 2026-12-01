@@ -38,6 +38,25 @@ public final class UpdateHelperMain {
         } catch (Exception e) {
             log("update failed: " + e);
         }
+        deleteOwnClassFiles();
+    }
+
+    /** Best effort: removes the temp directory this class was copied into by {@link UpdateInstaller}. */
+    private static void deleteOwnClassFiles() {
+        try {
+            Path root = Path.of(UpdateHelperMain.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            if (!root.getFileName().toString().startsWith("skysens-updater")) {
+                return;
+            }
+            try (java.util.stream.Stream<Path> files = Files.walk(root)) {
+                // deepest first, so directories are empty when they are deleted
+                for (Path file : files.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.deleteIfExists(file);
+                }
+            }
+        } catch (Exception e) {
+            // the OS cleans its temp folder eventually
+        }
     }
 
     private static void run(long pid, Path currentJar, Path stagedJar, Path targetJar, Path marker) throws Exception {

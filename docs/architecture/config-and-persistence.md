@@ -34,6 +34,8 @@ Conventions:
   `ZoneDropdownEditorStub`, which only exists so MoulConfig keeps the option in the tree.
 - `guiTheme` and `guiFont` on `SkysensConfig` are `@Expose` without `@Category`, so they're saved but not shown as
   options. The theme picker in the screen header edits them.
+- `@ConfirmEnable(title, message)` on a boolean option makes the toggle open a confirmation screen before it
+  turns on (used by General → Updates → Auto-Update to Dev Builds). Turning it off needs no confirmation.
 - Read options live: `SkysensConfig.getInstance().<category>.<accordion>.<field>`.
 
 ### Loading safety and migrations

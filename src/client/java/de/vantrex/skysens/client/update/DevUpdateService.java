@@ -202,11 +202,10 @@ public final class DevUpdateService {
     // ------------------------------------------------------------------ check and download (worker thread)
 
     private void checkAndDownload() {
-        try {
-            HttpClient http = HttpClient.newBuilder()
-                    .followRedirects(HttpClient.Redirect.NORMAL)
-                    .connectTimeout(Duration.ofSeconds(10))
-                    .build();
+        try (HttpClient http = HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(Duration.ofSeconds(10))
+                .build()) {
             DevBuildInfo info = fetchInfo(http);
             Path dir = updatesDir();
             if (!isUpdate(info)) {
