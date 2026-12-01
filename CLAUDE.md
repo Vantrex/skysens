@@ -27,6 +27,7 @@ Almost all code lives in `src/client/java/de/vantrex/skysens/client/`, organised
 | `ui/` | The custom config screen built on top of MoulConfig's option tree |
 | `persistence/` | `RepositoryRegistry`: JSON repositories in `config/skysens/repositories/` |
 | `notification/`, `stats/`, `util/` | Notification display, server TPS/ping, small helpers |
+| `update/` | Opt-in dev build auto-updater (GitHub `dev-latest`), jar swap via a helper process after exit |
 
 Dependencies point inwards: `platform` → `core` ← `features` → `skyblock`/`integration`/`config`. Features never
 reference mixins; mixins mostly loop over the feature lists in `FeatureRegistry` (a few call one feature directly).
@@ -56,7 +57,8 @@ reference mixins; mixins mostly loop over the feature lists in `FeatureRegistry`
 
 ## Branching workflow
 
-- `development` is the integration branch for all feature work and publishes Modrinth alpha builds.
+- `development` is the integration branch for all feature work. Every push publishes a GitHub dev build;
+  Modrinth alphas only come from `alpha-*` tags (see Releases).
 - Promote `development` to `beta` when a beta is ready; `beta` publishes Modrinth beta builds.
 - Workflow changes on `development` reach `beta` when `development` is promoted/merged into `beta`.
 - Promote `beta` to `master` for a stable release. `master` only receives releases.
@@ -74,9 +76,14 @@ and creates a tagged GitHub release. `master` gets releases promoted from `beta`
 - The version comes from the git tags: the latest `v*` tag's patch number is bumped (`v1.0.3` → `1.0.4`).
 - For a minor/major release, set `mod_version` in `gradle.properties` (e.g. `1.1.0`) in the change
   that goes to `master`; a version higher than the latest tag is released as-is.
-- Every push to `development` runs `.github/workflows/alpha.yml`, which publishes an alpha to Modrinth
-  (version type `alpha`) as `<next release version>-alpha.<run number>`, e.g. `1.0.4-alpha.12`. Alphas create
-  no git tag or GitHub release, so they don't affect release numbering.
+- `.github/workflows/alpha.yml` versions development builds `<next release version>-alpha.<run number>`, e.g.
+  `1.0.4-alpha.12`:
+  - Every push to `development` publishes a dev build to the rolling GitHub prerelease `dev-latest` (jar plus
+    `version.json`). The opt-in in-game dev auto-updater (`update/DevUpdateService`) reads it. Nothing goes to Modrinth.
+  - Pushing a tag `alpha-*` on a development commit publishes that commit to Modrinth as an alpha
+    (`git tag alpha-<name> origin/development && git push origin alpha-<name>`).
+  - Neither creates a `v*` tag or a regular GitHub release, so they don't affect release numbering. Never name
+    other tags `v…`: `release.yml` derives the version from the latest `v*` tag.
 - Every push to `beta` runs `.github/workflows/beta.yml`, which publishes a beta to Modrinth
   (version type `beta`) as `<next release version>-beta.<run number>`, e.g. `1.0.4-beta.12`. Betas create
   no git tag or GitHub release, so they don't affect release numbering.

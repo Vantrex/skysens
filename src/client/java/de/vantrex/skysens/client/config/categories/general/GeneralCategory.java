@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client.config.categories.general;
 
 import de.vantrex.skysens.client.skyblock.profit.config.ProfitTrackerAccordion;
+import de.vantrex.skysens.client.update.config.UpdatesAccordion;
 
 import com.google.gson.annotations.Expose;
 import de.vantrex.skysens.client.notification.NotificationDisplayTypeEnum;
@@ -57,5 +58,10 @@ public class GeneralCategory {
     @Accordion
     @Expose
     public ProfitTrackerAccordion profitTracker = new ProfitTrackerAccordion();
+
+    @ConfigOption(name = "Updates", desc = "Automatic updates to SkySens development builds")
+    @Accordion
+    @Expose
+    public UpdatesAccordion updates = new UpdatesAccordion();
 
 }
