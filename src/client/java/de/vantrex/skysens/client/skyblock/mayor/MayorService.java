@@ -27,6 +27,8 @@ public final class MayorService {
     private static final String ELECTION_URL = "https://api.hypixel.net/v2/resources/skyblock/election";
     private static final long REFRESH_INTERVAL_MS = 10 * 60 * 1000;
     private static final long RETRY_INTERVAL_MS = 60 * 1000;
+    /** Data older than this (failed refreshes since) is treated as unknown, a term change could have happened. */
+    private static final long MAX_DATA_AGE_MS = 3 * 60 * 60 * 1000;
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     @Getter
@@ -40,6 +42,7 @@ public final class MayorService {
     /** Counts successful refreshes, so a consumer can tell that the data is newer than something it saw. */
     private volatile long dataVersion;
     private volatile long nextRefreshAt;
+    private volatile long lastSuccessAt;
 
     private MayorService() {
     }
@@ -68,12 +71,12 @@ public final class MayorService {
 
     /** Whether the mayor or the minister has this perk (case-insensitive); false while the data isn't known. */
     public boolean hasPerk(String perkName) {
-        return this.activePerks.contains(perkName.toLowerCase(Locale.ROOT));
+        return this.isDataKnown() && this.activePerks.contains(perkName.toLowerCase(Locale.ROOT));
     }
 
     /** Whether the election data was fetched successfully at least once; before that {@link #hasPerk} says false. */
     public boolean isDataKnown() {
-        return this.dataKnown;
+        return this.dataKnown && System.currentTimeMillis() - this.lastSuccessAt <= MAX_DATA_AGE_MS;
     }
 
     /** Increases with every successful refresh. */
@@ -103,30 +106,27 @@ public final class MayorService {
 
     /** The mayor and minister of the last successful fetch; empty values while {@link #isDataKnown()} is false. */
     public Election getElection() {
-        return this.election;
+        return this.isDataKnown() ? this.election : Election.EMPTY;
     }
 
     public @Nullable String getMayorName() {
-        return this.election.mayor();
+        return this.getElection().mayor();
     }
 
     public @Nullable String getMinisterName() {
-        return this.election.minister();
+        return this.getElection().minister();
     }
 
     private static Election collectElection(JsonObject root) {
         final JsonObject mayor = object(root, "mayor");
-        if (mayor == null) {
-            return Election.EMPTY;
-        }
         final List<String> mayorPerks = new ArrayList<>();
-        final JsonElement perks = mayor.get("perks");
+        final JsonElement perks = mayor == null ? null : mayor.get("perks");
         if (perks != null && perks.isJsonArray()) {
             for (final JsonElement perk : perks.getAsJsonArray()) {
                 addOriginal(mayorPerks, perk);
             }
         }
-        JsonObject minister = object(mayor, "minister");
+        JsonObject minister = mayor == null ? null : object(mayor, "minister");
         if (minister == null) {
             minister = object(root, "minister");
         }
@@ -135,7 +135,7 @@ public final class MayorService {
         if (minister != null) {
             ministerName = text(minister.get("name"));
             addOriginal(ministerPerks, minister.get("perk"));
-        } else {
+        } else if (mayor != null) {
             final JsonObject candidate = electionMinister(mayor);
             if (candidate != null) {
                 ministerName = text(candidate.get("name"));
@@ -150,7 +150,7 @@ public final class MayorService {
                 }
             }
         }
-        return new Election(text(mayor.get("name")), ministerName, List.copyOf(mayorPerks), List.copyOf(ministerPerks));
+        return new Election(mayor == null ? null : text(mayor.get("name")), ministerName, List.copyOf(mayorPerks), List.copyOf(ministerPerks));
     }
 
     private static @Nullable String text(@Nullable JsonElement element) {
@@ -187,12 +187,13 @@ public final class MayorService {
             perks = perkSet(fresh);
             success = true;
         } catch (Exception e) {
-            LOGGER.warn("Could not refresh Hypixel mayor data; keeping the previous perks", e);
+            LOGGER.warn("Could not refresh Hypixel mayor data; previous perks expire after the max data age", e);
         } finally {
             if (success) {
                 this.activePerks = perks;
                 this.election = fresh;
                 this.dataKnown = true;
+                this.lastSuccessAt = System.currentTimeMillis();
                 this.dataVersion++;
             }
             this.nextRefreshAt = System.currentTimeMillis() + (success ? REFRESH_INTERVAL_MS : RETRY_INTERVAL_MS);

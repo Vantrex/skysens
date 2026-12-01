@@ -4,7 +4,6 @@ import de.vantrex.skysens.client.SkysensClient;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.core.feature.AfterTickFeature;
 import de.vantrex.skysens.client.core.feature.GameMessageListeningFeature;
-import de.vantrex.skysens.client.features.dungeon.DungeonRunStats;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
 import de.vantrex.skysens.client.skyblock.event.DungeonClassChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.DungeonClassLevelUpEvent;
@@ -163,7 +162,7 @@ public final class DungeonClassTracker implements GameMessageListeningFeature, A
                 return matcher.group(1);
             }
         }
-        return DungeonRunStats.getInstance().getCurrentFloor();
+        return DungeonFloorState.getCurrentFloor();
     }
 
     private void readTabList() {
@@ -249,7 +248,7 @@ public final class DungeonClassTracker implements GameMessageListeningFeature, A
             this.selectedClassLevel = Math.max(level, this.storedLevel(profile, dungeonClass));
             save = true;
             if (profile != null) {
-                RepositoryRegistry.DUNGEON_CLASS_REPOSITORY.selectedClasses.put(profile, dungeonClass.name());
+                RepositoryRegistry.DUNGEON_CLASS_REPOSITORY.selectedClasses.put(profileKey(profile), dungeonClass.name());
             }
             EventListenerRegistry.REGISTRY.fireEvent(new DungeonClassChangeEvent(old, dungeonClass));
         } else if (level > 0 && level != oldLevel) {
@@ -260,18 +259,23 @@ public final class DungeonClassTracker implements GameMessageListeningFeature, A
             }
         }
         if (save && profile != null && this.selectedClassLevel > 0) {
-            RepositoryRegistry.DUNGEON_CLASS_REPOSITORY.classLevels.put(profile + ":" + dungeonClass.name(), this.selectedClassLevel);
+            RepositoryRegistry.DUNGEON_CLASS_REPOSITORY.classLevels.put(profileKey(profile) + ":" + dungeonClass.name(), this.selectedClassLevel);
         }
         if (save) {
             RepositoryRegistry.saveRepository(RepositoryRegistry.DUNGEON_CLASS_REPOSITORY);
         }
     }
 
+    /** Profile names like "Lemon" repeat across accounts, so the saved data is keyed by player UUID and profile name. */
+    private static String profileKey(String profile) {
+        return Minecraft.getInstance().getUser().getProfileId() + ":" + profile;
+    }
+
     private int storedLevel(@Nullable String profile, DungeonClass dungeonClass) {
         if (profile == null) {
             return 0;
         }
-        return RepositoryRegistry.DUNGEON_CLASS_REPOSITORY.classLevels.getOrDefault(profile + ":" + dungeonClass.name(), 0);
+        return RepositoryRegistry.DUNGEON_CLASS_REPOSITORY.classLevels.getOrDefault(profileKey(profile) + ":" + dungeonClass.name(), 0);
     }
 
     private void onProfileChange(ProfileChangeEvent event) {
@@ -279,7 +283,7 @@ public final class DungeonClassTracker implements GameMessageListeningFeature, A
             return;
         }
         final DungeonClass stored = DungeonClass.fromDisplayName(
-                RepositoryRegistry.DUNGEON_CLASS_REPOSITORY.selectedClasses.get(event.getNewProfile()));
+                RepositoryRegistry.DUNGEON_CLASS_REPOSITORY.selectedClasses.get(profileKey(event.getNewProfile())));
         final DungeonClass old = this.selectedClass;
         this.selectedClass = stored;
         this.selectedClassLevel = stored == null ? 0 : this.storedLevel(event.getNewProfile(), stored);

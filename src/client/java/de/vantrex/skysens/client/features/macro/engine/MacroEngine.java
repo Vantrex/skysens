@@ -188,7 +188,7 @@ public final class MacroEngine {
         }
 
         final ActionOutcome outcome = type.execute(node, ctx);
-        if (type.sendsToServer() && (outcome.isRan() || outcome.isWaiting())) {
+        if (type.sendsToServer() && outcome.isRan()) {
             MacroSender.admit();
         }
         if (outcome.isRan()) {
@@ -200,7 +200,8 @@ public final class MacroEngine {
             this.hint(cooldownLeft > 0
                     ? "Waiting for transfer cooldown (" + formatSeconds(cooldownLeft) + ")"
                     : "Queued after the previous transfer command");
-            CooldownTracker.getInstance().start(cooldownKey, Params.getInt(node.params, ActionParams.COOLDOWN_MS, 0));
+            // the cooldown and the press-rate count start when the held command is really sent, not if it is dropped
+            TransferWaitQueue.attachCooldown(cooldownKey, Params.getInt(node.params, ActionParams.COOLDOWN_MS, 0));
             return new Resolution(paths, chosen, Resolution.Outcome.RAN, outcome.message());
         }
         ClientUtil.sendDebug("Macro \"" + workflowName + "\" failed: " + outcome.message());

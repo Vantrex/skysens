@@ -2,7 +2,7 @@ package de.vantrex.skysens.client.platform.hook;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.vantrex.skysens.client.SkysensClient;
-import de.vantrex.skysens.client.features.warp.WarpToMenuScreen;
+import de.vantrex.skysens.client.ui.WarpToMenuScreen;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;

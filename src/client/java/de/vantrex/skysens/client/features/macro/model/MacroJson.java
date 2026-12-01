@@ -98,8 +98,8 @@ public final class MacroJson {
         return out;
     }
 
-    public static List<JsonObject> workflowsToRaw(List<Workflow> workflows) {
-        final List<JsonObject> out = new java.util.ArrayList<>();
+    public static List<JsonElement> workflowsToRaw(List<Workflow> workflows) {
+        final List<JsonElement> out = new java.util.ArrayList<>();
         for (Workflow workflow : workflows) {
             out.add(workflowToJson(workflow));
         }

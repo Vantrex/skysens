@@ -72,6 +72,9 @@ public final class SendChatNode implements ActionNodeType {
             return ActionOutcome.failed(PlaceholderRenderer.notKnownMessage(unresolved));
         }
         final Channel channel = Params.getEnum(node.params, "channel", Channel.class, Channel.ALL);
+        if (MacroSender.sanitize(message).isBlank()) {
+            return ActionOutcome.failed("empty message"); // before the pc/cc prefix, which would send a bare command
+        }
         return switch (channel) {
             case ALL -> MacroSender.sendChat(message);
             case PARTY -> message.startsWith("/") ? ActionOutcome.failed("chat messages must not start with /") : MacroSender.sendCommand("pc " + message);

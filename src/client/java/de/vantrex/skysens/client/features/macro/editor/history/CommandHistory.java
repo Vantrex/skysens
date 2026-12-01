@@ -17,6 +17,7 @@ public final class CommandHistory {
     private final EditorState state;
     private final Deque<EditorCommand> undo = new ArrayDeque<>();
     private final Deque<EditorCommand> redo = new ArrayDeque<>();
+    private boolean breakNextMerge;
 
     public CommandHistory(EditorState state) {
         this.state = state;
@@ -28,12 +29,19 @@ public final class CommandHistory {
         this.record(command);
     }
 
+    /** The next recorded command becomes its own undo step even if it would merge with the previous one. */
+    public void breakMerge() {
+        this.breakNextMerge = true;
+    }
+
     /** Pushes a command whose effect is already applied (a finished drag, a typed character). */
     public void record(EditorCommand command) {
         this.redo.clear();
         this.state.markDirty();
+        final boolean split = this.breakNextMerge;
+        this.breakNextMerge = false;
         final EditorCommand top = this.undo.peekFirst();
-        if (top != null && top.mergeWith(command)) {
+        if (!split && top != null && top.mergeWith(command)) {
             return;
         }
         this.undo.addFirst(command);

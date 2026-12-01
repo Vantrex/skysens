@@ -165,7 +165,7 @@ public final class NodeDetailsPanel {
                 }
             }
             this.record(node, key, removed);
-        }, true);
+        }, true, () -> this.state.history().breakMerge());
         this.fields = new ParamFieldList(type.params(), node.params, ctx);
     }
 

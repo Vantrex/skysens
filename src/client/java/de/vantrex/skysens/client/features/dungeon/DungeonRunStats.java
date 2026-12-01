@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client.features.dungeon;
 
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
+import de.vantrex.skysens.client.skyblock.dungeon.DungeonFloorState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -85,9 +86,6 @@ public final class DungeonRunStats {
 
     /** Insertion ordered, a floor moves to the end when it gets a new run. */
     private final Map<String, FloorStats> session = new LinkedHashMap<>();
-    /** The floor of the current (or last) dungeon instance, null outside of floors (e.g. Entrance). */
-    private @Nullable String currentFloor;
-
     /** Records a finished run and returns the session stats of its floor, now including it. */
     public synchronized @NotNull FloorStats record(@NotNull String floor, long seconds, int score, boolean sPlus, int deaths) {
         FloorStats sessionStats = null;
@@ -117,12 +115,12 @@ public final class DungeonRunStats {
         }
     }
 
-    public synchronized void setCurrentFloor(@Nullable String floor) {
-        this.currentFloor = floor;
+    public void setCurrentFloor(@Nullable String floor) {
+        DungeonFloorState.setCurrentFloor(floor);
     }
 
-    public synchronized @Nullable String getCurrentFloor() {
-        return this.currentFloor;
+    public @Nullable String getCurrentFloor() {
+        return DungeonFloorState.getCurrentFloor();
     }
 
     public synchronized int getTotalRuns(@NotNull Scope scope) {

@@ -359,8 +359,10 @@ public final class PetTracker implements GameMessageListeningFeature, AfterTickF
             this.knownPets.clear();
         }
         // restored silently: it is only what we saw last, the tab list has the final word
-        this.activePet = event.getNewProfile() == null ? null : RepositoryRegistry.ACTIVE_PET_REPOSITORY.get(event.getNewProfile());
-        this.stateKnown = event.getNewProfile() != null;
+        final String key = event.getNewProfile() == null ? null : repositoryKey(event.getNewProfile());
+        this.activePet = key == null ? null : RepositoryRegistry.ACTIVE_PET_REPOSITORY.get(key);
+        // no saved entry means never seen on this profile: unknown until the tab list, chat or /pets confirms
+        this.stateKnown = key != null && RepositoryRegistry.ACTIVE_PET_REPOSITORY.isKnown(key);
         this.lastNonTabChangeMs = 0;
     }
 
@@ -373,7 +375,13 @@ public final class PetTracker implements GameMessageListeningFeature, AfterTickF
         if (source != PetChangeSource.TAB_LIST && source != PetChangeSource.LOADOUT) {
             this.lastNonTabChangeMs = System.currentTimeMillis();
         }
+        final boolean wasKnown = this.stateKnown;
+        this.stateKnown = true;
         if (old == null && newPet == null) {
+            if (!wasKnown) {
+                // first confirmation that there is no pet: remember it, a missing entry means unknown
+                this.setActive(null);
+            }
             return;
         }
         if (old != null && newPet != null && samePet(old, newPet)) {
@@ -392,6 +400,10 @@ public final class PetTracker implements GameMessageListeningFeature, AfterTickF
         EventListenerRegistry.REGISTRY.fireEvent(new PetChangeEvent(old, newPet, source));
     }
 
+    private static String repositoryKey(String profile) {
+        return ActivePetRepository.key(Minecraft.getInstance().getUser().getProfileId().toString(), profile);
+    }
+
     private void setActive(@Nullable Pet pet) {
         this.activePet = pet;
         final String profile = ProfileService.getInstance().getCurrentProfile();
@@ -400,7 +412,7 @@ public final class PetTracker implements GameMessageListeningFeature, AfterTickF
             return;
         }
         try {
-            RepositoryRegistry.ACTIVE_PET_REPOSITORY.set(profile, pet);
+            RepositoryRegistry.ACTIVE_PET_REPOSITORY.set(repositoryKey(profile), pet);
             RepositoryRegistry.saveRepository(RepositoryRegistry.ACTIVE_PET_REPOSITORY);
         } catch (RuntimeException e) {
             ClientUtil.sendDebug("Couldn't save the active pet: " + e.getMessage());

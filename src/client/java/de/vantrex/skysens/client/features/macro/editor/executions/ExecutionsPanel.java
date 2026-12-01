@@ -390,7 +390,7 @@ public final class ExecutionsPanel {
         final ExecutionRecord record = found.record;
         if (found.workflow != null) {
             this.state.setPinned(record);
-            this.selectWorkflow.accept(found.workflow);
+            this.jumpTo(found.workflow);
             return true;
         }
         if (this.expanded.remove(record)) {
@@ -404,10 +404,20 @@ public final class ExecutionsPanel {
             final GraphWalker.PathResult shown = chosen != null ? chosen
                     : record.resolution().paths().isEmpty() ? null : record.resolution().paths().get(0);
             if (shown != null) {
-                this.selectWorkflow.accept(shown.ref().workflow());
+                this.jumpTo(shown.ref().workflow());
             }
         }
         return true;
+    }
+
+    /** Opens the editor's own workflow with the record's id; a record of a macro that is gone or was reloaded is skipped. */
+    private void jumpTo(Workflow recorded) {
+        for (Workflow workflow : this.state.workflows()) {
+            if (workflow.id != null && workflow.id.equals(recorded.id)) {
+                this.selectWorkflow.accept(workflow);
+                return;
+            }
+        }
     }
 
     public boolean mouseScrolled(double mx, double my, double scrollY) {

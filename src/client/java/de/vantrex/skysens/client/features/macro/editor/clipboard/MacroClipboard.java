@@ -123,15 +123,17 @@ public final class MacroClipboard {
     public static Pasted nodesFor(MacroDocument doc, double worldX, double worldY) {
         final List<MacroNode> nodes = new ArrayList<>(doc.nodes);
         final List<Connection> connections = new ArrayList<>(doc.connections);
-        for (Workflow workflow : doc.workflows) {
-            nodes.addAll(workflow.nodes);
-            connections.addAll(workflow.connections);
-        }
-        // only wires between the pasted nodes survive
-        final java.util.Set<String> ids = new java.util.HashSet<>();
-        nodes.forEach(n -> ids.add(n.id));
-        connections.removeIf(c -> !ids.contains(c.from) || !ids.contains(c.to));
+        // only wires between the pasted nodes survive; each group is remapped on its own so equal old ids can't collide
+        removeDanglingWires(nodes, connections);
         IdRemap.nodes(nodes, connections);
+        for (Workflow workflow : doc.workflows) {
+            final List<MacroNode> wfNodes = new ArrayList<>(workflow.nodes);
+            final List<Connection> wfConnections = new ArrayList<>(workflow.connections);
+            removeDanglingWires(wfNodes, wfConnections);
+            IdRemap.nodes(wfNodes, wfConnections);
+            nodes.addAll(wfNodes);
+            connections.addAll(wfConnections);
+        }
         if (!nodes.isEmpty()) {
             int minX = Integer.MAX_VALUE;
             int minY = Integer.MAX_VALUE;
@@ -147,6 +149,12 @@ public final class MacroClipboard {
             }
         }
         return new Pasted(nodes, connections);
+    }
+
+    private static void removeDanglingWires(List<MacroNode> nodes, List<Connection> connections) {
+        final java.util.Set<String> ids = new java.util.HashSet<>();
+        nodes.forEach(n -> ids.add(n.id));
+        connections.removeIf(c -> !ids.contains(c.from) || !ids.contains(c.to));
     }
 
     /** The macros of a document as new, switched-off workflows with new ids and unique names (Import, templates). */

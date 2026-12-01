@@ -8,7 +8,6 @@ import de.vantrex.skysens.client.features.macro.condition.ConditionType;
 import de.vantrex.skysens.client.features.macro.condition.ConditionTypes;
 import de.vantrex.skysens.client.features.macro.editor.HoverTip;
 import de.vantrex.skysens.client.features.macro.editor.edit.GraphEdit;
-import de.vantrex.skysens.client.features.macro.editor.history.EditNodeCommand;
 import de.vantrex.skysens.client.features.macro.node.param.Choice;
 import de.vantrex.skysens.client.features.macro.node.param.ParamSpec;
 import de.vantrex.skysens.client.features.macro.node.param.Params;
@@ -205,8 +204,12 @@ public final class ConditionListEditor {
         }
 
         private void setType(String id) {
+            if (id.equals(this.type())) {
+                return;
+            }
             final ConditionType type = ConditionTypes.get(id);
             this.rule.addProperty("type", id);
+            this.fields = null;
             this.rule.add("params", type == null ? new JsonObject() : ParamSpec.defaults(type.params()));
             this.owner.changed.run();
         }
@@ -453,7 +456,7 @@ public final class ConditionListEditor {
                 at = index;
             }
             list.addAll(at, created);
-            EditNodeCommand.breakMerge();
+            this.owner.ctx.breakMerge().run();
             this.owner.changed.run();
         }
 

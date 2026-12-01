@@ -4,6 +4,7 @@ import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.config.categories.general.TransferCooldownQueueMode;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.features.macro.MacroConstants;
+import de.vantrex.skysens.client.features.macro.engine.MacroGate;
 import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
 import de.vantrex.skysens.client.skyblock.event.TransferCooldownDeniedEvent;
 import de.vantrex.skysens.client.skyblock.event.TransferCooldownEndEvent;
@@ -38,7 +39,8 @@ import java.util.Locale;
  */
 public final class TransferWaitQueue {
 
-    private record Held(String command, long queuedAtMs) {
+    /** A held command; {@code cooldownKey} (nullable) is the action node cooldown to start once it is really sent. */
+    private record Held(String command, long queuedAtMs, @Nullable String cooldownKey, long cooldownMs) {
     }
 
     private record Sent(String command, long atMs) {
@@ -83,7 +85,7 @@ public final class TransferWaitQueue {
      * command was not held.
      */
     static boolean enqueue(String command) {
-        final Held held = new Held(command, System.currentTimeMillis());
+        final Held held = new Held(command, System.currentTimeMillis(), null, 0);
         if (SkysensConfig.getInstance().generalCategory.transferCooldownQueueMode == TransferCooldownQueueMode.KEEP_NEWEST) {
             QUEUE.clear();
             QUEUE.addLast(held);
@@ -94,6 +96,17 @@ public final class TransferWaitQueue {
         }
         QUEUE.addLast(held);
         return true;
+    }
+
+    /**
+     * Ties the node cooldown to the command that was just enqueued: it starts when the command is actually sent, and
+     * never if the command is dropped. Also counts the press in the press-rate window at that point.
+     */
+    public static void attachCooldown(String cooldownKey, long cooldownMs) {
+        final Held last = QUEUE.pollLast();
+        if (last != null) {
+            QUEUE.addLast(new Held(last.command(), last.queuedAtMs(), cooldownKey, cooldownMs));
+        }
     }
 
     /** Called by {@link MacroSender} for every command a macro sent. */
@@ -120,6 +133,11 @@ public final class TransferWaitQueue {
         if (QUEUE.isEmpty()) {
             return;
         }
+        if (!SkysensConfig.getInstance().macroCategory.enabled
+                || !SkysensConfig.getInstance().generalCategory.waitForTransferCooldown) {
+            QUEUE.clear(); // macros or the option were switched off: nothing may be sent later
+            return;
+        }
         final Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) {
             return; // between worlds: hold, the next tick in a world decides
@@ -140,11 +158,18 @@ public final class TransferWaitQueue {
                 || MacroSender.sinceLastSend() < MacroConstants.QUEUE_SEND_GAP_MS) {
             return;
         }
+        if (MacroGate.check() != MacroGate.State.WORLD) {
+            return; // a screen is open (or not in the world): hold, no macro acts while a menu is open
+        }
         final Held held = QUEUE.pollFirst();
         if (held == null || !MacroSender.sendNow(held.command())) {
             return;
         }
         lastProgressMs = now;
+        MacroSender.admit();
+        if (held.cooldownKey() != null) {
+            CooldownTracker.getInstance().start(held.cooldownKey(), held.cooldownMs());
+        }
     }
 
     private static boolean isInFlight(long now) {

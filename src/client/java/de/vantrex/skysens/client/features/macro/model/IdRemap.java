@@ -48,9 +48,30 @@ public final class IdRemap {
         }
     }
 
+    /**
+     * Only the rule and group objects (elements of "conditions" / "rules" lists, nested groups included) carry ids.
+     * A rule's own "params" is never entered: there "id" is user data (the SkyBlock item id of item conditions).
+     */
     private static void remapParams(JsonElement element, String nodeId, Map<String, String> ruleIds) {
-        if (element.isJsonObject()) {
-            final JsonObject object = element.getAsJsonObject();
+        if (!element.isJsonObject()) {
+            return;
+        }
+        final JsonObject params = element.getAsJsonObject();
+        for (String key : new String[]{"conditions", "rules"}) {
+            remapList(params.get(key), nodeId, ruleIds);
+        }
+    }
+
+    private static void remapList(JsonElement list, String nodeId, Map<String, String> ruleIds) {
+        if (list == null || !list.isJsonArray()) {
+            return;
+        }
+        final JsonArray array = list.getAsJsonArray();
+        for (JsonElement child : array) {
+            if (!child.isJsonObject()) {
+                continue;
+            }
+            final JsonObject object = child.getAsJsonObject();
             final JsonElement id = object.get("id");
             if (id != null && id.isJsonPrimitive() && id.getAsJsonPrimitive().isString()) {
                 final String old = id.getAsString();
@@ -59,14 +80,8 @@ public final class IdRemap {
                 ruleIds.put(nodeId + ":" + old, fresh);
                 object.addProperty("id", fresh);
             }
-            for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
-                remapParams(entry.getValue(), nodeId, ruleIds);
-            }
-        } else if (element.isJsonArray()) {
-            final JsonArray array = element.getAsJsonArray();
-            for (JsonElement child : array) {
-                remapParams(child, nodeId, ruleIds);
-            }
+            // nested groups; the rule's "params" is skipped on purpose
+            remapParams(object, nodeId, ruleIds);
         }
     }
 

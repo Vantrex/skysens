@@ -16,9 +16,22 @@ import java.util.Map;
 @NoArgsConstructor
 public class ActivePetRepository {
 
-    /** Profile name ("Lemon") to its active pet; a profile without an active pet has no entry. */
+    /**
+     * {@link #key Player UUID and profile name} to its active pet. A profile that was seen without an active pet has an
+     * entry without a type, a profile never seen has no entry.
+     */
     @Expose
     public Map<String, PetData> activePets = new HashMap<>();
+
+    /** Profile names like "Lemon" repeat across accounts, so entries are keyed by player UUID and profile name. */
+    public static @NotNull String key(@NotNull String playerUuid, @NotNull String profile) {
+        return playerUuid + ":" + profile;
+    }
+
+    /** Whether the active pet (or its absence) was saved for this key. */
+    public synchronized boolean isKnown(@NotNull String key) {
+        return this.activePets.containsKey(key);
+    }
 
     public synchronized @Nullable Pet get(@NotNull String profile) {
         final PetData data = this.activePets.get(profile);
@@ -27,7 +40,7 @@ public class ActivePetRepository {
 
     public synchronized void set(@NotNull String profile, @Nullable Pet pet) {
         if (pet == null) {
-            this.activePets.remove(profile);
+            this.activePets.put(profile, new PetData());
         } else {
             this.activePets.put(profile, PetData.of(pet));
         }

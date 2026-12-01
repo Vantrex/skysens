@@ -13,7 +13,7 @@ import de.vantrex.skysens.client.features.macro.node.param.Choice;
 import de.vantrex.skysens.client.features.macro.node.param.ParamKind;
 import de.vantrex.skysens.client.features.macro.node.param.ParamSpec;
 import de.vantrex.skysens.client.features.macro.node.param.Params;
-import de.vantrex.skysens.client.features.warp.WarpToMenuScreen;
+import de.vantrex.skysens.client.ui.WarpToMenuScreen;
 import de.vantrex.skysens.client.ui.HudEditorScreen;
 import de.vantrex.skysens.client.ui.SkysensConfigScreen;
 import net.minecraft.client.Minecraft;
