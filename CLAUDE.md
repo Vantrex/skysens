@@ -42,6 +42,7 @@ reference mixins; mixins mostly loop over the feature lists in `FeatureRegistry`
 | Config options, the config screen, saved data | [docs/architecture/config-and-persistence.md](docs/architecture/config-and-persistence.md) |
 | `!commands` in party/co-op chat | [docs/architecture/chat-commands.md](docs/architecture/chat-commands.md) |
 | Conditional macros (nodes, conditions, engine, editor) | [docs/architecture/macros.md](docs/architecture/macros.md) |
+| BI / tracker system (event model, backend, auth, upload queue, co-op sharing) | [docs/architecture/bi.md](docs/architecture/bi.md) |
 | Location/zones, prices, profit, SkyHanni/Odin integration | [docs/architecture/skyblock-and-integrations.md](docs/architecture/skyblock-and-integrations.md) |
 
 ## Rules that are easy to break
