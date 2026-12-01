@@ -8,7 +8,8 @@ This is the agreed design that the BI tickets (T003-T017) implement. Where it sa
 ## Principles
 
 - **Read-only tracking.** BI only observes chat, the sidebar, the tab list, menus the player opens and the Mod API.
-  It never sends input, clicks, commands or packets to Hypixel. No automation of any kind.
+  It never sends input, clicks, commands or packets to Hypixel. No automation of any kind. The hard rules are in
+  [Hypixel rules](#hypixel-rules).
 - **Opt-in, off by default.** Nothing is uploaded and nothing is written to the upload queue until the player turns
   BI on *and* logs in. See [Opt-in boundary](#opt-in-boundary).
 - **The Minecraft access token never reaches SkySens.** Login uses Mojang's `joinServer`/`hasJoined` handshake; the
@@ -252,8 +253,9 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 
 Decided: H2 file database locally, PostgreSQL in production, Flyway migrations that work on both.
 
-- Spring Boot profiles: `local` (H2 file `./data/skysens-bi`, `MODE=PostgreSQL`, dev login on) and `prod`
-  (PostgreSQL from environment variables). Runs with `sh ./gradlew :backend:bootRun`, no Docker.
+- Spring Boot profiles (as set up by T003): `local`, used by `sh ./gradlew :backend:bootRun` (H2 file database
+  `backend/data/skysens`, port 8080; T004/T006 add `MODE=PostgreSQL` and the dev login), the default profile (in-memory
+  H2, used by tests) and `prod` (PostgreSQL from environment variables, added by T004). No Docker.
 - Flyway scripts in `backend/src/main/resources/db/migration/` in the common SQL subset. Where a type really differs,
   use `spring.flyway.locations=classpath:db/migration/common,classpath:db/migration/{vendor}`, which Spring Boot
   resolves to `h2`/`postgresql`. Prefer the common subset; `TEXT`, `BIGINT`, `DOUBLE PRECISION`, `VARCHAR`,
@@ -351,7 +353,7 @@ persisted names:
 |---|---|---|---|
 | Enable BI | `biCategory.enabled` | off | `@ConfirmEnable` with a short text of what is uploaded and where. Off: nothing is queued or sent |
 | Backend URL | `biCategory.backendUrl` | the SkySens production URL once one exists; until then `http://localhost:8080` | Origin used for `JoinHash` |
-| Share with co-op | `biCategory.shareWithCoop` | off | Per player; see [Co-op](#co-op-sharing). Hidden or disabled until T011/T013 are done |
+| Share with co-op | `biCategory.shareWithCoop` | off | Per player; see [Co-op](#co-op-sharing). Hidden until T011 is done |
 | Upload status | (button, not saved) | | Shows logged in / queue size / last upload / last error |
 
 ### Opt-in boundary
@@ -398,8 +400,9 @@ backend is down or BI is off. The backend adds history and the dashboard on top.
 ## Co-op sharing
 
 Decided: each member opts in; an opted-in member shares everything; views are the co-op total and each member.
-**Pending T013 (Hypixel rules check): T011 must not start before T013 confirms that sharing co-op members' tracked
-data through a third-party service is allowed.**
+Hypixel's rules neither allow nor forbid this explicitly (T013); the user accepted that risk and kept co-op sharing in
+scope. It stays within the [Hypixel rules](#hypixel-rules): only the own co-op's members, only data each member
+recorded themselves and chose to share.
 
 ### Model
 
@@ -427,7 +430,7 @@ claim the same profile id" alone can be spoofed. Options:
 | C. Mutual claims only | Both players claim the same profile id | Simple | Spoofable; not acceptable |
 
 Recommendation: A for v1, designed so B can be added later without an API change (the check sits in front of storing
-a grant). The key policy question for B is an [open question](#open-questions) for the user and T013. Name to UUID
+a grant). The key policy question for B is an [open question](#open-questions) for the user. Name to UUID
 resolution uses Mojang's public profile lookup on the backend (no key), or the UUIDs from the Hypixel Mod API party
 data where available; T011 decides.
 
@@ -489,17 +492,36 @@ These become permanent with the first release that contains them. Never rename; 
 | Database | Table and column names (changed only through Flyway migrations) |
 | `key` values | Hypixel item ids and SkySens enum constant names used as keys (`ActivityType`, `DungeonClass`, ...) |
 
-## Hypixel rules and privacy
+## Hypixel rules
 
-- Read-only: BI parses what the client already receives and the menus the player opens. It never opens menus, sends
-  commands or clicks on its own. API calls to Hypixel, if any (option B above, T016), are made by the backend with its
-  own key, never by the mod with an embedded key.
+Checked in T013 against Hypixel's "Allowed Modifications" and "SkyBlock Rules" pages (2026-12-01). Tracking and
+dashboards are not an allowed category by name and the rules don't mention trackers or data export; the user accepted
+that risk. These are **hard rules for all BI code** (mod and backend). A change that breaks one doesn't get merged:
+
+- **Never automate anything.** No auto-claim, auto-relist, auto-sell, auto-bid or similar. BI never clicks, opens
+  menus, sends chat or commands, or presses keys on its own. A dashboard may *show* that an order is filled; acting on
+  it is always the player's own action.
+- **Never send extra packets to Hypixel.** BI doesn't change how the client talks to the Hypixel server. All BI network
+  traffic goes to the SkySens backend (and, for login, to Mojang).
+- **Data only from what the player already sees**: their own chat, the sidebar, the tab list, menus the player opened
+  themselves, and the Hypixel Mod API. No hidden data, no information the player couldn't see in game.
+- **No data about players outside the own co-op.** No tracking of other players' items, stats, combat or trades.
+  Co-op member names/UUIDs appear only in share grants; party members, visitors or trade partners are not recorded
+  (a trade is recorded as the player's own coin/item change, without the partner).
+- **No trading outside the game.** BI never offers features to trade items or coins between players outside the game
+  (no marketplace, price agreements or transfers between players through the backend): Hypixel bans IRL/third-party
+  trading.
+- **Mojang auth goes to Mojang's session server, not to Hypixel.** `joinServer` is a call to Mojang's API like a normal
+  server join; it sends nothing to Hypixel.
+- Hypixel API calls, if ever needed (co-op option B, T016), are made by the backend with its own key, never by the mod
+  with an embedded key.
+
+### Privacy
+
 - What leaves the client: the events above, the player's UUID and name (from the handshake), and nothing else. No
   chat logs, no other players' data except co-op member names/UUIDs in a share grant.
 - The player can turn BI off at any time and delete their data on the backend (`DELETE /me/data`, button in the BI
   category, T012).
-- Whether uploading own tracked data and co-op sharing are within Hypixel's allowed-modifications rules is verified in
-  T013 before T011 ships.
 
 ## Ticket breakdown review (T003-T017)
 
@@ -515,9 +537,9 @@ The breakdown holds. Corrections and additions, to be applied to the tickets by 
 | T008 | Clarify: `BazaarOrderRepository` stays the overlay state; migration = open-order snapshots. AH chat formats must be captured in the dev client / by the user first (like T014) |
 | T009 | Add: optional import of `ActivityTracker.json`; `time.active` spans as the basis for per-hour rates. Purse sidebar format to be captured first |
 | T010 | Split or mark: the events that already exist (slayer, dungeon, Diana, pets, sidebar events, mayor, co-op changes) are S; deaths outside dungeons and bits/motes have **unverified formats** and need capturing in game first, like T014 |
-| T011 | Blocked by T013. Implement option A; option B only if the user decides on a backend API key |
+| T011 | T013 done, risk accepted by the user, so not blocked by it. Implement option A; option B only if the user decides on a backend API key |
 | T012 | Depends on T006 (queries) and T005 (session cache). Include the delete-my-data button and the upload status |
-| T013 | No change; it gates T011 and any backend-side Hypixel API use (T016 option) |
+| T013 | Done; its outcome is the [Hypixel rules](#hypixel-rules) section, which every BI ticket must follow |
 | T014-T016 | Covered by the generic model (see [v2 categories](#v2-categories-in-the-same-envelope)): new event types only, no backend change. T016's API option depends on the API key question |
 | T017 | **Needs its own login design**: a browser can't do the Mojang `joinServer` handshake. Proposal: the player runs `/skysens bi weblogin` in game, the mod (already logged in) requests a one-time code from the backend and opens/prints a link that exchanges it for a web session |
 | new | Backend deployment / hosting for the production server ("own server later"): URL, TLS, PostgreSQL, secrets, backups. Needed before the default `backendUrl` can point anywhere but localhost |
@@ -532,7 +554,7 @@ These are the user's call. The design above works with any answer unless noted.
 2. **Retention.** Keep raw events forever, or delete them after N days and keep only hourly/daily rollups? Proposal:
    forever until it becomes a size problem, plus delete-on-request.
 3. **Co-op verification.** Option A (owner names the recipients, no Hypixel API key) for v1, or require option B (backend
-   checks membership with a Hypixel API key, which needs a production key from Hypixel)? Depends on T013.
+   checks membership with a Hypixel API key, which needs a production key from Hypixel)?
 4. **Legacy profit without a profile.** `ProfitRepository` is not per profile. Import it as "unknown profile"
    (proposal), or attribute it to the profile active at import time?
 5. **Import `ActivityTracker.json`** into the backend as well (proposal: yes, cheap), or leave the activity timeline
