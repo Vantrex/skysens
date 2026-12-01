@@ -3,6 +3,7 @@ package de.vantrex.skysens.client;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.visuals.VisualsSettingsTransfer;
+import de.vantrex.skysens.client.update.DevUpdateService;
 import de.vantrex.skysens.client.ui.HudEditorScreen;
 import de.vantrex.skysens.client.ui.SkysensConfigScreen;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
@@ -77,6 +78,7 @@ public class SkysensClient implements ClientModInitializer {
         KeyHandlers.register();
         HudHandlers.register();
         ProfitService.getInstance(); // starts counting time on SkyBlock
+        DevUpdateService.getInstance().init();
     }
 
     private void createConfigDirectory() {

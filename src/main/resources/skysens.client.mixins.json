@@ -16,6 +16,7 @@
     "ItemEntityRendererMixin",
     "ItemInHandRendererMixin",
     "MinecraftMixin",
+    "WindowMixin",
     "HudMixin",
     "ServerStatsMixin",
     "SystemChatPacketMixin",

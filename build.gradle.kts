@@ -30,6 +30,8 @@ val hypixel_mod_api_version: String = (project.findProperty("hypixel_mod_api_ver
 val hypixel_mod_api_fabric_version: String = (project.findProperty("hypixel_mod_api_fabric_version") as? String) ?: "1.0.2+build.1+mc26.1"
 val moulconfig_version: String = (project.findProperty("moulconfig_version") as? String) ?: "4.7.2"
 val fabric_language_kotlin_version: String = (project.findProperty("fabric_language_kotlin_version") as? String) ?: "1.14.2+kotlin.2.4.21"
+// Commit the jar was built from, set by CI (-Pgit_commit=...). The dev auto-updater uses it to skip identical builds.
+val git_commit: String = (project.findProperty("git_commit") as? String) ?: ""
 
 version = mod_version
 group = maven_group
@@ -126,6 +128,7 @@ tasks.processResources {
         "version" to project.version.toString(),
         "minecraft_version" to minecraft_version,
         "loader_version" to loader_version,
+        "git_commit" to git_commit,
     )
     inputs.properties(props)
     filesMatching("fabric.mod.json") {
