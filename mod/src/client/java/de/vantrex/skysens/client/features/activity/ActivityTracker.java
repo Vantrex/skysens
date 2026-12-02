@@ -2,10 +2,15 @@ package de.vantrex.skysens.client.features.activity;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import de.vantrex.skysens.client.bi.BiEvent;
+import de.vantrex.skysens.client.bi.BiRecorder;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.activity.config.ActivityAccordion;
 import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
+import de.vantrex.skysens.shared.bi.event.AttributeKeys;
+import de.vantrex.skysens.shared.bi.event.EventLimits;
+import de.vantrex.skysens.shared.bi.event.EventTypes;
 import lombok.Getter;
 import net.fabricmc.loader.api.FabricLoader;
 import org.jetbrains.annotations.NotNull;
@@ -27,6 +32,8 @@ public final class ActivityTracker {
 
     private static final int MAX_ENTRIES = 300;
     private static final long SAVE_INTERVAL_MS = 60_000L;
+    /** Island visits shorter than this are not recorded in BI. */
+    private static final long BI_MIN_VISIT_MS = 60_000L;
 
     @Getter
     private static final ActivityTracker instance = new ActivityTracker();
@@ -66,14 +73,46 @@ public final class ActivityTracker {
         return SkysensConfig.getInstance().chatCommandsCategory.activity;
     }
 
+    /** Whether the player uses {@code !activity}: only then the timeline is kept and saved locally. BI records either way. */
+    private static boolean localEnabled() {
+        return SkysensConfig.getInstance().chatCommandsCategory.commands.activity;
+    }
+
+    /** BI: one {@code activity.span} per occurrence (a merged local entry is several of these). */
+    private static void recordBi(@NotNull ActivityType type, @NotNull String label, long start, long end, int count) {
+        BiRecorder.getInstance().record(BiEvent.span(EventTypes.ACTIVITY_SPAN, Math.max(0, end - start))
+                .key(type.name())
+                .amount(count)
+                .attribute(AttributeKeys.LABEL, label.length() > EventLimits.MAX_ATTRIBUTE_VALUE_LENGTH
+                        ? label.substring(0, EventLimits.MAX_ATTRIBUTE_VALUE_LENGTH) : label)
+                .occurredAt(end));
+    }
+
+    /** A copy of the saved timeline (all kinds, oldest first) for the BI legacy import. */
+    public synchronized @NotNull List<Entry> allEntries() {
+        this.load();
+        final List<Entry> copy = new ArrayList<>();
+        for (final Entry entry : this.data.entries) {
+            final Entry c = new Entry();
+            c.type = entry.type;
+            c.label = entry.label;
+            c.start = entry.start;
+            c.end = entry.end;
+            c.count = entry.count;
+            copy.add(c);
+        }
+        return copy;
+    }
+
     /** Records one occurrence of a countable activity that took {@code durationMs} and just ended. */
     public synchronized void record(@NotNull ActivityType type, @NotNull String label, long durationMs) {
         this.load();
-        if (!type.isEnabled(config())) {
-            return;
-        }
         final long now = System.currentTimeMillis();
         final long start = now - Math.max(0, durationMs);
+        recordBi(type, label, start, now, 1);
+        if (!localEnabled() || !type.isEnabled(config())) {
+            return;
+        }
         final long maxGap = (long) (config().mergeGapMinutes * 60_000L);
         // merge into the latest entry of the same kind if it ended recently
         for (int i = this.data.entries.size() - 1; i >= 0; i--) {
@@ -104,7 +143,7 @@ public final class ActivityTracker {
     /** Called when the player changes island. */
     public synchronized void onLocationChange(@Nullable SkyblockLocationEnum newLocation) {
         this.load();
-        this.closeCurrentLocation(System.currentTimeMillis());
+        this.closeCurrentLocation(System.currentTimeMillis(), true);
         this.currentLocation = newLocation == null ? null : newLocation.getDisplayName();
         this.currentLocationStart = System.currentTimeMillis();
     }
@@ -119,12 +158,15 @@ public final class ActivityTracker {
     }
 
     /** Ends the open island visit and stores it if it was long enough. */
-    private void closeCurrentLocation(long now) {
+    private void closeCurrentLocation(long now, boolean recordBi) {
         if (this.currentLocation == null) {
             return;
         }
         final long duration = now - this.currentLocationStart;
-        if (ActivityType.LOCATION.isEnabled(config()) && duration >= (long) (config().minSegmentMinutes * 60_000L) && duration > 0) {
+        if (recordBi && duration >= BI_MIN_VISIT_MS) {
+            recordBi(ActivityType.LOCATION, this.currentLocation, this.currentLocationStart, now, 1);
+        }
+        if (localEnabled() && ActivityType.LOCATION.isEnabled(config()) && duration >= (long) (config().minSegmentMinutes * 60_000L) && duration > 0) {
             final Entry entry = new Entry();
             entry.type = ActivityType.LOCATION;
             entry.label = this.currentLocation;
@@ -205,8 +247,11 @@ public final class ActivityTracker {
         if (!this.loaded) {
             return;
         }
-        this.closeCurrentLocation(System.currentTimeMillis());
-        this.save();
+        // runs on the JVM shutdown thread: no BI event from here, the recorder shuts down on the client thread
+        this.closeCurrentLocation(System.currentTimeMillis(), false);
+        if (localEnabled()) {
+            this.save();
+        }
     }
 
     private void save() {

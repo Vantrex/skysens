@@ -18,6 +18,9 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -44,6 +47,8 @@ public final class BiRecorder {
     private final Gson gson = new Gson();
     private final BiStatus status = new BiStatus();
     private final BiSessionCache cache = new BiSessionCache();
+    /** Features that react to recorded events (type, coins), e.g. the purse attribution. Called on the recording thread. */
+    private final List<BiConsumer<String, Double>> observers = new CopyOnWriteArrayList<>();
     private final BiSessionTracker tracker = new BiSessionTracker(this);
     private final Set<String> invalidTypesLogged = new HashSet<>();
     private @Nullable BiQueue queue;
@@ -110,6 +115,9 @@ public final class BiRecorder {
                 event.source,
                 event.attributes);
         cache.add(dto.type(), event.kind, dto.key(), dto.amount(), dto.coins(), dto.durationMs());
+        for (final BiConsumer<String, Double> observer : observers) {
+            observer.accept(dto.type(), dto.coins());
+        }
         final BiQueue queue = this.queue;
         if (queue == null || !tracker.isTracking() || session == null) {
             return;
@@ -126,6 +134,11 @@ public final class BiRecorder {
             return;
         }
         queue.submit(account, gson.toJson(dto));
+    }
+
+    /** Registers a callback for every recorded event, also while BI is off. Must not block. */
+    public void addObserver(@NotNull BiConsumer<String, Double> observer) {
+        observers.add(observer);
     }
 
     /** Totals of the current SkyBlock session, available whether BI is on or off. */

@@ -1,7 +1,6 @@
 package de.vantrex.skysens.client.features.activity;
 
 import de.vantrex.skysens.client.SkysensClient;
-import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.core.event.SkysensListener;
 import de.vantrex.skysens.client.features.dungeon.DungeonRunCompleteEvent;
@@ -95,7 +94,8 @@ public class ActivityTrackingFeature implements GameMessageListeningFeature, Sky
 
     @Override
     public boolean isActive() {
-        return SkysensConfig.getInstance().chatCommandsCategory.commands.activity;
+        // always on: BI records the activity either way, the tracker keeps the local timeline only for !activity
+        return true;
     }
 
 }
