@@ -34,9 +34,10 @@ class GardenTest {
     /** Captured by the user (2026-12), with SkyHanni's additions; lore lines arrive stripped and trimmed. */
     @Test
     void capturedOfferLore() {
-        final VisitorOffer offer = VisitorOffer.parse(List.of("Items Required:", "Enchanted Sunflower x246",
-                "- 39.360x Sunflower (in 1m 5s)", "", "Rewards:", "+4.7k Farming XP", "+30 Garden Experience",
-                "+54 Copper (paying 1.5k per)", "Honey Jar", "", "Missing items to accept!"));
+        // verbatim, including the hover name; the "- ..." line and "(paying 1.5k per)" come from another mod
+        final VisitorOffer offer = VisitorOffer.parse(List.of("Accept Offer", "Items Required:", " Enchanted Sunflower x246",
+                "- 39.360x Sunflower (in 1m 5s)", "", "Rewards:", " +4.7k Farming XP", " +30 Garden Experience",
+                " +54 Copper (paying 1.5k per)", " Honey Jar", "", "Missing items to accept!"));
         assertEquals(List.of(new RewardLine.Item("Enchanted Sunflower", 246)), offer.required());
     }
 
