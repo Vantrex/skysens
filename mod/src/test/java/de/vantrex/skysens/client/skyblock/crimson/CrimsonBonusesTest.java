@@ -81,5 +81,24 @@ class CrimsonBonusesTest {
                 CrimsonBonuses.parseMenuItem("Essence of Crimson", List.of("Source: Lava Leech Shard (R26)", "Syphon 1 shard to unlock!")));
         assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ESSENCE, 0, null),
                 CrimsonBonuses.parseMenuItem("Some Name", List.of("Source: Komodo Dragon Shard (E12)")));
+        // real captures: other attributes are not ours
+        assertNull(CrimsonBonuses.parseMenuItem("Mangrove Collector I", List.of("Foraging", "Source: Seagull Shard (U28)",
+                "Rarity: UNCOMMON", "Enabled: Yes", "Attribute Level: 1", "Syphon 1 shard to level up!")));
+        assertNull(CrimsonBonuses.parseMenuItem("Pest Fortune", List.of("Source: Cricket Shard (U19)", "Syphon 1 shard to unlock!")));
+    }
+
+    @Test
+    void parsesUnlockedAndMaxedMenuItemsFromCaptures() {
+        // the "Attribute Level:" line wins; extra lines from other mods are ignored
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ESSENCE_OF_CRIMSON, 4, true),
+                CrimsonBonuses.parseMenuItem("Essence of Crimson IV", List.of("Mining", "Source: Lava Leech Shard (R26)",
+                        "Rarity: RARE", "Enabled: Yes", "Attribute Level: 4", "Bazaar Buy Price: 1,000.0 Coins",
+                        "Syphon 1 shard to level up!", "Right-Click to toggle!")));
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ESSENCE, 10, false),
+                CrimsonBonuses.parseMenuItem("Echo of Essence X", List.of("Source: Komodo Dragon Shard (E12)",
+                        "Enabled: No", "Attribute Level: 10 (MAX!)")));
+        // no level line: the roman numeral of the name, attribute found via Source
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ECHOES, 3, true),
+                CrimsonBonuses.parseMenuItem("Odd Name III", List.of("Source: Tiamat Shard (X1)", "Enabled: Yes")));
     }
 }

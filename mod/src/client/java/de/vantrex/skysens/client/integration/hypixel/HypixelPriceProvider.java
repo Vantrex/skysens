@@ -108,7 +108,16 @@ public final class HypixelPriceProvider implements ItemPriceProvider {
         return this.lookUp(id);
     }
 
-    private OptionalDouble lookUp(String id) {
+    /**
+     * The id an item is listed under on the bazaar: the Nether Star item is {@code NETHER_STAR} (soulbound), but the bazaar
+     * trades it as {@code CORRUPTED_NETHER_STAR}.
+     */
+    static String bazaarId(String id) {
+        return id.equals("NETHER_STAR") ? "CORRUPTED_NETHER_STAR" : id;
+    }
+
+    private OptionalDouble lookUp(String itemId) {
+        final String id = bazaarId(itemId);
         final Double bazaar = this.bazaarPrices.get(id);
         if (bazaar != null && bazaar > 0) {
             return OptionalDouble.of(bazaar);
