@@ -25,6 +25,8 @@ injection point and delegates to them.
 | `MinecraftMixin` | `Minecraft` | `CameraFeature`: perspective cycling; `stop()` asks `DevUpdateService` before quitting |
 | `WindowMixin` | `Window` | Skips the close-button callback (shutdown watchdog) while the dev update question will show |
 | `HudMixin` | `Hud` | `CameraFeature`: forced crosshair |
+| `AtmosphericFogEnvironmentMixin` | `AtmosphericFogEnvironment` | `FogFeature`: `setupFog` TAIL, changes the frame's `FogData` (distances, colour, sky/cloud end). See [Fog hooks](#fog-hooks) |
+| `LevelRendererSkyMixin` | `LevelRenderer` | `FogFeature`: `addSkyPass` HEAD, skips the sky pass like vanilla does with blindness |
 | `MouseMixin` | `MouseHandler` | `MouseFeature`: sensitivity (`turnPlayer` redirect); `RawInputFeature`: `onButton` HEAD inject, see [Raw input hooks](#raw-input-hooks) |
 | `KeyboardHandlerMixin` | `KeyboardHandler` | `RawInputFeature`: `keyPress` HEAD inject, see [Raw input hooks](#raw-input-hooks) |
 | `ClientPlayNetworkMixin` | `ClientPacketListener` | Strips "Don't <action>!" from titles |
@@ -72,6 +74,22 @@ player. Keep new init-time code free of key names, screens and window calls.
    the injection point and pass the `CallbackInfo` so features can cancel.
 5. To carry data between two injection points (e.g. render state extraction → submit), add a duck interface and
    implement it in a mixin on the target class, like `SkysensRenderStateExt`.
+
+## Fog hooks
+
+Since 1.21.6 `FogRenderer.setupFog` builds a new `FogData` per frame: it computes the colour, then calls the **first**
+applicable `FogEnvironment` in the order lava, powder snow, blindness, darkness, water, atmospheric, then adds the
+render distance fog. The result goes into the `Fog` uniform buffer (`fog.glsl`) that every world shader reads, and
+its colour is the clear colour of the frame.
+
+- `AtmosphericFogEnvironmentMixin` injects at the TAIL of `AtmosphericFogEnvironment.setupFog`, so it only runs when
+  none of the special environments applies. Those keep vanilla fog without any check of ours.
+- `LevelRendererSkyMixin` cancels `addSkyPass`, the same early return vanilla takes in lava, powder snow and with
+  blindness. `CustomFogFeature` only does that for frames whose `FogData` it changed itself.
+- The fog uniform is shared by terrain, entities, beacon beams, lines and normal world text, so a short fog also covers
+  far beacon beams and outline boxes. See-through text (`IS_SEE_THROUGH` in `text.fsh`) and GUI are not fogged.
+- These hooks only change values the renderer computed for the current frame. They never touch `Options` (changing
+  render distance sends `ServerboundClientInformationPacket`), the camera, the player or the network.
 
 ## Access widener
 

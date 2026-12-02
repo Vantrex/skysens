@@ -4,6 +4,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import de.vantrex.skysens.client.SkysensClient;
 import de.vantrex.skysens.client.ui.WarpToMenuScreen;
 import de.vantrex.skysens.client.config.SkysensConfig;
+import de.vantrex.skysens.client.features.visuals.config.FogAccordion;
+import de.vantrex.skysens.client.util.ClientUtil;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
@@ -17,12 +21,22 @@ public class KeyHandlers {
     public static void register() {
         final KeyMapping warpToMenu = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skysens.warpto_menu",
                 InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY));
+        final KeyMapping toggleFog = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skysens.toggle_fog",
+                InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (warpToMenu.consumeClick()) {
                 if (SkysensClient.getInstance().isOnSkyBlock() && SkysensConfig.getInstance().chatCommandsCategory.warpToMenu) {
                     WarpToMenuScreen.open();
                 }
+            }
+            while (toggleFog.consumeClick()) {
+                final FogAccordion fog = SkysensConfig.getInstance().visualsCategory.fog;
+                fog.enabled = !fog.enabled;
+                SkysensConfig.getInstance().saveNow();
+                ClientUtil.sendActionBar(Component.literal("Custom fog ").append(fog.enabled
+                        ? Component.literal("on").withStyle(ChatFormatting.GREEN)
+                        : Component.literal("off").withStyle(ChatFormatting.RED)));
             }
         });
     }

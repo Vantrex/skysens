@@ -21,6 +21,7 @@ public final class FeatureRegistry {
     private final List<RawGameMessageListeningFeature> rawGameMessageListeningFeatures = new ArrayList<>();
     private final List<HudRenderFeature> hudRenderFeature = new ArrayList<>();
     private final List<RawInputFeature> rawInputFeature = new ArrayList<>();
+    private final List<FogFeature> fogFeature = new ArrayList<>();
 
     public void register(Feature feature) {
         if (feature instanceof HandledScreenFeature handledScreenFeature) {
@@ -59,6 +60,9 @@ public final class FeatureRegistry {
         if (feature instanceof RawInputFeature rawInputFeature) {
             this.rawInputFeature.add(rawInputFeature);
         }
+        if (feature instanceof FogFeature fogFeature) {
+            this.fogFeature.add(fogFeature);
+        }
         this.sort();
     }
 
@@ -75,6 +79,7 @@ public final class FeatureRegistry {
         CollectionsKt.sortBy(this.rawGameMessageListeningFeatures, Feature::priority);
         CollectionsKt.sortBy(this.hudRenderFeature, Feature::priority);
         CollectionsKt.sortBy(this.rawInputFeature, Feature::priority);
+        CollectionsKt.sortBy(this.fogFeature, Feature::priority);
     }
 
 }

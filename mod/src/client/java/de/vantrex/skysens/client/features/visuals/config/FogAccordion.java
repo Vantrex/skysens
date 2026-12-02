@@ -1,0 +1,92 @@
+package de.vantrex.skysens.client.features.visuals.config;
+
+import com.google.gson.annotations.Expose;
+import de.vantrex.skysens.client.config.annotation.ConfigEditorMultiSelect;
+import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
+import io.github.notenoughupdates.moulconfig.ChromaColour;
+import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean;
+import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorColour;
+import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorDropdown;
+import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorSlider;
+import io.github.notenoughupdates.moulconfig.annotations.ConfigOption;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Custom fog: a dense, flat coloured fog close to the player. Render-side only. */
+public class FogAccordion {
+
+    public static final float MAX_DISTANCE = 512f;
+
+    @ConfigOption(name = "Custom Fog", desc = "Replace the normal fog with a dense fog in your own colour, so the world fades into it after a few dozen blocks. Only changes how the world is drawn. Fog under water, in lava, in powder snow and with blindness or darkness stays vanilla. Beacon beams and outline boxes far away fade into the fog as well")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean enabled = false;
+
+    @ConfigOption(name = "Fog Colour", desc = "Colour of the fog. The alpha sets how strongly the fog covers the world")
+    @ConfigEditorColour
+    @Expose
+    public ChromaColour colour = ChromaColour.fromStaticRGB(204, 204, 204, 255);
+
+    @ConfigOption(name = "Start Distance", desc = "Distance in blocks where the fog begins")
+    @ConfigEditorSlider(minValue = 0f, maxValue = 256f, minStep = 1f)
+    @Expose
+    public float startDistance = 5f;
+
+    @ConfigOption(name = "End Distance", desc = "Distance in blocks where everything is fully covered by the fog. Always at least one block past the start")
+    @ConfigEditorSlider(minValue = 1f, maxValue = MAX_DISTANCE, minStep = 1f)
+    @Expose
+    public float endDistance = 50f;
+
+    @ConfigOption(name = "Tint Sky", desc = "The sky and the clouds take the fog colour, so the horizon blends into the fog")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean tintSky = true;
+
+    @ConfigOption(name = "Hide Sun, Moon and Stars", desc = "Don't draw the sky at all, so it is only the fog colour. Also hides the sun, moon, stars and sunrise")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean hideSky = true;
+
+    @ConfigOption(name = "Where", desc = "Draw the fog only on SkyBlock or everywhere")
+    @ConfigEditorDropdown
+    @Expose
+    public FogScope scope = FogScope.SKYBLOCK;
+
+    @ConfigOption(name = "Islands", desc = "Only draw the fog on these SkyBlock islands. Nothing checked means every island. Ignored off SkyBlock")
+    @ConfigEditorMultiSelect
+    @Expose
+    public List<SkyblockLocationEnum> islands = new ArrayList<>();
+
+    /** The end distance actually used: at least one block past the start, so the fog never divides by zero. */
+    public float effectiveEndDistance() {
+        return Math.max(this.endDistance, this.startDistance + 1f);
+    }
+
+    public void copyFrom(FogAccordion other) {
+        this.enabled = other.enabled;
+        this.colour = other.colour;
+        this.startDistance = other.startDistance;
+        this.endDistance = other.endDistance;
+        this.tintSky = other.tintSky;
+        this.hideSky = other.hideSky;
+        this.scope = other.scope;
+        this.islands = new ArrayList<>(other.islands);
+    }
+
+    public void clamp() {
+        this.startDistance = Math.clamp(this.startDistance, 0f, 256f);
+        this.endDistance = Math.clamp(this.endDistance, 1f, MAX_DISTANCE);
+        if (this.colour == null) {
+            this.colour = ChromaColour.fromStaticRGB(204, 204, 204, 255);
+        }
+        if (this.scope == null) {
+            this.scope = FogScope.SKYBLOCK;
+        }
+        if (this.islands == null) {
+            this.islands = new ArrayList<>();
+        }
+        this.islands.removeIf(java.util.Objects::isNull);
+    }
+
+}

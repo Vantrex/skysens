@@ -36,6 +36,11 @@ public class VisualsCategory {
     @Expose
     public SwingAnimationAccordion swingAnimation = new SwingAnimationAccordion();
 
+    @ConfigOption(name = "Fog", desc = "A dense custom fog in your own colour, like a foggy day")
+    @Accordion
+    @Expose
+    public FogAccordion fog = new FogAccordion();
+
     public void copyFrom(VisualsCategory other) {
         this.playerScale.copyFrom(other.playerScale);
         this.npcScale.copyFrom(other.npcScale);
@@ -43,6 +48,7 @@ public class VisualsCategory {
         this.heldItem.copyFrom(other.heldItem);
         this.misc.copyFrom(other.misc);
         this.swingAnimation.copyFrom(other.swingAnimation);
+        this.fog.copyFrom(other.fog);
     }
 
     public void clamp() {
@@ -52,6 +58,7 @@ public class VisualsCategory {
         this.heldItem.clamp();
         this.misc.clamp();
         this.swingAnimation.clamp();
+        this.fog.clamp();
     }
 
 }
