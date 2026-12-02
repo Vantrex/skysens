@@ -91,7 +91,9 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 filter, never a grouping: `attr=<name>:<value>` keeps the events whose stored attribute text contains the exact pair
 `"name":"value"` (a portable `LIKE ... ESCAPE '!'`; names `[A-Za-z][A-Za-z0-9_]{0,63}`, values
 `[A-Za-z0-9 _.:;,+-]{1,128}`, so no character needs JSON escaping). The Trackers tab uses it for per-key views of
-events whose key is something else (e.g. `profit.gain` with `slayerBoss=REVENANT_5`).
+events whose key is something else (e.g. `profit.gain` with `slayerBoss=REVENANT_5`). It is a text match on the
+`attributes` column for now; if it gets slow it may move to an indexed JSON column (`jsonb`) on PostgreSQL, with the
+same API.
 
 ### v1 event types
 
@@ -388,7 +390,7 @@ record into it). The dashboard screen and `/skysens bi` commands are T012 and li
 | `BiAuthService` | Handshake, keeps the backend token in memory, dev login in the dev environment |
 | `BiDevCommand` | `/bidev join`, `quit`, `record [n]`, `status`, `extras`, `coop <profileId> [names]`, only in the dev environment: fires the SkyBlock join/quit events and records `dev.test` events, so markers and uploads can be tested offline; `coop` sets the co-op the share sync grants (the dev client has no co-op widget) |
 | `BiBackendClient` | `java.net.http.HttpClient` calls (as `DevUpdateService`/`MayorService` do), Gson mapping of the shared DTOs |
-| `BiQueryService` | The dashboard's read API (`BiRecorder.queries()`): `profiles`, `totals`, `breakdown`, `series`, `latest`, `coverage`, `events`, `legacyImportEvents`, `deleteMyData`. Returns `CompletableFuture`s; requests run on two "SkySens BI Query" daemon threads, results are cached for 60 s per backend, account and request. Never logs in itself, see [Dashboard](#dashboard-t012) |
+| `BiQueryService` | The dashboard's read API (`BiRecorder.queries()`): `profiles`, `totals`, `breakdown`, `series`, `latest`, `coverage`, `events`, `eventsUpTo`, `legacyImportEvents`, `deleteMyData`. Returns `CompletableFuture`s; requests run on two "SkySens BI Query" daemon threads, results are cached for 60 s per backend, account and request. Never logs in itself, see [Dashboard](#dashboard-t012) |
 | `BiMigration` | One-time legacy import after the first login, see [Migration](#migration-of-existing-data) |
 | `config/BiCategory` | Options, see below |
 
@@ -778,7 +780,8 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   per boss with `attr=slayerBoss:<key>`; Diana and Fishing use their activity's profit and drops
   (`attr=activity:<name>`) and say so in the title; Dungeons and chests have no per-key drops. A new tracker is one
   `Tracker` enum entry. "Since" counts the selected range's run events
-  newer than the last drop (`GET /events`, at most 500; the table says when that limit cut it).
+  newer than the last drop (`GET /events`, paged by `BiQueryService.eventsUpTo`, at most 10,000 events; when that
+  cap cut the list, the count shows as `N+` and a note says so).
 - **Legacy import** (`source = import`, no profile): the screen fetches it with `legacyImportEvents` (`GET /events`,
   profile `unknown`, filtered on the client) and takes those events out of every ranged total, breakdown and chart
   bucket, because their `occurredAt` is only the import time and `overall` already contains the activities. On All

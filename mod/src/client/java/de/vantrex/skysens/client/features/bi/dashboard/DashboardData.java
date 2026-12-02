@@ -85,7 +85,7 @@ final class DashboardData {
     }
 
     /**
-     * The newest raw events of {@code types} in the range (one page, at most {@code limit}), optionally only those
+     * The newest raw events of {@code types} in the range (paged, at most {@code limit}), optionally only those
      * with attribute pair {@code attr}. For "since" counters, which need the order of events.
      */
     record EventsQuery(String id, String types, @Nullable String attr, int limit) {
@@ -144,7 +144,7 @@ final class DashboardData {
                         BREAKDOWN_LIMIT, query.attr())));
             }
             for (EventsQuery query : needs.eventQueries()) {
-                events.put(query.id(), add(queries.events(scope, query.types(), query.limit(), query.attr())));
+                events.put(query.id(), add(queries.eventsUpTo(scope, query.types(), query.attr(), query.limit())));
             }
             for (String type : needs.latest()) {
                 latest.put(type, add(queries.latest(latestScope, type)));

@@ -25,7 +25,6 @@ import de.vantrex.skysens.client.ui.render.Theme;
 import de.vantrex.skysens.shared.bi.api.EventDto;
 import de.vantrex.skysens.shared.bi.api.StatRow;
 import de.vantrex.skysens.shared.bi.event.AttributeKeys;
-import de.vantrex.skysens.shared.bi.event.EventLimits;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
 import org.jetbrains.annotations.Nullable;
 
@@ -45,6 +44,8 @@ final class TrackersTab {
 
     /** Keys offered as chips, by number of runs. */
     private static final int MAX_KEYS = 8;
+    /** Run and drop events read for the "since" columns (newest first, paged); older ones show as "N+". */
+    static final int MAX_EVENTS = 10_000;
     /** Items in the drops table. */
     private static final int MAX_ITEMS = 12;
 
@@ -121,7 +122,7 @@ final class TrackersTab {
         final List<SeriesQuery> series = new ArrayList<>();
         final List<BreakdownQuery> breakdowns = new ArrayList<>();
         final List<EventsQuery> events = new ArrayList<>();
-        events.add(new EventsQuery(RUN_EVENTS, t.runType, null, EventLimits.MAX_EVENTS_PAGE));
+        events.add(new EventsQuery(RUN_EVENTS, t.runType, null, MAX_EVENTS));
         if (key != null) {
             series.add(new SeriesQuery(RUNS, t.runType, key, false));
             if (t.keyAttr != null) {
@@ -133,7 +134,7 @@ final class TrackersTab {
             if (dropAttr != null) {
                 series.add(new SeriesQuery(DROPS, EventTypes.DROP_ITEM, null, dropAttr, false));
                 breakdowns.add(new BreakdownQuery(ITEMS, EventTypes.DROP_ITEM, dropAttr));
-                events.add(new EventsQuery(DROP_EVENTS, EventTypes.DROP_ITEM, dropAttr, EventLimits.MAX_EVENTS_PAGE));
+                events.add(new EventsQuery(DROP_EVENTS, EventTypes.DROP_ITEM, dropAttr, MAX_EVENTS));
             }
         }
         return new Needs(List.of(t.runType), List.of(), List.of(), series, breakdowns, events);
@@ -265,6 +266,11 @@ final class TrackersTab {
         } else {
             out.add(sinceKeysTable(view, t));
         }
+        if (view.eventsTruncated(RUN_EVENTS) || view.eventsTruncated(DROP_EVENTS)) {
+            out.add(new Note("Since", "Only the newest " + Format.count(MAX_EVENTS) + " events of this range are read"
+                    + " for \"since\"; \"N+\" means the last drop is older than those. Pick a shorter range for exact"
+                    + " counts.", NoteKind.INFO));
+        }
     }
 
     /**
@@ -289,12 +295,10 @@ final class TrackersTab {
                     count > 0 && runs > 0 && t.keyAttr != null ? "1 in " + Format.compact(runs / (double) count) : "-",
                     since(newest(drops, item.group()), runEvents, runsCut)), -1f));
         }
-        // drops found by activity belong to the whole tracker; "since" still counts the selected key's runs
+        // drops found by activity belong to the whole tracker, and "since" then counts the runs of every key
         final String title = t.keyAttr != null ? DashboardTabs.pretty(key) : "all " + t.activity;
-        final String sinceHeader = t.keyAttr != null ? capital(t.runWord) + " since"
-                : DashboardTabs.pretty(key) + " since";
-        return new Table("Drops (" + title + ")", List.of("Item", "Count", "Value", "Rate", sinceHeader), rows,
-                "No drops");
+        return new Table("Drops (" + title + ")", List.of("Item", "Count", "Value", "Rate",
+                capital(t.runWord) + " since"), rows, "No drops");
     }
 
     /** For trackers without attributed drops: per key, the runs of any key since its newest run (Diana: mobs since). */

@@ -218,6 +218,33 @@ public final class BiQueryService {
     }
 
     /**
+     * {@code GET /events}, newest first, page by page until {@code max} events or the last page. The result's
+     * {@code nextCursor} is set when {@code max} cut the list (more events exist), else null.
+     */
+    public CompletableFuture<EventPage> eventsUpTo(@NotNull Scope scope, @Nullable String types, @Nullable String attr,
+                                                   int max) {
+        final String key = ApiPaths.EVENTS + params(scope).add(QueryParams.TYPES, types).add(QueryParams.ATTR, attr);
+        return cached(key + "#upTo" + max, () -> {
+            final List<StoredEvent> found = new ArrayList<>();
+            String cursor = null;
+            while (found.size() < max) {
+                final int pageSize = Math.min(EventLimits.MAX_EVENTS_PAGE, max - found.size());
+                final EventPage page = fetch(ApiPaths.EVENTS + params(scope).add(QueryParams.TYPES, types)
+                        .add(QueryParams.ATTR, attr).add(QueryParams.LIMIT, Integer.toString(pageSize))
+                        .add(QueryParams.CURSOR, cursor), EventPage.class);
+                if (page.events() != null) {
+                    found.addAll(page.events());
+                }
+                cursor = page.nextCursor();
+                if (cursor == null || cursor.isEmpty()) {
+                    return new EventPage(found, null);
+                }
+            }
+            return new EventPage(found, cursor);
+        });
+    }
+
+    /**
      * The events of the one-time legacy import ({@code source = import}) of the given types: they have no profile,
      * so they are searched in the {@code unknown} bucket, page by page (newest first, at most
      * {@link #IMPORT_MAX_PAGES} pages). The dashboard shows them as the "before BI" bucket and takes them out of
