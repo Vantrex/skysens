@@ -51,6 +51,8 @@ public final class BiRecorder {
     private volatile boolean capWarned;
     private volatile boolean capLogged;
     private volatile boolean capWarningPending;
+    /** Client thread only. */
+    private @Nullable String lastBackendUrl;
 
     private BiRecorder() {
     }
@@ -70,10 +72,11 @@ public final class BiRecorder {
         tracker.register();
         // runs before the shutdown hooks; only local disk work, the upload on quit is best effort
         ClientLifecycleEvents.CLIENT_STOPPING.register(client1 -> shutdown());
-        ClientTickEvents.END_CLIENT_TICK.register(this::showCapWarning);
+        ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
         BiDevCommand.registerInDevEnvironment(this);
         uploader.start();
-        queue.closeSoon(); // also applies the size limit to what an earlier run left
+        // the size limit also applies to what an earlier run left and to a lowered limit, not only on segment close
+        queue.schedule(this::applyQueueLimit, 30);
     }
 
     /**
@@ -144,6 +147,14 @@ public final class BiRecorder {
 
     /** On the queue thread, after a segment was closed: apply the size limit and wake the uploader. */
     private void onSegmentClosed() {
+        applyQueueLimit();
+        if (uploader != null) {
+            uploader.wake();
+        }
+    }
+
+    /** On the queue thread: drops the oldest segments while the queue is over {@code queueLimitMb}. */
+    private void applyQueueLimit() {
         final BiQueue queue = this.queue;
         if (queue == null) {
             return;
@@ -163,12 +174,18 @@ public final class BiRecorder {
                 capWarningPending = true; // shown on the next client tick with a player (chat needs one)
             }
         }
-        if (uploader != null) {
-            uploader.wake();
-        }
     }
 
-    private void showCapWarning(Minecraft client) {
+    private void onTick(Minecraft client) {
+        // a new backend URL must not wait for the old URL's backoff; the uploader debounces typing itself
+        final String url = SkysensConfig.getInstance().biCategory.backendUrl;
+        if (!java.util.Objects.equals(url, lastBackendUrl)) {
+            final boolean first = lastBackendUrl == null;
+            lastBackendUrl = url;
+            if (!first && uploader != null) {
+                uploader.wake();
+            }
+        }
         if (capWarningPending && client.player != null) {
             capWarningPending = false;
             ClientUtil.sendPrefixed("§eBI upload queue is full (" + Math.round(SkysensConfig.getInstance().biCategory.queueLimitMb)

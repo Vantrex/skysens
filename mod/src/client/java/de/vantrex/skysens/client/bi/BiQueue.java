@@ -85,13 +85,15 @@ public final class BiQueue {
         }
     }
 
-    /** Closes the open segment soon (on the queue thread), e.g. before an upload on quit. */
-    void closeSoon() {
-        try {
-            thread.execute(this::closeOpen);
-        } catch (java.util.concurrent.RejectedExecutionException ignored) {
-            // already shut down
-        }
+    /** Runs {@code task} on the queue thread now and then every {@code periodSeconds}. */
+    void schedule(@NotNull Runnable task, long periodSeconds) {
+        thread.scheduleWithFixedDelay(() -> {
+            try {
+                task.run();
+            } catch (RuntimeException e) {
+                LOGGER.warn("[SkySens] BI queue task failed", e);
+            }
+        }, 0, periodSeconds, TimeUnit.SECONDS);
     }
 
     /**
@@ -244,15 +246,17 @@ public final class BiQueue {
         return events;
     }
 
-    /** Deletes an uploaded (or unusable) closed segment. */
-    synchronized void delete(@NotNull Path segment) {
+    /** Deletes an uploaded (or unusable) closed segment. Returns false if the file is still there. */
+    synchronized boolean delete(@NotNull Path segment) {
         if (segment.equals(openPath)) {
-            return;
+            return false;
         }
         try {
             Files.deleteIfExists(segment);
+            return true;
         } catch (IOException e) {
-            LOGGER.warn("[SkySens] Could not delete BI queue segment {} ({})", segment.getFileName(), e.toString());
+            LOGGER.debug("[SkySens] Could not delete BI queue segment {}", segment.getFileName(), e);
+            return false;
         }
     }
 

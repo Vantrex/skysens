@@ -532,7 +532,7 @@ what was tracked before BI. The files themselves are not changed, renamed or del
 
 - Runs once per player UUID after the first successful login with BI on. A done flag is stored per player in
   `RepositoryRegistry.KEY_VALUE_REPOSITORY` (`bi.migrated.<playerUuid>`), set only after the backend accepted the batch.
-  Its value is the comma-separated names of the imports already done (`LegacyImport.name()`, e.g. `profit,bazaar`), so
+  Its value (proposed in T005, to be confirmed) is the comma-separated names of the imports already done (`LegacyImport.name()`, e.g. `profit,bazaar`), so
   an import added in a later version (T007-T009 land separately and every `development` push ships a dev build) still
   runs once. Imports are registered explicitly in `BiMigration.IMPORTS`; `collect` runs on the client thread, the
   upload on the uploader thread. `BiMigration.importEventId(playerUuid, what)` and `importSessionId(playerUuid)` give

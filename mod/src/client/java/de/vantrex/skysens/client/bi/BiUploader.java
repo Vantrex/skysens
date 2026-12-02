@@ -217,11 +217,11 @@ final class BiUploader {
         } catch (IOException e) {
             LOGGER.warn("[SkySens] BI: could not read queue segment {} ({}), dropping it", segment.getFileName(),
                     e.toString());
-            queue.delete(segment);
+            deleteOrFail(segment);
             return;
         }
         if (events.isEmpty()) {
-            queue.delete(segment);
+            deleteOrFail(segment);
             return;
         }
         final String batch = batchJson(events);
@@ -239,7 +239,7 @@ final class BiUploader {
                     split(segment, events);
                 } else {
                     LOGGER.warn("[SkySens] BI: the backend refused a single event as too large, dropping it");
-                    queue.delete(segment);
+                    deleteOrFail(segment);
                 }
                 return;
             }
@@ -257,11 +257,18 @@ final class BiUploader {
             LOGGER.warn("[SkySens] BI: the backend rejected {} event(s) of {}, e.g. {}: {}", rejected.size(),
                     segment.getFileName(), first.eventId(), first.reason());
         }
-        queue.delete(segment);
+        deleteOrFail(segment);
         unauthorizedInARow = 0;
         status.uploaded(System.currentTimeMillis());
         LOGGER.debug("[SkySens] BI: uploaded {} ({} new, {} duplicates, {} rejected)", segment.getFileName(),
                 accepted, duplicates, rejected.size());
+    }
+
+    /** A file that can't be deleted (e.g. locked by a virus scanner) must not make the loop spin: back off. */
+    private void deleteOrFail(Path segment) throws IOException {
+        if (!queue.delete(segment)) {
+            throw new IOException("could not delete queue file " + segment.getFileName());
+        }
     }
 
     private void split(Path segment, List<String> events) throws IOException {
