@@ -37,7 +37,21 @@ public class BiCategory {
     @Expose
     public String backendUrl = "http://localhost:8080";
 
-    /** Share with co-op members. Not an option yet (T011); persisted name, never rename. */
+    /** Share with co-op members (T011, bi.md#co-op-sharing). Persisted name, never rename. */
+    @ConfigOption(name = "Share with Co-op", desc = "Let your co-op members see your BI data in their dashboard "
+            + "(Co-op tab, co-op total and per member). Only members of your own co-op, read from the tab list on "
+            + "your island, and only on that profile. Each member decides for themselves. Turn it off to stop "
+            + "sharing; your own data stays")
+    @ConfigEditorBoolean
+    @ConfirmEnable(title = "Share your BI data with your co-op?",
+            message = "Your co-op members who also use SkySens BI can then see everything you recorded on your "
+                    + "co-op profile: profit, drops, trading, coins, time played and more, as a co-op total and "
+                    + "per member.\n\n"
+                    + "Only the members SkySens reads from the co-op list in your tab list (on your private island) "
+                    + "get access, nobody else. Their names are sent to the SkySens backend to find their accounts. "
+                    + "Members who don't share are never shown to you or the others.\n\n"
+                    + "Turning this off removes their access right away. Your own data is kept.",
+            confirmText = "Share with Co-op")
     @Expose
     public boolean shareWithCoop = false;
 

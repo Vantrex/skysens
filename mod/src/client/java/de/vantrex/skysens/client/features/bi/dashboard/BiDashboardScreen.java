@@ -7,6 +7,9 @@ import de.vantrex.skysens.client.bi.BiRecorder;
 import de.vantrex.skysens.client.bi.BiStatus;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Block;
+import de.vantrex.skysens.client.persistence.RepositoryRegistry;
+import de.vantrex.skysens.client.skyblock.coop.CoopMemberTracker;
+import de.vantrex.skysens.client.skyblock.coop.CoopRepository;
 import de.vantrex.skysens.client.skyblock.player.ProfileService;
 import de.vantrex.skysens.client.ui.SkysensConfigScreen;
 import de.vantrex.skysens.client.ui.render.RenderUtil;
@@ -15,8 +18,11 @@ import de.vantrex.skysens.client.ui.render.UiScale;
 import de.vantrex.skysens.client.ui.render.UiText;
 import de.vantrex.skysens.client.ui.widget.ConfirmButtons;
 import de.vantrex.skysens.client.ui.widget.OptionWidget;
+import de.vantrex.skysens.shared.bi.api.CoopMemberDto;
+import de.vantrex.skysens.shared.bi.api.CoopStateDto;
 import de.vantrex.skysens.shared.bi.api.ProfileDto;
 import de.vantrex.skysens.shared.bi.api.QueryParams;
+import de.vantrex.skysens.shared.bi.event.EventValidator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -36,7 +42,9 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * The in-game BI dashboard ({@code /skysens bi}). Same window, sidebar and theme as the config screen: the tabs in
- * the sidebar, the upload status and "Delete my data..." in its footer, range and profile above the content.
+ * the sidebar, the upload status and "Delete my data..." in its footer, range, member and profile above the content.
+ * The member selector (own data, co-op total, each member who shares) appears on a single profile that someone shares
+ * with the player; the Co-op tab shows who shares and one row per member.
  * <p>
  * Every number comes from the backend through {@link BiQueryService} (requests run off the client thread; this
  * screen only polls futures), except the "Session" range, which reads the local {@code BiSessionCache} and says so.
@@ -50,6 +58,7 @@ public final class BiDashboardScreen extends Screen {
     private static final int FOOTER_H = 56;
     private static final int TOOLBAR_H = 18;
     private static final int PROFILE_W = 140;
+    private static final int MEMBER_W = 110;
     private static final int SCROLLBAR_W = 3;
     private static final int DIALOG_W = 280;
     private static final int DIALOG_PAD = 12;
@@ -68,6 +77,8 @@ public final class BiDashboardScreen extends Screen {
     /** Selected profile: a profile UUID, {@code "unknown"}, or null = all profiles. */
     private static @Nullable String lastProfile;
     private static boolean profileChosen;
+    /** Selected member: null = own data, {@code "ALL"} = co-op total, or a member UUID. Only on a single profile. */
+    private static @Nullable String lastMember;
 
     private final @Nullable Screen parent;
     private final BlockRenderer.Tooltip tooltip = new BlockRenderer.Tooltip();
@@ -76,15 +87,21 @@ public final class BiDashboardScreen extends Screen {
     private DashboardTabs tab = lastTab;
     private DashboardRange range = lastRange;
     private @Nullable String profile = lastProfile;
+    private @Nullable String member = lastMember;
 
     private @Nullable CompletableFuture<List<ProfileDto>> profiles;
     private @Nullable DashboardData.Load load;
+    private @Nullable CoopTab.Load coopLoad;
+    /** Sharing state of {@link #coopStateProfile}, for the member selector. */
+    private @Nullable CompletableFuture<CoopStateDto> coopState;
+    private @Nullable String coopStateProfile;
     private long loadStartedAt;
     private @Nullable List<Block> blocks;
     private long blocksBuiltAt;
     private @Nullable QueryException problem;
 
     private boolean profileMenuOpen;
+    private boolean memberMenuOpen;
     private boolean deleteOpen;
     private long deleteOpenedAt;
     private @Nullable CompletableFuture<Long> deleting;
@@ -156,8 +173,10 @@ public final class BiDashboardScreen extends Screen {
         // also runs when coming back from the BI options: BI or the backend URL may have changed (results are
         // cached, so this costs no request when nothing changed)
         load = null;
+        coopLoad = null;
         blocks = null;
         profiles = null;
+        coopState = null;
     }
 
     @Override
@@ -180,6 +199,7 @@ public final class BiDashboardScreen extends Screen {
         lastTab = tab;
         lastRange = range;
         lastProfile = profile;
+        lastMember = member;
         UiScale.end();
     }
 
@@ -199,11 +219,9 @@ public final class BiDashboardScreen extends Screen {
     /** Starts (or keeps) the requests for the current tab, range and profile; never waits. */
     private void updateData() {
         final long now = System.currentTimeMillis();
-        if (tab == DashboardTabs.COOP) {
+        if (tab == DashboardTabs.COOP && range.local()) {
             if (blocks == null) {
-                final List<Block> out = new ArrayList<>();
-                tab.build(new DashboardData.LocalView(BiRecorder.getInstance().cache()), range, out);
-                blocks = out;
+                blocks = tab.blocks(new DashboardData.LocalView(BiRecorder.getInstance().cache()), range);
                 problem = null;
             }
             return;
@@ -223,8 +241,12 @@ public final class BiDashboardScreen extends Screen {
         if (profiles == null || (profiles.isCompletedExceptionally() && now - loadStartedAt > CHEAP_RETRY_MS)) {
             profiles = queries.profiles();
         }
+        if (tab == DashboardTabs.COOP) {
+            updateCoopTab(queries, now);
+            return;
+        }
         if (load == null) {
-            load = new DashboardData.Load(queries, range, profile, tab.needs(), now);
+            load = new DashboardData.Load(queries, range, profile, effectiveMember(), tab.needs(), now);
             loadStartedAt = now;
         }
         final DashboardData.State state = load.poll();
@@ -247,9 +269,106 @@ public final class BiDashboardScreen extends Screen {
         }
     }
 
-    /** Forget the shown data and load again (tab, range or profile changed, or Refresh). */
+    /** The Co-op tab: its own requests for the selected profile ({@link CoopTab}). */
+    private void updateCoopTab(BiQueryService queries, long now) {
+        if (!isProfileId(profile)) {
+            if (blocks == null) {
+                blocks = CoopTab.pickProfile();
+                problem = null;
+            }
+            return;
+        }
+        if (coopLoad == null) {
+            final net.minecraft.client.User user = Minecraft.getInstance().getUser();
+            coopLoad = new CoopTab.Load(queries, range, profile, user == null ? null : user.getProfileId(),
+                    coopSize(profile), now);
+            loadStartedAt = now;
+        }
+        final CoopTab.Result result = coopLoad.poll();
+        if (result.loading()) {
+            return;
+        }
+        if (result.problem() != null) {
+            problem = result.problem();
+            blocks = null;
+            final long wait = problem.problem() == Problem.UNREACHABLE || problem.problem() == Problem.REFUSED
+                    ? UNREACHABLE_RETRY_MS : CHEAP_RETRY_MS;
+            if (now - loadStartedAt > wait) {
+                coopLoad = null;
+            }
+            return;
+        }
+        if (blocks == null || problem != null) {
+            problem = null;
+            blocks = result.blocks();
+        }
+    }
+
+    private static boolean isProfileId(@Nullable String id) {
+        return id != null && EventValidator.isUuid(id);
+    }
+
+    /**
+     * Members of the profile's co-op including the player, as last read from the tab list on the private island, or
+     * -1 if never read. Only for the "2 of 4 members share" line; nothing of it is sent anywhere.
+     */
+    private static int coopSize(String profileId) {
+        CoopRepository.Coop coop = null;
+        if (profileId.equalsIgnoreCase(ProfileService.getInstance().getCurrentProfileId())) {
+            coop = CoopMemberTracker.getInstance().getCoop();
+        } else if (RepositoryRegistry.COOP_REPOSITORY != null) {
+            for (java.util.Map.Entry<String, CoopRepository.Coop> entry
+                    : RepositoryRegistry.COOP_REPOSITORY.profiles.entrySet()) {
+                if (profileId.equalsIgnoreCase(entry.getKey())) {
+                    coop = entry.getValue();
+                }
+            }
+        }
+        return coop == null || coop.lastSeenAt <= 0 ? -1 : coop.members.size() + 1;
+    }
+
+    /** The member the queries use: only on a single profile, and never in the local session view. */
+    private @Nullable String effectiveMember() {
+        return range.local() || !isProfileId(profile) ? null : member;
+    }
+
+    /** Who shares the selected profile with the player (empty while unknown or on no single profile). */
+    private List<CoopMemberDto> sharers() {
+        final BiQueryService queries = queries();
+        if (queries == null || !isProfileId(profile)) {
+            return List.of();
+        }
+        if (coopState == null || !Objects.equals(coopStateProfile, profile)
+                || (coopState.isCompletedExceptionally() && System.currentTimeMillis() - loadStartedAt > CHEAP_RETRY_MS)) {
+            coopState = queries.coopState(profile);
+            coopStateProfile = profile;
+        }
+        if (!coopState.isDone() || coopState.isCompletedExceptionally()) {
+            return List.of();
+        }
+        final List<CoopMemberDto> list = coopState.join().sharedWithMe();
+        return list == null ? List.of() : list;
+    }
+
+    private String memberLabel(@Nullable String id) {
+        if (id == null) {
+            return "Only me";
+        }
+        if (QueryParams.MEMBER_ALL.equals(id)) {
+            return "Co-op total";
+        }
+        for (CoopMemberDto dto : sharers()) {
+            if (id.equalsIgnoreCase(dto.uuid())) {
+                return dto.name();
+            }
+        }
+        return id.substring(0, Math.min(8, id.length()));
+    }
+
+    /** Forget the shown data and load again (tab, range, profile or member changed, or Refresh). */
     private void reload() {
         load = null;
+        coopLoad = null;
         blocks = null;
         problem = null;
         scroll = scrollTarget = 0;
@@ -262,6 +381,7 @@ public final class BiDashboardScreen extends Screen {
             queries.retryLogin();
         }
         profiles = null;
+        coopState = null;
         reload();
     }
 
@@ -310,7 +430,7 @@ public final class BiDashboardScreen extends Screen {
         final float f = UiScale.factor();
         final int realX = (int) (rawMouseX / f);
         final int realY = (int) (rawMouseY / f);
-        final boolean modal = deleteOpen || profileMenuOpen;
+        final boolean modal = deleteOpen || profileMenuOpen || memberMenuOpen;
         final int mouseX = modal ? -10000 : realX;
         final int mouseY = modal ? -10000 : realY;
         Theme.update();
@@ -338,6 +458,10 @@ public final class BiDashboardScreen extends Screen {
         if (profileMenuOpen) {
             hits.clear(); // only the menu reacts
             renderProfileMenu(g, realX, realY);
+        }
+        if (memberMenuOpen) {
+            hits.clear();
+            renderMemberMenu(g, realX, realY);
         }
         if (deleteOpen) {
             hits.clear();
@@ -436,7 +560,7 @@ public final class BiDashboardScreen extends Screen {
         UiText.draw(g, UiText.ellipsize(tab.title(), maxText, UiText.Weight.DISPLAY), hx, winY + 8, Theme.TEXT,
                 UiText.Weight.DISPLAY);
         UiText.draw(g, UiText.ellipsize(tab.description(), maxText), hx, winY + 26, Theme.TEXT_MUTED);
-        if (!range.local() && tab != DashboardTabs.COOP) {
+        if (!range.local()) {
             button(g, bx, by, bw, 18, refresh, false, mouseX, mouseY, this::refresh);
         }
         RenderUtil.rect(g, vx, winY + Theme.HEADER_HEIGHT, vw, 1, lineColour());
@@ -467,9 +591,8 @@ public final class BiDashboardScreen extends Screen {
             hits.add(new Hit(sx, toolbarY, w, TOOLBAR_H, () -> selectRange(r)));
             sx += w;
         }
-        if (range.local() || tab == DashboardTabs.COOP) {
-            final String label = range.local() ? "Local, this session" : "Only your own data";
-            UiText.drawRight(g, label, vx + vw - Theme.CONTENT_PADDING,
+        if (range.local()) {
+            UiText.drawRight(g, "Local, this session", vx + vw - Theme.CONTENT_PADDING,
                     toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, Theme.TEXT_FAINT);
             return;
         }
@@ -484,6 +607,22 @@ public final class BiDashboardScreen extends Screen {
                 toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, Theme.TEXT);
         UiText.drawRight(g, "v", px + pw - 7, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2, Theme.TEXT_MUTED);
         hits.add(new Hit(px, toolbarY, pw, TOOLBAR_H, () -> profileMenuOpen = true));
+        // member selector, left of the profile: only when someone shares this profile with the player
+        if (tab == DashboardTabs.COOP || (sharers().isEmpty() && member == null)) {
+            return;
+        }
+        final int mw = Math.min(MEMBER_W, px - 8 - (vx + Theme.CONTENT_PADDING + total + 4));
+        if (mw < 50) {
+            return;
+        }
+        final int mx = px - 6 - mw;
+        final boolean memberHover = RenderUtil.inside(mouseX, mouseY, mx, toolbarY, mw, TOOLBAR_H);
+        RenderUtil.inputBox(g, mx, toolbarY, mw, TOOLBAR_H, 5, memberMenuOpen || memberHover, Theme.ACCENT,
+                Theme.BORDER);
+        UiText.draw(g, UiText.ellipsize(memberLabel(member), mw - 22), mx + 7,
+                toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, member == null ? Theme.TEXT : Theme.ACCENT);
+        UiText.drawRight(g, "v", mx + mw - 7, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2, Theme.TEXT_MUTED);
+        hits.add(new Hit(mx, toolbarY, mw, TOOLBAR_H, () -> memberMenuOpen = true));
     }
 
     private void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY) {
@@ -495,7 +634,8 @@ public final class BiDashboardScreen extends Screen {
         final int cw = vw - 2 * Theme.CONTENT_PADDING;
         if (blocks != null && isEmpty() && !range.local()) {
             renderState(g, mx, my, "No data in this range", "Nothing was tracked for "
-                    + profileLabel(profile).toLowerCase(java.util.Locale.ROOT) + " in "
+                    + profileLabel(profile).toLowerCase(java.util.Locale.ROOT)
+                    + (effectiveMember() == null ? "" : " (" + memberLabel(member) + ")") + " in "
                     + range.label().toLowerCase(java.util.Locale.ROOT) + ". Play with BI on, or pick a longer "
                     + "range. Events are uploaded about once a minute.", false, "Refresh");
         } else if (blocks != null) {
@@ -664,6 +804,34 @@ public final class BiDashboardScreen extends Screen {
         }
     }
 
+    private void renderMemberMenu(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        final List<String> ids = new ArrayList<>();
+        ids.add(null);
+        ids.add(QueryParams.MEMBER_ALL);
+        for (CoopMemberDto dto : sharers()) {
+            ids.add(dto.uuid());
+        }
+        final int itemH = 16;
+        final int w = MEMBER_W + 40;
+        final int x = vx + vw - Theme.CONTENT_PADDING - PROFILE_W - 6 - w;
+        final int y = toolbarY + TOOLBAR_H + 3;
+        final int h = ids.size() * itemH + 6;
+        RenderUtil.shadow(g, x, y, w, h, 5);
+        RenderUtil.roundedRectWithBorder(g, x, y, w, h, 5, Theme.POPOVER, Theme.POPOVER_BORDER);
+        int iy = y + 3;
+        for (String id : ids) {
+            final boolean hover = RenderUtil.inside(mouseX, mouseY, x + 3, iy, w - 6, itemH);
+            final boolean selected = Objects.equals(id, member);
+            if (hover) {
+                RenderUtil.roundedRect(g, x + 3, iy, w - 6, itemH, 3, Theme.HOVER_OVERLAY);
+            }
+            UiText.draw(g, UiText.ellipsize(memberLabel(id), w - 16), x + 9, iy + (itemH - UiText.lineHeight()) / 2 + 1,
+                    selected ? Theme.ACCENT : Theme.TEXT, selected ? UiText.Weight.SEMIBOLD : UiText.Weight.REGULAR);
+            hits.add(new Hit(x + 3, iy, w - 6, itemH, () -> selectMember(id)));
+            iy += itemH;
+        }
+    }
+
     private void renderDeleteDialog(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         g.fill(0, 0, sw, sh, 0x66000000);
         final String origin = Objects.requireNonNullElse(SkysensConfig.getInstance().biCategory.backendUrl, "");
@@ -758,6 +926,15 @@ public final class BiDashboardScreen extends Screen {
         profileChosen = true;
         if (!Objects.equals(id, profile)) {
             profile = id;
+            member = null; // members share per profile
+            reload();
+        }
+    }
+
+    private void selectMember(@Nullable String id) {
+        memberMenuOpen = false;
+        if (!Objects.equals(id, member)) {
+            member = id;
             reload();
         }
     }
@@ -777,6 +954,7 @@ public final class BiDashboardScreen extends Screen {
         deleteResult = null;
         deleteFailed = false;
         profileMenuOpen = false;
+        memberMenuOpen = false;
     }
 
     private void closeDelete() {
@@ -824,15 +1002,14 @@ public final class BiDashboardScreen extends Screen {
                 return true;
             }
         }
-        if (profileMenuOpen) {
-            profileMenuOpen = false;
-        }
+        profileMenuOpen = false;
+        memberMenuOpen = false;
         return true;
     }
 
     @Override
     public boolean mouseScrolled(double rawX, double rawY, double scrollX, double scrollY) {
-        if (deleteOpen || profileMenuOpen) {
+        if (deleteOpen || profileMenuOpen || memberMenuOpen) {
             return true;
         }
         final double mx = rawX / UiScale.factor();
@@ -853,8 +1030,9 @@ public final class BiDashboardScreen extends Screen {
                 }
                 return true;
             }
-            if (profileMenuOpen) {
+            if (profileMenuOpen || memberMenuOpen) {
                 profileMenuOpen = false;
+                memberMenuOpen = false;
                 return true;
             }
             onClose();

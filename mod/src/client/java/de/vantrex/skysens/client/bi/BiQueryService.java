@@ -4,6 +4,7 @@ import com.google.gson.reflect.TypeToken;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import de.vantrex.skysens.shared.bi.api.BreakdownResponse;
+import de.vantrex.skysens.shared.bi.api.CoopStateDto;
 import de.vantrex.skysens.shared.bi.api.CoverageResponse;
 import de.vantrex.skysens.shared.bi.api.EventDto;
 import de.vantrex.skysens.shared.bi.api.EventPage;
@@ -89,8 +90,15 @@ public final class BiQueryService {
         }
     }
 
-    /** Profile and time range of a query. {@code profile}: a profile UUID, {@code "unknown"} or null (all). */
-    public record Scope(@Nullable String profile, @Nullable Long from, @Nullable Long to) {
+    /**
+     * Profile, time range and member of a query. {@code profile}: a profile UUID, {@code "unknown"} or null (all).
+     * {@code member}: null (own data), {@link QueryParams#MEMBER_ALL} (co-op total) or a member UUID; other members
+     * are only visible on a specific profile they share (see {@code docs/architecture/bi.md#co-op-sharing}).
+     */
+    public record Scope(@Nullable String profile, @Nullable Long from, @Nullable Long to, @Nullable String member) {
+        public Scope(@Nullable String profile, @Nullable Long from, @Nullable Long to) {
+            this(profile, from, to, null);
+        }
     }
 
     private record Cached(CompletableFuture<?> future, long createdAt) {
@@ -123,6 +131,11 @@ public final class BiQueryService {
     /** {@code GET /profiles}: the player's known profiles. */
     public CompletableFuture<List<ProfileDto>> profiles() {
         return query(ApiPaths.PROFILES, PROFILE_LIST);
+    }
+
+    /** {@code GET /coop/{profileId}}: who shares this profile with the player, and whom the player shares with. */
+    public CompletableFuture<CoopStateDto> coopState(@NotNull String profileId) {
+        return query(ApiPaths.coop(encode(profileId)), CoopStateDto.class);
     }
 
     /** {@code GET /stats/totals}; {@code types} is a comma-separated prefix/type list or null (all). */
@@ -309,7 +322,8 @@ public final class BiQueryService {
         return new Params()
                 .add(QueryParams.PROFILE, scope.profile())
                 .add(QueryParams.FROM, scope.from() == null ? null : scope.from().toString())
-                .add(QueryParams.TO, scope.to() == null ? null : scope.to().toString());
+                .add(QueryParams.TO, scope.to() == null ? null : scope.to().toString())
+                .add(QueryParams.MEMBER, scope.member());
     }
 
     private static String encode(String value) {

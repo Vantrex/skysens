@@ -233,14 +233,12 @@ enum DashboardTabs {
             return Needs.none();
         }
 
+        /** Only the local session view; the backend view is {@link CoopTab}. */
         @Override
         void build(DataView view, DashboardRange range, List<Block> out) {
-            out.add(new KpiRow(List.of(new Kpi("Members shown", "You", "only your own data"),
-                    new Kpi("Sharing", "Not available", "coming with co-op sharing"))));
-            out.add(new Note("Co-op sharing is not available yet",
-                    "Once it is, each co-op member can choose to share their BI data with the others. This tab then "
-                            + "shows the co-op total and a view per member (\"2 of 4 members share\"). Members who "
-                            + "don't share are never shown. Until then every tab shows only your own data.",
+            out.add(new Note("Co-op data comes from the backend",
+                    "What your co-op members share is not in the local session view. Pick Today or a longer range "
+                            + "and your co-op profile to see the co-op total and each member who shares.",
                     NoteKind.INFO));
         }
     };

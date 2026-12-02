@@ -12,3 +12,6 @@ skysens:
     generate-dev-secret: true
     # POST /api/v1/auth/dev for the dev client's offline account, loopback only. Never enable it in another profile.
     dev-login: true
+  coop:
+    # Dev clients have offline accounts, which Mojang doesn't know: share grants use offline-mode UUIDs here.
+    name-lookup: offline

@@ -242,7 +242,7 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 | GET | `/stats/latest` | `profile`, `type`, optional `key` | Latest `SNAPSHOT` per key (purse, collections, minions) |
 | GET | `/events` | `profile`, `from`, `to`, `types`, `limit`, `cursor` | Raw events for timelines (paged) |
 | GET | `/coop/{profileId}` | | Sharing state of the co-op, see [Co-op](#co-op-sharing) |
-| PUT | `/coop/{profileId}/share` | `ShareRequest { members: [playerUuid] }` | The player's share grant for that profile (empty list = stop sharing) |
+| PUT | `/coop/{profileId}/share` | `ShareRequest { members: [name] }` (at most 10) | Replaces the player's share grant for that profile (empty list = stop sharing): `ShareResult { granted: [{ uuid, name }], unresolved: [name] }`, see [Co-op](#co-op-sharing) |
 | GET | `/stats/coverage` | `profile`, `from`, `to`, `member` | Tracked intervals `[{ from, to, member }]`, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | DELETE | `/me/data` | optional `profile` | Deletes the player's events (all, or one profile including its sessions' events recorded before the profile was known) and share grants |
 
@@ -257,8 +257,9 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
   midnight, weeks from Monday 00:00 local, DST included (a DAY can have 23 or 25 hours, the repeated hour of a fall-back
   is two HOUR buckets). SQL groups by 15-minute UTC slices and the backend rolls them up in Java, so no time zone
   arithmetic has to be portable SQL (every accepted zone offset and DST change is a multiple of 15 minutes). `totals` also returns `trackedMs`, the tracked part of the range (from coverage).
-- `member` is resolved in one place (`MemberResolver`): until co-op sharing (T011) only the caller's own data is
-  visible (`ALL` = the caller, another UUID = 403). T011 extends the resolver, not the endpoints.
+- `member` is resolved in one place (`MemberResolver`): absent or the caller's UUID = the caller; `ALL` with a
+  specific `profile` = the caller plus every owner who shares that profile with the caller (without a profile, or with
+  `unknown`: just the caller); another UUID = that owner if they share the `profile` with the caller, else 403.
 - Derived rates (profit/hour, XP/hour) are computed by the client from `totals` (coins or amount divided by the
   `time.active` duration of the same range), so the backend needs no per-metric endpoint.
 - Errors use one body: `{ code, message }` (`ApiError`) with HTTP 400 (validation), 401 (token missing/expired), 403 (not shared),
@@ -347,11 +348,13 @@ CREATE INDEX event_profile_time      ON event (profile_id, occurred_at);   -- co
 -- V2__coop_sharing.sql (common), see Co-op sharing
 CREATE TABLE coop_share (
     profile_id    UUID NOT NULL,
-    owner_uuid    UUID NOT NULL REFERENCES player, -- whose data is shared
-    member_uuid   UUID NOT NULL,                   -- who may read it
+    owner_uuid    UUID NOT NULL REFERENCES player (player_uuid), -- whose data is shared
+    member_uuid   UUID NOT NULL,                                 -- who may read it
+    member_name   VARCHAR(16) NOT NULL,                          -- the name it was resolved from (Mojang's spelling)
     granted_at    TIMESTAMP WITH TIME ZONE NOT NULL,
     PRIMARY KEY (profile_id, owner_uuid, member_uuid)
 );
+CREATE INDEX coop_share_member ON coop_share (member_uuid, profile_id);
 ```
 
 - Auth challenges live in memory (a `ConcurrentHashMap` with expiry) while the backend is a single instance. A
@@ -378,7 +381,7 @@ record into it). The dashboard screen and `/skysens bi` commands are T012 and li
 | `BiQueue` | On-disk upload queue, see below |
 | `BiUploader` | The single BI network thread ("SkySens BI Uploader", daemon): logs in, uploads closed segments, handles retry and backoff, runs `BiMigration` |
 | `BiAuthService` | Handshake, keeps the backend token in memory, dev login in the dev environment |
-| `BiDevCommand` | `/bidev join`, `quit`, `record [n]`, `status`, only in the dev environment: fires the SkyBlock join/quit events and records `dev.test` events, so markers and uploads can be tested offline |
+| `BiDevCommand` | `/bidev join`, `quit`, `record [n]`, `status`, `extras`, `coop <profileId> [names]`, only in the dev environment: fires the SkyBlock join/quit events and records `dev.test` events, so markers and uploads can be tested offline; `coop` sets the co-op the share sync grants (the dev client has no co-op widget) |
 | `BiBackendClient` | `java.net.http.HttpClient` calls (as `DevUpdateService`/`MayorService` do), Gson mapping of the shared DTOs |
 | `BiQueryService` | The dashboard's read API (`BiRecorder.queries()`): `profiles`, `totals`, `breakdown`, `series`, `latest`, `coverage`, `events`, `legacyImportEvents`, `deleteMyData`. Returns `CompletableFuture`s; requests run on two "SkySens BI Query" daemon threads, results are cached for 60 s per backend, account and request. Never logs in itself, see [Dashboard](#dashboard-t012) |
 | `BiMigration` | One-time legacy import after the first login, see [Migration](#migration-of-existing-data) |
@@ -513,7 +516,7 @@ persisted names:
 |---|---|---|---|
 | Enable BI | `biCategory.enabled` | off | `@ConfirmEnable` with a short text of what is uploaded and where. Off: nothing is queued or sent |
 | Backend URL | `biCategory.backendUrl` | `http://localhost:8080` (decided; changes when the production server is set up) | Origin used for `JoinHash` and for every request (`JoinHash.normaliseOrigin`: a path is dropped). A changed URL is used once it stayed unchanged for 2 s (the text field saves on every key) and drops the token |
-| Share with co-op | `biCategory.shareWithCoop` | off | Per player; see [Co-op](#co-op-sharing). Hidden until T011 is done (`@Expose` without `@ConfigOption`) |
+| Share with co-op | `biCategory.shareWithCoop` | off | Per player, with a confirmation that explains what is shared; see [Co-op](#co-op-sharing) |
 | Queue size limit (MB) | `biCategory.queueLimitMb` | 50 | Slider 5-500. When the queue is larger, the oldest segments are dropped (one warning in chat) |
 | Dashboard | `openDashboard` (button, not saved) | | Opens the dashboard, like `/skysens bi` |
 | Delete my data | `deleteData` (button, not saved) | | Opens the dashboard's delete confirmation, see [Dashboard](#dashboard-t012) |
@@ -700,8 +703,14 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   the lines already submitted), so events recorded before the delete are not uploaded again afterwards. With BI off
   it logs in once for the request and forgets the token. The `bi.migrated.<uuid>` flag stays, so the legacy import
   is not imported again.
-- **Per member**: until co-op sharing (T011) every query is the caller's own data (no `member` parameter); the Co-op
-  tab is a placeholder that says so. T011 adds a member selector (`member` = `ALL` or a UUID) to the toolbar.
+- **Per member**: on a single profile that someone shares with the player, a member selector left of the profile
+  dropdown picks whose data every tab shows: "Only me" (no `member` parameter, the default), "Co-op total"
+  (`member=ALL`) or one member (their UUID). Changing the profile resets it to "Only me"; the Session range ignores it.
+  The Co-op tab (`CoopTab`) needs a single profile and shows "X of N members share" (N from the co-op last read in the
+  tab list, if known), whether the player shares and with whom, the co-op profit and active time, and a row per
+  member (profit, active time, profit per hour) from `breakdown groupBy=member` with `member=ALL`. With `member=ALL`
+  the coverage has intervals per member: the "not tracked" hatching uses their union, `trackedMs` is the sum (member
+  hours, like `time.active`).
 - The dashboard only displays. It never sends anything to Hypixel ([Hypixel rules](#hypixel-rules)).
 
 ## Co-op sharing
@@ -716,14 +725,55 @@ recorded themselves and chose to share.
 - Sharing is a **grant from the data owner** to specific Minecraft accounts for one SkyBlock profile:
   `coop_share(profile_id, owner_uuid, member_uuid)`. Member B can read owner A's events of profile P only if A granted
   B for P.
-- Turning on "Share with co-op" makes the mod send `PUT /coop/{profileId}/share` with the UUIDs of the co-op members it
-  currently sees in `CoopMemberTracker` (tab list on the private island) for that profile, resolved from names to
-  UUIDs. It re-sends when the member list changes (`CoopMembersUpdateEvent`), so a removed member loses access.
-  Turning it off sends an empty list, which deletes A's grants immediately.
+- Turning on "Share with co-op" makes the mod send `PUT /coop/{profileId}/share` with the names of the co-op members
+  it currently sees in `CoopMemberTracker` for that profile; the backend resolves them to UUIDs (see below). It
+  re-sends when the member list changes, so a removed member loses access. Turning it off sends an empty list, which
+  deletes A's grants immediately.
 - A view of profile P for player B contains B's own events plus the events of every owner who granted B. The co-op
   total is the sum over exactly those players, and the per-member view shows each of them. Members who don't share
   simply don't appear (the UI says "2 of 4 members share").
-- Withdrawing never deletes the owner's own data, it only removes the grants.
+- Withdrawing never deletes the owner's own data, it only removes the grants. "Delete my data" deletes the grants the
+  player gave (all, or that profile's); grants other members gave the player are theirs and stay.
+- Not reciprocal: a member who doesn't share still sees the members who share with them (the owner decides who sees
+  the owner's data).
+- `GET /profiles` sets `coop` on a profile with a grant from or to the player.
+
+### Mod side (`bi/BiCoopShare`)
+
+- **Where grants come from**: once a second on the client thread, but only while the co-op widget is in the tab list
+  right now (`CoopMemberTracker.isLive()`, private island) and the profile id is known. The co-op stored under exactly
+  that profile id in `CoopRepository`, read from the tab list in the last 2 s (other members, without the player),
+  becomes the wanted grant of that profile; never another profile's cached co-op. Members only known from "X joined SkyBlock." chat
+  lines or from an earlier run are never granted. `/bidev coop <profileId> [names]` sets it in the dev client.
+- **Sending** runs on the uploader thread after login, between uploads: sharing on and a wanted grant that differs
+  from what was sent in this run (per backend and account) = one PUT. Each run sends once per visited co-op profile,
+  so grants are refreshed after a restart. A solo profile that was never shared sends nothing. Toggling the option
+  wakes the uploader, so a withdrawal is immediate, not after the idle wait.
+- **Withdrawing survives restarts**: the profiles the account shares are stored in `KEY_VALUE_REPOSITORY` under
+  `bi.coopShared.<playerUuid>` (comma-separated profile ids). With sharing off, each of them gets an empty PUT and is
+  removed from the list. After "Delete my data" the list is cleared (the backend dropped the grants); with sharing
+  still on, the next sync grants again.
+- Failures (backend down, 5xx, 401) never block the event upload: they are retried with their own backoff (30 s up to
+  10 min, `Retry-After` honoured); a 401 drops the token so the uploader logs in again. With BI off nothing is sent,
+  so existing grants stay until BI is on again or the player deletes their data.
+
+### Backend side (`backend/coop/`)
+
+- `CoopController` → `CoopService`: validates the names (`[A-Za-z0-9_]{1,16}`, at most 10, de-duplicated case
+  insensitively, the caller's own name dropped), resolves them with `NameLookup`, lets `CoopGrantVerifier` check them
+  and replaces the owner's rows in one transaction. Names that are no account (and members the verifier refuses) are
+  returned in `unresolved`; the rest is granted.
+- **Name to UUID (decided in T011): Mojang's public profile API on the backend** (`MojangNameLookup`,
+  `GET https://api.mojang.com/users/profiles/minecraft/<name>`, no key). Answers, also "no such account", are cached
+  for an hour (`skysens.coop.lookup-cache-ttl`). A lookup from the mod would break the rule that BI traffic only goes to
+  the backend (and Mojang for login); the Hypixel Mod API only has party data, not offline co-op members.
+  `skysens.coop.name-lookup=offline` (only in the `local` profile) uses offline-mode UUIDs for dev-login players.
+- **A failing lookup never revokes access**: if Mojang is down, slow or rate-limits, the PUT answers 503
+  `unavailable` (`Retry-After: 60`) and the old grant stays; the mod retries. An empty list never calls Mojang.
+- Grants are rate-limited per player (`skysens.coop.share-rate-limit`, 30 per 10 minutes), so the backend can't be
+  used as a Mojang lookup proxy. Stopping to share is never limited.
+- Option B slot: `CoopGrantVerifier` (now `OwnerNamed`, which allows what the owner named) runs in front of storing a
+  grant; a Hypixel API check replaces the bean and changes no API.
 
 ### Verifying co-op membership
 
@@ -737,9 +787,8 @@ claim the same profile id" alone can be spoofed. Options:
 | C. Mutual claims only | Both players claim the same profile id | Simple | Spoofable; not acceptable |
 
 A for v1, designed so B can be added later without an API change (the check sits in front of storing
-a grant). Decided: A now, B later as an additional check once there is a backend API key. Name to UUID
-resolution uses Mojang's public profile lookup on the backend (no key), or the UUIDs from the Hypixel Mod API party
-data where available; T011 decides.
+a grant, `CoopGrantVerifier`). Decided: A now, B later as an additional check once there is a backend API key. Name to
+UUID resolution: Mojang's public profile lookup on the backend (decided in T011, see above).
 
 ## Migration of existing data
 
@@ -810,7 +859,7 @@ These become permanent with the first release that contains them. Never rename; 
 | Attribute keys | Every string in `AttributeKeys` and their enumerated values (`signal`: `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`) |
 | `EventKind` constants | `DELTA`, `SNAPSHOT`, `SPAN`, `MARK` |
 | Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb` |
-| Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl` (open or old) and `*.jsonl.gz` (closed; both suffixes are permanent), key-value entries `bi.migrated.<playerUuid>` |
+| Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl` (open or old) and `*.jsonl.gz` (closed; both suffixes are permanent), key-value entries `bi.migrated.<playerUuid>` and `bi.coopShared.<playerUuid>` |
 | Import names | `BiMigration.LegacyImport.name()` of every import (stored in `bi.migrated.<playerUuid>`); renaming one imports it again |
 | Auth | `JoinHash` prefix `skysens-bi-v1` (changing it breaks login between old mods and a new backend) |
 | API | `/api/v1/...` paths and JSON field names of the shared DTOs |

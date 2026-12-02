@@ -122,7 +122,7 @@ public final class BiMigration {
     }
 
     /** Runs {@code work} on the client thread (the repositories are not thread-safe) and waits for its result. */
-    private static <T> T onClientThread(String what, Supplier<T> work) throws IOException {
+    static <T> T onClientThread(String what, Supplier<T> work) throws IOException {
         final CompletableFuture<T> future = CompletableFuture.supplyAsync(work, Minecraft.getInstance());
         try {
             return future.get(COLLECT_TIMEOUT_S, TimeUnit.SECONDS);
