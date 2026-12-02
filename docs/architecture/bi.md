@@ -105,7 +105,7 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 | Bazaar (T008) | `bazaar.instant` | DELTA | item | units | `±coins` | `side` (instant buy/sell) |
 | Bazaar (T008) | `bazaar.order.snapshot` | SNAPSHOT | item | open units | - | Only from the [migration](#bazaarorderrepository), the open orders at opt-in |
 | AH (T008) | `ah.listed`, `ah.sold`, `ah.bought`, `ah.bid`, `ah.claimed`, `ah.cancelled` | DELTA/MARK | item | count | `±coins` (`sold` net of tax) | `bin`, `price`, `tax` |
-| Coins (T009) | `coins.change` | DELTA | reason (`NPC_SELL`, `BANK`, `TRADE`, `BAZAAR`, `AH`, `DROP`, `OTHER`) | - | signed diff | Purse diff with a reason where known |
+| Coins (T009) | `coins.change` | DELTA | reason (`NPC_SELL`, `NPC_BUY`, `BANK`, `TRADE`, `BAZAAR`, `AH`, `DROP`, `DEATH`, `OTHER`; `CoinReasons`) | - | signed diff | Purse diff with a reason where known |
 | Coins (T009) | `coins.purse` | SNAPSHOT | - | purse balance | - | Sampled at most once a minute and on profile change |
 | Time (T009) | `activity.span` | SPAN | `ActivityType` name (`DUNGEON`, `SLAYER`, `DIANA`, `KUUDRA`, `LOCATION`) | count | - | `label` (floor, boss, island) |
 | Extras (T010) | `slayer.boss` | SPAN | boss + tier (`REVENANT_5`) | 1 | - | `spawnToKillMs`, `rngMeter` |
@@ -537,6 +537,30 @@ The dashboard must show periods in which BI was off (or nothing was recorded) as
 - Time off SkyBlock is outside sessions as well and shows the same way.
 - Imported legacy data is outside any session: the "before BI" bucket for profit, and imported activity spans shown in
   the timeline as "imported" while the coverage band stays "not tracked".
+
+### Coins and activity (T009)
+
+`features/coins/CoinsTracker` reads the purse from the sidebar every 10 ticks (`PurseParser`: `Purse: N` or
+`Piggy: N`, the optional `(+N)` marker ignored, team prefix and suffix already joined by `ScoreboardUtil`). It records
+`coins.purse` at most once a minute and on the first reading of a new profile, and one `coins.change` per purse diff
+with `key` = a `CoinReasons` value and `coins` = the signed diff.
+
+- **Known vs unknown:** the first reading after joining or quitting SkyBlock, an island or profile change, a new world,
+  or a sidebar without the purse line is a baseline, never a change.
+- **Attribution** (`CoinsAttributor`, pure and unit tested): a diff is matched, in either order, against hints from
+  the last 5 s and the next 3 s. Hints are chat lines (`CoinsLineParser`: bank deposit/withdraw, NPC sell and
+  buy-back, death, Jerry Box) and the coins of recorded `bazaar.*` / `ah.*` BI events (`BiRecorder.addObserver`), so
+  BI needs no second parser for those. A set of hints whose coins add up to the diff (within their tolerance, bank
+  amounts are abbreviated) explains it, and every hint is used once. After 3 s the exact hints that fit explain their
+  part and the rest is `OTHER`.
+- Not hints because the purse doesn't change: bank interest, bank cooldown lines, the auto-slayer bank withdrawal.
+  `TRADE` is reserved, no trade line was captured yet. Mob drops are not detected, they end up `OTHER`.
+- `DEATH` and `NPC_BUY` are additions to the reason list; like every `key` value they are permanent.
+
+`ActivityTracker` records an `activity.span` for every occurrence (`SPAN`, `key` = `ActivityType` name, `amount` 1,
+`durationMs`, `label`) and for island visits of at least a minute, also when `!activity` is off (then the local
+timeline is not kept or saved). The `activity` legacy import (`ActivityLegacyImport`, name `activity`) sends the saved
+timeline once, see below. Time per island and sessions come from `time.active` and `session.*` (T005).
 
 ## Dashboard (T012)
 
