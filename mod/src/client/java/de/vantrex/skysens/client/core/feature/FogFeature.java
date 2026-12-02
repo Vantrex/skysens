@@ -1,5 +1,7 @@
 package de.vantrex.skysens.client.core.feature;
 
+import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.fog.FogData;
 
 /**
@@ -14,9 +16,11 @@ public interface FogFeature extends Feature {
      * Only called while {@link #isActive()}.
      *
      * @param data      the fog data of the frame, holding the vanilla values
+     * @param level     the level being rendered, for its time of day and light
+     * @param camera    the camera of the frame, for its block position
      * @param rainLevel the level's rain level for this frame, 0 (dry) to 1 (full rain)
      */
-    default void atmosphericFog$Tail(FogData data, float rainLevel) {
+    default void atmosphericFog$Tail(FogData data, ClientLevel level, Camera camera, float rainLevel) {
     }
 
     /**
