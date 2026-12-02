@@ -81,7 +81,10 @@ public final class EventTypes {
      * minus the required items (T028). Attributes rarity, revenue, cost, costKnown, copper, bits.
      */
     public static final String GARDEN_VISITOR_ACCEPTED = "garden.visitor.accepted";
-    /** DELTA, key = {@code GHOST}, amount = kills, from the Bestiary tab widget (T028). */
+    /**
+     * DELTA, key = {@code GHOST}, one per kill (amount 1), from the Bestiary tab widget (T028). A jump of more than 50
+     * kills between two readings is one event with amount = kills.
+     */
     public static final String GHOST_KILL = "ghost.kill";
     /** DELTA, key = {@code MITHRIL}, {@code GEMSTONE} or {@code GLACITE}, amount = powder gained (T015/T028). */
     public static final String POWDER_GAIN = "powder.gain";

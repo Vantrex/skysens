@@ -49,6 +49,7 @@ public class GhostTrackerFeature implements AfterTickFeature, RawGameMessageList
     private static final int READ_EVERY_TICKS = 20;
     /** How long in The Mist without a Ghost line before the widget hint. */
     private static final int HINT_AFTER_READS = 30;
+    private static final long MAX_EVENTS_PER_READ = 50;
 
     private int ticks;
     /** The last kill count read; -1 = no baseline. */
@@ -105,12 +106,30 @@ public class GhostTrackerFeature implements AfterTickFeature, RawGameMessageList
             return;
         }
         if (this.lastKills >= 0 && kills > this.lastKills) {
-            BiRecorder.getInstance().record(BiEvent.delta(EventTypes.GHOST_KILL).key(KEY).amount(kills - this.lastKills)
-                    .attribute(AttributeKeys.ACTIVITY, ProfitService.GHOSTS)
-                    .attribute(AttributeKeys.ACTIVITY_GROUP, ProfitService.activityGroup(ProfitService.GHOSTS)));
+            recordKills(kills - this.lastKills);
         }
         // a lower count (a new bestiary level counting from 0) is a new baseline
         this.lastKills = kills;
+    }
+
+    /**
+     * One event per kill, so the dashboard counts kills like runs. A jump larger than {@link #MAX_EVENTS_PER_READ}
+     * (the widget was hidden for a while) is one event with all of them as {@code amount}.
+     */
+    private static void recordKills(long kills) {
+        if (kills > MAX_EVENTS_PER_READ) {
+            BiRecorder.getInstance().record(killEvent(kills));
+            return;
+        }
+        for (long i = 0; i < kills; i++) {
+            BiRecorder.getInstance().record(killEvent(1));
+        }
+    }
+
+    private static BiEvent killEvent(long amount) {
+        return BiEvent.delta(EventTypes.GHOST_KILL).key(KEY).amount(amount)
+                .attribute(AttributeKeys.ACTIVITY, ProfitService.GHOSTS)
+                .attribute(AttributeKeys.ACTIVITY_GROUP, ProfitService.activityGroup(ProfitService.GHOSTS));
     }
 
     private static boolean inTheMist() {
