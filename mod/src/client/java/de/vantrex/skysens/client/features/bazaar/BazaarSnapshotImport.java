@@ -2,6 +2,7 @@ package de.vantrex.skysens.client.features.bazaar;
 
 import de.vantrex.skysens.client.bi.BiMigration;
 import de.vantrex.skysens.client.features.bazaar.BazaarOrderRepository.Order;
+import de.vantrex.skysens.client.features.trading.TradeItemIds;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
 import de.vantrex.skysens.shared.bi.api.EventDto;
 import de.vantrex.skysens.shared.bi.event.AttributeKeys;
@@ -44,6 +45,7 @@ public final class BazaarSnapshotImport implements BiMigration.LegacyImport {
             // identical orders get their own, still deterministic, id
             final int occurrence = seen.merge(identity, 1, Integer::sum);
             final Map<String, String> attributes = new LinkedHashMap<>();
+            attributes.put(AttributeKeys.ITEM, order.item);
             attributes.put(AttributeKeys.SIDE, side);
             attributes.put(AttributeKeys.PRICE_PER_UNIT, BigDecimal.valueOf(order.pricePerUnit).stripTrailingZeros().toPlainString());
             attributes.put(AttributeKeys.FILLED, String.valueOf(order.filled));
@@ -53,7 +55,7 @@ public final class BazaarSnapshotImport implements BiMigration.LegacyImport {
                     EventTypes.BAZAAR_ORDER_SNAPSHOT,
                     EventKind.SNAPSHOT.name(),
                     now, null, null, session, null, null,
-                    order.item,
+                    TradeItemIds.guessId(order.item),
                     (double) Math.max(0, order.amount - order.filled),
                     null,
                     EventSources.IMPORT,

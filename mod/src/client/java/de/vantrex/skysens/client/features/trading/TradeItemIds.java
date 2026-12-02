@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
  * "Triple-Strike V" to {@code ENCHANTMENT_TRIPLE_STRIKE_5}, anything else upper-snake ("Enchanted Diamond" to
  * {@code ENCHANTED_DIAMOND}). Ultimate enchantments (id {@code ENCHANTMENT_ULTIMATE_...}) can't be told apart offline.
  */
-final class TradeItemIds {
+public final class TradeItemIds {
 
     private static final Pattern ENCHANTMENT = Pattern.compile("^(.+) ([IVXLC]+)$");
     private static final Pattern EDGE_SYMBOLS = Pattern.compile("^[^A-Za-z0-9]+|[^A-Za-z0-9]+$");
@@ -21,11 +21,11 @@ final class TradeItemIds {
     }
 
     /** The cleaned display name: leading and trailing symbols (gemstone icons, stars) removed. */
-    static @NotNull String cleanName(@NotNull String name) {
+    public static @NotNull String cleanName(@NotNull String name) {
         return EDGE_SYMBOLS.matcher(name.trim()).replaceAll("").trim();
     }
 
-    static @NotNull String guessId(@NotNull String name) {
+    public static @NotNull String guessId(@NotNull String name) {
         final String clean = cleanName(name);
         if (clean.endsWith(" Essence")) {
             return "ESSENCE_" + ItemIdUtil.toId(clean.substring(0, clean.length() - " Essence".length()));
