@@ -1,6 +1,6 @@
 # Testing changes
 
-The mod has no automated tests. A change to it is verified by building it and checking it in the game.
+A change to the mod is verified by building it and checking it in the game; pure parsers (e.g. `TradeLineParser`) have JUnit tests in `mod/src/test`.
 `shared` and `backend` have JUnit tests that `build` runs (the backend's with an in-memory H2 and a mocked Mojang
 session server; no test calls Mojang).
 
