@@ -1,6 +1,10 @@
 package de.vantrex.skysens.client.features.lootshare;
 
 import de.vantrex.skysens.client.SkysensClient;
+import de.vantrex.skysens.client.bi.BiEvent;
+import de.vantrex.skysens.client.bi.BiRecorder;
+import de.vantrex.skysens.shared.bi.event.AttributeKeys;
+import de.vantrex.skysens.shared.bi.event.EventTypes;
 import de.vantrex.skysens.client.chatcommand.ChatChannel;
 import de.vantrex.skysens.client.chatcommand.ChatCommandService;
 import de.vantrex.skysens.client.config.SkysensConfig;
@@ -35,6 +39,8 @@ public class LootShareFeature implements GameMessageListeningFeature, AfterTickF
             "^((?:VERY |CRAZY )?RARE DROP!|INSANE DROP!|PRAY TO RNGESUS DROP!|PET DROP!) (.+?)(?: \\(\\d+\\))?$");
     /** "(+323% ✯ Magic Find)", some drops leave out the "%": "(+309 ✯ Magic Find)". */
     private static final Pattern MAGIC_FIND_PATTERN = Pattern.compile("\\s*\\(\\+[\\d,.]+%?[^)]*Magic Find\\)", Pattern.CASE_INSENSITIVE);
+    /** The number in "(+323% ✯ Magic Find)". */
+    private static final Pattern MAGIC_FIND_VALUE_PATTERN = Pattern.compile("\\(\\+([\\d,.]+)%?[^)]*Magic Find\\)", Pattern.CASE_INSENSITIVE);
     /** "2x Item", "Item x2". */
     private static final Pattern ITEM_PATTERN = Pattern.compile("^(?:(\\d{1,5})x )?(.+?)(?: x(\\d{1,5}))?$");
     private static final Pattern BOOK_PATTERN = Pattern.compile("^Enchanted Book \\((.+) ([IVXLC]+)\\)$");
@@ -57,6 +63,7 @@ public class LootShareFeature implements GameMessageListeningFeature, AfterTickF
         final String withoutMagicFind = MAGIC_FIND_PATTERN.matcher(matcher.group(2)).replaceAll("").trim();
         final String item = itemName(withoutMagicFind);
         final OptionalDouble value = needsPrices(config) ? dropValue(item) : OptionalDouble.empty();
+        this.recordBi(matcher.group(1), matcher.group(2), item, value);
         // every drop counts for the profit tracker, the share filters below don't apply to it
         if (value.isPresent()) {
             ProfitService.getInstance().record(ProfitService.detectActivity(), value.getAsDouble());
@@ -74,6 +81,39 @@ public class LootShareFeature implements GameMessageListeningFeature, AfterTickF
             drop += " - " + NumberUtil.formatCoins(value.getAsDouble()) + " coins";
         }
         ChatCommandService.getInstance().send(ChatChannel.COOP, matcher.group(1) + " " + drop);
+    }
+
+    /** One {@code drop.item} per announced drop; the coins are its value when the price is known. */
+    private void recordBi(String prefix, String rawDrop, String item, OptionalDouble value) {
+        final String[] idAndCount = idAndCount(item);
+        final DropTierEnum tier = DropTierEnum.fromPrefix(prefix);
+        final Matcher magicFind = MAGIC_FIND_VALUE_PATTERN.matcher(rawDrop);
+        final BiEvent event = BiEvent.delta(EventTypes.DROP_ITEM).key(idAndCount[0]).amount(Integer.parseInt(idAndCount[1]))
+                .attribute(AttributeKeys.RARITY, prefix.equals(PET_DROP) ? "PET" : tier == null ? null : tier.name())
+                .attribute(AttributeKeys.MAGIC_FIND, magicFind.find() ? magicFind.group(1).replace(",", "") : null)
+                .attribute(AttributeKeys.ACTIVITY, ProfitService.detectActivity());
+        if (value.isPresent()) {
+            event.coins(value.getAsDouble());
+        }
+        BiRecorder.getInstance().record(event);
+    }
+
+    /** The Hypixel item id and count of a drop, e.g. "Enchanted Book (Smoldering I)" -> ENCHANTMENT_SMOLDERING_1, 1. */
+    private static String[] idAndCount(String item) {
+        final Matcher book = BOOK_PATTERN.matcher(item);
+        if (book.matches()) {
+            return new String[]{"ENCHANTMENT_" + ItemIdUtil.toId(book.group(1)) + "_" + ItemIdUtil.romanToInt(book.group(2)), "1"};
+        }
+        final Matcher rune = RUNE_PATTERN.matcher(item);
+        if (rune.matches()) {
+            return new String[]{ItemIdUtil.toId(rune.group(1)) + "_RUNE;" + ItemIdUtil.romanToInt(rune.group(2)), "1"};
+        }
+        final Matcher matcher = ITEM_PATTERN.matcher(item);
+        if (!matcher.matches()) {
+            return new String[]{ItemIdUtil.toId(item), "1"};
+        }
+        final String amount = matcher.group(1) != null ? matcher.group(1) : matcher.group(3);
+        return new String[]{ItemIdUtil.toId(matcher.group(2)), amount != null ? amount : "1"};
     }
 
     @Override

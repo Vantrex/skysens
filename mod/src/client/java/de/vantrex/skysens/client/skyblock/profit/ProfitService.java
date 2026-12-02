@@ -3,6 +3,9 @@ package de.vantrex.skysens.client.skyblock.profit;
 import de.vantrex.skysens.client.integration.skyhanni.SkyHanniTrackerReader;
 
 import de.vantrex.skysens.client.SkysensClient;
+import de.vantrex.skysens.client.bi.BiEvent;
+import de.vantrex.skysens.client.bi.BiRecorder;
+import de.vantrex.skysens.shared.bi.event.EventTypes;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
@@ -196,6 +199,8 @@ public final class ProfitService {
         repository().overall.add(amount, now, 0);
         this.sessionActivities.computeIfAbsent(activity, name -> new ProfitStats()).add(amount, now, afkTimeout);
         repository().activities.computeIfAbsent(activity, name -> new ProfitStats()).add(amount, now, afkTimeout);
+        // additive: the local numbers above stay the source for !profit, BI only gets a copy of the gain
+        BiRecorder.getInstance().record(BiEvent.delta(EventTypes.PROFIT_GAIN).key(activity).coins(amount));
     }
 
     public @NotNull OverallProfit getOverall(boolean allTime) {

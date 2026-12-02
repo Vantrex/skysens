@@ -1,6 +1,10 @@
 package de.vantrex.skysens.client.features.dungeon;
 
 import de.vantrex.skysens.client.SkysensClient;
+import de.vantrex.skysens.client.bi.BiEvent;
+import de.vantrex.skysens.client.bi.BiRecorder;
+import de.vantrex.skysens.shared.bi.event.AttributeKeys;
+import de.vantrex.skysens.shared.bi.event.EventTypes;
 import de.vantrex.skysens.client.chatcommand.ChatChannel;
 import de.vantrex.skysens.client.chatcommand.ChatCommandService;
 import de.vantrex.skysens.client.config.SkysensConfig;
@@ -253,6 +257,7 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
             // the total stays tracked as "Dungeons", the floor's share comes on top for the run stats
             ProfitService.getInstance().record(isKuudra(chest) ? ProfitService.KUUDRA : ProfitService.DUNGEONS, profit);
             final SeenFloor floor = this.floorByChest.remove(chest);
+            this.recordBi(chest, chestName, floor, revenue, cost, profit);
             if (!isKuudra(chest) && floor != null && System.currentTimeMillis() - floor.seenAt() <= COST_MAX_AGE_MS
                     && config.runStats.enabled) {
                 DungeonRunStats.getInstance().recordChest(floor.floor(), profit);
@@ -336,6 +341,17 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
         return "§7Chest profit (" + label + "): " + coins(stats.profit())
                 + " §7over §f" + stats.chests + " §7chests §8(revenue " + NumberUtil.formatCoins(stats.revenue)
                 + ", cost " + NumberUtil.formatCoins(stats.cost) + ")";
+    }
+
+    /** One {@code drop.chest} per opened chest: key {@code DUNGEON_F7} (floor known), {@code DUNGEON} or {@code KUUDRA}. */
+    private void recordBi(String chest, String chestName, @Nullable SeenFloor floor, double revenue, double cost, double profit) {
+        final boolean kuudra = isKuudra(chest);
+        final boolean floorKnown = !kuudra && floor != null && System.currentTimeMillis() - floor.seenAt() <= COST_MAX_AGE_MS;
+        final String key = kuudra ? "KUUDRA" : floorKnown ? "DUNGEON_" + floor.floor() : "DUNGEON";
+        BiRecorder.getInstance().record(BiEvent.delta(EventTypes.DROP_CHEST).key(key).amount(1).coins(profit)
+                .attribute(AttributeKeys.REVENUE, String.valueOf(Math.round(revenue)))
+                .attribute(AttributeKeys.COST, String.valueOf(Math.round(cost)))
+                .attribute(AttributeKeys.CHEST, chestName));
     }
 
     private static String coins(double amount) {

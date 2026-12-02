@@ -573,6 +573,14 @@ It only holds aggregates (no per-event history), so it is imported as aggregates
 | `dungeonChests` | `drop.chest` DELTA, `key` = `LEGACY`, `amount` = chests, `coins` = revenue - cost, attributes `revenue`, `cost` |
 | `day` / `dayStats` | Not imported (already part of `overall`) |
 
+Implemented by `bi/ProfitLegacyImport`, import name `profit` (permanent). Event ids are `importEventId(player, what)` with
+`what` = `profit.overall`, `profit.activity|<activity name>` and `profit.chests`. Empty entries (no events, no profit, no
+uptime) are skipped. The live side records `profit.gain` (`key` = activity, `coins` = amount) from every
+`ProfitService.record` call, `drop.item` (key = item id, `amount` = count, `coins` = value when the price is known,
+attributes `rarity`, `magicFind`, `activity`) from the rare drop chat messages in `LootShareFeature`, and `drop.chest`
+(key `DUNGEON_<floor>`, `DUNGEON` or `KUUDRA`; `coins` = revenue - cost) from `RewardChestFeature`. Sack-only gains
+are only a `profit.gain`; SkyHanni's trackers are read for `!profit` as before and are not recorded as events.
+
 The dashboard shows imported totals as one "before BI" bucket: they count in all-time totals but have no time
 distribution. Note `overall` already contains the activities, so the import events are tagged
 (`attributes.legacyScope` = `overall` / `activity`) and the dashboard must not add them up twice.
