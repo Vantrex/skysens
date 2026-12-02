@@ -169,12 +169,15 @@ public final class CrimsonBonuses {
     }
 
     /**
-     * What a key costs at the Emissary: coins (discounted by reputation, 0 or less = unknown, no discount) plus the cheaper
-     * of Enchanted Red Sand and Enchanted Mycelium times the tier's amount plus two Nether Stars.
+     * What a key costs at the Emissary: coins (discounted by reputation, 0 or less = unknown, no discount) plus the tier's
+     * amount of the faction's material (Barbarian: Enchanted Red Sand, Mage: Enchanted Mycelium; any other faction, e.g.
+     * unknown, the cheaper of the two) plus two Nether Stars.
      */
-    public static double keyCost(KuudraTier tier, int reputation, double redSand, double mycelium, double netherStar) {
+    public static double keyCost(KuudraTier tier, int reputation, @Nullable String faction, double redSand, double mycelium,
+                                 double netherStar) {
         final double coins = tier.keyCoins() * (1 - emissaryDiscount(reputation));
-        return coins + tier.keyMaterials() * Math.min(redSand, mycelium) + 2 * netherStar;
+        final double material = "Barbarian".equals(faction) ? redSand : "Mage".equals(faction) ? mycelium : Math.min(redSand, mycelium);
+        return coins + tier.keyMaterials() * material + 2 * netherStar;
     }
 
 }

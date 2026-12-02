@@ -35,10 +35,27 @@ class CrimsonBonusesTest {
     void keyCostIsRecipePlusDiscountedCoins() {
         // Fiery: 1.5M coins, 40 Enchanted Red Sand or Mycelium (the cheaper), 2 Nether Stars
         assertEquals(1_500_000 + 40 * 1000 + 2 * 50_000,
-                CrimsonBonuses.keyCost(KuudraTier.FIERY, 0, 1000, 1500, 50_000), 0.001);
+                CrimsonBonuses.keyCost(KuudraTier.FIERY, 0, null, 1000, 1500, 50_000), 0.001);
         assertEquals(1_500_000 * 0.8 + 40 * 1000 + 2 * 50_000,
-                CrimsonBonuses.keyCost(KuudraTier.FIERY, 19130, 1000, 1500, 50_000), 0.001);
-        assertEquals(200_000 + 2 * 100 + 2 * 50_000, CrimsonBonuses.keyCost(KuudraTier.BASIC, 0, 100, 100, 50_000), 0.001);
+                CrimsonBonuses.keyCost(KuudraTier.FIERY, 19130, null, 1000, 1500, 50_000), 0.001);
+        assertEquals(200_000 + 2 * 100 + 2 * 50_000, CrimsonBonuses.keyCost(KuudraTier.BASIC, 0, null, 100, 100, 50_000), 0.001);
+    }
+
+    @Test
+    void keyMaterialFollowsFaction() {
+        // red sand 1000, mycelium 1500: Barbarian pays sand, Mage mycelium even when dearer, unknown the cheaper
+        assertEquals(1_500_000 + 40 * 1000 + 100_000, CrimsonBonuses.keyCost(KuudraTier.FIERY, 0, "Barbarian", 1000, 1500, 50_000), 0.001);
+        assertEquals(1_500_000 + 40 * 1500 + 100_000, CrimsonBonuses.keyCost(KuudraTier.FIERY, 0, "Mage", 1000, 1500, 50_000), 0.001);
+        assertEquals(1_500_000 + 40 * 1000 + 100_000, CrimsonBonuses.keyCost(KuudraTier.FIERY, 0, null, 1000, 1500, 50_000), 0.001);
+    }
+
+    @Test
+    void parsesLockedEchoOfEssenceCapture() {
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ESSENCE, 0, null),
+                CrimsonBonuses.parseMenuItem("Echo of Essence", List.of("Hunting", "Your Essence Attributes are",
+                        "0%➜+2% 0%➜+3% stronger.", "Buffed by Echo of Echoes attribute.", "Source: Komodo Dragon Shard (E22)",
+                        "Rarity: EPIC", "Syphon 1 shard to unlock!", "Syphon 32 more to max!", "Left-Click to open!",
+                        "Bazaar Buy Price: 1 Coins", "Bazaar Sell Price: 1 Coins", "No Craft Cost found")));
     }
 
     @Test

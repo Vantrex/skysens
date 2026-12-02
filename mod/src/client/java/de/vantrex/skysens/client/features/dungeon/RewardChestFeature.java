@@ -445,15 +445,15 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
             // Kuudra keys are an Emissary purchase and in no price feed: price the recipe
             final OptionalDouble sand = prices.getPriceById("ENCHANTED_RED_SAND");
             final OptionalDouble mycelium = prices.getPriceById("ENCHANTED_MYCELIUM");
-            final OptionalDouble star = prices.getPriceById("NETHER_STAR");
+            final OptionalDouble star = prices.getPriceById("CORRUPTED_NETHER_STAR");
             if (sand.isPresent() && mycelium.isPresent() && star.isPresent()) {
                 final CrimsonTracker crimson = CrimsonTracker.getInstance();
                 if (!crimson.reputationKnown()) {
                     crimson.hintReputation();
                 }
-                return new KeyPrice(CrimsonBonuses.keyCost(tier, crimson.reputation(), sand.getAsDouble(),
+                return new KeyPrice(CrimsonBonuses.keyCost(tier, crimson.reputation(), crimson.faction(), sand.getAsDouble(),
                         mycelium.getAsDouble(), star.getAsDouble()), prices.getIdPriceSource(),
-                        crimson.reputationKnown() ? "recipe" : "estimate");
+                        crimson.reputationKnown() && crimson.faction() != null ? "recipe" : "estimate");
             }
         }
         return null;

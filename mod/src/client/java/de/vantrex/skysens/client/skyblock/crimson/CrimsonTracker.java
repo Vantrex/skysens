@@ -49,10 +49,20 @@ public final class CrimsonTracker implements AfterTickFeature, GameMessageListen
         return true;
     }
 
-    /** The highest reputation seen of both factions, 0 if never seen. */
+    /** The reputation of the current faction if known, else the highest seen of both factions; 0 if never seen. */
     public int reputation() {
         final CrimsonRepository.ProfileData data = this.data();
-        return data == null ? 0 : data.reputation.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+        if (data == null) {
+            return 0;
+        }
+        final Integer own = data.faction == null ? null : data.reputation.get(data.faction);
+        return own != null ? own : data.reputation.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+    }
+
+    /** The faction ("Barbarian" / "Mage") last seen in the Crimson Isle tab list widget, null if never seen. */
+    public @Nullable String faction() {
+        final CrimsonRepository.ProfileData data = this.data();
+        return data == null ? null : data.faction;
     }
 
     public boolean reputationKnown() {
@@ -97,7 +107,7 @@ public final class CrimsonTracker implements AfterTickFeature, GameMessageListen
         if (!this.attributesKnown() && !RepositoryRegistry.CRIMSON_REPOSITORY.attributeHintShown) {
             RepositoryRegistry.CRIMSON_REPOSITORY.attributeHintShown = true;
             this.save();
-            ClientUtil.sendPrefixed("§7Crimson Essence bonus from your attributes is not known yet. Open §f/am§7, switch on advanced mode and scroll through "
+            ClientUtil.sendPrefixed("§7Crimson Essence bonus from your attributes is not known yet. Open §f/am§7 and scroll through "
                     + "all the pages once so SkySens can read your Essence of Crimson, Echo of Essence and Echo of Echoes levels.");
         }
     }
@@ -154,8 +164,13 @@ public final class CrimsonTracker implements AfterTickFeature, GameMessageListen
         if (this.ticks % TAB_EVERY_TICKS == 0
                 && LocationService.getInstance().getCurrentLocation() == SkyblockLocationEnum.CRIMSON_ISLE) {
             final CrimsonBonuses.Reputation reputation = CrimsonBonuses.parseReputation(TabListUtil.lines());
-            if (reputation != null && !Integer.valueOf(reputation.value()).equals(data.reputation.put(reputation.faction(), reputation.value()))) {
-                this.save();
+            if (reputation != null) {
+                boolean changed = !Integer.valueOf(reputation.value()).equals(data.reputation.put(reputation.faction(), reputation.value()));
+                changed |= !reputation.faction().equals(data.faction);
+                data.faction = reputation.faction();
+                if (changed) {
+                    this.save();
+                }
             }
         }
         if (this.ticks % MENU_EVERY_TICKS == 0) {
