@@ -23,13 +23,20 @@ public class SessionGraphAccordion {
     @Expose
     public boolean showPurse = true;
 
-    /** Left edge in percent of the screen width. */
+    /**
+     * False until the player moves it in the HUD editor: then it sits in the top right corner, its right edge on the
+     * screen edge, clear of the other SkySens HUDs (all on the left or at the bottom). True: {@link #x}/{@link #y}.
+     */
+    @Expose
+    public boolean moved = false;
+
+    /** Left edge in percent of the screen width (only when {@link #moved}). */
     @Expose
     public float x = 1f;
 
-    /** Top edge in percent of the screen height. */
+    /** Top edge in percent of the screen height (only when {@link #moved}). */
     @Expose
-    public float y = 12f;
+    public float y = 1f;
 
     @Expose
     public float scale = 1f;

@@ -591,7 +591,7 @@ persisted names:
 | Backend URL | `biCategory.backendUrl` | `http://localhost:8080` (decided; changes when the production server is set up) | Origin used for `JoinHash` and for every request (`JoinHash.normaliseOrigin`: a path is dropped). A changed URL is used once it stayed unchanged for 2 s (the text field saves on every key) and drops the token |
 | Share with co-op | `biCategory.shareWithCoop` | off | Per player, with a confirmation that explains what is shared; see [Co-op](#co-op-sharing) |
 | Queue size limit (MB) | `biCategory.queueLimitMb` | 50 | Slider 5-500. When the queue is larger, the oldest segments are dropped (one warning in chat) |
-| Session Graph | `biCategory.sessionGraph` (accordion: `enabled` off, `showPurse` on, `x`, `y`, `scale`) | off | Live HUD graph of the session, local only, see [Session graph HUD](#session-graph-hud-t033). Moved in `/skysens hud` |
+| Session Graph | `biCategory.sessionGraph` (accordion: `enabled` off, `showPurse` on, `moved`, `x`, `y`, `scale`) | off, top right | Live HUD graph of the session, local only, see [Session graph HUD](#session-graph-hud-t033). Moved in `/skysens hud` |
 | Dashboard | `openDashboard` (button, not saved) | | Opens the dashboard, like `/skysens bi` |
 | Delete my data | `deleteData` (button, not saved) | | Opens the dashboard's delete confirmation, see [Dashboard](#dashboard-t012) |
 | Upload status | `uploadStatus` (button, not saved) | | The description is a live status line: off / logging in / backend unreachable (retry in ...) / login failed / uploading / up to date, queue size, last upload, last error. The button ("Retry Now") skips the current backoff. Drawn through `LiveDescription` (`config/annotation/`), which `ButtonWidget` shows instead of the static description |
@@ -818,7 +818,10 @@ unit tested) samples every 10 s, keeps at most 240 points by thinning (dropping 
 interval). Active time only grows between ticks less than 1 s apart while not AFK (a pause or a
 lag spike adds nothing); profit per hour needs a minute of active time. It renders only
 on SkyBlock; the HUD editor (`/skysens hud`) shows sample data. Options in the BI category's "Session Graph"
-accordion (`biCategory.sessionGraph`): `enabled` (off), `showPurse` (on), position `x`/`y` and `scale`.
+accordion (`biCategory.sessionGraph`): `enabled` (off), `showPurse` (on), `scale`, and the position: until the
+player moves it (`moved` false) it sits in the top right corner with its right edge on the screen edge, clear of the
+other SkySens HUDs (Trophy Frogs and Year of the Witch on the left, the action bar at the bottom); once moved, `x`/`y`
+in percent of the screen. Reset in the HUD editor puts it back in the corner.
 
 ## Co-op sharing
 
@@ -965,7 +968,7 @@ These become permanent with the first release that contains them. Never rename; 
 | Event types | Every string in `EventTypes`, see the tables above |
 | Attribute keys | Every string in `AttributeKeys` and their enumerated values (`signal`: `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`) |
 | `EventKind` constants | `DELTA`, `SNAPSHOT`, `SPAN`, `MARK` |
-| Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb`, `biCategory.sessionGraph` (`enabled`, `showPurse`, `x`, `y`, `scale`) |
+| Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb`, `biCategory.sessionGraph` (`enabled`, `showPurse`, `moved`, `x`, `y`, `scale`) |
 | Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl` (open or old) and `*.jsonl.gz` (closed; both suffixes are permanent), key-value entries `bi.migrated.<playerUuid>` and `bi.coopShared.<playerUuid>` |
 | Import names | `BiMigration.LegacyImport.name()` of every import (stored in `bi.migrated.<playerUuid>`); renaming one imports it again |
 | Auth | `JoinHash` prefix `skysens-bi-v1` (changing it breaks login between old mods and a new backend) |

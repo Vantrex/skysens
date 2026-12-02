@@ -28,7 +28,8 @@ import java.util.List;
 public class SessionGraphFeature implements AfterTickFeature, HudRenderFeature {
 
     private final SessionTimeline timeline = new SessionTimeline();
-    private final List<MovableHud> movableHuds = List.of(new Movable());
+    private final Movable movable = new Movable();
+    private final List<MovableHud> movableHuds = List.of(this.movable);
 
     private static SessionGraphAccordion config() {
         return SkysensConfig.getInstance().biCategory.sessionGraph;
@@ -67,8 +68,9 @@ public class SessionGraphFeature implements AfterTickFeature, HudRenderFeature {
         final Minecraft client = Minecraft.getInstance();
         final float scale = config().scale;
         graphics.pose().pushMatrix();
-        graphics.pose().translate(client.getWindow().getGuiScaledWidth() * config().x / 100f,
-                client.getWindow().getGuiScaledHeight() * config().y / 100f);
+        final int sw = client.getWindow().getGuiScaledWidth();
+        final int sh = client.getWindow().getGuiScaledHeight();
+        graphics.pose().translate(this.movable.left(sw, sh), this.movable.top(sw, sh));
         graphics.pose().scale(scale, scale);
         SessionGraphHud.draw(graphics, view(), config().showPurse);
         graphics.pose().popMatrix();
@@ -104,6 +106,9 @@ public class SessionGraphFeature implements AfterTickFeature, HudRenderFeature {
 
     /** The card in the HUD editor, stored in the accordion's position and scale. */
     private final class Movable implements MovableHud {
+        /** Gap to the screen edges at the default position, in GUI pixels. */
+        private static final float MARGIN = 2f;
+
 
         @Override
         public String name() {
@@ -137,16 +142,21 @@ public class SessionGraphFeature implements AfterTickFeature, HudRenderFeature {
 
         @Override
         public float left(int screenWidth, int screenHeight) {
+            if (!config().moved) {
+                // default: top right corner, right edge anchored to the screen edge
+                return Math.max(0f, screenWidth - this.width() * this.scale() - MARGIN);
+            }
             return screenWidth * config().x / 100f;
         }
 
         @Override
         public float top(int screenWidth, int screenHeight) {
-            return screenHeight * config().y / 100f;
+            return config().moved ? screenHeight * config().y / 100f : MARGIN;
         }
 
         @Override
         public void moveTo(float left, float top, int screenWidth, int screenHeight) {
+            config().moved = true;
             config().x = Math.clamp(left * 100f / screenWidth, 0f, 100f);
             config().y = Math.clamp(top * 100f / screenHeight, 0f, 100f);
         }
@@ -160,6 +170,7 @@ public class SessionGraphFeature implements AfterTickFeature, HudRenderFeature {
         @Override
         public void reset() {
             final SessionGraphAccordion defaults = new SessionGraphAccordion();
+            config().moved = defaults.moved;
             config().x = defaults.x;
             config().y = defaults.y;
             config().scale = defaults.scale;
