@@ -118,6 +118,8 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 | Extras (T010) | `player.death` | MARK | cause (as parsed) | 1 | - | `island` from the envelope |
 | Extras (T010) | `bits.balance`, `motes.balance` | SNAPSHOT | - | balance | - | |
 
+Extras as recorded by `bi/BiExtrasRecorder` (listeners on the existing domain events, registered from `BiRecorder.init()`): `slayer.boss` on a completed quest (key `REVENANT_HORROR_4`, duration = quest start to kill, or boss spawn to kill when the start message was not seen; no `rngMeter` yet, the meter is read after the quest ends); `dungeon.run` with `class` = the selected class; `diana.treasure` key `COINS` (with `coins`) or the item id; `pet.change` skips despawns and the first tab list reading; `garden.visitor` is recorded when the sidebar visitor count rises (amount = how many; no name, the sidebar has none); `mayor.change` when the election data shows a different mayor than the last reading since start; `coop.member.*` are the "joined/left SkyBlock" presence messages of co-op members. Not recorded because the mod has no event for them: `garden.pest`, Kuudra tier. Dev check: `/bidev extras` fires one sample of each.
+
 ### v2 categories in the same envelope
 
 This is the check that v2 needs no schema change. Every v2 category maps onto existing columns:
