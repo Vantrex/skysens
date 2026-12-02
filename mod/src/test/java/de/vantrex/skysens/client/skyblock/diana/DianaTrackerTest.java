@@ -1,0 +1,141 @@
+package de.vantrex.skysens.client.skyblock.diana;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class DianaTrackerTest {
+
+    // lines copied from the user's logs (2026-12-01/02), formatting stripped
+
+    @Test
+    void cocoonOfDianaMobs() {
+        final var cocoon = DianaLineParser.parseCocoon("CAUGHT! You cocooned a Empyrean Cretan Bull!").orElseThrow();
+        assertEquals(MythologicalMob.CRETAN_BULL, cocoon.mob());
+        assertEquals("Empyrean", cocoon.tier());
+        assertEquals(MythologicalMob.STRANDED_NYMPH,
+                DianaLineParser.parseCocoon("CAUGHT! You cocooned a Empyrean Stranded Nymph!").orElseThrow().mob());
+        assertEquals(MythologicalMob.MINOS_HUNTER,
+                DianaLineParser.parseCocoon("CAUGHT! You cocooned a Empyrean Minos Hunter!").orElseThrow().mob());
+        assertEquals(MythologicalMob.SIAMESE_LYNXES,
+                DianaLineParser.parseCocoon("CAUGHT! You cocooned a Exalted Siamese Lynxes!").orElseThrow().mob());
+    }
+
+    @Test
+    void huntingCocoonsAreNotDiana() {
+        assertTrue(DianaLineParser.parseCocoon("CAUGHT! You cocooned a Kindleheart Demon!").isEmpty());
+        assertTrue(DianaLineParser.parseCocoon("CAUGHT! You cocooned a Wolf!").isEmpty());
+        assertTrue(DianaLineParser.parseCocoon("CAUGHT! You cocooned a Voidling Fanatic!").isEmpty());
+        assertTrue(DianaLineParser.parseCocoon("Party > Vantrex: CAUGHT! You cocooned a Empyrean Harpy!").isEmpty());
+    }
+
+    @Test
+    void rareMobCocoonWithoutPrefix() {
+        assertEquals(MythologicalMob.MINOS_INQUISITOR,
+                DianaLineParser.parseCocoon("CAUGHT! You cocooned a Minos Inquisitor!").orElseThrow().mob());
+    }
+
+    @Test
+    void lootShareLines() {
+        assertEquals("ReZuni", DianaLineParser.parseLootShareLoot("LOOT SHARE You received loot for assisting ReZuni!").orElseThrow());
+        assertEquals(MythologicalMob.KING_MINOS,
+                DianaLineParser.parseLootShareShards("LOOT SHARE! You received 2 King Minos Shards for assisting Fxbs_!").orElseThrow());
+        assertEquals(MythologicalMob.SPHINX,
+                DianaLineParser.parseLootShareShards("LOOT SHARE! You received 2 Sphinx Shards for assisting Leckomio1232!").orElseThrow());
+        // a Hunting loot share for another shard is no Diana mob
+        assertTrue(DianaLineParser.parseLootShareShards("LOOT SHARE! You received 2 Thunder Shards for assisting ReZuni!").isEmpty());
+        assertTrue(DianaLineParser.parseLootShareShards("LOOT SHARE You received loot for assisting ReZuni!").isEmpty());
+    }
+
+    @Test
+    void sinceCountersFollowTheirMob() {
+        final DianaCounters c = new DianaCounters();
+        c.onMob(MythologicalMob.MINOS_INQUISITOR);
+        c.onMob(MythologicalMob.MINOS_INQUISITOR);
+        c.onMob(MythologicalMob.SPHINX);
+        c.onMob(MythologicalMob.HARPY);
+        assertEquals(2, c.since("ENCHANTMENTCHIMERA1", false));
+        assertEquals(1, c.since("BRAINFOOD", false));
+        assertEquals(4, c.since("DAEDALUSSTICK", false));
+        c.onItem("ENCHANTMENT_CHIMERA_1", 1, 5_000_000d, false);
+        assertEquals(0, c.since("ENCHANTMENTCHIMERA1", false));
+        assertEquals(1, c.count("ENCHANTMENTCHIMERA1", false));
+        assertEquals(0.5, c.rate(DianaDropCatalog.find("ENCHANTMENT_CHIMERA_1"), false).orElseThrow());
+        assertEquals(5_000_000d, c.itemValue);
+    }
+
+    @Test
+    void lootShareIsSeparate() {
+        final DianaCounters c = new DianaCounters();
+        c.onMob(MythologicalMob.MINOS_INQUISITOR);
+        c.onLootShareMob(MythologicalMob.KING_MINOS);
+        c.onItem("SHIMMERING_WOOL", 1, null, true);
+        assertEquals(0, c.count("SHIMMERINGWOOL", false));
+        assertEquals(1, c.count("SHIMMERINGWOOL", true));
+        assertEquals(1, c.mobs);
+        assertEquals(1, c.lootShareMobs);
+        assertEquals(0, c.since("SHIMMERINGWOOL", true));
+    }
+
+    @Test
+    void catalogLookupIgnoresSpelling() {
+        assertEquals("Manti-core", DianaDropCatalog.find("MANTI_CORE").displayName());
+        assertEquals("Manti-core", DianaDropCatalog.find("Manti-core").displayName());
+        assertEquals(DianaDropCatalog.Source.STACKABLE, DianaDropCatalog.find("ENCHANTED_ANCIENT_CLAW").source());
+        assertNull(DianaDropCatalog.find("POISONOUS_POTATO"));
+    }
+
+    @Test
+    void coinsReachingThePurseAreCredited() {
+        final DianaCoinResolver r = new DianaCoinResolver();
+        r.onPurse(1_000_000);
+        assertTrue(r.onCoins(10_000, 0).isEmpty());
+        assertTrue(r.onPurse(1_000_000).isEmpty());
+        assertEquals(List.of(new DianaCoinResolver.Outcome(10_000, true)), r.onPurse(1_010_000));
+        assertTrue(r.poll(10_000).isEmpty());
+    }
+
+    @Test
+    void coinsTakenByTheCrownAreConsumed() {
+        final DianaCoinResolver r = new DianaCoinResolver();
+        r.onPurse(1_000_000);
+        r.onCoins(10_000, 0);
+        r.onPurse(1_000_000);
+        assertTrue(r.poll(2_999).isEmpty());
+        assertEquals(List.of(new DianaCoinResolver.Outcome(10_000, false)), r.poll(3_000));
+    }
+
+    @Test
+    void oneRiseIsNotUsedTwice() {
+        final DianaCoinResolver r = new DianaCoinResolver();
+        r.onPurse(0);
+        r.onCoins(10_000, 0);
+        r.onCoins(25_000, 100);
+        assertEquals(1, r.onPurse(10_000).size());
+        assertEquals(1, r.poll(3_100).size());
+
+        // the first consumed by the crown, the second credited
+        final DianaCoinResolver s = new DianaCoinResolver();
+        s.onPurse(0);
+        s.onCoins(10_000, 0);
+        s.onCoins(25_000, 100);
+        s.onPurse(0);
+        assertEquals(List.of(new DianaCoinResolver.Outcome(10_000, false)), s.poll(3_000));
+        assertEquals(List.of(new DianaCoinResolver.Outcome(25_000, true)), s.onPurse(25_000));
+    }
+
+    @Test
+    void unknownPurseCreditsRightAway() {
+        final DianaCoinResolver r = new DianaCoinResolver();
+        assertEquals(List.of(new DianaCoinResolver.Outcome(2_500, true)), r.onCoins(2_500, 0));
+        r.onPurse(5);
+        r.onCoins(100, 0);
+        assertEquals(List.of(new DianaCoinResolver.Outcome(100, true)), r.reset());
+        assertTrue(r.poll(10_000).isEmpty());
+    }
+
+}

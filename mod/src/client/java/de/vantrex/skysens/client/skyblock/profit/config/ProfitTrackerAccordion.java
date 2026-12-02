@@ -26,4 +26,9 @@ public class ProfitTrackerAccordion {
     @Expose
     public float afkTimeoutMinutes = 10f;
 
+    @ConfigOption(name = "Diana: Four-Eyed Fish", desc = "The Four-Eyed Fish gives coins for every Griffin burrow without a chat line (4,000, 2,000 for the first of a chain). Turn this on to add them to the Diana profit. Also counted when the active Griffin pet holds it.")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean dianaFourEyedFish = false;
+
 }

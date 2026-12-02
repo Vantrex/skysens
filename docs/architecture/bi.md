@@ -119,7 +119,7 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 | Extras (T010) | `player.death` | MARK | cause (as parsed) | 1 | - | `island` from the envelope |
 | Extras (T010) | `bits.balance`, `motes.balance` | SNAPSHOT | - | balance | - | |
 
-Extras as recorded by `bi/BiExtrasRecorder` (listeners on the existing domain events, registered from `BiRecorder.init()`): `slayer.boss` on a completed quest (key = `SlayerTypeEnum` name + tier as Hypixel shows it: `REVENANT_5`, `TARANTULA_4`, `SVEN_4`, `VOIDGLOOM_4`, `INFERNO_4`, `RIFTSTALKER_5`; duration = quest start to kill, or boss spawn to kill when the start message was not seen; no `rngMeter` yet, the meter is read after the quest ends); `dungeon.run` with `class` = the selected class; `diana.treasure` key `COINS` (with `coins`) or the item id; `pet.change` skips despawns and the first tab list reading; `garden.visitor` is recorded when the sidebar visitor count rises (amount = how many; no name, the sidebar has none); `mayor.change` when the election data shows a different mayor than the last reading since start; `coop.member.online`/`offline` are the "X joined/left SkyBlock." presence messages of co-op members; `coop.member.added`/`removed` are real membership changes, diffed from the tab list widget by `CoopMemberTracker` (the first reading after start, rejoin or profile change is a baseline and fires nothing). Not recorded because the mod has no event for them: `garden.pest`, Kuudra tier. Dev check: `/bidev extras` fires one sample of each.
+Extras as recorded by `bi/BiExtrasRecorder` (listeners on the existing domain events, registered from `BiRecorder.init()`): `slayer.boss` on a completed quest (key = `SlayerTypeEnum` name + tier as Hypixel shows it: `REVENANT_5`, `TARANTULA_4`, `SVEN_4`, `VOIDGLOOM_4`, `INFERNO_4`, `RIFTSTALKER_5`; duration = quest start to kill, or boss spawn to kill when the start message was not seen; no `rngMeter` yet, the meter is read after the quest ends); `dungeon.run` with `class` = the selected class; `diana.treasure` key `COINS` only (with `coins`, recorded by the Diana tracker, see [Diana tracker](#diana-tracker-t025)); `pet.change` skips despawns and the first tab list reading; `garden.visitor` is recorded when the sidebar visitor count rises (amount = how many; no name, the sidebar has none); `mayor.change` when the election data shows a different mayor than the last reading since start; `coop.member.online`/`offline` are the "X joined/left SkyBlock." presence messages of co-op members; `coop.member.added`/`removed` are real membership changes, diffed from the tab list widget by `CoopMemberTracker` (the first reading after start, rejoin or profile change is a baseline and fires nothing). Not recorded because the mod has no event for them: `garden.pest`, Kuudra tier. Dev check: `/bidev extras` fires one sample of each.
 
 ### v2 categories in the same envelope
 
@@ -448,6 +448,31 @@ fishing) attributes a drop to itself when its span overlaps that window, and oth
 
 Persisted: attribute key `signal` with the values `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK` (`DropSignal` constant
 names); `rarity` stays the `DropTierEnum` name or `PET`.
+
+### Diana tracker (T025)
+
+`features/diana/DianaTrackerFeature` is SkySens' own Diana tracker (SBO-style), `/skysens diana [alltime|reset]` shows
+it. Counters (`skyblock/diana/DianaCounters`: burrows, mobs by type, own and loot share items, "mobs since the last
+drop", rates, coins) live in memory for the session and in `DianaStatsRepository.json` for all time.
+
+- **Activity.** `ProfitService.detectActivity()` returns `Diana` while `DianaTracker.isDoingDiana()` (hub, ritual
+  active, spade in the hotbar). So `ItemDropEvent.activity` is `Diana` and `DropProfitFeature` books the drops under that
+  activity; the tracker does not book them again. `ProfitService.OWN_ACTIVITIES` makes `!profit` (SkyHanni selected)
+  leave out SkyHanni's tracker of the same name and use the own one. Other own trackers add their name there.
+- **Items** only from `ItemDropEvent` (compactor-safe, see [Drops](#drops-t027)), so `drop.item` carries `activity=Diana`
+  and `diana.treasure` is no longer recorded for items. Sack drops count only for Ancient Claw, Enchanted Ancient Claw and
+  Enchanted Gold. A drop within 5 s of "LOOT SHARE You received loot for assisting X!" is a loot share drop (counted
+  separately); "LOOT SHARE! You received 2 King Minos Shards for assisting X!" counts a loot share mob.
+- **Coins.** `diana.treasure` key `COINS` (`coins`, attribute `credited` `true`/`false`) is recorded once the purse
+  showed whether the coins arrived (`DianaCoinResolver`: the purse must rise by the amount within 3 s). A levelling
+  Crown of Avarice takes the coins: `credited=false`, no profit. Credited coins are `profit.gain` key `Diana`.
+- **Four-Eyed Fish** has no chat line: option "Diana: Four-Eyed Fish" (or the active Griffin pet holding
+  `FOUR_EYED_FISH`, id unverified) adds 4,000 coins per burrow, 2,000 for the first of a chain, as SBO does.
+- **Chat signals changed.** The logs show no "You dug out a Griffin Burrow! (x/y)" and no mob spawn lines after
+  2026-09-30. `DianaTracker` reads the raw hook and treats "CAUGHT! You cocooned a Empyrean Cretan Bull!" (tier prefix, or
+  a rare mob name; Hunting cocoons don't match) as the mob (`diana.mob`), unless an old spawn line for it was just seen.
+  `diana.burrow` therefore only fires if Hypixel brings the chain lines back. Rare mobs that are never cocooned are not
+  counted (no entity scanning).
 
 ### Bazaar and AH trades (T008)
 

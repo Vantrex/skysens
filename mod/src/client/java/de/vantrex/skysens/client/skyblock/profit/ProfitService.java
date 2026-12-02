@@ -11,6 +11,7 @@ import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
 import de.vantrex.skysens.client.util.ScoreboardUtil;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
+import de.vantrex.skysens.client.skyblock.diana.DianaTracker;
 import lombok.Getter;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -21,6 +22,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Profit tracking for {@code !profit}.
@@ -39,6 +41,13 @@ public final class ProfitService {
 
     public static final String DUNGEONS = "Dungeons";
     public static final String KUUDRA = "Kuudra";
+    public static final String DIANA = "Diana";
+
+    /**
+     * Activities SkySens tracks itself (drops attributed by {@link #detectActivity()}, plus the coins of their
+     * trackers). With SkyHanni selected, SkyHanni's tracker of the same name is left out, so nothing counts twice.
+     */
+    private static final Set<String> OWN_ACTIVITIES = Set.of(DIANA);
 
     /** A tick gap longer than this is a lag spike or a paused game, not time played. */
     private static final long MAX_TICK_GAP_MS = 1000;
@@ -216,10 +225,14 @@ public final class ProfitService {
         // so add up SkyHanni's trackers and the reward chests SkyHanni doesn't track
         final ProfitStats overall = new ProfitStats();
         for (final SkyHanniTrackerReader.TrackerProfit tracker : trackers) {
-            addTo(overall, allTime ? tracker.total() : tracker.session());
+            if (!OWN_ACTIVITIES.contains(tracker.name())) {
+                addTo(overall, allTime ? tracker.total() : tracker.session());
+            }
         }
-        for (final String chest : List.of(DUNGEONS, KUUDRA)) {
-            addTo(overall, (allTime ? repository().activities : this.sessionActivities).get(chest));
+        final List<String> ownActivities = new java.util.ArrayList<>(List.of(DUNGEONS, KUUDRA));
+        ownActivities.addAll(OWN_ACTIVITIES);
+        for (final String activity : ownActivities) {
+            addTo(overall, (allTime ? repository().activities : this.sessionActivities).get(activity));
         }
         // all-time SkyHanni totals predate SkySens' time on SkyBlock, so use the trackers' own uptimes there
         if (!allTime) {
@@ -250,6 +263,9 @@ public final class ProfitService {
         final boolean useSkyHanni = this.useSkyHanni();
         if (useSkyHanni) {
             for (final SkyHanniTrackerReader.TrackerProfit tracker : this.skyHanni.read()) {
+                if (OWN_ACTIVITIES.contains(tracker.name())) {
+                    continue;
+                }
                 final ProfitStats stats = allTime ? tracker.total() : tracker.session();
                 if (stats.lastUpdateMs > currentUpdate) {
                     currentUpdate = stats.lastUpdateMs;
@@ -259,7 +275,7 @@ public final class ProfitService {
         }
         for (final Map.Entry<String, ProfitStats> activity : this.sessionActivities.entrySet()) {
             // with SkyHanni installed, only report what SkyHanni doesn't track
-            if (useSkyHanni && !isChestActivity(activity.getKey())) {
+            if (useSkyHanni && !isChestActivity(activity.getKey()) && !OWN_ACTIVITIES.contains(activity.getKey())) {
                 continue;
             }
             final ProfitStats session = activity.getValue();
@@ -296,8 +312,11 @@ public final class ProfitService {
         this.rebaseDay();
     }
 
-    /** What the player is doing right now, for drops: "Slayer" during a slayer quest, else the island. */
+    /** What the player is doing right now, for drops: "Diana" during the ritual, "Slayer" during a slayer quest, else the island. */
     public static @NotNull String detectActivity() {
+        if (DianaTracker.getInstance().isDoingDiana()) {
+            return DIANA;
+        }
         if (ScoreboardUtil.getSidebarLines().stream().anyMatch(line -> line.startsWith("Slayer Quest"))) {
             return "Slayer";
         }

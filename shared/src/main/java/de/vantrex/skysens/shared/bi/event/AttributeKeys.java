@@ -29,6 +29,11 @@ public final class AttributeKeys {
      * {@code COMPACT} (the Compact enchantment) or {@code SACK} (a "[Sacks]" summary), see bi.md#drops-t027.
      */
     public static final String SIGNAL = "signal";
+    /**
+     * On {@code diana.treasure} with key {@code COINS}: {@code "true"} when the dug-out coins reached the purse,
+     * {@code "false"} when a levelling Crown of Avarice took them (no profit), see bi.md#diana-t025.
+     */
+    public static final String CREDITED = "credited";
 
     // Bazaar / AH
     /** {@code BUY} or {@code SELL}. */

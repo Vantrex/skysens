@@ -27,6 +27,7 @@ public final class RepositoryRegistry {
 
     public static SimpleKeyValueRepository KEY_VALUE_REPOSITORY;
     public static ProfitRepository PROFIT_REPOSITORY;
+    public static de.vantrex.skysens.client.skyblock.diana.DianaStatsRepository DIANA_STATS_REPOSITORY;
     public static CoopRepository COOP_REPOSITORY;
     public static BazaarOrderRepository BAZAAR_ORDER_REPOSITORY;
     public static DungeonRunRepository DUNGEON_RUN_REPOSITORY;
@@ -46,6 +47,7 @@ public final class RepositoryRegistry {
         initBaseDir();
         KEY_VALUE_REPOSITORY = loadRepository(SimpleKeyValueRepository.class);
         PROFIT_REPOSITORY = loadRepository(ProfitRepository.class);
+        DIANA_STATS_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.diana.DianaStatsRepository.class);
         COOP_REPOSITORY = loadRepository(CoopRepository.class);
         BAZAAR_ORDER_REPOSITORY = loadRepository(BazaarOrderRepository.class);
         DUNGEON_RUN_REPOSITORY = loadRepository(DungeonRunRepository.class);
@@ -103,6 +105,7 @@ public final class RepositoryRegistry {
         initBaseDir();
         saveRepository(KEY_VALUE_REPOSITORY);
         saveRepository(PROFIT_REPOSITORY);
+        saveRepository(DIANA_STATS_REPOSITORY);
         saveRepository(COOP_REPOSITORY);
         saveRepository(BAZAAR_ORDER_REPOSITORY);
         saveRepository(DUNGEON_RUN_REPOSITORY);
