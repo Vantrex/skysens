@@ -1,5 +1,6 @@
 package de.vantrex.skysens.client.ui.widget;
 
+import de.vantrex.skysens.client.config.annotation.MultiSelectEntry;
 import de.vantrex.skysens.client.ui.model.OptionKind;
 import de.vantrex.skysens.client.ui.model.OptionNode;
 import de.vantrex.skysens.client.ui.render.RenderUtil;
@@ -12,6 +13,7 @@ import net.minecraft.client.input.KeyEvent;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
@@ -39,13 +41,18 @@ public class MultiSelectWidget extends CardWidget {
         this.constants = enumConstants(node);
     }
 
-    /** The constants of the list's element type, from the field's generic type ({@code valueType()} is just List). */
+    /**
+     * The constants of the list's element type, from the field's generic type ({@code valueType()} is just List),
+     * without the ones a {@link MultiSelectEntry} enum marks as not selectable.
+     */
     private static Object[] enumConstants(OptionNode node) {
         if (node.field() != null) {
             Type type = node.field().getGenericType();
             if (type instanceof ParameterizedType p && p.getActualTypeArguments().length == 1
                     && p.getActualTypeArguments()[0] instanceof Class<?> c && c.isEnum()) {
-                return c.getEnumConstants();
+                return Arrays.stream(c.getEnumConstants())
+                        .filter(constant -> !(constant instanceof MultiSelectEntry entry) || entry.isSelectable())
+                        .toArray();
             }
         }
         return new Object[0];

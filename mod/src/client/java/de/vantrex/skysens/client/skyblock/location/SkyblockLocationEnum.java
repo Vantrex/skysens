@@ -1,5 +1,6 @@
 package de.vantrex.skysens.client.skyblock.location;
 
+import de.vantrex.skysens.client.config.annotation.MultiSelectEntry;
 import de.vantrex.skysens.client.skyblock.location.zone.*;
 import lombok.Getter;
 import lombok.NonNull;
@@ -14,7 +15,7 @@ import java.util.function.Predicate;
  */
 @Getter
 @RequiredArgsConstructor
-public enum SkyblockLocationEnum {
+public enum SkyblockLocationEnum implements MultiSelectEntry {
 
     HUB("Hub Island", "Hub", "hub", HubZoneEnum.class),
     SPIDERS_DEN("Spider's Den", "Spider's Den", "combat_1", SpidersDenZoneEnum.class),
@@ -74,6 +75,12 @@ public enum SkyblockLocationEnum {
     SkyblockLocationEnum(final @NonNull String displayName, final String mapName, final @Nullable String mode,
                          final Class<? extends ZoneEnum<?>> zoneEnum) {
         this(displayName, mapName, mode, zoneEnum, false);
+    }
+
+    /** Islands without a mode no longer exist (or are never reported), so there is nothing to pick them for. */
+    @Override
+    public boolean isSelectable() {
+        return this.mode != null;
     }
 
     /** The display name, as shown in the config dropdown. */

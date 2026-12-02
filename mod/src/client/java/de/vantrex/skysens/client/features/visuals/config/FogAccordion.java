@@ -23,7 +23,7 @@ public class FogAccordion {
     @Expose
     public boolean enabled = false;
 
-    @ConfigOption(name = "Fog Colour", desc = "Colour of the fog. The alpha sets how strongly the fog covers the world")
+    @ConfigOption(name = "Fog Colour", desc = "Colour of the fog. The alpha sets how strongly the fog covers the world. A hidden sky always takes the full colour, so with a low alpha turn off \"Hide Sun, Moon and Stars\" to keep the sky matching the terrain")
     @ConfigEditorColour
     @Expose
     public ChromaColour colour = ChromaColour.fromStaticRGB(204, 204, 204, 255);
@@ -38,12 +38,12 @@ public class FogAccordion {
     @Expose
     public float endDistance = 50f;
 
-    @ConfigOption(name = "Tint Sky", desc = "The sky and the clouds take the fog colour, so the horizon blends into the fog")
+    @ConfigOption(name = "Tint Sky", desc = "The sky and the clouds take the fog colour, so the horizon blends into the fog. While \"Hide Sun, Moon and Stars\" is on, the sky is the fog colour either way and this only changes the clouds")
     @ConfigEditorBoolean
     @Expose
     public boolean tintSky = true;
 
-    @ConfigOption(name = "Hide Sun, Moon and Stars", desc = "Don't draw the sky at all, so it is only the fog colour. Also hides the sun, moon, stars and sunrise")
+    @ConfigOption(name = "Hide Sun, Moon and Stars", desc = "Don't draw the sky at all, so it is only the fog colour, also with \"Tint Sky\" off. Hides the sun, moon, stars and sunrise. Turn both off to keep the normal sky")
     @ConfigEditorBoolean
     @Expose
     public boolean hideSky = true;

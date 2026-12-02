@@ -29,7 +29,7 @@ Conventions:
 - Supported editors (what the custom screen can draw, see `ui/model/ConfigTree.kindOf`): `@ConfigEditorBoolean`,
   `@ConfigEditorSlider`, `@ConfigEditorDropdown`, `@ConfigEditorColour`, `@ConfigEditorText`, `@Accordion`, and the
   SkySens-specific `@ConfigEditorDynamicZoneDropdown` and `@ConfigEditorMultiSelect` (a `List<SomeEnum>` of checked
-  constants, drawn by `MultiSelectWidget`, kept in the tree by `MultiSelectEditorStub`). Any other editor shows as "unsupported" in the screen.
+  constants, drawn by `MultiSelectWidget`, kept in the tree by `MultiSelectEditorStub`; an enum can implement `MultiSelectEntry` to leave constants out of the list). Any other editor shows as "unsupported" in the screen.
 - `@ConfigEditorDynamicZoneDropdown` is registered as a custom processor in `SkysensConfig.getConfig()` and backed by
   `ZoneDropdownEditorStub`, which only exists so MoulConfig keeps the option in the tree.
 - `guiTheme` and `guiFont` on `SkysensConfig` are `@Expose` without `@Category`, so they're saved but not shown as
