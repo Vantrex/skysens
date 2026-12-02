@@ -22,6 +22,8 @@ public final class EventLimits {
     public static final int MAX_ATTRIBUTES = 16;
     public static final int MAX_ATTRIBUTE_KEY_LENGTH = 64;
     public static final int MAX_ATTRIBUTE_VALUE_LENGTH = 256;
+    /** Longest {@link AttributeKeys#PROFILE_NAME} the backend stores; a longer one is ignored. */
+    public static final int MAX_PROFILE_NAME_LENGTH = 32;
 
     /**
      * An {@code occurredAt} further than this in the future of the backend's clock is replaced by the receive time

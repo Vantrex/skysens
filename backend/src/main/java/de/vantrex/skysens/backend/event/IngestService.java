@@ -8,7 +8,9 @@ import de.vantrex.skysens.shared.bi.api.EventBatch;
 import de.vantrex.skysens.shared.bi.api.EventDto;
 import de.vantrex.skysens.shared.bi.api.IngestResult;
 import de.vantrex.skysens.shared.bi.api.RejectedEvent;
+import de.vantrex.skysens.shared.bi.event.AttributeKeys;
 import de.vantrex.skysens.shared.bi.event.EventLimits;
+import de.vantrex.skysens.shared.bi.event.EventTypes;
 import de.vantrex.skysens.shared.bi.event.EventValidator;
 import java.time.Clock;
 import java.time.Instant;
@@ -63,6 +65,7 @@ public class IngestService {
         int duplicates = 0;
         List<RejectedEvent> rejected = new ArrayList<>();
         Map<UUID, Instant[]> profileSpans = new LinkedHashMap<>();
+        Map<UUID, NamedAt> profileNames = new LinkedHashMap<>();
         List<EventDto> list = batch.events();
         for (int i = 0; i < list.size(); i++) {
             EventDto event = list.get(i);
@@ -80,10 +83,34 @@ public class IngestService {
             if (row.profileId() != null) {
                 profileSpans.merge(row.profileId(), new Instant[] {row.occurredAt(), row.occurredAt()},
                         (a, b) -> new Instant[] {min(a[0], b[0]), max(a[1], b[1])});
+                String name = profileName(event);
+                if (name != null) {
+                    profileNames.merge(row.profileId(), new NamedAt(name, row.occurredAt()),
+                            (a, b) -> b.at().isBefore(a.at()) ? a : b);
+                }
             }
         }
-        profileSpans.forEach((profile, span) -> profiles.touch(player.uuid(), profile, span[0], span[1]));
+        profileSpans.forEach((profile, span) -> {
+            NamedAt name = profileNames.get(profile);
+            profiles.touch(player.uuid(), profile, span[0], span[1],
+                    name == null ? null : name.name(), name == null ? null : name.at());
+        });
         return new IngestResult(accepted, duplicates, rejected);
+    }
+
+    private record NamedAt(String name, Instant at) {
+    }
+
+    /** The {@code profileName} attribute of a {@code session.start}, or {@code null} if absent, blank or too long. */
+    private static String profileName(EventDto event) {
+        if (!EventTypes.SESSION_START.equals(event.type()) || event.attributes() == null) {
+            return null;
+        }
+        String name = event.attributes().get(AttributeKeys.PROFILE_NAME);
+        if (name == null || name.isBlank() || name.length() > EventLimits.MAX_PROFILE_NAME_LENGTH) {
+            return null;
+        }
+        return name.trim();
     }
 
     private EventRepository.EventRow toRow(UUID player, EventDto event, int schemaVersion, Instant now) {

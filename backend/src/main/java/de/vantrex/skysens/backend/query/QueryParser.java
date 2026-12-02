@@ -5,6 +5,7 @@ import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.QueryParams;
 import de.vantrex.skysens.shared.bi.event.EventValidator;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -16,6 +17,8 @@ import org.springframework.http.HttpStatus;
  * {@code invalid_request} with a clear message instead of a framework error.
  */
 public final class QueryParser {
+
+    private static final ZoneId UTC = ZoneId.of("UTC");
 
     private QueryParser() {
     }
@@ -52,6 +55,20 @@ public final class QueryParser {
             return Instant.ofEpochMilli(Long.parseLong(value.trim()));
         } catch (NumberFormatException | java.time.DateTimeException e) {
             throw invalid(name + " must be epoch milliseconds");
+        }
+    }
+
+    /**
+     * A time zone id ({@code Europe/Berlin}, also {@code UTC} or {@code +02:00}); absent = UTC. Unknown ids are a 400.
+     */
+    public static ZoneId zone(String value) {
+        if (value == null || value.isBlank()) {
+            return UTC;
+        }
+        try {
+            return ZoneId.of(value.trim());
+        } catch (java.time.DateTimeException e) {
+            throw invalid(QueryParams.TZ + " must be a time zone id such as Europe/Berlin");
         }
     }
 

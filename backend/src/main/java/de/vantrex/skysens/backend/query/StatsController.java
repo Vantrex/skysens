@@ -13,6 +13,7 @@ import de.vantrex.skysens.shared.bi.api.StatsGroupBy;
 import de.vantrex.skysens.shared.bi.api.TotalsResponse;
 import de.vantrex.skysens.shared.bi.api.TrackedInterval;
 import de.vantrex.skysens.shared.bi.event.EventLimits;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -79,12 +80,15 @@ public class StatsController {
             @RequestParam(name = QueryParams.MEMBER, required = false) String member,
             @RequestParam(name = QueryParams.TYPE, required = false) String type,
             @RequestParam(name = QueryParams.KEY, required = false) String key,
-            @RequestParam(name = QueryParams.BUCKET, required = false) String bucket) {
+            @RequestParam(name = QueryParams.BUCKET, required = false) String bucket,
+            @RequestParam(name = QueryParams.TZ, required = false) String tz) {
         String eventType = QueryParser.type(type);
         SeriesBucket size = QueryParser.enumValue(QueryParams.BUCKET, bucket, SeriesBucket.class, SeriesBucket.DAY);
+        ZoneId zone = QueryParser.zone(tz);
         EventScope scope = scopes.scope(player, profile, from, to, null, member);
         String keyFilter = key == null || key.isEmpty() ? null : key;
-        return new SeriesResponse(eventType, keyFilter, size.name(), stats.series(scope, eventType, keyFilter, size));
+        return new SeriesResponse(eventType, keyFilter, size.name(),
+                stats.series(scope, eventType, keyFilter, size, zone), zone.getId());
     }
 
     @GetMapping(ApiPaths.STATS_LATEST)

@@ -11,6 +11,11 @@ public final class AttributeKeys {
     public static final String MOD_VERSION = "modVersion";
     /** Why recording started or stopped, one of {@link SessionReasons}. */
     public static final String REASON = "reason";
+    /**
+     * On {@code session.start} (with {@code profileId} set): the SkyBlock profile's name ({@code "Lemon"}). The
+     * backend stores it on the profile; the newest one wins. At most {@link EventLimits#MAX_PROFILE_NAME_LENGTH} chars.
+     */
+    public static final String PROFILE_NAME = "profileName";
 
     // Drops, profit
     public static final String RARITY = "rarity";

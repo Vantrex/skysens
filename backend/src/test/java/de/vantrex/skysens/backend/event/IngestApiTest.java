@@ -180,6 +180,32 @@ class IngestApiTest extends BiApiTestSupport {
     }
 
     @Test
+    void profileNameComesFromTheNewestSessionStart() throws Exception {
+        UUID profile = UUID.randomUUID();
+        long t = now() - 100_000;
+        ingest(ev("session.start", "MARK", t).profile(profile).attributes(Map.of("profileName", "Lemon")).dto(),
+                // Ignored: not a session.start, and too long.
+                ev("drop.item", "DELTA", t + 1).profile(profile).attributes(Map.of("profileName", "Apple")).dto(),
+                ev("session.start", "MARK", t + 2).profile(profile)
+                        .attributes(Map.of("profileName", "x".repeat(33))).dto());
+        assertProfileName(profile, "Lemon");
+
+        ingest(ev("session.start", "MARK", t + 50_000).profile(profile).attributes(Map.of("profileName", "Kiwi")).dto());
+        assertProfileName(profile, "Kiwi");
+
+        // An older segment uploaded late doesn't overwrite the newer name.
+        ingest(ev("session.start", "MARK", t + 10_000).profile(profile).attributes(Map.of("profileName", "Grape")).dto());
+        assertProfileName(profile, "Kiwi");
+    }
+
+    private void assertProfileName(UUID profile, String name) throws Exception {
+        mvc.perform(get(ApiPaths.PROFILES).header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].profileId").value(profile.toString()))
+                .andExpect(jsonPath("$[0].name").value(name));
+    }
+
+    @Test
     void pagingWalksAllEventsNewestFirst() throws Exception {
         long t = now() - 100_000;
         List<EventDto> list = new ArrayList<>();

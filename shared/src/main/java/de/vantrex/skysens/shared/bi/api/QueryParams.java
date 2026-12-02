@@ -27,6 +27,11 @@ public final class QueryParams {
     public static final String GROUP_BY = "groupBy";
     /** A {@link SeriesBucket} name (series). */
     public static final String BUCKET = "bucket";
+    /**
+     * IANA time zone id ({@code Europe/Berlin}) the series buckets are aligned to: local hours, local midnight, weeks
+     * from Monday 00:00 local, DST included. Absent: {@code UTC}.
+     */
+    public static final String TZ = "tz";
     /** Maximum rows (breakdown) or page size (events). */
     public static final String LIMIT = "limit";
     /** Opaque {@link EventPage#nextCursor()} of the previous page (events). */

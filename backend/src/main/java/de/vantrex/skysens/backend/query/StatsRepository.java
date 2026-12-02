@@ -7,10 +7,17 @@ import de.vantrex.skysens.shared.bi.api.StatsGroupBy;
 import de.vantrex.skysens.shared.bi.event.EventKind;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -26,8 +33,8 @@ public class StatsRepository {
             + "SUM(duration_ms) AS duration_sum, SUM(CASE WHEN coins > 0 THEN coins END) AS coins_in, "
             + "SUM(CASE WHEN coins < 0 THEN coins END) AS coins_out";
 
-    /** Shift of the epoch seconds so WEEK buckets start on Monday (1970-01-01 was a Thursday). */
-    private static final long WEEK_SHIFT_SECONDS = 3 * 86_400L;
+    /** SQL groups series by UTC slices of this size; every zone offset and DST change is a multiple of it. */
+    private static final long SLICE_SECONDS = 15 * 60L;
 
     private final JdbcClient jdbc;
 
@@ -67,40 +74,78 @@ public class StatsRepository {
     }
 
     /**
-     * Sums of one type (and optionally one key) per UTC-aligned bucket. The bucket index is computed from
-     * {@code EXTRACT(EPOCH FROM occurred_at)}, which H2 and PostgreSQL both answer in UTC seconds for
-     * {@code TIMESTAMP WITH TIME ZONE}, independent of the session time zone. It is cast to DOUBLE PRECISION before
-     * dividing: H2's NUMERIC division rounds to the dividend's scale, which would move events in the second half of a
-     * bucket into the next one.
+     * Sums of one type (and optionally one key) per bucket aligned in {@code zone} (local hours, local midnight,
+     * Monday 00:00 local; DST included).
+     *
+     * <p>SQL only groups by 15-minute UTC slices; the slices are rolled up into local buckets here. Every time zone
+     * offset and DST change is a whole multiple of 15 minutes, so a slice never straddles a local bucket boundary, and
+     * no time zone arithmetic has to be portable SQL. The slice index comes from {@code EXTRACT(EPOCH FROM ...)}, which
+     * H2 and PostgreSQL both answer in UTC seconds for {@code TIMESTAMP WITH TIME ZONE}; it is cast to DOUBLE PRECISION
+     * before dividing because H2's NUMERIC division rounds to the dividend's scale.
      */
-    public List<SeriesPoint> series(EventScope scope, String type, String key, SeriesBucket bucket) {
-        long size = bucket.millis() / 1000;
-        long shift = bucket == SeriesBucket.WEEK ? WEEK_SHIFT_SECONDS : 0;
+    public List<SeriesPoint> series(EventScope scope, String type, String key, SeriesBucket bucket, ZoneId zone) {
         EventScope.Sql where = scope.where("");
         Map<String, Object> params = new HashMap<>(where.params());
         params.put("type", type);
-        params.put("size", size);
-        params.put("shift", shift);
+        params.put("slice", SLICE_SECONDS);
         String keyFilter = "";
         if (key != null) {
             keyFilter = " AND event_key = :key";
             params.put("key", key);
         }
-        return jdbc.sql("SELECT bucket, " + SUMS + " FROM ("
-                        + "SELECT FLOOR((CAST(EXTRACT(EPOCH FROM occurred_at) AS DOUBLE PRECISION) + :shift) / :size) "
-                        + "AS bucket, amount, coins, "
-                        + "duration_ms FROM event WHERE " + where.sql() + " AND type = :type" + keyFilter + ") t "
-                        + "GROUP BY bucket ORDER BY bucket")
+        TreeMap<Long, SeriesPoint> buckets = new TreeMap<>();
+        jdbc.sql("SELECT slice, " + SUMS + " FROM ("
+                        + "SELECT FLOOR(CAST(EXTRACT(EPOCH FROM occurred_at) AS DOUBLE PRECISION) / :slice) AS slice, "
+                        + "amount, coins, duration_ms FROM event WHERE " + where.sql() + " AND type = :type" + keyFilter
+                        + ") t GROUP BY slice")
                 .params(params)
-                .query((rs, n) -> new SeriesPoint(
-                        (number(rs, "bucket").longValue() * size - shift) * 1000,
-                        rs.getLong("cnt"),
-                        doubleOrNull(rs, "amount_sum"),
-                        doubleOrNull(rs, "coins_sum"),
-                        longOrNull(rs, "duration_sum"),
-                        doubleOrNull(rs, "coins_in"),
-                        doubleOrNull(rs, "coins_out")))
-                .list();
+                .query(rs -> {
+                    long sliceStart = number(rs, "slice").longValue() * SLICE_SECONDS * 1000;
+                    long bucketStart = bucketStart(Instant.ofEpochMilli(sliceStart), bucket, zone);
+                    SeriesPoint point = new SeriesPoint(bucketStart, rs.getLong("cnt"), doubleOrNull(rs, "amount_sum"),
+                            doubleOrNull(rs, "coins_sum"), longOrNull(rs, "duration_sum"), doubleOrNull(rs, "coins_in"),
+                            doubleOrNull(rs, "coins_out"));
+                    buckets.merge(bucketStart, point, StatsRepository::add);
+                });
+        return List.copyOf(buckets.values());
+    }
+
+    /** Start of the local bucket containing {@code instant}, in epoch millis. */
+    static long bucketStart(Instant instant, SeriesBucket bucket, ZoneId zone) {
+        ZonedDateTime local = instant.atZone(zone);
+        return switch (bucket) {
+            // Keeps the offset, so the repeated hour of a DST fall-back stays two buckets.
+            case HOUR -> local.truncatedTo(ChronoUnit.HOURS).toInstant().toEpochMilli();
+            case DAY -> local.toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli();
+            case WEEK -> local.toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                    .atStartOfDay(zone).toInstant().toEpochMilli();
+        };
+    }
+
+    private static SeriesPoint add(SeriesPoint a, SeriesPoint b) {
+        return new SeriesPoint(a.bucketStart(), a.count() + b.count(), sum(a.amount(), b.amount()),
+                sum(a.coins(), b.coins()), sum(a.durationMs(), b.durationMs()), sum(a.coinsIn(), b.coinsIn()),
+                sum(a.coinsOut(), b.coinsOut()));
+    }
+
+    private static Double sum(Double a, Double b) {
+        if (a == null) {
+            return b;
+        }
+        if (b == null) {
+            return a;
+        }
+        return a + b;
+    }
+
+    private static Long sum(Long a, Long b) {
+        if (a == null) {
+            return b;
+        }
+        if (b == null) {
+            return a;
+        }
+        return a + b;
     }
 
     /** A SNAPSHOT reading. */

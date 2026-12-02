@@ -32,10 +32,30 @@ public class ProfileRepository {
      * {@link de.vantrex.skysens.backend.event.EventRepository}), then update with {@code LEAST}/{@code GREATEST}.
      */
     public void touch(UUID player, UUID profileId, Instant earliest, Instant latest) {
+        touch(player, profileId, earliest, latest, null, null);
+    }
+
+    /**
+     * Like {@link #touch(UUID, UUID, Instant, Instant)}, and stores {@code name} (from a {@code session.start} at
+     * {@code nameAt}) unless the profile already has a name and events newer than {@code nameAt}: the newest name wins,
+     * also when an older queue segment is uploaded late. {@code name} {@code null} leaves the name as it is.
+     */
+    public void touch(UUID player, UUID profileId, Instant earliest, Instant latest, String name, Instant nameAt) {
         OffsetDateTime first = OffsetDateTime.ofInstant(earliest, ZoneOffset.UTC);
         OffsetDateTime last = OffsetDateTime.ofInstant(latest, ZoneOffset.UTC);
+        if (name != null) {
+            // Before widening last_seen, so a late upload of an old name is compared with the newer events.
+            jdbc.sql("UPDATE profile SET name = :name WHERE player_uuid = :player AND profile_id = :profile "
+                            + "AND (name IS NULL OR last_seen <= :at)")
+                    .param("name", name)
+                    .param("player", player)
+                    .param("profile", profileId)
+                    .param("at", OffsetDateTime.ofInstant(nameAt, ZoneOffset.UTC))
+                    .update();
+        }
         jdbc.sql("INSERT INTO profile (player_uuid, profile_id, name, first_seen, last_seen) "
-                        + "VALUES (:player, :profile, NULL, :first, :last) ON CONFLICT DO NOTHING")
+                        + "VALUES (:player, :profile, :name, :first, :last) ON CONFLICT DO NOTHING")
+                .param("name", name)
                 .param("player", player)
                 .param("profile", profileId)
                 .param("first", first)

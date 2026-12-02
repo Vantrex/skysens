@@ -181,6 +181,85 @@ class StatsApiTest extends BiApiTestSupport {
                 new SeriesPoint(monday, 4L, null, 15.0, null, 15.0, null));
     }
 
+    private static long utc(String instant) {
+        return Instant.parse(instant).toEpochMilli();
+    }
+
+    private List<SeriesPoint> series(String query) throws Exception {
+        return getJson(ApiPaths.STATS_SERIES + "?type=profit.gain&" + query, SeriesResponse.class).points();
+    }
+
+    @Test
+    void seriesInATimeZoneAcrossDstFallBack() throws Exception {
+        // Europe/Berlin leaves summer time on 2026-10-25: 03:00 CEST becomes 02:00 CET (01:00 UTC).
+        ingest(ev("profit.gain", "DELTA", utc("2026-10-24T22:30:00Z")).coins(1).dto(),  // Sun 00:30 CEST
+                ev("profit.gain", "DELTA", utc("2026-10-25T00:10:00Z")).coins(2).dto(),  // 02:10 CEST
+                ev("profit.gain", "DELTA", utc("2026-10-25T01:10:00Z")).coins(4).dto(),  // 02:10 CET (again)
+                ev("profit.gain", "DELTA", utc("2026-10-25T22:30:00Z")).coins(8).dto(),  // Sun 23:30 CET
+                ev("profit.gain", "DELTA", utc("2026-10-25T23:30:00Z")).coins(16).dto()); // Mon 00:30 CET
+
+        SeriesResponse daily = getJson(ApiPaths.STATS_SERIES + "?type=profit.gain&bucket=DAY&tz=Europe/Berlin",
+                SeriesResponse.class);
+        assertThat(daily.timeZone()).isEqualTo("Europe/Berlin");
+        // Sunday has 25 hours and starts at 22:00 UTC (CEST), Monday at 23:00 UTC (CET).
+        assertThat(daily.points()).extracting(SeriesPoint::bucketStart, SeriesPoint::coins).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(utc("2026-10-24T22:00:00Z"), 15.0),
+                org.assertj.core.groups.Tuple.tuple(utc("2026-10-25T23:00:00Z"), 16.0));
+
+        // The repeated local hour 02:00 is two buckets.
+        assertThat(series("bucket=HOUR&tz=Europe/Berlin&from=" + utc("2026-10-25T00:00:00Z") + "&to="
+                + utc("2026-10-25T02:00:00Z")))
+                .extracting(SeriesPoint::bucketStart, SeriesPoint::coins).containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(utc("2026-10-25T00:00:00Z"), 2.0),
+                        org.assertj.core.groups.Tuple.tuple(utc("2026-10-25T01:00:00Z"), 4.0));
+
+        // Weeks start Monday 00:00 local: Monday 2026-10-19 00:00 CEST and Monday 2026-10-26 00:00 CET.
+        assertThat(series("bucket=WEEK&tz=Europe/Berlin"))
+                .extracting(SeriesPoint::bucketStart, SeriesPoint::coins).containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(utc("2026-10-18T22:00:00Z"), 15.0),
+                        org.assertj.core.groups.Tuple.tuple(utc("2026-10-25T23:00:00Z"), 16.0));
+
+        // Default is UTC.
+        SeriesResponse utcDaily = getJson(ApiPaths.STATS_SERIES + "?type=profit.gain&bucket=DAY", SeriesResponse.class);
+        assertThat(utcDaily.timeZone()).isEqualTo("UTC");
+        assertThat(utcDaily.points()).extracting(SeriesPoint::bucketStart).containsExactly(
+                utc("2026-10-24T00:00:00Z"), utc("2026-10-25T00:00:00Z"));
+    }
+
+    @Test
+    void seriesInAQuarterHourOffsetZone() throws Exception {
+        // Asia/Kathmandu is UTC+05:45: local midnight is 18:15 UTC.
+        ingest(ev("profit.gain", "DELTA", utc("2026-11-01T18:10:00Z")).coins(1).dto(),
+                ev("profit.gain", "DELTA", utc("2026-11-01T18:20:00Z")).coins(2).dto());
+        assertThat(series("bucket=DAY&tz=Asia/Kathmandu"))
+                .extracting(SeriesPoint::bucketStart, SeriesPoint::coins).containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(utc("2026-10-31T18:15:00Z"), 1.0),
+                        org.assertj.core.groups.Tuple.tuple(utc("2026-11-01T18:15:00Z"), 2.0));
+    }
+
+    @Test
+    void invalidTimeZoneIs400() throws Exception {
+        for (String tz : new String[] {"Mars/Olympus", "CEST+", "Europe/"}) {
+            mvc.perform(get(ApiPaths.STATS_SERIES + "?type=profit.gain&tz=" + tz)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value(ApiErrorCodes.INVALID_REQUEST));
+        }
+    }
+
+    @Test
+    void dayBucketsAcrossDstSpringForward() {
+        // Europe/Berlin 2026-03-29 has 23 hours.
+        java.time.ZoneId berlin = java.time.ZoneId.of("Europe/Berlin");
+        assertThat(StatsRepository.bucketStart(Instant.parse("2026-03-29T21:59:00Z"),
+                de.vantrex.skysens.shared.bi.api.SeriesBucket.DAY, berlin)).isEqualTo(utc("2026-03-28T23:00:00Z"));
+        assertThat(StatsRepository.bucketStart(Instant.parse("2026-03-29T22:00:00Z"),
+                de.vantrex.skysens.shared.bi.api.SeriesBucket.DAY, berlin)).isEqualTo(utc("2026-03-29T22:00:00Z"));
+        // 01:30 UTC is 03:30 CEST; the hour 02:00 local doesn't exist.
+        assertThat(StatsRepository.bucketStart(Instant.parse("2026-03-29T01:30:00Z"),
+                de.vantrex.skysens.shared.bi.api.SeriesBucket.HOUR, berlin)).isEqualTo(utc("2026-03-29T01:00:00Z"));
+    }
+
     @Test
     void latestReturnsNewestSnapshotPerKey() throws Exception {
         ingest(ev("coins.purse", "SNAPSHOT", T0).amount(100).dto(),

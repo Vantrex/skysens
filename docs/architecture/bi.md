@@ -92,7 +92,7 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 
 | Area (ticket) | `type` | kind | `key` | `amount` | `coins` | notes / attributes |
 |---|---|---|---|---|---|---|
-| Session (T005) | `session.start` / `session.end` | MARK | - | - | - | `modVersion`, `reason` (`JOIN`/`QUIT`/`BI_ON`/`BI_OFF`/`SHUTDOWN`). Mark the start and end of *tracked* time, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
+| Session (T005) | `session.start` / `session.end` | MARK | - | - | - | `modVersion`, `reason` (`JOIN`/`QUIT`/`BI_ON`/`BI_OFF`/`SHUTDOWN`); `session.start` also `profileName` (decided: the backend stores the newest one on the profile, max 32 chars). Mark the start and end of *tracked* time, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | Session (T005) | `time.active` | SPAN | island mode | - | - | Active (non-AFK) time on SkyBlock, emitted every few minutes and on quit. Basis for "per hour" rates |
 | Drops (T007) | `drop.item` | DELTA | item id | count | value at drop time | `rarity`, `magicFind`, `activity` |
 | Drops (T007) | `drop.chest` | DELTA | `DUNGEON_F7`, `KUUDRA_T5`, ... | 1 | profit (revenue - cost) | `revenue`, `cost`, `chest` |
@@ -243,7 +243,10 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
   exclusive, both optional; a SPAN counts in the range its `occurredAt` (end) falls into. `profile` is a profile UUID,
   `unknown` (events without a profile: the legacy import bucket) or absent (all). `types` entries ending in `.` are
   prefixes, others exact types. `breakdown`, `series` and `latest` take one exact `type`. Series buckets are aligned in
-  UTC, weeks start on Monday. `totals` also returns `trackedMs`, the tracked part of the range (from coverage).
+  the time zone given as `tz` (IANA id such as `Europe/Berlin`, default `UTC`, unknown id = 400): local hours, local
+  midnight, weeks from Monday 00:00 local, DST included (a DAY can have 23 or 25 hours, the repeated hour of a fall-back
+  is two HOUR buckets). SQL groups by 15-minute UTC slices and the backend rolls them up in Java, so no time zone
+  arithmetic has to be portable SQL (every zone offset and DST change is a multiple of 15 minutes). `totals` also returns `trackedMs`, the tracked part of the range (from coverage).
 - `member` is resolved in one place (`MemberResolver`): until co-op sharing (T011) only the caller's own data is
   visible (`ALL` = the caller, another UUID = 403). T011 extends the resolver, not the endpoints.
 - Derived rates (profit/hour, XP/hour) are computed by the client from `totals` (coins or amount divided by the
@@ -299,7 +302,7 @@ CREATE TABLE player (
 CREATE TABLE profile (
     player_uuid   UUID NOT NULL REFERENCES player,
     profile_id    UUID NOT NULL,
-    name          VARCHAR(32),                   -- "Lemon", from events
+    name          VARCHAR(32),                   -- "Lemon", from the profileName attribute of session.start
     first_seen    TIMESTAMP WITH TIME ZONE NOT NULL,
     last_seen     TIMESTAMP WITH TIME ZONE NOT NULL,
     PRIMARY KEY (player_uuid, profile_id)

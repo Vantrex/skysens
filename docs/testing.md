@@ -56,7 +56,7 @@ curl -s -X POST $B/events -H "$AUTH" -H 'Content-Type: application/json' -d "$BA
 curl -s "$B/stats/totals?profile=$P" -H "$AUTH"         # rows per type, trackedMs 3600000
 curl -s "$B/stats/coverage" -H "$AUTH"                  # one tracked interval of one hour
 curl -s "$B/stats/breakdown?type=profit.gain&groupBy=key" -H "$AUTH"
-curl -s "$B/stats/series?type=profit.gain&bucket=HOUR" -H "$AUTH"
+curl -s "$B/stats/series?type=profit.gain&bucket=DAY&tz=Europe/Berlin" -H "$AUTH"   # local days, DST aware
 curl -s "$B/profiles" -H "$AUTH"
 curl -s "$B/events?limit=2" -H "$AUTH"                  # newest first, nextCursor for the next page
 curl -s -X DELETE "$B/me/data" -H "$AUTH"               # {"deletedEvents":4}
