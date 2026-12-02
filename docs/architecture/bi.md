@@ -414,8 +414,8 @@ explicit [legacy import](#migration-of-existing-data), which also needs a login.
   the queue is append-only). One subdirectory per Minecraft account UUID (the local session's profile id, known
   before any backend login), so switching accounts never uploads one account's events with another's token:
   `queue/<playerUuid>/<segmentStartMillis>.jsonl`. A queue is only uploaded with a token whose `sub` equals its UUID.
-- `BiRecorder` appends one JSON line per event to the open segment and flushes; a segment is closed at 500 events or
-  after 60 s. A crash loses at most the unflushed line.
+- `BiRecorder` appends one JSON line per event to the open segment and flushes; a segment is closed at 500 events, before it
+  would exceed the 1 MiB batch limit (`EventLimits.MAX_BATCH_BYTES`), or after 60 s. A crash loses at most the unflushed line.
 - `BiUploader` sends closed segments oldest first, one segment per batch. On a response with `accepted + duplicates +
   rejected` covering the segment it deletes the file. Network error or 5xx: exponential backoff from 10 s up to
   10 min. 401: log in again and retry. 413: split the segment. 429: wait for `Retry-After`.
@@ -475,6 +475,11 @@ The dashboard must show periods in which BI was off (or nothing was recorded) as
   (`JOIN`) and on turning BI on while on SkyBlock (`BI_ON`). So the tracked interval of a `sessionId` is
   `[session.start, session.end]` (or its last event). `BiSessionCache` is scoped to the SkyBlock join..quit and is
   not reset by `BI_ON`.
+- `session.start` carries `profileId` and the profile name (`profileName`, the backend keeps the newest one per
+  profile). Hypixel tells the profile only a moment after joining, so the mod writes the marker once name and id are
+  known (at the latest after 60 s, or right before the session's `session.end`), with the start time as
+  `occurredAt`. Events recorded in between are queued as usual. A profile switch inside one SkyBlock session (no
+  quit) does not start a new `sessionId`; its events carry the new `profileId`.
 - `time.active` (`SPAN`, `key` = island mode): time on SkyBlock while not AFK (`AfkTracker`; it needs a minute without
   movement, so that minute still counts), tick gaps over 1 s skipped. Emitted every 5 minutes, on an island change,
   and before `session.end`; active time before `BI_ON` stays in the session cache only.
@@ -532,7 +537,7 @@ what was tracked before BI. The files themselves are not changed, renamed or del
 
 - Runs once per player UUID after the first successful login with BI on. A done flag is stored per player in
   `RepositoryRegistry.KEY_VALUE_REPOSITORY` (`bi.migrated.<playerUuid>`), set only after the backend accepted the batch.
-  Its value (proposed in T005, to be confirmed) is the comma-separated names of the imports already done (`LegacyImport.name()`, e.g. `profit,bazaar`), so
+  Its value (decided by the user) is the comma-separated names of the imports already done (`LegacyImport.name()`, e.g. `profit,bazaar`), so
   an import added in a later version (T007-T009 land separately and every `development` push ships a dev build) still
   runs once. Imports are registered explicitly in `BiMigration.IMPORTS`; `collect` runs on the client thread, the
   upload on the uploader thread. `BiMigration.importEventId(playerUuid, what)` and `importSessionId(playerUuid)` give
@@ -582,7 +587,8 @@ These become permanent with the first release that contains them. Never rename; 
 | Attribute keys | Every string in `AttributeKeys` |
 | `EventKind` constants | `DELTA`, `SNAPSHOT`, `SPAN`, `MARK` |
 | Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb` |
-| Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl`, key-value entries `bi.migrated.<playerUuid>` and the import names stored in them |
+| Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl`, key-value entries `bi.migrated.<playerUuid>` |
+| Import names | `BiMigration.LegacyImport.name()` of every import (stored in `bi.migrated.<playerUuid>`); renaming one imports it again |
 | Auth | `JoinHash` prefix `skysens-bi-v1` (changing it breaks login between old mods and a new backend) |
 | API | `/api/v1/...` paths and JSON field names of the shared DTOs |
 | Database | Table and column names (changed only through Flyway migrations) |

@@ -32,7 +32,8 @@ import java.util.regex.Pattern;
  * <ul>
  *     <li>Lines are appended on the queue's own daemon thread ("SkySens BI Queue"), never on the client thread, and
  *     flushed after every line, so a crash loses at most the line being written.</li>
- *     <li>The open segment is closed after {@link #MAX_EVENTS_PER_SEGMENT} events or {@link #MAX_SEGMENT_AGE_MS}.
+ *     <li>The open segment is closed after {@link #MAX_EVENTS_PER_SEGMENT} events, before it would exceed the batch
+ *     byte limit ({@code EventLimits.MAX_BATCH_BYTES}), or after {@link #MAX_SEGMENT_AGE_MS}.
  *     Only closed segments are uploaded. Segments left over from an earlier run are closed.</li>
  *     <li>The queue keeps the lines opaque: it only checks that a line is a JSON object, so its format is the
  *     shared {@code EventDto}'s JSON and nothing else.</li>
@@ -47,6 +48,8 @@ public final class BiQueue {
     static final int MAX_EVENTS_PER_SEGMENT = EventLimits.MAX_BATCH_EVENTS;
     /** ... or when it is this old. */
     static final long MAX_SEGMENT_AGE_MS = 60_000L;
+    /** Room left in a segment for the batch envelope ({@code {"schemaVersion":1,"events":[...]}}). */
+    private static final int BATCH_ENVELOPE_BYTES = 1024;
     private static final String SUFFIX = ".jsonl";
     private static final Pattern SEGMENT_NAME = Pattern.compile("\\d{1,19}\\.jsonl");
     private static final Pattern ACCOUNT_DIR = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
@@ -64,6 +67,7 @@ public final class BiQueue {
     private @Nullable Path openPath;
     private @Nullable BufferedWriter openWriter;
     private int openCount;
+    private long openBytes;
     private long openedAt;
 
     /**
@@ -118,7 +122,10 @@ public final class BiQueue {
 
     private synchronized void append(UUID account, String line) {
         try {
-            if (openWriter != null && !account.equals(openAccount)) {
+            final long lineBytes = line.getBytes(StandardCharsets.UTF_8).length + 1L;
+            // a segment is one upload batch: keep it under the batch byte limit too (the envelope needs a little)
+            if (openWriter != null && (!account.equals(openAccount)
+                    || openBytes + lineBytes > EventLimits.MAX_BATCH_BYTES - BATCH_ENVELOPE_BYTES)) {
                 closeOpen();
             }
             if (openWriter == null) {
@@ -128,6 +135,7 @@ public final class BiQueue {
             openWriter.write('\n');
             openWriter.flush();
             openCount++;
+            openBytes += lineBytes;
             if (openCount >= MAX_EVENTS_PER_SEGMENT) {
                 closeOpen();
             }
@@ -150,6 +158,7 @@ public final class BiQueue {
         openPath = path;
         openAccount = account;
         openCount = 0;
+        openBytes = 0;
         openedAt = System.currentTimeMillis();
     }
 

@@ -6,7 +6,9 @@ import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
 import de.vantrex.skysens.client.skyblock.player.AfkTracker;
+import de.vantrex.skysens.client.skyblock.player.ProfileService;
 import de.vantrex.skysens.shared.bi.event.AttributeKeys;
+import de.vantrex.skysens.shared.bi.event.EventLimits;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
 import de.vantrex.skysens.shared.bi.event.SessionReasons;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -42,6 +44,8 @@ final class BiSessionTracker {
     private static final long MAX_TICK_GAP_MS = 1_000L;
     /** Shorter active time is not worth an event. */
     private static final long MIN_ACTIVE_MS = 1_000L;
+    /** How long {@code session.start} waits for the profile name and id after it started. */
+    static final long PROFILE_WAIT_MS = 60_000L;
 
     private final BiRecorder recorder;
     private final String modVersion = FabricLoader.getInstance().getModContainer("skysens")
@@ -55,6 +59,9 @@ final class BiSessionTracker {
     private @Nullable String activeIsland;
     private long lastTickMs;
     private long lastFlushMs;
+    /** Reason of a started tracked session whose {@code session.start} is not written yet (waiting for the profile). */
+    private @Nullable String pendingStartReason;
+    private long pendingStartAt;
 
     BiSessionTracker(@NotNull BiRecorder recorder) {
         this.recorder = recorder;
@@ -127,6 +134,7 @@ final class BiSessionTracker {
             lastTickMs = now;
             return;
         }
+        writeStart(false);
         final String island = island();
         if (!Objects.equals(island, activeIsland)) {
             flushActive();
@@ -157,17 +165,44 @@ final class BiSessionTracker {
         recorder.onToggle(enabled);
     }
 
+    /**
+     * Starts a tracked session. Its {@code session.start} carries the profile id and name (the backend takes the
+     * profile name from it), but on joining SkyBlock Hypixel tells the profile only a moment later. So the marker is
+     * written once both are known, at the latest after {@link #PROFILE_WAIT_MS} or when the session ends, always
+     * with the start time as {@code occurredAt}. Events recorded meanwhile are queued as usual.
+     */
     private void start(String reason) {
         tracking = true;
+        pendingStartReason = reason;
+        pendingStartAt = System.currentTimeMillis();
+        writeStart(false);
+    }
+
+    private void writeStart(boolean force) {
+        final String reason = pendingStartReason;
+        if (reason == null) {
+            return;
+        }
+        final ProfileService profiles = ProfileService.getInstance();
+        final String name = profiles.getCurrentProfile();
+        final boolean known = name != null && profiles.getCurrentProfileId() != null;
+        if (!force && !known && System.currentTimeMillis() - pendingStartAt < PROFILE_WAIT_MS) {
+            return;
+        }
+        pendingStartReason = null;
         recorder.record(BiEvent.mark(EventTypes.SESSION_START)
+                .occurredAt(pendingStartAt)
                 .attribute(AttributeKeys.MOD_VERSION, modVersion)
-                .attribute(AttributeKeys.REASON, reason));
+                .attribute(AttributeKeys.REASON, reason)
+                .attribute(AttributeKeys.PROFILE_NAME,
+                        name != null && name.length() <= EventLimits.MAX_PROFILE_NAME_LENGTH ? name : null));
     }
 
     private void end(String reason) {
         if (!tracking) {
             return;
         }
+        writeStart(true);
         recorder.record(BiEvent.mark(EventTypes.SESSION_END)
                 .attribute(AttributeKeys.MOD_VERSION, modVersion)
                 .attribute(AttributeKeys.REASON, reason));
