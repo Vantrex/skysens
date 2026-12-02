@@ -8,6 +8,7 @@ import de.vantrex.skysens.client.bi.BiRecorder;
 import de.vantrex.skysens.shared.bi.event.AttributeKeys;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
 import de.vantrex.skysens.client.config.SkysensConfig;
+import de.vantrex.skysens.client.skyblock.fishing.FishingActivity;
 import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
 import de.vantrex.skysens.client.util.ScoreboardUtil;
@@ -44,12 +45,14 @@ public final class ProfitService {
     public static final String KUUDRA = "Kuudra";
     public static final String SLAYER = "Slayer";
     public static final String DIANA = "Diana";
+    /** SkySens' own fishing tracker (T024): sea creatures, treasure, trophy fish and the drops while fishing. */
+    public static final String FISHING = "Fishing";
 
     /**
      * Activities SkySens tracks itself. With SkyHanni as the tracker, its trackers of the same name are left out
      * (nothing is counted twice) and these are added to the overall instead.
      */
-    private static final Set<String> OWN_ACTIVITIES = Set.of(DUNGEONS, KUUDRA, SLAYER, DIANA);
+    private static final Set<String> OWN_ACTIVITIES = Set.of(DUNGEONS, KUUDRA, SLAYER, DIANA, FISHING);
 
     /** A tick gap longer than this is a lag spike or a paused game, not time played. */
     private static final long MAX_TICK_GAP_MS = 1000;
@@ -325,6 +328,9 @@ public final class ProfitService {
         }
         if (ScoreboardUtil.getSidebarLines().stream().anyMatch(line -> line.startsWith("Slayer Quest"))) {
             return "Slayer";
+        }
+        if (FishingActivity.isActive()) {
+            return FISHING;
         }
         final SkyblockLocationEnum location = LocationService.getInstance().getCurrentLocation();
         return location == null ? "SkyBlock" : location.getDisplayName();
