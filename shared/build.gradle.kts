@@ -13,3 +13,14 @@ java {
         languageVersion.set(JavaLanguageVersion.of(25))
     }
 }
+
+// Test-only dependencies; the library itself still depends on nothing.
+dependencies {
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+}

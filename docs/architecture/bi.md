@@ -179,13 +179,21 @@ never leaves the client except to Mojang.
   malicious backend could pass on a real Minecraft server's login hash and use the player's join to log into that
   server as them. `JoinHash.of(origin, nonce)` = lowercase hex SHA-1 of `"skysens-bi-v1|" + origin + "|" + nonce`,
   where `origin` is the backend's scheme + host + port as configured in the mod (normalised, no trailing slash) and as
-  configured as its public origin on the backend. The prefix makes the hash useless for any real server, the origin
+  configured as its public origin on the backend. `JoinHash.of` normalises the origin itself
+  (`JoinHash.normaliseOrigin`): only `http`/`https`; scheme and host lowercased; path, query and fragment dropped;
+  the port kept only when it isn't the scheme's default (80/443); user info rejected. So `HTTP://LocalHost:8080/` and
+  `http://localhost:8080` give the same hash, `https://x.com:443/api` is `https://x.com`. The nonce is 32 lowercase
+  hex characters (128 bit); `expiresAt` in the DTOs is epoch millis, like `occurredAt`. The prefix makes the hash useless for any real server, the origin
   makes it useless for another SkySens backend. The function lives in `shared` so both sides use the same code.
 - **Challenges are single-use, short-lived and bound to the username**: `hasJoined` takes a username and returns the
   UUID, so the backend verifies with the username it stored for that challenge and deletes the challenge on the first
-  verify attempt, successful or not. Expiry 30 s. Rate limits per IP and per username on both endpoints.
+  verify attempt, successful or not. Expiry 30 s. Rate limits (decided 2026-12-02): per client IP on both
+  endpoints (IPv6 addresses counted per /64 prefix, since one client usually holds a whole /64). There is **no
+  per-username limit**: any per-name counter (challenges or failed verifies) lets anyone lock a player out by
+  failing logins in their name. It isn't needed either: the single-use 128-bit nonce can't be guessed, and the load
+  on Mojang is bounded by the per-IP limit.
 - **Backend token**: a JWT signed by the backend (HS256, secret from backend config, never in the repo), claims
-  `sub` = player UUID, `name`, `exp` = 1 hour. The mod keeps it **in memory only** and runs the handshake again when
+  `sub` = player UUID, `name`, `iss` = the backend's normalised public origin, `iat`, `exp` = 1 hour. The mod keeps it **in memory only** and runs the handshake again when
   it expires or a call returns 401. Nothing auth-related is written to disk by the mod.
 - **No Minecraft token is ever accepted**: the backend API has no field for one, and request logging must not log the
   `Authorization` header.
@@ -233,8 +241,11 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
   [co-op share](#co-op-sharing).
 - Derived rates (profit/hour, XP/hour) are computed by the client from `totals` (coins or amount divided by the
   `time.active` duration of the same range), so the backend needs no per-metric endpoint.
-- Errors use one body: `{ code, message }` with HTTP 400 (validation), 401 (token missing/expired), 403 (not shared),
-  413 (batch too large), 429 (rate limit, with `Retry-After`), 5xx.
+- Errors use one body: `{ code, message }` (`ApiError`) with HTTP 400 (validation), 401 (token missing/expired), 403 (not shared),
+  413 (batch too large), 429 (rate limit, with `Retry-After`), 5xx. The `code` values are constants in
+  `ApiErrorCodes` (`invalid_request`, `unauthorized`, `challenge_invalid`, `not_joined`, `forbidden`, `not_found`,
+  `rate_limited`, `session_server_unavailable` (502), `unavailable` (503), `internal`); clients branch on `code`, never
+  on `message`.
 
 ### Idempotent ingest
 
@@ -269,7 +280,7 @@ Decided: H2 file database locally, PostgreSQL in production, Flyway migrations t
 -- V1__players_and_events.sql (common)
 CREATE TABLE player (
     player_uuid   UUID PRIMARY KEY,
-    name          VARCHAR(16) NOT NULL,          -- last seen name
+    name          VARCHAR(32) NOT NULL,          -- last seen name, as Mojang returns it
     first_seen    TIMESTAMP WITH TIME ZONE NOT NULL,
     last_seen     TIMESTAMP WITH TIME ZONE NOT NULL
 );
