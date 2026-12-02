@@ -879,4 +879,18 @@ Essence shop perks: unverified whether the chest message shows the final or the 
 amount and adds nothing. Totals per key are in `ProfitRepository.dungeonChests.byKey` (`/skysens dungeon profit`).
 Chest rewards never become `ItemDropEvent`s: their lines are not drop messages (`KuudraTierTest.chestRewardLinesAreNotDrops`)
 and chests don't produce sack summaries.
-Unverified: the Kuudra open button's lore (assumed to list coins and the tier key like dungeon chests).
+
+Kuudra keys are an Emissary purchase and in no price feed, so a key without a price is priced from its recipe
+(`CrimsonBonuses.keyCost`, wiki "Kuudra Keys": coins, the cheaper of Enchanted Red Sand / Mycelium, 2 Nether Stars at
+the live bazaar price; Nether Stars are untradeable and count as 0), minus the Emissary discount on the coins from the
+reputation (above 1,000: 5%, 3,000: 10%, 7,000: 15%, 12,000: 20%, SkyHanni's `ItemDiscounts.json`). The attribute
+`keyCost` = `recipe` (reputation known) or `estimate` (not known, no discount). `CrimsonTracker` reads the reputation
+from the Crimson Isle tab list widget ("Barbarian Reputation:" then the number, as SkyHanni does; the widget must be
+enabled in `/tab`) and the levels of Essence of Crimson, Echo of Essence and Echo of Echoes from the syphon chat lines
+and the Attribute Menu (`/am`), per profile in `CrimsonRepository.json`. Each missing piece triggers a one-time chat
+note telling the user what to open. Crimson Essence is credited with a bonus on top of the shown amount: the active
+Kuudra pet (Rare 0.15% per level, Epic and up 0.2%) plus the attributes (Essence of Crimson 1% per level, strengthened by
+Echo of Essence 2% per level and Echo of Echoes 5% per level, 13% at most); `essenceBonus` records `pet=<percent>,shard=<percent|unknown>`.
+Unverified: the Kuudra open button's lore (assumed to list coins and the tier key like dungeon chests), the Attribute
+Menu's item names and lore (assumed "<Attribute> <roman level>" and "Enabled: Yes/No"), and whether the bonuses add up as
+described. The syphon chat lines and the tab list widget format come from the user's logs and SkyHanni.

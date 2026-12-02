@@ -10,6 +10,8 @@ import de.vantrex.skysens.client.chatcommand.ChatCommandService;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.dungeon.config.ChestLootShareAccordion;
 import de.vantrex.skysens.client.features.dungeon.config.DungeonCategory;
+import de.vantrex.skysens.client.skyblock.crimson.CrimsonBonuses;
+import de.vantrex.skysens.client.skyblock.crimson.CrimsonTracker;
 import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
 import de.vantrex.skysens.client.core.feature.AfterTickFeature;
 import de.vantrex.skysens.client.core.feature.GameMessageListeningFeature;
@@ -101,7 +103,7 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
     }
 
     /** The price of a key and where it came from. */
-    private record KeyPrice(double price, @Nullable String source) {
+    private record KeyPrice(double price, @Nullable String source, @Nullable String keyCost) {
     }
 
     /** A rewards message still receiving reward lines. */
@@ -253,10 +255,11 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
         }
     }
 
-    private void onChestOpened(String chest, List<Reward> rewards) {
+    private void onChestOpened(String chest, List<Reward> shown) {
         final SeenCost seen = this.costByChest.remove(chest);
         final boolean costSeen = seen != null && System.currentTimeMillis() - seen.seenAt() <= COST_MAX_AGE_MS;
         final Set<String> sources = new TreeSet<>();
+        String keyCost = null;
         double cost = 0;
         boolean costKnown = costSeen;
         KuudraTier tier = isKuudra(chest) ? this.enteredTier : null;
@@ -269,6 +272,9 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
                     costKnown = false;
                 } else {
                     cost += price.price();
+                    if (price.keyCost() != null) {
+                        keyCost = price.keyCost();
+                    }
                     if (price.source() != null) {
                         sources.add(price.source());
                     }
@@ -278,6 +284,28 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
                     tier = keyTier;
                 }
             }
+        }
+        // Crimson Essence is credited with the Kuudra pet's and the attributes' bonus on top of the shown amount
+        String essenceBonus = null;
+        double bonus = 0;
+        if (shown.stream().anyMatch(reward -> {
+            final ChestEssence essence = ChestEssence.parse(reward.name());
+            return essence != null && essence.type().equals("CRIMSON");
+        })) {
+            final CrimsonTracker crimson = CrimsonTracker.getInstance();
+            if (!crimson.attributesKnown()) {
+                crimson.hintAttributes();
+            }
+            final double pet = crimson.petBonus();
+            final double shard = crimson.shardBonus();
+            bonus = pet + shard;
+            essenceBonus = "pet=" + percent(pet) + ",shard=" + (crimson.attributesKnown() ? percent(shard) : "unknown");
+        }
+        final List<Reward> rewards = new ArrayList<>();
+        for (final Reward reward : shown) {
+            final ChestEssence essence = ChestEssence.parse(reward.name());
+            rewards.add(essence != null && essence.type().equals("CRIMSON") && bonus > 0
+                    ? new Reward(reward.name(), reward.value() * (1 + bonus), reward.source(), reward.priced()) : reward);
         }
         double revenue = 0;
         int unpriced = 0;
@@ -314,7 +342,7 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
             final double essenceValue = rewards.stream().filter(r -> ChestEssence.parse(r.name()) != null)
                     .mapToDouble(Reward::value).sum();
             this.recordBi(key, chestName, revenue, cost, profit, costKnown, unpriced, sources,
-                    ChestEssence.summarise(names), essenceValue);
+                    ChestEssence.summarise(names), essenceValue, keyCost, essenceBonus);
             if (config.chestProfit.chatSummary) {
                 ClientUtil.sendPrefixed("§7" + chestName + ": " + (costKnown ? coins(profit) : "§7?")
                         + " §8(" + NumberUtil.formatCoins(revenue) + " - " + (costKnown ? NumberUtil.formatCoins(cost) : "? cost") + ")"
@@ -395,13 +423,26 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
         final ItemPriceService prices = ItemPriceService.getInstance();
         final OptionalDouble byName = prices.getPrice(key);
         if (byName.isPresent() && byName.getAsDouble() > 0) {
-            return new KeyPrice(byName.getAsDouble(), prices.getPriceSource(key));
+            return new KeyPrice(byName.getAsDouble(), prices.getPriceSource(key), null);
         }
         final KuudraTier tier = KuudraTier.ofKey(key);
         if (tier != null) {
             final OptionalDouble byId = prices.getPriceById(tier.keyId());
             if (byId.isPresent() && byId.getAsDouble() > 0) {
-                return new KeyPrice(byId.getAsDouble(), prices.getIdPriceSource());
+                return new KeyPrice(byId.getAsDouble(), prices.getIdPriceSource(), null);
+            }
+            // Kuudra keys are an Emissary purchase and in no price feed: price the recipe
+            final OptionalDouble sand = prices.getPriceById("ENCHANTED_RED_SAND");
+            final OptionalDouble mycelium = prices.getPriceById("ENCHANTED_MYCELIUM");
+            final OptionalDouble star = prices.getPriceById("NETHER_STAR");
+            if (sand.isPresent() && mycelium.isPresent() && star.isPresent()) {
+                final CrimsonTracker crimson = CrimsonTracker.getInstance();
+                if (!crimson.reputationKnown()) {
+                    crimson.hintReputation();
+                }
+                return new KeyPrice(CrimsonBonuses.keyCost(tier, crimson.reputation(), sand.getAsDouble(),
+                        mycelium.getAsDouble(), star.getAsDouble()), prices.getIdPriceSource(),
+                        crimson.reputationKnown() ? "recipe" : "estimate");
             }
         }
         return null;
@@ -436,7 +477,8 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
      * not seen) the cost only holds what is known and {@code costKnown=false} marks the chest "cost unknown".
      */
     private void recordBi(String key, String chestName, double revenue, double cost, double profit, boolean costKnown,
-                          int unpriced, Set<String> sources, @Nullable String essence, double essenceValue) {
+                          int unpriced, Set<String> sources, @Nullable String essence, double essenceValue,
+                          @Nullable String keyCost, @Nullable String essenceBonus) {
         final BiEvent event = BiEvent.delta(EventTypes.DROP_CHEST).key(key).amount(1)
                 .attribute(AttributeKeys.REVENUE, String.valueOf(Math.round(revenue)))
                 .attribute(AttributeKeys.COST, String.valueOf(Math.round(cost)))
@@ -446,6 +488,12 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
         if (!costKnown) {
             event.attribute(AttributeKeys.COST_KNOWN, "false");
         }
+        if (keyCost != null) {
+            event.attribute(AttributeKeys.KEY_COST, keyCost);
+        }
+        if (essenceBonus != null) {
+            event.attribute(AttributeKeys.ESSENCE_BONUS, essenceBonus);
+        }
         if (essence != null) {
             event.attribute(AttributeKeys.ESSENCE, essence);
             event.attribute(AttributeKeys.ESSENCE_VALUE, String.valueOf(Math.round(essenceValue)));
@@ -454,6 +502,10 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
             event.attribute(AttributeKeys.PRICE_SOURCE, String.join(",", sources));
         }
         BiRecorder.getInstance().record(event);
+    }
+
+    private static String percent(double fraction) {
+        return String.format(Locale.ROOT, "%.2f", fraction * 100);
     }
 
     private static String coins(double amount) {

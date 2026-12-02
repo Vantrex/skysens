@@ -1,0 +1,160 @@
+package de.vantrex.skysens.client.skyblock.crimson;
+
+import de.vantrex.skysens.client.features.dungeon.KuudraTier;
+import de.vantrex.skysens.client.skyblock.item.ItemIdUtil;
+import de.vantrex.skysens.client.skyblock.pet.PetRarity;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Everything that changes what a Kuudra chest is worth beyond its shown contents, as pure functions:
+ * the Crimson Essence bonus (Kuudra pet and the Lava Leech / Komodo Dragon / Tiamat attributes), the Emissary
+ * discount on Kuudra keys and the key's recipe price.
+ * <p>
+ * Sources: wiki "Crimson Essence" (pet +15% to 20%, shards +1% to 13%), "Kuudra Keys" (recipes), SkyHanni
+ * {@code InstanceChestProfit} (pet 0.15% per level for Rare, 0.2% for Epic and above) and {@code ItemDiscounts.json}
+ * (Emissary discount by reputation). Chat and tab list formats are from the user's logs and SkyHanni's patterns;
+ * the Attribute Menu item format is NOT verified, see {@link #parseMenuItem(String)}.
+ */
+public final class CrimsonBonuses {
+
+    public static final String ESSENCE_OF_CRIMSON = "ESSENCE_OF_CRIMSON";
+    public static final String ECHO_OF_ESSENCE = "ECHO_OF_ESSENCE";
+    public static final String ECHO_OF_ECHOES = "ECHO_OF_ECHOES";
+
+    private static final Pattern REPUTATION_HEADER = Pattern.compile("^(Barbarian|Mage) Reputation:$");
+    private static final Pattern REPUTATION_VALUE = Pattern.compile("^([\\d,]+)$");
+    /** "+63 Echo of Boxes Attribute (Level 10) MAXED" is in the user's logs, the other form is SkyHanni's. */
+    private static final Pattern SYPHON = Pattern.compile(
+            "^\\+(\\d+) (.+) Attribute \\(Level (\\d+)\\)(?: - (\\d+) more to upgrade!| MAXED)$");
+    private static final Pattern TOGGLE = Pattern.compile("^(.+) is now (enabled|disabled)!$");
+    private static final Pattern MENU_ITEM = Pattern.compile("^(.+?)(?: ([IVXL]+))?$");
+
+    private CrimsonBonuses() {
+    }
+
+    /** A faction's reputation read from the tab list widget. */
+    public record Reputation(String faction, int value) {
+    }
+
+    /** An attribute (by {@link #attributeKey(String) key}) at a level, enabled unless known otherwise. */
+    public record AttributeLevel(String attribute, int level, @Nullable Boolean enabled) {
+    }
+
+    /** The reputation widget of the Crimson Isle tab list: "Barbarian Reputation:" then " 19,130". */
+    public static @Nullable Reputation parseReputation(List<String> tabLines) {
+        for (int i = 0; i + 1 < tabLines.size(); i++) {
+            final Matcher header = REPUTATION_HEADER.matcher(tabLines.get(i).trim());
+            if (!header.matches()) {
+                continue;
+            }
+            final Matcher value = REPUTATION_VALUE.matcher(tabLines.get(i + 1).trim());
+            if (value.matches()) {
+                return new Reputation(header.group(1), Integer.parseInt(value.group(1).replace(",", "")));
+            }
+        }
+        return null;
+    }
+
+    /** The key of an attribute by its in-game name ("Essence of Crimson", also by shard name), null if not one that matters. */
+    public static @Nullable String attributeKey(String name) {
+        return switch (name.trim().toLowerCase(Locale.ROOT).replace(" shard", "")) {
+            case "essence of crimson", "lava leech" -> ESSENCE_OF_CRIMSON;
+            case "echo of essence", "komodo dragon" -> ECHO_OF_ESSENCE;
+            case "echo of echoes", "tiamat" -> ECHO_OF_ECHOES;
+            default -> null;
+        };
+    }
+
+    /** A syphon chat line ("+12 Essence of Crimson Attribute (Level 4) - 8 more to upgrade!"): its attribute and level. */
+    public static @Nullable AttributeLevel parseSyphon(String line) {
+        final Matcher matcher = SYPHON.matcher(line.trim());
+        if (!matcher.matches()) {
+            return null;
+        }
+        final String key = attributeKey(matcher.group(2));
+        return key == null ? null : new AttributeLevel(key, Integer.parseInt(matcher.group(3)), null);
+    }
+
+    /** "Essence of Crimson is now enabled!" */
+    public static @Nullable AttributeLevel parseToggle(String line) {
+        final Matcher matcher = TOGGLE.matcher(line.trim());
+        if (!matcher.matches()) {
+            return null;
+        }
+        final String key = attributeKey(matcher.group(1));
+        return key == null ? null : new AttributeLevel(key, -1, matcher.group(2).equals("enabled"));
+    }
+
+    /**
+     * An Attribute Menu item by its stripped name and lore. UNVERIFIED format: assumes the name is the attribute or
+     * shard name with the level as a roman numeral ("Essence of Crimson V"), and an "Enabled: Yes" or "Enabled: No" lore line
+     * (SkyHanni reads that line). Returns null for anything else.
+     */
+    public static @Nullable AttributeLevel parseMenuItem(String name, List<String> lore) {
+        final Matcher matcher = MENU_ITEM.matcher(name.trim());
+        if (!matcher.matches() || matcher.group(2) == null) {
+            return null;
+        }
+        final String key = attributeKey(matcher.group(1));
+        if (key == null) {
+            return null;
+        }
+        Boolean enabled = null;
+        for (final String line : lore) {
+            if (line.trim().equals("Enabled: Yes")) {
+                enabled = true;
+            } else if (line.trim().equals("Enabled: No")) {
+                enabled = false;
+            }
+        }
+        return new AttributeLevel(key, ItemIdUtil.romanToInt(matcher.group(2)), enabled);
+    }
+
+    /** Extra Crimson Essence from the active Kuudra pet, as a fraction: 0.15% per level (Rare), 0.2% (Epic and above). */
+    public static double petBonus(PetRarity rarity, int level) {
+        return switch (rarity) {
+            case RARE -> 0.0015 * level;
+            case EPIC, LEGENDARY, MYTHIC, DIVINE -> 0.002 * level;
+            default -> 0;
+        };
+    }
+
+    /**
+     * Extra Crimson Essence from the attributes, as a fraction. Essence of Crimson gives +1% per level (to 10%), Echo of
+     * Essence makes essence attributes 2% per level stronger, Echo of Echoes makes echo attributes 5% per level stronger.
+     * Maximum 10% x (1 + 20% x (1 + 50%)) = 13%, the wiki's maximum.
+     */
+    public static double shardBonus(int essenceOfCrimson, int echoOfEssence, int echoOfEchoes) {
+        final double echo = 0.02 * echoOfEssence * (1 + 0.05 * echoOfEchoes);
+        return 0.01 * essenceOfCrimson * (1 + echo);
+    }
+
+    /** The Emissary's discount on the key's coins by the highest reputation: above 1,000 5%, 3,000 10%, 7,000 15%, 12,000 20%. */
+    public static double emissaryDiscount(int reputation) {
+        if (reputation > 12_000) {
+            return 0.20;
+        }
+        if (reputation > 7_000) {
+            return 0.15;
+        }
+        if (reputation > 3_000) {
+            return 0.10;
+        }
+        return reputation > 1_000 ? 0.05 : 0;
+    }
+
+    /**
+     * What a key costs at the Emissary: coins (discounted by reputation, 0 or less = unknown, no discount) plus the cheaper
+     * of Enchanted Red Sand and Enchanted Mycelium times the tier's amount plus two Nether Stars.
+     */
+    public static double keyCost(KuudraTier tier, int reputation, double redSand, double mycelium, double netherStar) {
+        final double coins = tier.keyCoins() * (1 - emissaryDiscount(reputation));
+        return coins + tier.keyMaterials() * Math.min(redSand, mycelium) + 2 * netherStar;
+    }
+
+}

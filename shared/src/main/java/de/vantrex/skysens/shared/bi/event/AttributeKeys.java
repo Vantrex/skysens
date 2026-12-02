@@ -34,6 +34,10 @@ public final class AttributeKeys {
     public static final String ESSENCE = "essence";
     /** On {@code drop.chest}: the coin value of that essence. */
     public static final String ESSENCE_VALUE = "essenceValue";
+    /** On {@code drop.chest}: how a Kuudra key was priced when it is in no price feed: {@code recipe} or {@code estimate} (reputation unknown, no Emissary discount). */
+    public static final String KEY_COST = "keyCost";
+    /** On {@code drop.chest} with Crimson Essence: the bonus in percent, {@code pet=15.00,shard=7.00}; {@code shard=unknown} added if the attributes were never read. */
+    public static final String ESSENCE_BONUS = "essenceBonus";
     /**
      * On {@code drop.item}: which message reported the drop, one of {@code RARE_DROP}, {@code PET_DROP},
      * {@code COMPACT} (the Compact enchantment) or {@code SACK} (a "[Sacks]" summary), see bi.md#drops-t027.

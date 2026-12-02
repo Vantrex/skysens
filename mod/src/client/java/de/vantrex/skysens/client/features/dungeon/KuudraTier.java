@@ -14,21 +14,35 @@ import java.util.regex.Pattern;
  */
 public enum KuudraTier {
 
-    BASIC(1, "Basic"),
-    HOT(2, "Hot"),
-    BURNING(3, "Burning"),
-    FIERY(4, "Fiery"),
-    INFERNAL(5, "Infernal");
+    BASIC(1, "Basic", 200_000, 2),
+    HOT(2, "Hot", 400_000, 6),
+    BURNING(3, "Burning", 750_000, 20),
+    FIERY(4, "Fiery", 1_500_000, 60),
+    INFERNAL(5, "Infernal", 3_000_000, 120);
 
     private static final Pattern ENTERED = Pattern.compile("^(?:\\[[^\\]]+\\] )?(\\w+) entered Kuudra's Hollow, (\\w+) Tier!$");
     private static final Pattern KEY = Pattern.compile("^(\\w+) Kuudra Key$");
 
     private final int number;
     private final String displayName;
+    private final long keyCoins;
+    private final int keyMaterials;
 
-    KuudraTier(int number, String displayName) {
+    KuudraTier(int number, String displayName, long keyCoins, int keyMaterials) {
         this.number = number;
         this.displayName = displayName;
+        this.keyCoins = keyCoins;
+        this.keyMaterials = keyMaterials;
+    }
+
+    /** Coins the Emissary asks for this tier's key before the reputation discount (wiki "Kuudra Keys"). */
+    public long keyCoins() {
+        return this.keyCoins;
+    }
+
+    /** Enchanted Red Sand (Barbarian) or Enchanted Mycelium (Mage) in this tier's key recipe; the recipe also has 2 Nether Stars. */
+    public int keyMaterials() {
+        return this.keyMaterials;
     }
 
     public int number() {

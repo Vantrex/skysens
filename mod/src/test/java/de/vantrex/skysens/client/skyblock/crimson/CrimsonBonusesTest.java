@@ -1,0 +1,79 @@
+package de.vantrex.skysens.client.skyblock.crimson;
+
+import de.vantrex.skysens.client.features.dungeon.KuudraTier;
+import de.vantrex.skysens.client.skyblock.pet.PetRarity;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+class CrimsonBonusesTest {
+
+    @Test
+    void readsTheReputationWidget() {
+        // SkyHanni's WRAPPED-REGEX-TEST: " 19,130"
+        final CrimsonBonuses.Reputation rep = CrimsonBonuses.parseReputation(
+                List.of("Profile: Lemon", "Barbarian Reputation:", "19,130", "Faction Quests:"));
+        assertEquals(new CrimsonBonuses.Reputation("Barbarian", 19130), rep);
+        assertNull(CrimsonBonuses.parseReputation(List.of("Mage Reputation:", "Faction Quests:")));
+        assertNull(CrimsonBonuses.parseReputation(List.of("Pet: Wolf")));
+    }
+
+    @Test
+    void emissaryDiscountSteps() {
+        assertEquals(0, CrimsonBonuses.emissaryDiscount(0));
+        assertEquals(0, CrimsonBonuses.emissaryDiscount(1000));
+        assertEquals(0.05, CrimsonBonuses.emissaryDiscount(1001));
+        assertEquals(0.10, CrimsonBonuses.emissaryDiscount(5000));
+        assertEquals(0.15, CrimsonBonuses.emissaryDiscount(7500));
+        assertEquals(0.20, CrimsonBonuses.emissaryDiscount(19130));
+    }
+
+    @Test
+    void keyCostIsRecipePlusDiscountedCoins() {
+        // Fiery: 1.5M coins, 60 Enchanted Red Sand or Mycelium (the cheaper), 2 Nether Stars
+        assertEquals(1_500_000 + 60 * 1000 + 2 * 50_000,
+                CrimsonBonuses.keyCost(KuudraTier.FIERY, 0, 1000, 1500, 50_000), 0.001);
+        assertEquals(1_500_000 * 0.8 + 60 * 1000 + 2 * 50_000,
+                CrimsonBonuses.keyCost(KuudraTier.FIERY, 19130, 1000, 1500, 50_000), 0.001);
+        assertEquals(200_000 + 2 * 100 + 2 * 50_000, CrimsonBonuses.keyCost(KuudraTier.BASIC, 0, 100, 100, 50_000), 0.001);
+    }
+
+    @Test
+    void petBonus() {
+        assertEquals(0.15, CrimsonBonuses.petBonus(PetRarity.RARE, 100), 1e-9);
+        assertEquals(0.20, CrimsonBonuses.petBonus(PetRarity.LEGENDARY, 100), 1e-9);
+        assertEquals(0, CrimsonBonuses.petBonus(PetRarity.COMMON, 100));
+    }
+
+    @Test
+    void shardBonusMaximumIsThirteenPercent() {
+        assertEquals(0.13, CrimsonBonuses.shardBonus(10, 10, 10), 1e-9);
+        assertEquals(0.07, CrimsonBonuses.shardBonus(7, 0, 0), 1e-9);
+        assertEquals(0, CrimsonBonuses.shardBonus(0, 10, 10));
+    }
+
+    @Test
+    void parsesSyphonLines() {
+        // from the user's logs (an Echo of Boxes line, not relevant to the bonus), and SkyHanni's syphon patterns
+        assertNull(CrimsonBonuses.parseSyphon("+63 Echo of Boxes Attribute (Level 10) MAXED"));
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ESSENCE, 10, null),
+                CrimsonBonuses.parseSyphon("+63 Echo of Essence Attribute (Level 10) MAXED"));
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ESSENCE_OF_CRIMSON, 4, null),
+                CrimsonBonuses.parseSyphon("+12 Essence of Crimson Attribute (Level 4) - 8 more to upgrade!"));
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ECHOES, -1, false),
+                CrimsonBonuses.parseToggle("Echo of Echoes is now disabled!"));
+    }
+
+    @Test
+    void parsesMenuItems() {
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ESSENCE_OF_CRIMSON, 5, true),
+                CrimsonBonuses.parseMenuItem("Essence of Crimson V", List.of("Enabled: Yes")));
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ESSENCE, 10, false),
+                CrimsonBonuses.parseMenuItem("Komodo Dragon X", List.of("Enabled: No")));
+        assertNull(CrimsonBonuses.parseMenuItem("Echo of Boxes I", List.of()));
+        assertNull(CrimsonBonuses.parseMenuItem("Essence of Crimson", List.of()));
+    }
+}
