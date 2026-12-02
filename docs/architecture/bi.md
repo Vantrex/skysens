@@ -587,8 +587,11 @@ hook (`RewardBlockParser`: header, "REWARDS", reward lines indented by four spac
 line, 2 s timeout) and fires a `RewardBlockEvent`. Headers: "CHEST LOCKPICKED", "CRYSTAL NUCLEUS LOOT BUNDLE",
 "<TYPE> CORPSE LOOT!", "OFFER ACCEPTED with <visitor> (<rarity>)" (all captured in the user's logs). `RewardLine` parses
 the lines: items (gem glyph stripped), powder, essence, Copper, Bits, experience. Reward blocks are no drops (as dungeon
-chests, T026); their items are registered window-bound with `DropService.expectInSacksInWindow`. **Unverified**: whether
-these items go into the sacks at all (no hover captured).
+chests, T026); their items are registered window-bound with `DropService.expectInSacksInWindow`. Whether these items go into
+the sacks is not certain (no hover captured). The logs (2026-06 to 2026-12) suggest: after a
+treasure chest the covering summary's "+N items" was never smaller than the reward items (147 blocks); after a corpse
+it was a few items smaller in 12 of 95 (non-sack items like eggs); after a Crystal Nucleus bundle it was smaller in
+488 of 590, so bundle rewards don't (all) go to the sacks. The window-bound matching stays.
 
 - **Mining loot** (`features/mining/loot/`): each chest, bundle or corpse is a `drop.chest` (key `CHEST_LOCKPICKED`,
   `CRYSTAL_NUCLEUS`, `LAPIS_CORPSE`, `TUNGSTEN_CORPSE`, `UMBER_CORPSE`, `VANGUARD_CORPSE`; coins = revenue - cost) with
@@ -604,7 +607,8 @@ these items go into the sacks at all (no hover captured).
   Mouse counts on its Dung line, a Lunar Moth on its Enchanted Sunflower line, an Overclocker 3000 line never). The
   loot's value is a `drop.item` booked under `Pests`. No purse coins for pests (user decision).
 - **Visitors**: while the player has a visitor's menu open on the Garden, the "Accept Offer" button (slot 29) lore's
-  "Items Required:" section is remembered by the menu title (format from SkyHanni and Skyblocker, **not captured**).
+  "Items Required:" section is remembered by the menu title (format captured by the user in 2026-12: "Enchanted Sunflower x246" lines up to a blank line; lines other mods add,
+  such as SkyHanni's "- 39.360x Sunflower (in 1m 5s)", start with "-" and are skipped, as is a " (...)" after the count).
   At "OFFER ACCEPTED with <name>" one `garden.visitor.accepted` and a `Garden` profit entry: item rewards minus the
   required items, both at market price; `costKnown=false` if the menu wasn't seen. Copper and Bits are amounts only.
   The existing `garden.visitor` (sidebar count increase) is unchanged.
@@ -615,7 +619,8 @@ these items go into the sacks at all (no hover captured).
   `Ghosts` profit.
 - **Powder** (`skyblock/mining/PowderTracker`): the only source of `powder.gain` is the increase of a balance in the tab
   list's Powders widget ("Powders:", then "Mithril: 1,234", ...), or the sidebar's "᠅ Mithril: 1,234" if the widget is
-  off (formats from SkyHanni and Skyblocker, **not captured**). Read on the mining islands; the first reading after
+  off (widget captured by the user in 2026-12: " Mithril: 8,427,674"; the sidebar format is from SkyHanni and
+  Skyblocker, **not captured**). Read on the mining islands; the first reading after
   joining or a profile change is a baseline, a decrease is spending. Chat lines naming powder (chests, goblins,
   "BYE!", Metal Detector) are never added. Powder gained elsewhere (a visitor reward) shows at the next reading on a
   mining island.

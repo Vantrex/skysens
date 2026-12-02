@@ -10,8 +10,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The powder balances shown by the game (T028). Not in the user's logs (tab and sidebar are never logged); the formats
- * are SkyHanni's ({@code HotmData}, {@code ScoreboardPattern}) and Skyblocker's ({@code PowderWidget}), which agree:
+ * The powder balances shown by the game (T028). The tab widget was captured by the user (2026-12); the sidebar format
+ * is SkyHanni's ({@code ScoreboardPattern}) and Skyblocker's, not captured:
  * <ul>
  *     <li>Tab list "Powders:" widget: "Powders:", then " Mithril: 1,234", " Gemstone: 37,670", " Glacite: 5,000".</li>
  *     <li>Sidebar (fallback): "᠅ Mithril: 1,234" or "᠅ Gemstone Powder: 1,234".</li>

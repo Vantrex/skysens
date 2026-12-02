@@ -8,7 +8,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Formats from SkyHanni's and Skyblocker's sources (tab and sidebar are not in the user's logs). */
+/** The tab widget format is captured by the user; the sidebar format is from SkyHanni's and Skyblocker's sources. */
 class PowderReadingsTest {
 
     @Test
@@ -16,6 +16,14 @@ class PowderReadingsTest {
         final Map<String, Long> powder = PowderReadings.fromTab(List.of("Skills:", "Mining 60: MAX", "", "Powders:",
                 "Mithril: 1,234", "Gemstone: 37,670", "Glacite: 5,000", "", "Commissions:", "Mithril: 10%"));
         assertEquals(Map.of("MITHRIL", 1_234L, "GEMSTONE", 37_670L, "GLACITE", 5_000L), powder);
+    }
+
+    /** Captured by the user (2026-12). */
+    @Test
+    void capturedTabWidget() {
+        assertEquals(Map.of("MITHRIL", 8_427_674L, "GEMSTONE", 30_528_821L, "GLACITE", 13_436_807L),
+                PowderReadings.fromTab(List.of("Powders:", " Mithril: 8,427,674", " Gemstone: 30,528,821",
+                        " Glacite: 13,436,807")));
     }
 
     @Test
