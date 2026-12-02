@@ -53,6 +53,9 @@ public class CoverageService {
                 .query(rs -> {
                     SessionBuilder builder = byKey.get(key(rs.getObject("player_uuid", UUID.class),
                             rs.getObject("session_id", UUID.class)));
+                    if (builder == null) {
+                        return; // session committed after the sessions query ran (concurrent upload)
+                    }
                     builder.markers.add(new CoverageCalculator.Marker(
                             millis(rs.getObject("occurred_at", OffsetDateTime.class)),
                             EventTypes.SESSION_START.equals(rs.getString("type"))));
@@ -74,6 +77,9 @@ public class CoverageService {
                     .query(rs -> {
                         SessionBuilder builder = byKey.get(key(rs.getObject("player_uuid", UUID.class),
                                 rs.getObject("session_id", UUID.class)));
+                        if (builder == null) {
+                            return; // session committed after the sessions query ran (concurrent upload)
+                        }
                         builder.profileChanges.add(new CoverageCalculator.ProfileChange(
                                 millis(rs.getObject("occurred_at", OffsetDateTime.class)),
                                 rs.getObject("profile_id", UUID.class)));

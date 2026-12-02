@@ -23,7 +23,8 @@ import org.springframework.stereotype.Repository;
 public class StatsRepository {
 
     private static final String SUMS = "COUNT(*) AS cnt, SUM(amount) AS amount_sum, SUM(coins) AS coins_sum, "
-            + "SUM(duration_ms) AS duration_sum";
+            + "SUM(duration_ms) AS duration_sum, SUM(CASE WHEN coins > 0 THEN coins END) AS coins_in, "
+            + "SUM(CASE WHEN coins < 0 THEN coins END) AS coins_out";
 
     /** Shift of the epoch seconds so WEEK buckets start on Monday (1970-01-01 was a Thursday). */
     private static final long WEEK_SHIFT_SECONDS = 3 * 86_400L;
@@ -56,7 +57,7 @@ public class StatsRepository {
         Map<String, Object> params = new HashMap<>(where.params());
         params.put("type", type);
         params.put("limit", limit);
-        return jdbc.sql("SELECT grp, cnt, amount_sum, coins_sum, duration_sum FROM ("
+        return jdbc.sql("SELECT grp, cnt, amount_sum, coins_sum, duration_sum, coins_in, coins_out FROM ("
                         + "SELECT " + column + " AS grp, " + SUMS + " FROM event WHERE " + where.sql()
                         + " AND type = :type GROUP BY " + column + ") t "
                         + "ORDER BY coins_sum DESC NULLS LAST, cnt DESC, grp NULLS LAST LIMIT :limit")
@@ -96,7 +97,9 @@ public class StatsRepository {
                         rs.getLong("cnt"),
                         doubleOrNull(rs, "amount_sum"),
                         doubleOrNull(rs, "coins_sum"),
-                        longOrNull(rs, "duration_sum")))
+                        longOrNull(rs, "duration_sum"),
+                        doubleOrNull(rs, "coins_in"),
+                        doubleOrNull(rs, "coins_out")))
                 .list();
     }
 
@@ -137,7 +140,9 @@ public class StatsRepository {
                 rs.getLong("cnt"),
                 doubleOrNull(rs, "amount_sum"),
                 doubleOrNull(rs, "coins_sum"),
-                longOrNull(rs, "duration_sum"));
+                longOrNull(rs, "duration_sum"),
+                doubleOrNull(rs, "coins_in"),
+                doubleOrNull(rs, "coins_out"));
     }
 
     // SUM(bigint) is NUMERIC on PostgreSQL and SUM(double) may come back as BigDecimal too, so go through Number.

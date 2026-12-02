@@ -52,11 +52,11 @@ class StatsApiTest extends BiApiTestSupport {
 
         TotalsResponse all = getJson(ApiPaths.STATS_TOTALS, TotalsResponse.class);
         assertThat(all.rows()).containsExactly(
-                new StatRow("drop.item", 1L, 3.0, 9.0, null),
-                new StatRow("pet_x.levelup", 1L, null, null, null),
-                new StatRow("petxx.levelup", 1L, null, null, null),
-                new StatRow("profit.gain", 2L, null, 150.0, null),
-                new StatRow("time.active", 2L, null, null, 90_000L));
+                new StatRow("drop.item", 1L, 3.0, 9.0, null, 9.0, null),
+                new StatRow("pet_x.levelup", 1L, null, null, null, null, null),
+                new StatRow("petxx.levelup", 1L, null, null, null, null, null),
+                new StatRow("profit.gain", 2L, null, 150.0, null, 150.0, null),
+                new StatRow("time.active", 2L, null, null, 90_000L, null, null));
 
         TotalsResponse filtered = getJson(ApiPaths.STATS_TOTALS + "?types=profit.,time.active", TotalsResponse.class);
         assertThat(filtered.rows()).extracting(StatRow::group).containsExactly("profit.gain", "time.active");
@@ -66,6 +66,23 @@ class StatsApiTest extends BiApiTestSupport {
         assertThat(underscore.rows()).extracting(StatRow::group).containsExactly("pet_x.levelup");
         // An exact type doesn't match longer types.
         assertThat(getJson(ApiPaths.STATS_TOTALS + "?types=profit.gai", TotalsResponse.class).rows()).isEmpty();
+    }
+
+    @Test
+    void coinsInAndOutAreSeparatedPerKey() throws Exception {
+        ingest(ev("coins.change", "DELTA", T0).key("BANK").coins(1000).dto(),
+                ev("coins.change", "DELTA", T0 + 1).key("BANK").coins(-300).dto(),
+                ev("coins.change", "DELTA", T0 + 2).key("TRADE").coins(-50).dto());
+        BreakdownResponse byReason = getJson(ApiPaths.STATS_BREAKDOWN + "?type=coins.change&groupBy=key",
+                BreakdownResponse.class);
+        assertThat(byReason.rows()).containsExactly(
+                new StatRow("BANK", 2L, null, 700.0, null, 1000.0, -300.0),
+                new StatRow("TRADE", 1L, null, -50.0, null, null, -50.0));
+        assertThat(getJson(ApiPaths.STATS_TOTALS, TotalsResponse.class).rows())
+                .containsExactly(new StatRow("coins.change", 3L, null, 650.0, null, 1000.0, -350.0));
+        assertThat(getJson(ApiPaths.STATS_SERIES + "?type=coins.change&bucket=DAY", SeriesResponse.class).points())
+                .extracting(SeriesPoint::coinsIn, SeriesPoint::coinsOut)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(1000.0, -350.0));
     }
 
     @Test
@@ -113,14 +130,14 @@ class StatsApiTest extends BiApiTestSupport {
                 BreakdownResponse.class);
         assertThat(byKey.groupBy()).isEqualTo("KEY");
         assertThat(byKey.rows()).containsExactly(
-                new StatRow("B", 1L, 1.0, 500.0, null),
-                new StatRow("A", 2L, 3.0, 30.0, null),
-                new StatRow(null, 1L, null, 1.0, null),
-                new StatRow("C", 1L, 7.0, null, null));
+                new StatRow("B", 1L, 1.0, 500.0, null, 500.0, null),
+                new StatRow("A", 2L, 3.0, 30.0, null, 30.0, null),
+                new StatRow(null, 1L, null, 1.0, null, 1.0, null),
+                new StatRow("C", 1L, 7.0, null, null, null, null));
 
         BreakdownResponse byIsland = getJson(ApiPaths.STATS_BREAKDOWN + "?type=drop.item&groupBy=island&limit=1",
                 BreakdownResponse.class);
-        assertThat(byIsland.rows()).containsExactly(new StatRow("dynamic", 1L, 1.0, 500.0, null));
+        assertThat(byIsland.rows()).containsExactly(new StatRow("dynamic", 1L, 1.0, 500.0, null, 500.0, null));
 
         BreakdownResponse byMember = getJson(ApiPaths.STATS_BREAKDOWN + "?type=drop.item&groupBy=MEMBER",
                 BreakdownResponse.class);
@@ -145,23 +162,23 @@ class StatsApiTest extends BiApiTestSupport {
         SeriesResponse hourly = getJson(ApiPaths.STATS_SERIES + "?type=profit.gain&bucket=HOUR&from=" + monday,
                 SeriesResponse.class);
         assertThat(hourly.points()).containsExactly(
-                new SeriesPoint(monday + 10 * HOUR, 2L, null, 3.0, null),
-                new SeriesPoint(monday + 11 * HOUR, 1L, null, 4.0, null),
-                new SeriesPoint(monday + 3 * DAY, 1L, null, 8.0, null));
+                new SeriesPoint(monday + 10 * HOUR, 2L, null, 3.0, null, 3.0, null),
+                new SeriesPoint(monday + 11 * HOUR, 1L, null, 4.0, null, 4.0, null),
+                new SeriesPoint(monday + 3 * DAY, 1L, null, 8.0, null, 8.0, null));
 
         SeriesResponse daily = getJson(ApiPaths.STATS_SERIES + "?type=profit.gain&bucket=day&key=X",
                 SeriesResponse.class);
         assertThat(daily.key()).isEqualTo("X");
         assertThat(daily.points()).containsExactly(
-                new SeriesPoint(monday - DAY, 1L, null, 16.0, null),
-                new SeriesPoint(monday, 2L, null, 5.0, null),
-                new SeriesPoint(monday + 3 * DAY, 1L, null, 8.0, null));
+                new SeriesPoint(monday - DAY, 1L, null, 16.0, null, 16.0, null),
+                new SeriesPoint(monday, 2L, null, 5.0, null, 5.0, null),
+                new SeriesPoint(monday + 3 * DAY, 1L, null, 8.0, null, 8.0, null));
 
         // Weeks start on Monday 00:00 UTC: Sunday's event is in the previous week.
         SeriesResponse weekly = getJson(ApiPaths.STATS_SERIES + "?type=profit.gain&bucket=WEEK", SeriesResponse.class);
         assertThat(weekly.points()).containsExactly(
-                new SeriesPoint(monday - 7 * DAY, 1L, null, 16.0, null),
-                new SeriesPoint(monday, 4L, null, 15.0, null));
+                new SeriesPoint(monday - 7 * DAY, 1L, null, 16.0, null, 16.0, null),
+                new SeriesPoint(monday, 4L, null, 15.0, null, 15.0, null));
     }
 
     @Test

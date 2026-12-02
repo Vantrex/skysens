@@ -9,6 +9,9 @@ package de.vantrex.skysens.shared.bi.api;
  * @param amount     {@code SUM(amount)}
  * @param coins      {@code SUM(coins)}
  * @param durationMs {@code SUM(durationMs)}
+ * @param coinsIn    sum of the positive {@code coins} (coins in), {@code null} if none
+ * @param coinsOut   sum of the negative {@code coins} (coins out, a negative number), {@code null} if none
  */
-public record StatRow(String group, Long count, Double amount, Double coins, Long durationMs) {
+public record StatRow(String group, Long count, Double amount, Double coins, Long durationMs, Double coinsIn,
+        Double coinsOut) {
 }
