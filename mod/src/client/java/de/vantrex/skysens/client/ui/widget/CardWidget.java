@@ -283,9 +283,14 @@ public abstract class CardWidget extends OptionWidget {
         g.fill(hx, hy - 2, hx + 1, hy + 1, colour);
     }
 
+    /** The description shown under the name. Subclasses may return a live text; it is re-wrapped when it changes. */
+    protected String description() {
+        return node.description();
+    }
+
     private List<FormattedCharSequence> descriptionLines() {
         int tw = textWidth();
-        String desc = node.description();
+        String desc = description();
         int ver = UiText.version();
         if (tw != cachedTextWidth || ver != cachedTextVersion || !desc.equals(cachedDescription)) {
             cachedTextWidth = tw;

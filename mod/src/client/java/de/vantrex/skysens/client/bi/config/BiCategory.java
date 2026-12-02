@@ -1,0 +1,66 @@
+package de.vantrex.skysens.client.bi.config;
+
+import com.google.gson.annotations.Expose;
+import de.vantrex.skysens.client.bi.BiRecorder;
+import de.vantrex.skysens.client.config.annotation.ConfirmEnable;
+import de.vantrex.skysens.client.config.annotation.LiveDescription;
+import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean;
+import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorButton;
+import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorSlider;
+import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorText;
+import io.github.notenoughupdates.moulconfig.annotations.ConfigOption;
+
+/**
+ * BI options ({@code biCategory} in {@code config.json}). Field names are JSON keys and persisted names, see
+ * {@code docs/architecture/bi.md#options}: never rename them.
+ */
+public class BiCategory {
+
+    @ConfigOption(name = "Enable BI", desc = "Record what you do on SkyBlock (drops, profit, bazaar, time played) and "
+            + "upload it to the SkySens backend for the BI dashboard. Off: nothing is saved for upload and nothing is "
+            + "sent. !profit and the bazaar overlay work the same either way")
+    @ConfigEditorBoolean
+    @ConfirmEnable(title = "Enable SkySens BI?",
+            message = "While you play SkyBlock, SkySens records your own drops, profit, bazaar orders and time played "
+                    + "and uploads them to the SkySens backend set below, for your BI dashboard.\n\n"
+                    + "Login works like joining a server: Mojang confirms your account, your Minecraft login token is "
+                    + "never sent to SkySens. Nothing about other players is recorded.\n\n"
+                    + "BI only reads what you already see. It never clicks, sends commands or talks to Hypixel. "
+                    + "You can turn it off at any time.",
+            confirmText = "Enable BI")
+    @Expose
+    public boolean enabled = false;
+
+    @ConfigOption(name = "Backend URL", desc = "SkySens backend that receives the events, e.g. https://bi.example.com. "
+            + "Only scheme, host and port are used")
+    @ConfigEditorText
+    @Expose
+    public String backendUrl = "http://localhost:8080";
+
+    /** Share with co-op members. Not an option yet (T011); persisted name, never rename. */
+    @Expose
+    public boolean shareWithCoop = false;
+
+    @ConfigOption(name = "Queue Size Limit (MB)", desc = "Events wait on disk until they are uploaded (e.g. while the "
+            + "backend is down). Above this size the oldest are dropped, with one warning in chat")
+    @ConfigEditorSlider(minValue = 5f, maxValue = 500f, minStep = 5f)
+    @Expose
+    public float queueLimitMb = 50f;
+
+    @ConfigOption(name = "Upload Status", desc = "Login, upload queue and last error")
+    @ConfigEditorButton(buttonText = "Retry Now")
+    public Runnable uploadStatus = new StatusButton();
+
+    /** The status line is the button's description; clicking it retries at once instead of waiting for the backoff. */
+    private static final class StatusButton implements Runnable, LiveDescription {
+        @Override
+        public void run() {
+            BiRecorder.getInstance().retryNow();
+        }
+
+        @Override
+        public String liveDescription() {
+            return BiRecorder.getInstance().status().describe();
+        }
+    }
+}

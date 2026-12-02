@@ -50,6 +50,8 @@ Loom splits the mod's code into two source sets (`splitEnvironmentSourceSets()` 
 8. Registers the Fabric hooks in `platform/hook/` (use, tick, chat, keys). Their static init touches
    `FeatureService.getInstance()`, which creates and registers every feature.
 9. Starts `ProfitService`.
+10. `BiRecorder.init()` starts BI (see [bi.md](bi.md#mod-side)): the session tracker, the queue thread and the uploader
+    thread. With BI off they only keep the session cache; nothing is written for upload and nothing is sent.
 
 `SkysensClient.SCHEDULER` is a small daemon-thread pool for delayed work. Anything that touches Minecraft state
 must hop back with `Minecraft.getInstance().execute(...)`.

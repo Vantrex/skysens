@@ -8,6 +8,8 @@ public final class SessionReasons {
     public static final String BI_ON = "BI_ON";
     public static final String BI_OFF = "BI_OFF";
     public static final String SHUTDOWN = "SHUTDOWN";
+    /** The SkyBlock profile was switched without leaving SkyBlock: ends the old profile's session, starts the new one's. */
+    public static final String PROFILE = "PROFILE";
 
     private SessionReasons() {
     }

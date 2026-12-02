@@ -27,8 +27,9 @@ public final class EventLimits {
     public static final int MAX_PROFILE_NAME_LENGTH = 32;
 
     /**
-     * An {@code occurredAt} further than this in the future of the backend's clock is replaced by the receive time
-     * and flagged {@code clock_adjusted}. Older events are accepted as they are (the offline queue can hold days).
+     * An {@code occurredAt} further than this in the future of the backend's clock is moved back (the batch's newest
+     * event to the receive time, the others by the same amount) and flagged {@code clock_adjusted}. Older events are
+     * accepted as they are (the offline queue can hold days).
      */
     public static final long MAX_FUTURE_SKEW_MS = 10 * 60 * 1000L;
 

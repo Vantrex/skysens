@@ -112,6 +112,25 @@ class IngestApiTest extends BiApiTestSupport {
     }
 
     @Test
+    void futureTimestampsOfABatchKeepTheirDistance() throws Exception {
+        long received = now();
+        long ahead = Duration.ofHours(1).toMillis();
+        EventDto start = ev("session.start", "MARK", received + ahead - Duration.ofMinutes(30).toMillis()).dto();
+        EventDto end = ev("session.end", "MARK", received + ahead).dto();
+        ingest(start, end);
+
+        EventPage page = events("");
+        var storedStart = page.events().stream().filter(e -> e.event().eventId().equals(start.eventId())).findFirst()
+                .orElseThrow();
+        var storedEnd = page.events().stream().filter(e -> e.event().eventId().equals(end.eventId())).findFirst()
+                .orElseThrow();
+        assertThat(storedStart.clockAdjusted()).isTrue();
+        assertThat(storedEnd.clockAdjusted()).isTrue();
+        assertThat(storedEnd.event().occurredAt()).isEqualTo(received);
+        assertThat(storedStart.event().occurredAt()).isEqualTo(received - Duration.ofMinutes(30).toMillis());
+    }
+
+    @Test
     void tooManyEventsIs413() throws Exception {
         List<EventDto> list = new ArrayList<>();
         for (int i = 0; i <= EventLimits.MAX_BATCH_EVENTS; i++) {
