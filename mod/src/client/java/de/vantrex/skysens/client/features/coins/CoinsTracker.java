@@ -11,6 +11,7 @@ import de.vantrex.skysens.client.skyblock.event.LocationChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.ProfileChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
+import de.vantrex.skysens.client.skyblock.player.PurseParser;
 import de.vantrex.skysens.client.util.ScoreboardUtil;
 import de.vantrex.skysens.shared.bi.event.CoinReasons;
 import de.vantrex.skysens.shared.bi.event.EventTypes;

@@ -75,7 +75,17 @@ public final class DropService implements RawGameMessageListeningFeature, AfterT
         final ItemDrop drop = new ItemDrop(chat.id(), chat.name(), chat.amount(),
                 value.isPresent() ? value.getAsDouble() : null, chat.signal(), chat.tier(), chat.magicFind());
         this.memory.remember(chat.id(), chat.amount(), System.currentTimeMillis());
-        EventListenerRegistry.REGISTRY.fireEvent(new ItemDropEvent(List.of(drop), 0, ProfitService.detectActivity(), chat));
+        // a fishing treasure is by definition fishing, whichever listener sees the message first
+        final String activity = chat.signal() == DropSignal.TREASURE ? ProfitService.FISHING : ProfitService.detectActivity();
+        EventListenerRegistry.REGISTRY.fireEvent(new ItemDropEvent(List.of(drop), 0, activity, chat));
+    }
+
+    /**
+     * Another tracker saw items arrive by a chat line of its own (the Magmafish of a trophy fish fillet): the next
+     * "[Sacks]" summary that lists them is not a new drop. The tracker counts the value itself.
+     */
+    public void expectInSacks(String name, int amount) {
+        this.memory.remember(DropItemIds.id(name), amount, System.currentTimeMillis());
     }
 
     private void onSackSummary(SackSummaryEvent event) {

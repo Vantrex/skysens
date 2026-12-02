@@ -3,8 +3,9 @@ package de.vantrex.skysens.client.skyblock.diana;
 import de.vantrex.skysens.client.SkysensClient;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.core.feature.AfterTickFeature;
-import de.vantrex.skysens.client.core.feature.GameMessageListeningFeature;
+import de.vantrex.skysens.client.core.feature.RawGameMessageListeningFeature;
 import de.vantrex.skysens.client.skyblock.event.DianaDoingChangeEvent;
+import de.vantrex.skysens.client.skyblock.event.DianaLootShareEvent;
 import de.vantrex.skysens.client.skyblock.event.DianaRitualChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.DianaTreasureEvent;
 import de.vantrex.skysens.client.skyblock.event.GriffinBurrowDugEvent;
@@ -32,7 +33,13 @@ import java.util.regex.Pattern;
 /**
  * Knows whether the Mythological Ritual (Diana) is running, whether the player is doing it and how far the current
  * Griffin burrow chain is, and fires {@link DianaRitualChangeEvent}, {@link DianaDoingChangeEvent},
- * {@link GriffinBurrowDugEvent}, {@link MythologicalMobSpawnEvent} and {@link DianaTreasureEvent}.
+ * {@link GriffinBurrowDugEvent}, {@link MythologicalMobSpawnEvent}, {@link DianaLootShareEvent} and
+ * {@link DianaTreasureEvent}.
+ * <p>
+ * Chat is read from the raw hook (before chat stacking mods), so repeated identical lines are separate events. Since the
+ * 2026 ritual rework (last seen in the logs: 2026-09-30) Hypixel no longer prints the burrow chain and mob spawn lines;
+ * a mob taken down shows as "CAUGHT! You cocooned a Empyrean Cretan Bull!" and counts as a mob spawn here
+ * ({@link DianaLineParser}), unless the old spawn line for it was just seen.
  * <p>
  * Several answers can be <b>unknown</b>, e.g. right after joining before the mayor data arrived or before the first
  * burrow was dug; the read API makes that visible ({@link #getRitualActive()}, {@link #getDoingDiana()},
@@ -45,7 +52,7 @@ import java.util.regex.Pattern;
  * </ul>
  * Always active, independent of any feature. Chat and tick run on the client thread; the read API is safe from any thread.
  */
-public final class DianaTracker implements GameMessageListeningFeature, AfterTickFeature {
+public final class DianaTracker implements RawGameMessageListeningFeature, AfterTickFeature {
 
     @Getter
     private static final DianaTracker instance = new DianaTracker();
@@ -63,6 +70,8 @@ public final class DianaTracker implements GameMessageListeningFeature, AfterTic
             "^(?:Oh|Uh oh|Yikes|Oi|Good Grief|Danger|Woah)! You dug out (?:a )?(.+?)!$");
     private static final Pattern COINS = Pattern.compile("^Wow! You dug out ([\\d,.]+) coins!$");
     private static final Pattern TREASURE = Pattern.compile("^(?:RARE DROP!|Wow!) You dug out(?: a)? (.+?)!$");
+    /** An old spawn line and the cocoon line of the same mob are one mob. */
+    private static final long SAME_MOB_MS = 60_000L;
     private static final String RITUAL_INACTIVE = "The mythological ritual isn't active!";
 
     private static final int CHECK_INTERVAL_TICKS = 5;
@@ -80,6 +89,9 @@ public final class DianaTracker implements GameMessageListeningFeature, AfterTic
     private volatile @Nullable MythologicalMob lastMob;
     private volatile long lastMobAtMs;
     private volatile long lastRareMobAtMs;
+    private volatile long lastLootShareAtMs;
+    /** Whether {@link #lastMob} came from an old spawn line and no cocoon line has used it up yet. */
+    private volatile boolean lastMobFromLine;
 
     /** Last values an event was fired for; null while unknown. Client thread only. */
     private @Nullable Boolean lastRitual;
@@ -189,10 +201,16 @@ public final class DianaTracker implements GameMessageListeningFeature, AfterTic
         return at > 0 && System.currentTimeMillis() - at <= RECENT_RARE_MS;
     }
 
+    /** Whether a loot share line ("You received loot for assisting X!") came within the last {@code ms} milliseconds. */
+    public boolean hadLootShareWithin(long ms) {
+        final long at = this.lastLootShareAtMs;
+        return at > 0 && System.currentTimeMillis() - at <= ms;
+    }
+
     // ---------------------------------------------------------------- chat
 
     @Override
-    public void onGameMessage(Component message, boolean overlay) {
+    public void onRawGameMessage(Component message, boolean overlay) {
         if (overlay || !SkysensClient.getInstance().isOnSkyBlock()) {
             return;
         }
@@ -225,20 +243,47 @@ public final class DianaTracker implements GameMessageListeningFeature, AfterTic
         if (matcher.matches()) {
             final MythologicalMob mob = MythologicalMob.fromName(matcher.group(1));
             if (mob != null) {
-                final long now = System.currentTimeMillis();
-                this.lastMob = mob;
-                this.lastMobAtMs = now;
-                if (mob.isRare()) {
-                    this.lastRareMobAtMs = now;
-                }
-                EventListenerRegistry.REGISTRY.fireEvent(new MythologicalMobSpawnEvent(mob, mob.isRare()));
+                this.onMob(mob, System.currentTimeMillis(), true);
             }
+            return;
+        }
+        final java.util.Optional<DianaLineParser.Cocoon> cocoon = DianaLineParser.parseCocoon(text);
+        if (cocoon.isPresent()) {
+            final MythologicalMob mob = cocoon.get().mob();
+            final long now = System.currentTimeMillis();
+            // the old game printed a spawn line for the burrow first: that was this mob already
+            if (this.lastMobFromLine && mob == this.lastMob && now - this.lastMobAtMs <= SAME_MOB_MS) {
+                this.lastMobFromLine = false; // used up: the next cocoon of this mob is a new one
+            } else {
+                this.onMob(mob, now, false);
+            }
+            return;
+        }
+        final java.util.Optional<MythologicalMob> shards = DianaLineParser.parseLootShareShards(text);
+        if (shards.isPresent()) {
+            EventListenerRegistry.REGISTRY.fireEvent(new DianaLootShareEvent(shards.get(), ""));
+            return;
+        }
+        final java.util.Optional<String> lootShare = DianaLineParser.parseLootShareLoot(text);
+        if (lootShare.isPresent()) {
+            this.lastLootShareAtMs = System.currentTimeMillis();
+            EventListenerRegistry.REGISTRY.fireEvent(new DianaLootShareEvent(null, lootShare.get()));
             return;
         }
         matcher = TREASURE.matcher(text);
         if (matcher.matches()) {
             EventListenerRegistry.REGISTRY.fireEvent(new DianaTreasureEvent(matcher.group(1), null));
         }
+    }
+
+    private void onMob(MythologicalMob mob, long now, boolean fromLine) {
+        this.lastMob = mob;
+        this.lastMobFromLine = fromLine;
+        this.lastMobAtMs = now;
+        if (mob.isRare()) {
+            this.lastRareMobAtMs = now;
+        }
+        EventListenerRegistry.REGISTRY.fireEvent(new MythologicalMobSpawnEvent(mob, mob.isRare()));
     }
 
     private static @Nullable Long parseCoins(String text) {
@@ -322,6 +367,8 @@ public final class DianaTracker implements GameMessageListeningFeature, AfterTic
         this.lastMob = null;
         this.lastMobAtMs = 0;
         this.lastRareMobAtMs = 0;
+        this.lastMobFromLine = false;
+        this.lastLootShareAtMs = 0;
     }
 
     private void reset() {

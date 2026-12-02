@@ -84,6 +84,7 @@ public class FeatureService {
         this.featureRegistry.register(new de.vantrex.skysens.client.features.chatfilter.ChatSpamFilterFeature());
         this.featureRegistry.register(new JunkHighlightFeature());
         this.featureRegistry.register(new TrophyFrogFeature());
+        this.featureRegistry.register(new de.vantrex.skysens.client.features.fishing.tracker.FishingTrackerFeature());
         this.featureRegistry.register(new WitchIngredientFeature());
         this.featureRegistry.register(new VolcanoEruptionFeature());
         this.featureRegistry.register(new WarpMeRequestFeature());
@@ -98,8 +99,10 @@ public class FeatureService {
         this.featureRegistry.register(de.vantrex.skysens.client.features.slayer.profit.SlayerProfitTracker.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.server.TransferCooldownTracker.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.pet.PetTracker.getInstance());
+        this.featureRegistry.register(de.vantrex.skysens.client.skyblock.crimson.CrimsonTracker.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.dungeon.DungeonClassTracker.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.diana.DianaTracker.getInstance());
+        this.featureRegistry.register(de.vantrex.skysens.client.features.diana.DianaTrackerFeature.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.time.SkyblockEventCalendar.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.sidebar.SidebarEventTracker.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.features.coins.CoinsTracker.getInstance());

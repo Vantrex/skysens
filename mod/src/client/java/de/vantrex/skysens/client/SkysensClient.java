@@ -137,6 +137,9 @@ public class SkysensClient implements ClientModInitializer {
     private int showChestProfit() {
         ClientUtil.sendPrefixed(RewardChestFeature.summary("session", FeatureService.getInstance().getRewardChestFeature().getSession()));
         ClientUtil.sendPrefixed(RewardChestFeature.summary("all time", RepositoryRegistry.PROFIT_REPOSITORY.dungeonChests));
+        RepositoryRegistry.PROFIT_REPOSITORY.dungeonChests.byKey.entrySet().stream()
+                .sorted(java.util.Map.Entry.comparingByKey())
+                .forEach(entry -> ClientUtil.sendPrefixed(RewardChestFeature.summary(entry.getKey(), entry.getValue())));
         return 1;
     }
 
@@ -164,6 +167,7 @@ public class SkysensClient implements ClientModInitializer {
                             }))
                     .then(MacroCommands.node())
                     .then(de.vantrex.skysens.client.features.bi.BiCommands.node())
+                    .then(de.vantrex.skysens.client.features.diana.DianaCommands.node())
                     .then(ClientCommands.literal("hud")
                             .executes(context -> {
                                 HudEditorScreen.open();

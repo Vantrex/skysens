@@ -27,6 +27,7 @@ public final class RepositoryRegistry {
 
     public static SimpleKeyValueRepository KEY_VALUE_REPOSITORY;
     public static ProfitRepository PROFIT_REPOSITORY;
+    public static de.vantrex.skysens.client.skyblock.diana.DianaStatsRepository DIANA_STATS_REPOSITORY;
     public static CoopRepository COOP_REPOSITORY;
     public static BazaarOrderRepository BAZAAR_ORDER_REPOSITORY;
     public static DungeonRunRepository DUNGEON_RUN_REPOSITORY;
@@ -35,6 +36,7 @@ public final class RepositoryRegistry {
     public static TrophyFrogRepository TROPHY_FROG_REPOSITORY;
     public static WitchIngredientRepository WITCH_INGREDIENT_REPOSITORY;
     public static ActivePetRepository ACTIVE_PET_REPOSITORY;
+    public static de.vantrex.skysens.client.skyblock.crimson.CrimsonRepository CRIMSON_REPOSITORY;
     public static de.vantrex.skysens.client.skyblock.dungeon.DungeonClassRepository DUNGEON_CLASS_REPOSITORY;
     public static MacroRepository MACRO_REPOSITORY;
     public static de.vantrex.skysens.client.skyblock.server.TransferCooldownRepository TRANSFER_COOLDOWN_REPOSITORY;
@@ -47,6 +49,7 @@ public final class RepositoryRegistry {
         initBaseDir();
         KEY_VALUE_REPOSITORY = loadRepository(SimpleKeyValueRepository.class);
         PROFIT_REPOSITORY = loadRepository(ProfitRepository.class);
+        DIANA_STATS_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.diana.DianaStatsRepository.class);
         COOP_REPOSITORY = loadRepository(CoopRepository.class);
         BAZAAR_ORDER_REPOSITORY = loadRepository(BazaarOrderRepository.class);
         DUNGEON_RUN_REPOSITORY = loadRepository(DungeonRunRepository.class);
@@ -55,6 +58,7 @@ public final class RepositoryRegistry {
         TROPHY_FROG_REPOSITORY = loadRepository(TrophyFrogRepository.class);
         WITCH_INGREDIENT_REPOSITORY = loadRepository(WitchIngredientRepository.class);
         ACTIVE_PET_REPOSITORY = loadRepository(ActivePetRepository.class);
+        CRIMSON_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.crimson.CrimsonRepository.class);
         DUNGEON_CLASS_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.dungeon.DungeonClassRepository.class);
         MACRO_REPOSITORY = loadRepository(MacroRepository.class);
         TRANSFER_COOLDOWN_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.server.TransferCooldownRepository.class);
@@ -105,6 +109,7 @@ public final class RepositoryRegistry {
         initBaseDir();
         saveRepository(KEY_VALUE_REPOSITORY);
         saveRepository(PROFIT_REPOSITORY);
+        saveRepository(DIANA_STATS_REPOSITORY);
         saveRepository(COOP_REPOSITORY);
         saveRepository(BAZAAR_ORDER_REPOSITORY);
         saveRepository(DUNGEON_RUN_REPOSITORY);
@@ -113,6 +118,7 @@ public final class RepositoryRegistry {
         saveRepository(TROPHY_FROG_REPOSITORY);
         saveRepository(WITCH_INGREDIENT_REPOSITORY);
         saveRepository(ACTIVE_PET_REPOSITORY);
+        saveRepository(CRIMSON_REPOSITORY);
         saveRepository(DUNGEON_CLASS_REPOSITORY);
         saveRepository(MACRO_REPOSITORY);
         saveRepository(TRANSFER_COOLDOWN_REPOSITORY);

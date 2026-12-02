@@ -1,4 +1,4 @@
-package de.vantrex.skysens.client.features.coins;
+package de.vantrex.skysens.client.skyblock.player;
 
 import org.jetbrains.annotations.NotNull;
 

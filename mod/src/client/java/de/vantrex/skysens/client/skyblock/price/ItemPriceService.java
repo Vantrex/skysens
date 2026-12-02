@@ -7,6 +7,7 @@ import de.vantrex.skysens.client.util.ClientUtil;
 import de.vantrex.skysens.client.skyblock.item.ItemIdUtil;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.OptionalDouble;
@@ -41,6 +42,21 @@ public final class ItemPriceService {
             }
         }
         return OptionalDouble.empty();
+    }
+
+    /** Name of the provider that prices {@code itemName} ("SkyHanni", "SkySens"), or null if none does. */
+    public @Nullable String getPriceSource(@NotNull String itemName) {
+        for (final ItemPriceProvider provider : this.providers) {
+            if (provider.isAvailable() && provider.price(itemName).isPresent()) {
+                return provider.name();
+            }
+        }
+        return null;
+    }
+
+    /** Name of the source of {@link #getPriceById(String)} prices. */
+    public @NotNull String getIdPriceSource() {
+        return this.hypixel.name();
     }
 
     /**

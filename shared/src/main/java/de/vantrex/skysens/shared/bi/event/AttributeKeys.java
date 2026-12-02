@@ -24,13 +24,40 @@ public final class AttributeKeys {
     public static final String REVENUE = "revenue";
     public static final String COST = "cost";
     public static final String CHEST = "chest";
+    /** On {@code drop.chest}: where the prices came from, e.g. {@code SkyHanni}, {@code SkySens} or both comma-separated. */
+    public static final String PRICE_SOURCE = "priceSource";
+    /** On {@code drop.chest}: {@code false} if the chest's cost or a key price was unknown (the cost then counts what is known, keys as 0). */
+    public static final String COST_KNOWN = "costKnown";
+    /** On {@code drop.chest}: how many reward lines had no price (valued 0). */
+    public static final String UNPRICED = "unpriced";
+    /** On {@code drop.chest}: the essence in the chest as Hypixel shows it, {@code WITHER:91,UNDEAD:120}. */
+    public static final String ESSENCE = "essence";
+    /** On {@code drop.chest}: the coin value of that essence. */
+    public static final String ESSENCE_VALUE = "essenceValue";
+    /** On {@code drop.chest}: how a Kuudra key was priced when it is in no price feed: {@code recipe} or {@code estimate} (reputation unknown, no Emissary discount). */
+    public static final String KEY_COST = "keyCost";
+    /** On {@code drop.chest} with Crimson Essence: the bonus in percent, {@code pet=15.00,shard=7.00}; {@code shard=unknown} added if the attributes were never read. */
+    public static final String ESSENCE_BONUS = "essenceBonus";
     /**
      * On {@code drop.item}: which message reported the drop, one of {@code RARE_DROP}, {@code PET_DROP},
-     * {@code COMPACT} (the Compact enchantment) or {@code SACK} (a "[Sacks]" summary), see bi.md#drops-t027.
+     * {@code COMPACT} (the Compact enchantment), {@code SACK} (a "[Sacks]" summary) or {@code TREASURE} (a fishing "GOOD CATCH!" line), see bi.md#drops-t027.
      */
     public static final String SIGNAL = "signal";
+    /**
+     * On {@code diana.treasure} with key {@code COINS}: {@code "true"} when the dug-out coins reached the purse,
+     * {@code "false"} when a levelling Crown of Avarice took them (no profit), see bi.md#diana-t025.
+     */
+    public static final String CREDITED = "credited";
     /** On {@code drop.item} and {@code profit.gain}: the slayer boss key ({@code REVENANT_5}) of a slayer quest, if known. */
     public static final String SLAYER_BOSS = "slayerBoss";
+
+    // Fishing (T024)
+    /** On {@code fishing.catch}: {@code SEA_CREATURE} or {@code TREASURE}. */
+    public static final String KIND = "kind";
+    /** On {@code fishing.catch}: {@code "true"} for a double hook (the amount already counts both). */
+    public static final String DOUBLE = "double";
+    /** On {@code fishing.trophy}: {@code BRONZE}, {@code SILVER}, {@code GOLD} or {@code DIAMOND}. */
+    public static final String TIER = "tier";
 
     // Bazaar / AH
     /** {@code BUY} or {@code SELL}. */
