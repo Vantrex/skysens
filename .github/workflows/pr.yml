@@ -6,9 +6,11 @@ name: PR build
 on:
   pull_request:
     branches: [development, beta, master]
+  # Manual start for when GitHub created no run for a PR: gh workflow run pr.yml --ref <branch>
+  workflow_dispatch:
 
 concurrency:
-  group: pr-${{ github.event.pull_request.number }}
+  group: pr-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
