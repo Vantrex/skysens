@@ -463,16 +463,19 @@ drop", rates, coins) live in memory for the session and in `DianaStatsRepository
   and `diana.treasure` is no longer recorded for items. Sack drops count only for Ancient Claw, Enchanted Ancient Claw and
   Enchanted Gold. A drop within 5 s of "LOOT SHARE You received loot for assisting X!" is a loot share drop (counted
   separately); "LOOT SHARE! You received 2 King Minos Shards for assisting X!" counts a loot share mob.
-- **Coins.** `diana.treasure` key `COINS` (`coins`, attribute `credited` `true`/`false`) is recorded once the purse
-  showed whether the coins arrived (`DianaCoinResolver`: the purse must rise by the amount within 3 s). A levelling
-  Crown of Avarice takes the coins: `credited=false`, no profit. Credited coins are `profit.gain` key `Diana`.
-- **Four-Eyed Fish** has no chat line: option "Diana: Four-Eyed Fish" (or the active Griffin pet holding
-  `FOUR_EYED_FISH`, id unverified) adds 4,000 coins per burrow, 2,000 for the first of a chain, as SBO does.
-- **Chat signals changed.** The logs show no "You dug out a Griffin Burrow! (x/y)" and no mob spawn lines after
-  2026-09-30. `DianaTracker` reads the raw hook and treats "CAUGHT! You cocooned a Empyrean Cretan Bull!" (tier prefix, or
-  a rare mob name; Hunting cocoons don't match) as the mob (`diana.mob`), unless an old spawn line for it was just seen.
-  `diana.burrow` therefore only fires if Hypixel brings the chain lines back. Rare mobs that are never cocooned are not
-  counted (no entity scanning).
+- **Coins.** `diana.treasure` key `COINS` (`coins`, attribute `credited` `true`/`false`) is recorded at the coin line.
+  A Crown of Avarice (helmet id `CROWN_OF_AVARICE`, counter `ExtraAttributes.collected_coins`, as SkyHanni reads it)
+  takes the coins until it holds 1,000,000,000: while the worn one is below that, `credited=false` and no profit. The
+  helmet is read at every coin line, so swapping crowns works. Credited coins are `profit.gain` key `Diana`.
+- **Four-Eyed Fish** is a pet item of the Griffin (`FOUR_EYED_FISH`), no chat line. Read from the active pet's held
+  item (`PetTracker`); that is only known once the pet was seen in the pets menu, so until then the player gets one
+  chat message to open `/pets`. Adds 4,000 coins per burrow, 2,000 for the first of a chain (as SBO). No config option.
+- **Hidden lines.** The vanilla log no longer shows the burrow chain and mob spawn lines because a chat filter hides
+  them (SkyHanni's Diana filter "diana_chain_or_drops", SBO's hide Diana messages), but the raw hook sees them first;
+  the old formats are the primary signal (same regexes as SkyHanni's current ones). `DianaTracker` reads the raw hook
+  and also treats "CAUGHT! You cocooned a Empyrean Cretan Bull!" (tier prefix, or a rare mob name; Hunting cocoons don't
+  match) as a mob, unless the spawn line for it was just seen. Rare mobs never cocooned and not announced by a line
+  are not counted (no entity scanning).
 
 ### Bazaar and AH trades (T008)
 

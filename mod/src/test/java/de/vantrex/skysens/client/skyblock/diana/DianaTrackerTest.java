@@ -2,9 +2,8 @@ package de.vantrex.skysens.client.skyblock.diana;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -90,52 +89,11 @@ class DianaTrackerTest {
     }
 
     @Test
-    void coinsReachingThePurseAreCredited() {
-        final DianaCoinResolver r = new DianaCoinResolver();
-        r.onPurse(1_000_000);
-        assertTrue(r.onCoins(10_000, 0).isEmpty());
-        assertTrue(r.onPurse(1_000_000).isEmpty());
-        assertEquals(List.of(new DianaCoinResolver.Outcome(10_000, true)), r.onPurse(1_010_000));
-        assertTrue(r.poll(10_000).isEmpty());
-    }
-
-    @Test
-    void coinsTakenByTheCrownAreConsumed() {
-        final DianaCoinResolver r = new DianaCoinResolver();
-        r.onPurse(1_000_000);
-        r.onCoins(10_000, 0);
-        r.onPurse(1_000_000);
-        assertTrue(r.poll(2_999).isEmpty());
-        assertEquals(List.of(new DianaCoinResolver.Outcome(10_000, false)), r.poll(3_000));
-    }
-
-    @Test
-    void oneRiseIsNotUsedTwice() {
-        final DianaCoinResolver r = new DianaCoinResolver();
-        r.onPurse(0);
-        r.onCoins(10_000, 0);
-        r.onCoins(25_000, 100);
-        assertEquals(1, r.onPurse(10_000).size());
-        assertEquals(1, r.poll(3_100).size());
-
-        // the first consumed by the crown, the second credited
-        final DianaCoinResolver s = new DianaCoinResolver();
-        s.onPurse(0);
-        s.onCoins(10_000, 0);
-        s.onCoins(25_000, 100);
-        s.onPurse(0);
-        assertEquals(List.of(new DianaCoinResolver.Outcome(10_000, false)), s.poll(3_000));
-        assertEquals(List.of(new DianaCoinResolver.Outcome(25_000, true)), s.onPurse(25_000));
-    }
-
-    @Test
-    void unknownPurseCreditsRightAway() {
-        final DianaCoinResolver r = new DianaCoinResolver();
-        assertEquals(List.of(new DianaCoinResolver.Outcome(2_500, true)), r.onCoins(2_500, 0));
-        r.onPurse(5);
-        r.onCoins(100, 0);
-        assertEquals(List.of(new DianaCoinResolver.Outcome(100, true)), r.reset());
-        assertTrue(r.poll(10_000).isEmpty());
+    void crownConsumesCoinsUntilItHoldsABillion() {
+        assertTrue(CrownOfAvarice.isConsuming(true, java.util.OptionalLong.of(482_000_000L)));
+        assertTrue(CrownOfAvarice.isConsuming(true, java.util.OptionalLong.empty()));
+        assertFalse(CrownOfAvarice.isConsuming(true, java.util.OptionalLong.of(1_000_000_000L)));
+        assertFalse(CrownOfAvarice.isConsuming(false, java.util.OptionalLong.of(0)));
     }
 
 }

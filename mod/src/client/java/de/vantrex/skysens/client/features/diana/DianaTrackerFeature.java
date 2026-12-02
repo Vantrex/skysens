@@ -1,14 +1,12 @@
 package de.vantrex.skysens.client.features.diana;
 
-import de.vantrex.skysens.client.SkysensClient;
 import de.vantrex.skysens.client.bi.BiEvent;
 import de.vantrex.skysens.client.bi.BiRecorder;
-import de.vantrex.skysens.client.config.SkysensConfig;
+import de.vantrex.skysens.client.util.ClientUtil;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
-import de.vantrex.skysens.client.core.feature.AfterTickFeature;
 import de.vantrex.skysens.client.core.feature.SkySensFeature;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
-import de.vantrex.skysens.client.skyblock.diana.DianaCoinResolver;
+import de.vantrex.skysens.client.skyblock.diana.CrownOfAvarice;
 import de.vantrex.skysens.client.skyblock.diana.DianaCounters;
 import de.vantrex.skysens.client.skyblock.diana.DianaDropCatalog;
 import de.vantrex.skysens.client.skyblock.diana.DianaTracker;
@@ -20,16 +18,13 @@ import de.vantrex.skysens.client.skyblock.event.GriffinBurrowDugEvent;
 import de.vantrex.skysens.client.skyblock.event.ItemDropEvent;
 import de.vantrex.skysens.client.skyblock.event.MythologicalMobSpawnEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
+import de.vantrex.skysens.client.skyblock.pet.Pet;
 import de.vantrex.skysens.client.skyblock.pet.PetTracker;
-import de.vantrex.skysens.client.skyblock.player.PurseParser;
 import de.vantrex.skysens.client.skyblock.profit.ProfitService;
-import de.vantrex.skysens.client.util.ScoreboardUtil;
 import de.vantrex.skysens.shared.bi.event.AttributeKeys;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
 import lombok.Getter;
 
-import java.util.List;
-import java.util.OptionalLong;
 
 /**
  * SkySens' own Diana tracker, modelled on SBO: counts burrows, mythological mobs (also the loot share ones),
@@ -41,23 +36,23 @@ import java.util.OptionalLong;
  *       bi.md#drops-t027). Drops made while {@link ProfitService#detectActivity()} says Diana are counted; their
  *       profit is booked by {@code DropProfitFeature} under the same activity, so it is not booked again here.
  *       Sack drops count only for the stackable Diana items (Ancient Claws, Enchanted Gold).</li>
- *   <li><b>Coins</b> of "Wow! You dug out N coins!" are profit only when they reached the purse: a levelling Crown of
- *       Avarice takes them ({@link DianaCoinResolver}). The Four-Eyed Fish coins have no chat line, they are an
- *       option (4,000 per burrow, 2,000 for the first).</li>
+ *   <li><b>Coins</b> of "Wow! You dug out N coins!" are profit unless the worn Crown of Avarice (read at every coin
+ *       line, it can be swapped) is still levelling: it takes them until it holds 1 billion
+ *       ({@link CrownOfAvarice}). The Four-Eyed Fish (a pet item of the Griffin) gives coins per burrow without a chat
+ *       line: 4,000, 2,000 for the first of a chain.</li>
  *   <li><b>Loot share</b> variants are counted separately: items that arrive within {@link #LOOT_SHARE_WINDOW_MS} of a
  *       "You received loot for assisting X!" line.</li>
  * </ul>
  * Client thread.
  */
 @SkySensFeature
-public final class DianaTrackerFeature implements AfterTickFeature {
+public final class DianaTrackerFeature implements de.vantrex.skysens.client.core.feature.Feature {
 
     @Getter
     private static final DianaTrackerFeature instance = new DianaTrackerFeature();
 
     /** A drop this soon after a loot share line is a loot share drop. */
     static final long LOOT_SHARE_WINDOW_MS = 5_000L;
-    private static final int PURSE_INTERVAL_TICKS = 2;
     private static final long FIRST_BURROW_FISH_COINS = 2_000;
     private static final long BURROW_FISH_COINS = 4_000;
     /** The held item id of the pet item, as far as known; the config option covers it if this is wrong. */
@@ -65,8 +60,7 @@ public final class DianaTrackerFeature implements AfterTickFeature {
 
     @Getter
     private final DianaCounters session = new DianaCounters();
-    private final DianaCoinResolver coins = new DianaCoinResolver();
-    private int ticks;
+    private boolean askedForPetMenu;
 
     private DianaTrackerFeature() {
         final EventListenerRegistry registry = EventListenerRegistry.REGISTRY;
@@ -75,7 +69,7 @@ public final class DianaTrackerFeature implements AfterTickFeature {
         registry.registerListener(this::onLootShare, DianaLootShareEvent.class);
         registry.registerListener(this::onBurrow, GriffinBurrowDugEvent.class);
         registry.registerListener(this::onTreasure, DianaTreasureEvent.class);
-        registry.registerListener(event -> this.settle(this.coins.reset()), SkyblockQuitEvent.class);
+        registry.registerListener(event -> this.askedForPetMenu = false, SkyblockQuitEvent.class);
     }
 
     /** The all-time counters. */
@@ -123,7 +117,7 @@ public final class DianaTrackerFeature implements AfterTickFeature {
     private void onBurrow(GriffinBurrowDugEvent event) {
         this.session.onBurrow();
         this.getTotal().onBurrow();
-        if (this.isFourEyedFish()) {
+        if (this.hasFourEyedFish()) {
             final long fish = event.getCurrent() == 1 ? FIRST_BURROW_FISH_COINS : BURROW_FISH_COINS;
             this.session.onFishCoins(fish);
             this.getTotal().onFishCoins(fish);
@@ -131,55 +125,42 @@ public final class DianaTrackerFeature implements AfterTickFeature {
         }
     }
 
-    private boolean isFourEyedFish() {
-        if (SkysensConfig.getInstance().generalCategory.profitTracker.dianaFourEyedFish) {
-            return true;
+    /**
+     * Whether the active Griffin pet holds the Four-Eyed Fish. The held item is only known after the pet was seen in
+     * the pets menu (a chat or tab list reading has no held item); until then the player is asked once to open it.
+     */
+    private boolean hasFourEyedFish() {
+        final Pet pet = PetTracker.getInstance().getActivePet().orElse(null);
+        if (pet == null || !"GRIFFIN".equalsIgnoreCase(pet.type())) {
+            return false;
         }
-        return PetTracker.getInstance().getActivePet()
-                .filter(pet -> "GRIFFIN".equalsIgnoreCase(pet.type()) && FOUR_EYED_FISH.equalsIgnoreCase(pet.heldItem()))
-                .isPresent();
+        if (pet.uuid() == null) {
+            if (!this.askedForPetMenu) {
+                this.askedForPetMenu = true;
+                ClientUtil.sendPrefixed("§7Diana: open your pets menu (/pets) once so SkySens can see whether your Griffin holds the Four-Eyed Fish.");
+            }
+            return false;
+        }
+        return FOUR_EYED_FISH.equalsIgnoreCase(pet.heldItem());
     }
 
     private void onTreasure(DianaTreasureEvent event) {
-        if (event.getCoins() != null) {
-            this.settle(this.coins.onCoins(event.getCoins(), System.currentTimeMillis()));
+        final Long coins = event.getCoins();
+        if (coins == null) {
+            return; // dug-out items are ItemDropEvents (drop.item) and counted there
         }
-        // dug-out items are ItemDropEvents (drop.item) and counted there
-    }
-
-    // ---------------------------------------------------------------- coins
-
-    @Override
-    public void afterTick() {
-        if (++this.ticks % PURSE_INTERVAL_TICKS != 0 || !SkysensClient.getInstance().isOnSkyBlock()) {
-            return;
+        // the crown can be swapped, so look at the helmet worn right now
+        final boolean credited = !CrownOfAvarice.isWornAndConsuming();
+        if (credited) {
+            this.session.onCoins(coins);
+            this.getTotal().onCoins(coins);
+            ProfitService.getInstance().record(ProfitService.DIANA, coins);
+        } else {
+            this.session.onConsumedCoins(coins);
+            this.getTotal().onConsumedCoins(coins);
         }
-        final List<String> lines = ScoreboardUtil.getSidebarLines();
-        if (!lines.isEmpty()) {
-            final OptionalLong purse = PurseParser.parse(lines);
-            if (purse.isPresent()) {
-                this.settle(this.coins.onPurse(purse.getAsLong()));
-            } else {
-                // a sidebar without the purse: later rises can't be told
-                this.settle(this.coins.reset());
-            }
-        }
-        this.settle(this.coins.poll(System.currentTimeMillis()));
-    }
-
-    private void settle(List<DianaCoinResolver.Outcome> outcomes) {
-        for (final DianaCoinResolver.Outcome outcome : outcomes) {
-            if (outcome.credited()) {
-                this.session.onCoins(outcome.coins());
-                this.getTotal().onCoins(outcome.coins());
-                ProfitService.getInstance().record(ProfitService.DIANA, outcome.coins());
-            } else {
-                this.session.onConsumedCoins(outcome.coins());
-                this.getTotal().onConsumedCoins(outcome.coins());
-            }
-            BiRecorder.getInstance().record(BiEvent.delta(EventTypes.DIANA_TREASURE).key("COINS").amount(1)
-                    .coins(outcome.coins()).attribute(AttributeKeys.CREDITED, Boolean.toString(outcome.credited())));
-        }
+        BiRecorder.getInstance().record(BiEvent.delta(EventTypes.DIANA_TREASURE).key("COINS").amount(1)
+                .coins(coins).attribute(AttributeKeys.CREDITED, Boolean.toString(credited)));
     }
 
 }
