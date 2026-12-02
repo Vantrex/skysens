@@ -61,8 +61,14 @@ public final class EventTypes {
     public static final String GARDEN_VISITOR = "garden.visitor";
     public static final String GARDEN_PEST = "garden.pest";
     public static final String MAYOR_CHANGE = "mayor.change";
-    public static final String COOP_MEMBER_JOINED = "coop.member.joined";
-    public static final String COOP_MEMBER_LEFT = "coop.member.left";
+    /** MARK, key = member name. Presence: a co-op member joined SkyBlock ("X joined SkyBlock."). */
+    public static final String COOP_MEMBER_ONLINE = "coop.member.online";
+    /** MARK, key = member name. Presence: a co-op member left SkyBlock. */
+    public static final String COOP_MEMBER_OFFLINE = "coop.member.offline";
+    /** MARK, key = member name. Membership: added to the co-op. */
+    public static final String COOP_MEMBER_ADDED = "coop.member.added";
+    /** MARK, key = member name. Membership: removed or kicked from the co-op. */
+    public static final String COOP_MEMBER_REMOVED = "coop.member.removed";
     public static final String PLAYER_DEATH = "player.death";
     public static final String BITS_BALANCE = "bits.balance";
     public static final String MOTES_BALANCE = "motes.balance";
