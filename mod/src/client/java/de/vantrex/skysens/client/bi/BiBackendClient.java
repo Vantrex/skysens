@@ -13,6 +13,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.lang.reflect.Type;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -27,7 +28,7 @@ import java.util.concurrent.TimeoutException;
 
 /**
  * HTTP calls to the SkySens backend ({@code java.net.http}, Gson for the shared DTOs). Blocking: only ever called on
- * the BI uploader thread. Every call has a connect timeout, a request timeout (until the response headers) and a
+ * the BI uploader thread and the dashboard's query thread ({@link BiQueryService}), never on the client thread. Every call has a connect timeout, a request timeout (until the response headers) and a
  * deadline for the whole exchange, so a backend that accepts the connection but never answers, or stops in the middle
  * of the response body, can't hang the uploader either.
  */
@@ -36,6 +37,8 @@ final class BiBackendClient {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration AUTH_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration UPLOAD_TIMEOUT = Duration.ofSeconds(20);
+    /** Dashboard reads and the delete request. */
+    private static final Duration QUERY_TIMEOUT = Duration.ofSeconds(10);
     /** Time for the response body on top of the request timeout, which only runs until the headers arrived. */
     private static final Duration BODY_TIMEOUT = Duration.ofSeconds(10);
     private static final Gson GSON = new Gson();
@@ -66,13 +69,34 @@ final class BiBackendClient {
         return post(origin, ApiPaths.EVENTS, token, batchJson, UPLOAD_TIMEOUT, IngestResult.class);
     }
 
+    /** {@code GET path?query}, parsed as {@code type} (a class, or a {@code TypeToken} type for lists). */
+    <T> T get(@NotNull String origin, @NotNull String pathAndQuery, @NotNull String token, @NotNull Type type)
+            throws IOException {
+        return send(origin, pathAndQuery, token, "GET", null, QUERY_TIMEOUT, type);
+    }
+
+    /** {@code DELETE path?query}, parsed as {@code type}. */
+    <T> T delete(@NotNull String origin, @NotNull String pathAndQuery, @NotNull String token, @NotNull Type type)
+            throws IOException {
+        return send(origin, pathAndQuery, token, "DELETE", null, QUERY_TIMEOUT, type);
+    }
+
     private <T> T post(String origin, String path, @Nullable String token, String body, Duration timeout,
-                       Class<T> type) throws IOException {
+                       Type type) throws IOException {
+        return send(origin, path, token, "POST", body, timeout, type);
+    }
+
+    private <T> T send(String origin, String path, @Nullable String token, String method, @Nullable String body,
+                       Duration timeout, Type type) throws IOException {
         final HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(origin + path))
                 .timeout(timeout)
-                .header("Content-Type", "application/json")
-                .header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
+                .header("Accept", "application/json");
+        if (body != null) {
+            request.header("Content-Type", "application/json")
+                    .method(method, HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
+        } else {
+            request.method(method, HttpRequest.BodyPublishers.noBody());
+        }
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
         }
