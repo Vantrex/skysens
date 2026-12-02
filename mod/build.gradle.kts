@@ -59,12 +59,22 @@ loom {
             configuration(shadowImpl)
         }
     }
+
+    // Keep the dev client's game directory at the repository root (run/), not mod/run/.
+    runs {
+        configureEach {
+            runDir("../run")
+        }
+    }
 }
 
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft_version")
     implementation("net.fabricmc:fabric-loader:$loader_version")
     implementation("net.fabricmc.fabric-api:fabric-api:$fabric_version")
+
+    // Shared DTOs/helpers, also used by the backend (shaded, no Minecraft dependencies)
+    shadowImpl(project(":shared"))
 
     // MoulConfig (shaded)
     shadowModImpl("org.notenoughupdates.moulconfig:modern-26.2:$moulconfig_version") {
@@ -89,8 +99,8 @@ tasks.shadowJar {
     relocate("io.github.notenoughupdates.moulconfig", "de.vantrex.skysens.dependencies.moulconfig")
     from(sourceSets.main.get().output)
     from(sourceSets.named("client").get().output)
-    from("LICENSE.txt") { rename { "${it}_${archives_base_name}" } }
-    from("licenses") { into("META-INF/licenses/${archives_base_name}") }
+    from(rootProject.file("LICENSE.txt")) { rename { "${it}_${archives_base_name}" } }
+    from(rootProject.file("licenses")) { into("META-INF/licenses/${archives_base_name}") }
     archiveClassifier.set("")
 }
 
@@ -120,7 +130,7 @@ tasks.jar {
         )
     }
     archiveClassifier.set("dev")
-    from("LICENSE.txt") { rename { "${it}_${archives_base_name}" } }
+    from(rootProject.file("LICENSE.txt")) { rename { "${it}_${archives_base_name}" } }
 }
 
 tasks.processResources {

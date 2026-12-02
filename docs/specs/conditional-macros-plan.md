@@ -4,7 +4,7 @@
 
 Status: plan for `docs/specs/conditional-macros.md`, branch `feature/conditional-macros`. I explored the code read-only; nothing was written. The caller saves this as `docs/specs/conditional-macros-plan.md`.
 
-Base path used below: `src/client/java/de/vantrex/skysens/client/` (abbreviated `client/`).
+Base path used below: `mod/src/client/java/de/vantrex/skysens/client/` (abbreviated `client/`).
 
 ---
 
@@ -159,7 +159,7 @@ features/macro/
 Touched outside the package:
 
 - `core/feature/RawInputFeature.java` (new), `core/feature/FeatureRegistry.java` (list, `instanceof`, sort), `core/feature/FeatureService.java` (`register(new MacroFeature())`).
-- `platform/mixin/KeyboardHandlerMixin.java` (new), `platform/mixin/MouseMixin.java` (add an `onButton` injection), `src/main/resources/skysens.client.mixins.json` (add `KeyboardHandlerMixin`).
+- `platform/mixin/KeyboardHandlerMixin.java` (new), `platform/mixin/MouseMixin.java` (add an `onButton` injection), `mod/src/main/resources/skysens.client.mixins.json` (add `KeyboardHandlerMixin`).
 - `persistence/RepositoryRegistry.java` (`MACRO_REPOSITORY` field, load/save lines, tolerant parse).
 - `config/SkysensConfig.java` (`@Category public MacroCategory macroCategory`), `config/categories/dev/DevCategory.java` (`macroIgnoreSkyBlock`).
 - `SkysensClient.java` (register the `/skysens macros` subtree; call `MacroService.getInstance().init()` after `loadRepositories()`).
@@ -652,7 +652,7 @@ A list of `ExecutionRecord`s, newest first. Each row shows: time, chord + mode, 
 
 ### 6.9 Templates (`MacroTemplates`)
 
-These are JSON files in `src/client/resources/assets/skysens/macro/templates/` (the client source set holds `assets/skysens/`), listed explicitly in `MacroTemplates.FILES`. Inserting one adds it as an inactive workflow. Proposed set, for the user to confirm (Q4):
+These are JSON files in `mod/src/client/resources/assets/skysens/macro/templates/` (the client source set holds `assets/skysens/`), listed explicitly in `MacroTemplates.FILES`. Inserting one adds it as an inactive workflow. Proposed set, for the user to confirm (Q4):
 
 1. **Menus key:** one key. Single → `/storage`, double tap → `/pets`, long hold → `/wardrobe`. Shows press modes.
 2. **Context warp:** Switch on island: Private Island → `/warp hub`; Dwarven Mines/Crystal Hollows → `/warp forge`; fallback → `/warp home`.
@@ -775,7 +775,7 @@ Files:
 - `editor/history/*` (all commands); route every M5 mutation through `CommandHistory`
 - `editor/clipboard/MacroClipboard`, list panel Export/Import
 - `node/note/StickyNoteNode`, `canvas/StickyNoteRenderer`, `ToggleDisabledCommand`, disabled rendering and walker semantics
-- `template/MacroTemplates` + JSON files under `src/client/resources/assets/skysens/macro/templates/`
+- `template/MacroTemplates` + JSON files under `mod/src/client/resources/assets/skysens/macro/templates/`
 
 Manual test:
 1. Add/move/connect/edit/delete, then Ctrl+Z through all of it back to the start and Ctrl+Y forward again. Dragging a node is a single undo step.

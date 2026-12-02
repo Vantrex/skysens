@@ -1,6 +1,7 @@
 # Testing changes
 
-There are no automated tests. A change is verified by building it and checking it in the game.
+The mod has no automated tests. A change to it is verified by building it and checking it in the game.
+The backend has a Spring context test that `build` runs (in-memory H2).
 
 ## Build
 
@@ -8,7 +9,17 @@ There are no automated tests. A change is verified by building it and checking i
 sh ./gradlew build
 ```
 
-It must end with `BUILD SUCCESSFUL`. Gradle needs a JDK 25 in `JAVA_HOME`.
+It must end with `BUILD SUCCESSFUL`. Gradle needs a JDK 25 in `JAVA_HOME`. It builds all modules (`mod`, `shared`,
+`backend`); the mod jar is `mod/build/libs/skysens-<version>.jar`.
+
+## Backend
+
+```bash
+sh ./gradlew :backend:bootRun
+```
+
+Starts on port 8080 with the `local` profile (H2 file database in `backend/data/`). Check `http://localhost:8080/api/status`.
+Stopping Gradle may leave the backend JVM running; stop the process that listens on port 8080.
 
 ## Dev client (offline, singleplayer)
 

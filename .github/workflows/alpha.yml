@@ -60,9 +60,9 @@ jobs:
       - name: Write version.json
         run: |
           JAR="skysens-$VERSION.jar"
-          test -f "build/libs/$JAR"
+          test -f "mod/build/libs/$JAR"
           MC=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
-          SHA256=$(sha256sum "build/libs/$JAR" | cut -d' ' -f1)
+          SHA256=$(sha256sum "mod/build/libs/$JAR" | cut -d' ' -f1)
           jq -n --arg version "$VERSION" --arg file "$JAR" --arg sha256 "$SHA256" \
                 --arg minecraft "$MC" --arg commit "$GITHUB_SHA" \
                 '{version: $version, file: $file, sha256: $sha256, minecraft: $minecraft, commit: $commit}' > version.json
@@ -84,7 +84,7 @@ jobs:
           else
             gh release create "$TAG" --prerelease --latest=false --verify-tag --title "Dev build $VERSION" --notes "$NOTES"
           fi
-          gh release upload "$TAG" "build/libs/$JAR" --clobber
+          gh release upload "$TAG" "mod/build/libs/$JAR" --clobber
           gh release upload "$TAG" version.json --clobber
           gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r asset; do
             if [ "$asset" != "$JAR" ] && [ "$asset" != "version.json" ]; then

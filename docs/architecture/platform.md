@@ -61,7 +61,7 @@ player. Keep new init-time code free of key names, screens and window calls.
 ## Adding a mixin
 
 1. Create the class in `platform/mixin/` and add its simple name to the `client` array of
-   `src/main/resources/skysens.client.mixins.json`. A mixin missing from that list is silently never applied.
+   `mod/src/main/resources/skysens.client.mixins.json`. A mixin missing from that list is silently never applied.
 2. `injectors.defaultRequire` is 1: an injection that matches nothing fails at startup. That is wanted, because it
    shows a broken target right after a Minecraft update instead of letting the feature quietly stop working.
 3. Prefix injected handler names with `skysens$` (e.g. `skysens$drawSlot$Head`) so they can't clash with other
@@ -75,7 +75,7 @@ player. Keep new init-time code free of key names, screens and window calls.
 
 ## Access widener
 
-`src/main/resources/skysens.accesswidener` (named `official`) opens up members a mixin `@Shadow`/`@Accessor` can't
+`mod/src/main/resources/skysens.accesswidener` (named `official`) opens up members a mixin `@Shadow`/`@Accessor` can't
 reach. All current entries serve the custom config screen's rendering (`GuiGraphicsExtractor` scissor stack, fill
 and blit internals, `RenderPipelines.GUI_SNIPPET`).
 

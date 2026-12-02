@@ -23,7 +23,7 @@ You are testing a Minecraft Fabric mod called **SkySens** (a client mod for Hypi
 
 1. In `D:\work\coding\skysens`, run `git log --oneline -1` and confirm the branch is `refactor/package-by-feature` at `33ab53b` (or a later commit on that branch; tell me which).
 2. Run `gradlew.bat build`. It must end with `BUILD SUCCESSFUL`.
-3. In `build\libs`, identify the jar just built (newest timestamp, *not* ending in `-dev`/`-sources`). Ignore older jars such as `skysens-1.0.7.jar`; they contain the old package layout.
+3. In `mod\build\libs`, identify the jar just built (newest timestamp, *not* ending in `-dev`/`-sources`). Ignore older jars such as `skysens-1.0.7.jar`; they contain the old package layout.
 4. Open the jar as a zip and confirm:
    - `skysens.client.mixins.json` has `"package": "de.vantrex.skysens.client.platform.mixin"`.
    - Every class listed in its `client` array exists under `de/vantrex/skysens/client/platform/mixin/`, and that folder contains nothing else.
