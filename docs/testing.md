@@ -39,7 +39,17 @@ Local config and logins:
 ```bash
 sh scripts/local-backend.sh          # foreground; Ctrl+C stops the backend it started
 sh scripts/local-backend.sh stop     # from another terminal
+sh scripts/local-backend.sh start-hidden       # start it now, hidden and detached (no console window)
+sh scripts/local-backend.sh autostart-install  # start it hidden at every Windows login
+sh scripts/local-backend.sh autostart-remove   # undo that
+sh scripts/local-backend.sh status             # autostart installed? runner running? backend answering?
 ```
+
+Autostart is a per-user `skysens-local-backend.vbs` launcher in your Startup folder (no admin, nothing system-wide);
+the runner refuses to start twice, so installing again or starting by hand is safe. It needs no global `JAVA_HOME`:
+the script uses `JAVA_HOME` if valid, else the path in `local-backend/java-home`, else the newest `~/.jdks/*25*`.
+Install it from your main checkout (the launcher points at the script's location). `SKYSENS_LOCAL_DIR` and
+`SKYSENS_LOCAL_PORT` set at install time are baked into the launcher.
 
 - Everything lives in the gitignored `local-backend/` at the repo root: `worktree/` (its own detached worktree of
   `origin/development`; your checkout and branches are never touched, only `git fetch` runs), `config/` (put
