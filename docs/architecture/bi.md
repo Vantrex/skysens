@@ -119,7 +119,7 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 | Extras (T010) | `player.death` | MARK | cause (as parsed) | 1 | - | `island` from the envelope |
 | Extras (T010) | `bits.balance`, `motes.balance` | SNAPSHOT | - | balance | - | |
 
-Extras as recorded by `bi/BiExtrasRecorder` (listeners on the existing domain events, registered from `BiRecorder.init()`): `slayer.boss` on a completed quest (key = `SlayerTypeEnum` name + tier as Hypixel shows it: `REVENANT_5`, `TARANTULA_4`, `SVEN_4`, `VOIDGLOOM_4`, `INFERNO_4`, `RIFTSTALKER_5`; duration = quest start to kill, or boss spawn to kill when the start message was not seen; no `rngMeter` yet, the meter is read after the quest ends); `dungeon.run` with `class` = the selected class; `diana.treasure` key `COINS` (with `coins`) or the item id; `pet.change` skips despawns and the first tab list reading; `garden.visitor` is recorded when the sidebar visitor count rises (amount = how many; no name, the sidebar has none); `mayor.change` when the election data shows a different mayor than the last reading since start; `coop.member.online`/`offline` are the "X joined/left SkyBlock." presence messages of co-op members; `coop.member.added`/`removed` are real membership changes, diffed from the tab list widget by `CoopMemberTracker` (the first reading after start, rejoin or profile change is a baseline and fires nothing). Not recorded because the mod has no event for them: `garden.pest`, Kuudra tier. Dev check: `/bidev extras` fires one sample of each.
+Extras as recorded by `bi/BiExtrasRecorder` (listeners on the existing domain events, registered from `BiRecorder.init()`): `slayer.boss` on a completed quest (key = `SlayerTypeEnum` name + tier as Hypixel shows it: `REVENANT_5`, `TARANTULA_4`, `SVEN_4`, `VOIDGLOOM_4`, `INFERNO_4`, `RIFTSTALKER_5`; duration = quest start to kill, or boss spawn to kill when the start message was not seen; no `rngMeter` yet, the meter is read after the quest ends); `dungeon.run` with `class` = the selected class; `diana.treasure` key `COINS` only (with `coins`, recorded by the Diana tracker, see [Diana tracker](#diana-tracker-t025)); `pet.change` skips despawns and the first tab list reading; `garden.visitor` is recorded when the sidebar visitor count rises (amount = how many; no name, the sidebar has none); `mayor.change` when the election data shows a different mayor than the last reading since start; `coop.member.online`/`offline` are the "X joined/left SkyBlock." presence messages of co-op members; `coop.member.added`/`removed` are real membership changes, diffed from the tab list widget by `CoopMemberTracker` (the first reading after start, rejoin or profile change is a baseline and fires nothing). Not recorded because the mod has no event for them: `garden.pest`, Kuudra tier. Dev check: `/bidev extras` fires one sample of each.
 
 ### v2 categories in the same envelope
 
@@ -477,6 +477,34 @@ SkySens tracks slayer profit itself (`features/slayer/profit/`), `!profit` no lo
 - Known limits: a sack summary in the first seconds of a quest, or one mixing quest and other farming, may not be
   attributed; a purse decrease from another source right at the quest start looks like its cost; the drops of the
   boss' own RNG meter pick (no chat line) arrive through the sacks only when they go there.
+
+### Diana tracker (T025)
+
+`features/diana/DianaTrackerFeature` is SkySens' own Diana tracker (SBO-style), `/skysens diana [alltime|reset]` shows
+it. Counters (`skyblock/diana/DianaCounters`: burrows, mobs by type, own and loot share items, "mobs since the last
+drop", rates, coins) live in memory for the session and in `DianaStatsRepository.json` for all time.
+
+- **Activity.** `ProfitService.detectActivity()` returns `Diana` while `DianaTracker.isDoingDiana()` (hub, ritual
+  active, spade in the hotbar). So `ItemDropEvent.activity` is `Diana` and `DropProfitFeature` books the drops under that
+  activity; the tracker does not book them again. `ProfitService.OWN_ACTIVITIES` makes `!profit` (SkyHanni selected)
+  leave out SkyHanni's tracker of the same name and use the own one. Other own trackers add their name there.
+- **Items** only from `ItemDropEvent` (compactor-safe, see [Drops](#drops-t027)), so `drop.item` carries `activity=Diana`
+  and `diana.treasure` is no longer recorded for items. Sack drops count only for Ancient Claw, Enchanted Ancient Claw and
+  Enchanted Gold. A drop within 5 s of "LOOT SHARE You received loot for assisting X!" is a loot share drop (counted
+  separately); "LOOT SHARE! You received 2 King Minos Shards for assisting X!" counts a loot share mob.
+- **Coins.** `diana.treasure` key `COINS` (`coins`, attribute `credited` `true`/`false`) is recorded at the coin line.
+  A Crown of Avarice (helmet id `CROWN_OF_AVARICE`, counter `ExtraAttributes.collected_coins`, as SkyHanni reads it)
+  takes the coins until it holds 1,000,000,000: while the worn one is below that, `credited=false` and no profit. The
+  helmet is read at every coin line, so swapping crowns works. Credited coins are `profit.gain` key `Diana`.
+- **Four-Eyed Fish** is a pet item of the Griffin (`FOUR_EYED_FISH`), no chat line. Read from the active pet's held
+  item (`PetTracker`); that is only known once the pet was seen in the pets menu, so until then the player gets one
+  chat message to open `/pets`. Adds 4,000 coins per burrow, 2,000 for the first of a chain (as SBO). No config option.
+- **Hidden lines.** The vanilla log no longer shows the burrow chain and mob spawn lines because a chat filter hides
+  them (SkyHanni's Diana filter "diana_chain_or_drops", SBO's hide Diana messages), but the raw hook sees them first;
+  the old formats are the primary signal (same regexes as SkyHanni's current ones). `DianaTracker` reads the raw hook
+  and also treats "CAUGHT! You cocooned a Empyrean Cretan Bull!" (tier prefix, or a rare mob name; Hunting cocoons don't
+  match) as a mob, unless the spawn line for it was just seen. Rare mobs never cocooned and not announced by a line
+  are not counted (no entity scanning).
 
 ### Bazaar and AH trades (T008)
 

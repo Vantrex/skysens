@@ -10,7 +10,6 @@ import de.vantrex.skysens.client.skyblock.event.CoopMemberAddEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberQuitEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberRemoveEvent;
-import de.vantrex.skysens.client.skyblock.event.DianaTreasureEvent;
 import de.vantrex.skysens.client.skyblock.event.GardenVisitorsChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.GriffinBurrowDugEvent;
 import de.vantrex.skysens.client.skyblock.event.LocationChangeEvent;
@@ -71,7 +70,6 @@ final class BiExtrasRecorder {
         registry.registerListener(this::onDungeonRun, DungeonRunCompleteEvent.class);
         registry.registerListener(this::onBurrow, GriffinBurrowDugEvent.class);
         registry.registerListener(this::onMob, MythologicalMobSpawnEvent.class);
-        registry.registerListener(this::onTreasure, DianaTreasureEvent.class);
         registry.registerListener(this::onPetChange, PetChangeEvent.class);
         registry.registerListener(this::onPetLevelUp, PetLevelUpEvent.class);
         registry.registerListener(this::onMiningEvent, MiningEventChangeEvent.class);
@@ -168,15 +166,8 @@ final class BiExtrasRecorder {
         this.recorder.record(BiEvent.delta(EventTypes.DIANA_MOB).key(event.getMob().name()).amount(1));
     }
 
-    private void onTreasure(DianaTreasureEvent event) {
-        final BiEvent bi;
-        if (event.getCoins() != null) {
-            bi = BiEvent.delta(EventTypes.DIANA_TREASURE).key("COINS").amount(1).coins(event.getCoins());
-        } else {
-            bi = BiEvent.delta(EventTypes.DIANA_TREASURE).key(ItemIdUtil.toId(event.getItemOrCoinsText())).amount(1);
-        }
-        this.recorder.record(bi);
-    }
+    // diana.treasure COINS (with the credited attribute) is recorded by DianaTrackerFeature once the purse shows whether
+    // the coins arrived; dug-out items are drop.item with activity Diana (DropService), not recorded twice here.
 
     // ------------------------------------------------------------ pets
 

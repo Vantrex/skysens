@@ -2,6 +2,7 @@ package de.vantrex.skysens.client.features.coins;
 
 import de.vantrex.skysens.client.features.coins.CoinsAttributor.Change;
 import de.vantrex.skysens.client.features.coins.CoinsLineParser.Hint;
+import de.vantrex.skysens.client.skyblock.player.PurseParser;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
