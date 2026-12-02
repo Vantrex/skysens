@@ -38,6 +38,26 @@ public class FogAccordion {
     @Expose
     public float endDistance = 50f;
 
+    @ConfigOption(name = "World Tint", desc = "Mixes the fog colour with the colour the world's own fog would have, so the fog gets darker at night and takes on biome and weather colours. 0 keeps exactly your colour")
+    @ConfigEditorSlider(minValue = 0f, maxValue = 100f, minStep = 1f)
+    @Expose
+    public float worldTint = 0f;
+
+    @ConfigOption(name = "Drifting Fog", desc = "The fog slowly moves closer and further away, by up to this many percent of the end distance")
+    @ConfigEditorSlider(minValue = 0f, maxValue = 30f, minStep = 1f)
+    @Expose
+    public float drift = 0f;
+
+    @ConfigOption(name = "Thicker in Rain", desc = "Pulls the fog closer by up to this many percent while it rains")
+    @ConfigEditorSlider(minValue = 0f, maxValue = 100f, minStep = 1f)
+    @Expose
+    public float rainDensity = 0f;
+
+    @ConfigOption(name = "Fade Time", desc = "Seconds the fog takes to fade in and out when it turns on or off, for example with the keybind or when changing island. 0 switches instantly")
+    @ConfigEditorSlider(minValue = 0f, maxValue = 3f, minStep = 0.1f)
+    @Expose
+    public float fadeSeconds = 1f;
+
     @ConfigOption(name = "Tint Sky", desc = "The sky and the clouds take the fog colour, so the horizon blends into the fog. While \"Hide Sun, Moon and Stars\" is on, the sky is the fog colour either way and this only changes the clouds")
     @ConfigEditorBoolean
     @Expose
@@ -47,6 +67,11 @@ public class FogAccordion {
     @ConfigEditorBoolean
     @Expose
     public boolean hideSky = true;
+
+    @ConfigOption(name = "Skip Hidden World", desc = "Don't draw terrain, entities and block entities that the fog covers completely, which raises your FPS. Only applies while the fog colour is fully opaque and the fade is done")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean cullHidden = true;
 
     @ConfigOption(name = "Where", desc = "Draw the fog only on SkyBlock or everywhere")
     @ConfigEditorDropdown
@@ -68,8 +93,13 @@ public class FogAccordion {
         this.colour = other.colour;
         this.startDistance = other.startDistance;
         this.endDistance = other.endDistance;
+        this.worldTint = other.worldTint;
+        this.drift = other.drift;
+        this.rainDensity = other.rainDensity;
+        this.fadeSeconds = other.fadeSeconds;
         this.tintSky = other.tintSky;
         this.hideSky = other.hideSky;
+        this.cullHidden = other.cullHidden;
         this.scope = other.scope;
         this.islands = new ArrayList<>(other.islands);
     }
@@ -77,6 +107,10 @@ public class FogAccordion {
     public void clamp() {
         this.startDistance = Math.clamp(this.startDistance, 0f, 256f);
         this.endDistance = Math.clamp(this.endDistance, 1f, MAX_DISTANCE);
+        this.worldTint = Math.clamp(this.worldTint, 0f, 100f);
+        this.drift = Math.clamp(this.drift, 0f, 30f);
+        this.rainDensity = Math.clamp(this.rainDensity, 0f, 100f);
+        this.fadeSeconds = Math.clamp(this.fadeSeconds, 0f, 3f);
         if (this.colour == null) {
             this.colour = ChromaColour.fromStaticRGB(204, 204, 204, 255);
         }

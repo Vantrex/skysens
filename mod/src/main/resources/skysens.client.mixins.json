@@ -26,7 +26,10 @@
     "ChatComponentMixin",
     "InventoryHudKeyActionMixin",
     "AtmosphericFogEnvironmentMixin",
-    "LevelRendererSkyMixin"
+    "LevelRendererSkyMixin",
+    "FogRendererMixin",
+    "BlockEntityRenderDispatcherMixin",
+    "SectionOcclusionGraphMixin"
   ],
   "injectors": {
     "defaultRequire": 1

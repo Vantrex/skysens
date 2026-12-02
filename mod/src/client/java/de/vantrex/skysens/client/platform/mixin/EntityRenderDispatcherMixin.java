@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import de.vantrex.skysens.client.core.feature.EntityRenderFeature;
 import de.vantrex.skysens.client.features.visuals.render.EntityScaleContext;
 import de.vantrex.skysens.client.core.feature.FeatureService;
+import de.vantrex.skysens.client.core.feature.FogCulling;
 import de.vantrex.skysens.client.skyblock.entity.EntityClassifier;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -42,6 +43,14 @@ public abstract class EntityRenderDispatcherMixin {
                 cir.setReturnValue(false);
                 return;
             }
+        }
+    }
+
+    /** {@link de.vantrex.skysens.client.core.feature.FogFeature#cullDistance}: skips entities the fog fully hides. */
+    @Inject(method = "shouldRender(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z", at = @At("HEAD"), cancellable = true)
+    private void skysens$cullHidden(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
+        if (FogCulling.shouldCullEntity(entity, x, y, z)) {
+            cir.setReturnValue(false);
         }
     }
 }

@@ -22,7 +22,7 @@ All extend `Feature` (`isActive()`, `priority()`; lower priority runs first).
 | `RawGameMessageListeningFeature` | `SystemChatPacketMixin` → `ChatHandler.onRawGameMessage` | Every game message as the server sent it, before Fabric's events and other mods cancel or rewrite it |
 | `RawInputFeature` | `KeyboardHandlerMixin` (`keyPress`), `MouseMixin` (`onButton`) | Raw key and mouse button events (press, release, repeat) at the head of the handler, before screens and key mappings. Cancelling `ci` swallows the event. Used by `MacroFeature` |
 | `HudRenderFeature` | `platform/hook/HudHandlers` | Every frame on top of the HUD, **only while on SkyBlock** and not hidden with F1 |
-| `FogFeature` | `AtmosphericFogEnvironmentMixin`, `LevelRendererSkyMixin` | Every frame: changes the computed atmospheric `FogData` (never called for water, lava, powder snow, blindness or darkness fog) and can skip the sky pass. Render-side only, used by `CustomFogFeature` |
+| `FogFeature` | `AtmosphericFogEnvironmentMixin`, `FogRendererMixin`, `LevelRendererSkyMixin`, `EntityRenderDispatcherMixin`, `BlockEntityRenderDispatcherMixin`, `SectionOcclusionGraphMixin` | Every frame: changes the computed atmospheric `FogData` (never called for water, lava, powder snow, blindness or darkness fog; gets the rain level), `fogComputed` after every `setupFog` (also for inactive features), can skip the sky pass and report a `cullDistance()` beyond which terrain, entities and block entities are not drawn (via `FogCulling`). Render-side only, used by `CustomFogFeature` |
 
 The dispatchers check `isActive()` first, with one exception: `GameMessageListeningFeature` is called
 unconditionally, so it must check `isActive()` and `SkysensClient.getInstance().isOnSkyBlock()` itself
