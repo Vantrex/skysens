@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client.features.visuals.config;
 
 import de.vantrex.skysens.client.config.annotation.ConfigMasterToggle;
+import de.vantrex.skysens.client.config.annotation.ConfigSliderManualInput;
 import com.google.gson.annotations.Expose;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorSlider;
@@ -15,7 +16,8 @@ public class SwingAnimationAccordion {
     public boolean enabled = false;
 
     @ConfigOption(name = "Swing animation speed", desc = "Custom swing animation speed")
-    @ConfigEditorSlider(minValue = -10, maxValue = 10, minStep = 1)
+    @ConfigEditorSlider(minValue = -50, maxValue = 10, minStep = 1)
+    @ConfigSliderManualInput(hardMin = -1000, hardMax = 10)
     @Expose
     public int swingSpeed = 5;
 
@@ -43,7 +45,7 @@ public class SwingAnimationAccordion {
     }
 
     public void clamp() {
-        this.swingSpeed = Math.clamp(this.swingSpeed, -10, 10);
+        this.swingSpeed = Math.clamp(this.swingSpeed, -1000, 10);
     }
 
 }

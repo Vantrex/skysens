@@ -14,6 +14,7 @@ import de.vantrex.skysens.client.ui.render.UiText;
 import de.vantrex.skysens.client.ui.widget.AccordionWidget;
 import de.vantrex.skysens.client.ui.widget.ConfirmButtons;
 import de.vantrex.skysens.client.ui.widget.OptionWidget;
+import de.vantrex.skysens.client.ui.widget.SliderWidget;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -252,6 +253,7 @@ public class SkysensConfigScreen extends Screen {
 
     @Override
     public void onClose() {
+        SliderWidget.cancelFocusedEdit();
         // same as vanilla sub-screens; setScreenAndShow would render a nested frame inside the input callback
         minecraft.gui.setScreen(parent);
     }
@@ -1163,6 +1165,7 @@ public class SkysensConfigScreen extends Screen {
         double mx = e.x() / UiScale.factor();
         double my = e.y() / UiScale.factor();
         int button = e.button();
+        SliderWidget.handleClick(mx, my);
 
         // 0. the reset-all dialog is modal
         if (resetAllOpen) {
