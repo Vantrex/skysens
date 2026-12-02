@@ -24,7 +24,9 @@
     "PlayerTabOverlayAccessor",
     "AbstractContainerScreenAccessor",
     "ChatComponentMixin",
-    "InventoryHudKeyActionMixin"
+    "InventoryHudKeyActionMixin",
+    "AtmosphericFogEnvironmentMixin",
+    "LevelRendererSkyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

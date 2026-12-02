@@ -27,6 +27,7 @@ import de.vantrex.skysens.client.features.mining.PowderPumpkinBuffNotificationFe
 import de.vantrex.skysens.client.features.junkhighlight.JunkHighlightFeature;
 import de.vantrex.skysens.client.features.visuals.SwingAnimationFeature;
 import de.vantrex.skysens.client.features.visuals.CameraTweaksFeature;
+import de.vantrex.skysens.client.features.visuals.CustomFogFeature;
 import de.vantrex.skysens.client.features.visuals.EntityScaleFeature;
 import de.vantrex.skysens.client.features.visuals.HideOtherPlayersFeature;
 import de.vantrex.skysens.client.features.visuals.HeldItemTransformFeature;
@@ -58,6 +59,7 @@ public class FeatureService {
         this.featureRegistry.register(new HeldItemTransformFeature());
         this.featureRegistry.register(new CameraTweaksFeature());
         this.featureRegistry.register(new HideOtherPlayersFeature());
+        this.featureRegistry.register(new CustomFogFeature());
         this.featureRegistry.register(new LocationBasedSensitivityFeature());
         this.featureRegistry.register(new ZoneBasedSensitivityFeature());
 

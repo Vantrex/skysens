@@ -1,4 +1,5 @@
 {
   "key.category.skysens.main": "SkySens",
-  "key.skysens.warpto_menu": "Open !warpto menu"
+  "key.skysens.warpto_menu": "Open !warpto menu",
+  "key.skysens.toggle_fog": "Toggle custom fog"
 }
