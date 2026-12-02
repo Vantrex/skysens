@@ -71,7 +71,7 @@ One envelope for everything. A v2 category (skills, powder, essence, fishing, Ku
 | `amount` | double | no | The generic measure: item count, XP, powder, essence, collection count, ... (`DELTA`: the change; `SNAPSHOT`: the absolute value) |
 | `coins` | double | no | Coin value, signed from the player's point of view: `+` coins gained or value gained, `-` coins spent |
 | `source` | string | yes | Who produced the value: `skysens`, `skyhanni`, `import` (legacy migration) |
-| `attributes` | `Map<String,String>` | no | Extra details for display (rarity, magic find, chest type, score, ...). Max 16 entries, 64-char keys, 256-char values. **Never aggregated or filtered on by the backend** |
+| `attributes` | `Map<String,String>` | no | Extra details for display (rarity, magic find, chest type, score, ...). Max 16 entries, 64-char keys, 256-char values. **Never grouped or summed by the backend**; the only use in SQL is the exact-pair `attr` filter (see [REST API](#rest-api-v1)) |
 
 The player is **not** in the envelope: the backend takes the player UUID from the auth token, so a client can only
 write its own events. The batch carries `schemaVersion` (starts at `1`) once for all events.
@@ -87,7 +87,13 @@ write its own events. The batch carries `schemaVersion` (starts at `1`) once for
 
 The backend aggregates only on typed columns (`type`, `kind`, `key`, `island`, `source`, `amount`, `coins`,
 `duration_ms`, `occurred_at`, `profile_id`, `player_uuid`). It never parses `attributes` in SQL, because JSON
-functions differ between H2 and PostgreSQL; they are stored as text and returned for display.
+functions differ between H2 and PostgreSQL; they are stored as text and returned for display. The one exception is a
+filter, never a grouping: `attr=<name>:<value>` keeps the events whose stored attribute text contains the exact pair
+`"name":"value"` (a portable `LIKE ... ESCAPE '!'`; names `[A-Za-z][A-Za-z0-9_]{0,63}`, values
+`[A-Za-z0-9 _.:;,+-]{1,128}`, so no character needs JSON escaping). The Trackers tab uses it for per-key views of
+events whose key is something else (e.g. `profit.gain` with `slayerBoss=REVENANT_5`). It is a text match on the
+`attributes` column for now; if it gets slow it may move to an indexed JSON column (`jsonb`) on PostgreSQL, with the
+same API.
 
 ### v1 event types
 
@@ -237,11 +243,11 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 | POST | `/auth/dev` | `{ username }` (local profile only) | `TokenResponse` |
 | POST | `/events` | `EventBatch { schemaVersion, events: [EventDto] }`, max 500 events / 1 MB | `IngestResult { accepted, duplicates, rejected: [RejectedEvent { eventId, reason }] }` |
 | GET | `/profiles` | | The player's known profiles: `[{ profileId, name, firstSeen, lastSeen, coop: bool }]` |
-| GET | `/stats/totals` | `profile`, `from`, `to`, `types` (prefix list, e.g. `profit.,drop.`), `member` | `SUM(amount)`, `SUM(coins)`, `COUNT`, `SUM(duration)` per `type` |
+| GET | `/stats/totals` | `profile`, `from`, `to`, `types` (prefix list, e.g. `profit.,drop.`), `member`, optional `attr` | `SUM(amount)`, `SUM(coins)`, `COUNT`, `SUM(duration)` per `type` |
 | GET | `/stats/breakdown` | as above + `type`, `groupBy` = `key` \| `island` \| `source` \| `member` \| `session` | Rows per group, sorted by coins |
-| GET | `/stats/series` | as above + `type`, `bucket` = `HOUR` \| `DAY` \| `WEEK`, optional `key` | Time series for charts |
+| GET | `/stats/series` | as above + `type`, `bucket` = `HOUR` \| `DAY` \| `WEEK`, optional `key`, optional `last=true` | Time series for charts; with `last=true` each point also has `last`: per player and key the newest `SNAPSHOT` `amount` in the bucket, summed (purse at the end of the bucket, co-op total = sum of the members' purses) |
 | GET | `/stats/latest` | `profile`, `type`, optional `key` | Latest `SNAPSHOT` per key (purse, collections, minions) |
-| GET | `/events` | `profile`, `from`, `to`, `types`, `limit`, `cursor` | Raw events for timelines (paged) |
+| GET | `/events` | `profile`, `from`, `to`, `types`, `limit`, `cursor`, optional `attr` | Raw events for timelines (paged) |
 | GET | `/coop/{profileId}` | | Sharing state of the co-op, see [Co-op](#co-op-sharing) |
 | PUT | `/coop/{profileId}/share` | `ShareRequest { members: [name] }` (at most 10) | Replaces the player's share grant for that profile (empty list = stop sharing): `ShareResult { granted: [{ uuid, name }], unresolved: [name] }`, see [Co-op](#co-op-sharing) |
 | GET | `/stats/coverage` | `profile`, `from`, `to`, `member` | Tracked intervals `[{ from, to, member }]`, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
@@ -384,7 +390,7 @@ record into it). The dashboard screen and `/skysens bi` commands are T012 and li
 | `BiAuthService` | Handshake, keeps the backend token in memory, dev login in the dev environment |
 | `BiDevCommand` | `/bidev join`, `quit`, `record [n]`, `status`, `extras`, `coop <profileId> [names]`, only in the dev environment: fires the SkyBlock join/quit events and records `dev.test` events, so markers and uploads can be tested offline; `coop` sets the co-op the share sync grants (the dev client has no co-op widget) |
 | `BiBackendClient` | `java.net.http.HttpClient` calls (as `DevUpdateService`/`MayorService` do), Gson mapping of the shared DTOs |
-| `BiQueryService` | The dashboard's read API (`BiRecorder.queries()`): `profiles`, `totals`, `breakdown`, `series`, `latest`, `coverage`, `events`, `legacyImportEvents`, `deleteMyData`. Returns `CompletableFuture`s; requests run on two "SkySens BI Query" daemon threads, results are cached for 60 s per backend, account and request. Never logs in itself, see [Dashboard](#dashboard-t012) |
+| `BiQueryService` | The dashboard's read API (`BiRecorder.queries()`): `profiles`, `totals`, `breakdown`, `series`, `latest`, `coverage`, `events`, `eventsUpTo`, `legacyImportEvents`, `deleteMyData`. Returns `CompletableFuture`s; requests run on two "SkySens BI Query" daemon threads, results are cached for 60 s per backend, account and request. Never logs in itself, see [Dashboard](#dashboard-t012) |
 | `BiMigration` | One-time legacy import after the first login, see [Migration](#migration-of-existing-data) |
 | `config/BiCategory` | Options, see below |
 
@@ -585,6 +591,7 @@ persisted names:
 | Backend URL | `biCategory.backendUrl` | `http://localhost:8080` (decided; changes when the production server is set up) | Origin used for `JoinHash` and for every request (`JoinHash.normaliseOrigin`: a path is dropped). A changed URL is used once it stayed unchanged for 2 s (the text field saves on every key) and drops the token |
 | Share with co-op | `biCategory.shareWithCoop` | off | Per player, with a confirmation that explains what is shared; see [Co-op](#co-op-sharing) |
 | Queue size limit (MB) | `biCategory.queueLimitMb` | 50 | Slider 5-500. When the queue is larger, the oldest segments are dropped (one warning in chat) |
+| Session Graph | `biCategory.sessionGraph` (accordion: `enabled` off, `showPurse` on, `moved`, `x`, `y`, `scale`) | off, top right | Live HUD graph of the session, local only, see [Session graph HUD](#session-graph-hud-t033). Moved in `/skysens hud` |
 | Dashboard | `openDashboard` (button, not saved) | | Opens the dashboard, like `/skysens bi` |
 | Delete my data | `deleteData` (button, not saved) | | Opens the dashboard's delete confirmation, see [Dashboard](#dashboard-t012) |
 | Upload status | `uploadStatus` (button, not saved) | | The description is a live status line: off / logging in / backend unreachable (retry in ...) / login failed / uploading / up to date, queue size, last upload, last error. The button ("Retry Now") skips the current backoff. Drawn through `LiveDescription` (`config/annotation/`), which `ButtonWidget` shows instead of the static description |
@@ -735,12 +742,14 @@ The in-game dashboard is `features/bi/dashboard/BiDashboardScreen`, opened with 
 button in the BI options (`BiRecorder.openDashboard`; `features/bi/BiCommands.init()` hands the screen to `bi/`, which
 can't depend on features). It uses the config screen's window, sidebar, `Theme` colours and `UiText` fonts.
 
-- **Layout**: the tabs in the sidebar (Overview, Drops & Profit, Trading, Coins, Time, Extras, Co-op), the upload
+- **Layout**: the tabs in the sidebar (Overview, Drops & Profit, Trading, Coins, Time, Extras, Trackers, Co-op), the upload
   status (`BiStatus`) and "Delete my data..." in the sidebar footer. Above the content: the range (Session, Today,
   7 days, 30 days, All time) and the profile (all profiles, each profile from `/profiles`, "Unknown profile"). The
   first time, the profile the player is on is selected if the backend knows it.
 - **Tabs are data, not code paths**: `DashboardTabs` says per tab which breakdowns, series and snapshots it needs
-  (`DashboardData.Needs`) and builds a list of `Blocks` (KPI row, chart, table, note, pair) from a `DataView`;
+  (`DashboardData.Needs`: fixed breakdowns/series/latest plus id-keyed `SeriesQuery`, `BreakdownQuery` and
+  `EventsQuery` entries that may carry `attr`) and builds a list of `Blocks` (KPI row, bar chart, line chart,
+  breakdown, chips, table, note, pair) from a `DataView`;
   `BlockRenderer` draws them. Totals (all types) and coverage are loaded for every tab. Unknown event types appear in
   Extras under "Other events".
 - **Data only from the backend**, through `BiQueryService`. The screen only polls futures (`DashboardData.Load.poll`),
@@ -753,6 +762,26 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   is zero. Diverging charts (coins in/out) draw in above and out below the axis. Hovering a bar shows its values and
   how much of it was tracked.
 - **Per hour** = coins (or count) of the range divided by the `time.active` duration of the same range.
+- **Line charts** (T033, `Blocks.LineChart`) share the bar charts' bucket grid, hatching and hover. A bucket outside
+  coverage, or without data where the line needs data (a ratio without runs, a purse without a reading), is a
+  **gap**: the line breaks and a lone point is a small square. Never a dual axis: two measures are two charts.
+  One line gets a light area fill to its zero line. Overview: cumulative profit and profit per active hour (a point
+  needs at least 5 minutes of active time in its bucket). Coins: the purse at the end of each bucket (`series`
+  `coins.purse` with `last=true`, not zero-based; co-op total adds the members' purses and says so).
+- **Breakdowns** (`Blocks.Breakdown`): one stacked bar with 1 px gaps plus a legend row per slice (value and share),
+  top 6 and "Other"; colours in fixed order from `BlockRenderer.PALETTE` (validated categorical palette, dark
+  surface), "Other" always grey. Hover dims the other slices. Overview: where profit comes from (losses are named in
+  the title, never a negative slice) and top drops; Drops: top drops and chest profit; Coins: coins in and out by
+  reason.
+- **Trackers tab** (`TrackersTab`): chips pick the tracker (Slayer `slayer.boss`, Dungeons `dungeon.run`, Diana
+  `diana.mob`, Fishing `fishing.catch`, Reward chests `drop.chest`) and the key (boss, floor, mob, catch, chest; the top key first). Per key: KPIs,
+  runs per bucket, profit per run, average time, drops per 100 runs, drop value per bucket, a drop table (count,
+  value, rate "1 in N", runs since the last one) and the drop value breakdown. Slayer profit and drops are filtered
+  per boss with `attr=slayerBoss:<key>`; Diana and Fishing use their activity's profit and drops
+  (`attr=activity:<name>`) and say so in the title; Dungeons and chests have no per-key drops. A new tracker is one
+  `Tracker` enum entry. "Since" counts the selected range's run events
+  newer than the last drop (`GET /events`, paged by `BiQueryService.eventsUpTo`, at most 10,000 events; when that
+  cap cut the list, the count shows as `N+` and a note says so).
 - **Legacy import** (`source = import`, no profile): the screen fetches it with `legacyImportEvents` (`GET /events`,
   profile `unknown`, filtered on the client) and takes those events out of every ranged total, breakdown and chart
   bucket, because their `occurredAt` is only the import time and `overall` already contains the activities. On All
@@ -779,6 +808,20 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   the coverage has intervals per member: the "not tracked" hatching uses their union, `trackedMs` is the sum (member
   hours, like `time.active`).
 - The dashboard only displays. It never sends anything to Hypixel ([Hypixel rules](#hypixel-rules)).
+
+### Session graph HUD (T033)
+
+`features/bi/session/SessionGraphFeature` draws a small movable HUD graph of the current session: profit (with
+profit per hour) and, below it as a separate graph, the purse. It reads only `BiSessionCache` (the local session
+totals) and the AFK state, so it works with the backend down and with BI uploads failing. `SessionTimeline` (pure,
+unit tested) samples every 10 s, keeps at most 240 points by thinning (dropping every other point and doubling the
+interval). Active time only grows between ticks less than 1 s apart while not AFK (a pause or a
+lag spike adds nothing); profit per hour needs a minute of active time. It renders only
+on SkyBlock; the HUD editor (`/skysens hud`) shows sample data. Options in the BI category's "Session Graph"
+accordion (`biCategory.sessionGraph`): `enabled` (off), `showPurse` (on), `scale`, and the position: until the
+player moves it (`moved` false) it sits in the top right corner with its right edge on the screen edge, clear of the
+other SkySens HUDs (Trophy Frogs and Year of the Witch on the left, the action bar at the bottom); once moved, `x`/`y`
+in percent of the screen. Reset in the HUD editor puts it back in the corner.
 
 ## Co-op sharing
 
@@ -925,11 +968,11 @@ These become permanent with the first release that contains them. Never rename; 
 | Event types | Every string in `EventTypes`, see the tables above |
 | Attribute keys | Every string in `AttributeKeys` and their enumerated values (`signal`: `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`) |
 | `EventKind` constants | `DELTA`, `SNAPSHOT`, `SPAN`, `MARK` |
-| Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb` |
+| Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb`, `biCategory.sessionGraph` (`enabled`, `showPurse`, `moved`, `x`, `y`, `scale`) |
 | Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl` (open or old) and `*.jsonl.gz` (closed; both suffixes are permanent), key-value entries `bi.migrated.<playerUuid>` and `bi.coopShared.<playerUuid>` |
 | Import names | `BiMigration.LegacyImport.name()` of every import (stored in `bi.migrated.<playerUuid>`); renaming one imports it again |
 | Auth | `JoinHash` prefix `skysens-bi-v1` (changing it breaks login between old mods and a new backend) |
-| API | `/api/v1/...` paths and JSON field names of the shared DTOs |
+| API | `/api/v1/...` paths, query parameter names (`QueryParams`, e.g. `last`, `attr`) and JSON field names of the shared DTOs |
 | Database | Table and column names (changed only through Flyway migrations) |
 | `key` values | Hypixel item ids and SkySens enum constant names used as keys (`ActivityType`, `DungeonClass`, ...) |
 

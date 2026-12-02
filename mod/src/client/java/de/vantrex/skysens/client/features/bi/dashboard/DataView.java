@@ -27,7 +27,10 @@ interface DataView {
     /** Totals of every type in the range, by type. */
     @NotNull Map<String, StatRow> totalsByType();
 
-    /** Rows per {@code key} of one type, largest coins first (then count). Only types the tab asked for. */
+    /**
+     * Rows per {@code key} of one type, largest coins first (then count). Only types the tab asked for; also the id of
+     * a {@code DashboardData.BreakdownQuery}.
+     */
     @NotNull List<StatRow> breakdown(@NotNull String type);
 
     /**
@@ -35,6 +38,36 @@ interface DataView {
      * there is no chart (local view, or no time axis because nothing was ever tracked).
      */
     @Nullable List<Bar> chart(@NotNull List<String> types, @NotNull ValueFormat format, boolean diverging);
+
+    /**
+     * Per-bucket sums of one loaded series ({@code id}: a type of {@code Needs.series} or a {@code SeriesQuery} id) on
+     * the grid all line charts of the view share, or null when there is no chart (local view, nothing tracked, not
+     * loaded). The grid's bars carry labels, "not tracked" spans and the future part; their values are 0.
+     */
+    @Nullable SeriesValues series(@NotNull String id);
+
+    /**
+     * Values per bucket of {@link #grid}: sums of coins, events and duration, and the newest snapshot reading
+     * ({@code NaN} where none, or not requested). {@code hasData}: the backend returned a point for the bucket.
+     */
+    record SeriesValues(List<Bar> grid, double[] coins, double[] count, double[] duration, double[] last,
+                        boolean[] hasData) {
+    }
+
+    /** The events of a {@code DashboardData.EventsQuery} by id, newest first (empty if none or not loaded). */
+    default @NotNull List<de.vantrex.skysens.shared.bi.api.EventDto> events(@NotNull String id) {
+        return List.of();
+    }
+
+    /** Whether the events query {@code id} had more events than the one page it loaded. */
+    default boolean eventsTruncated(@NotNull String id) {
+        return false;
+    }
+
+    /** Whether the view is the co-op total ({@code member=ALL}): the members' data added up. */
+    default boolean coopTotal() {
+        return false;
+    }
 
     /** Tracked time in the range (from coverage), or -1 if unknown (local view). */
     long trackedMs();

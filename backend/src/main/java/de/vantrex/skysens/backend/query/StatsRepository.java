@@ -83,7 +83,8 @@ public class StatsRepository {
      * H2 and PostgreSQL both answer in UTC seconds for {@code TIMESTAMP WITH TIME ZONE}; it is cast to DOUBLE PRECISION
      * before dividing because H2's NUMERIC division rounds to the dividend's scale.
      */
-    public List<SeriesPoint> series(EventScope scope, String type, String key, SeriesBucket bucket, ZoneId zone) {
+    public List<SeriesPoint> series(EventScope scope, String type, String key, SeriesBucket bucket, ZoneId zone,
+            boolean withLast) {
         EventScope.Sql where = scope.where("");
         Map<String, Object> params = new HashMap<>(where.params());
         params.put("type", type);
@@ -107,7 +108,54 @@ public class StatsRepository {
                             doubleOrNull(rs, "coins_out"));
                     buckets.merge(bucketStart, point, StatsRepository::add);
                 });
+        if (withLast) {
+            Map<Long, Double> last = lastSnapshots(where, params, keyFilter, bucket, zone);
+            last.forEach((bucketStart, amount) -> buckets.computeIfPresent(bucketStart, (k, p) -> new SeriesPoint(
+                    p.bucketStart(), p.count(), p.amount(), p.coins(), p.durationMs(), p.coinsIn(), p.coinsOut(),
+                    amount)));
+        }
         return List.copyOf(buckets.values());
+    }
+
+    /** The newest reading of one member and key in a bucket. */
+    private record Reading(OffsetDateTime at, UUID eventId, double amount) {
+        boolean newerThan(Reading other) {
+            int byTime = at.compareTo(other.at);
+            return byTime != 0 ? byTime > 0 : eventId.compareTo(other.eventId) > 0;
+        }
+    }
+
+    /**
+     * Per local bucket: the amount of the newest SNAPSHOT of every member and key with a reading in the bucket, summed.
+     * SQL picks the newest reading per member, key and 15-minute slice (the window runs over the slice alias of a
+     * sub-select, so it stays portable); the slices are rolled up here like the sums.
+     */
+    private Map<Long, Double> lastSnapshots(EventScope.Sql where, Map<String, Object> params, String keyFilter,
+            SeriesBucket bucket, ZoneId zone) {
+        Map<String, Object> withKind = new HashMap<>(params);
+        withKind.put("kind", EventKind.SNAPSHOT.name());
+        Map<Long, Map<String, Reading>> newest = new TreeMap<>();
+        jdbc.sql("SELECT player_uuid, event_key, event_id, slice, amount, occurred_at FROM ("
+                        + "SELECT player_uuid, event_key, event_id, slice, amount, occurred_at, ROW_NUMBER() OVER ("
+                        + "PARTITION BY player_uuid, event_key, slice ORDER BY occurred_at DESC, event_id DESC) AS rn "
+                        + "FROM (SELECT player_uuid, event_key, event_id, amount, occurred_at, "
+                        + "FLOOR(CAST(EXTRACT(EPOCH FROM occurred_at) AS DOUBLE PRECISION) / :slice) AS slice "
+                        + "FROM event WHERE " + where.sql() + " AND type = :type AND kind = :kind"
+                        + " AND amount IS NOT NULL" + keyFilter + ") s) t WHERE rn = 1")
+                .params(withKind)
+                .query(rs -> {
+                    long sliceStart = number(rs, "slice").longValue() * SLICE_SECONDS * 1000;
+                    long bucketStart = bucketStart(Instant.ofEpochMilli(sliceStart), bucket, zone);
+                    String member = rs.getObject("player_uuid", UUID.class) + "|" + rs.getString("event_key");
+                    Reading reading = new Reading(rs.getObject("occurred_at", OffsetDateTime.class),
+                            rs.getObject("event_id", UUID.class), rs.getDouble("amount"));
+                    newest.computeIfAbsent(bucketStart, k -> new HashMap<>())
+                            .merge(member, reading, (a, b) -> b.newerThan(a) ? b : a);
+                });
+        Map<Long, Double> out = new HashMap<>();
+        newest.forEach((bucketStart, readings) -> out.put(bucketStart,
+                readings.values().stream().mapToDouble(Reading::amount).sum()));
+        return out;
     }
 
     /** Start of the local bucket containing {@code instant}, in epoch millis. */
@@ -125,7 +173,7 @@ public class StatsRepository {
     private static SeriesPoint add(SeriesPoint a, SeriesPoint b) {
         return new SeriesPoint(a.bucketStart(), a.count() + b.count(), sum(a.amount(), b.amount()),
                 sum(a.coins(), b.coins()), sum(a.durationMs(), b.durationMs()), sum(a.coinsIn(), b.coinsIn()),
-                sum(a.coinsOut(), b.coinsOut()));
+                sum(a.coinsOut(), b.coinsOut()), null);
     }
 
     private static Double sum(Double a, Double b) {

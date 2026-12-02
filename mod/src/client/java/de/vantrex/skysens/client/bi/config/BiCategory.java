@@ -4,6 +4,7 @@ import com.google.gson.annotations.Expose;
 import de.vantrex.skysens.client.bi.BiRecorder;
 import de.vantrex.skysens.client.config.annotation.ConfirmEnable;
 import de.vantrex.skysens.client.config.annotation.LiveDescription;
+import io.github.notenoughupdates.moulconfig.annotations.Accordion;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorButton;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorSlider;
@@ -60,6 +61,12 @@ public class BiCategory {
     @ConfigEditorSlider(minValue = 5f, maxValue = 500f, minStep = 5f)
     @Expose
     public float queueLimitMb = 50f;
+
+    /** The live session graph HUD (T033). Persisted name, never rename. */
+    @Accordion
+    @ConfigOption(name = "Session Graph", desc = "A HUD graph of this session's profit and purse, counted locally")
+    @Expose
+    public SessionGraphAccordion sessionGraph = new SessionGraphAccordion();
 
     @ConfigOption(name = "Upload Status", desc = "Login, upload queue and last error")
     @ConfigEditorButton(buttonText = "Retry Now")

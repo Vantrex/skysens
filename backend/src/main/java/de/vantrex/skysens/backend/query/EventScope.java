@@ -19,8 +19,14 @@ import java.util.UUID;
  * @param from    inclusive lower bound of {@code occurred_at}, or {@code null}
  * @param to      exclusive upper bound of {@code occurred_at}, or {@code null}
  * @param types   type filters ({@link TypeFilter}); empty = all types
+ * @param attribute only events whose attributes hold this pair, or {@code null}
  */
-public record EventScope(List<UUID> owners, ProfileFilter profile, Instant from, Instant to, List<TypeFilter> types) {
+public record EventScope(List<UUID> owners, ProfileFilter profile, Instant from, Instant to, List<TypeFilter> types,
+        Attribute attribute) {
+
+    public EventScope(List<UUID> owners, ProfileFilter profile, Instant from, Instant to, List<TypeFilter> types) {
+        this(owners, profile, from, to, types, null);
+    }
 
     public EventScope {
         if (owners.isEmpty()) {
@@ -32,7 +38,7 @@ public record EventScope(List<UUID> owners, ProfileFilter profile, Instant from,
 
     /** The same scope with other types. */
     public EventScope withTypes(List<TypeFilter> newTypes) {
-        return new EventScope(owners, profile, from, to, newTypes);
+        return new EventScope(owners, profile, from, to, newTypes, attribute);
     }
 
     /**
@@ -77,7 +83,26 @@ public record EventScope(List<UUID> owners, ProfileFilter profile, Instant from,
             }
             sql.append(" AND (").append(String.join(" OR ", parts)).append(")");
         }
+        if (attribute != null) {
+            // attributes are compact JSON text ({"slayerBoss":"REVENANT_5",...}); name and value are restricted to
+            // characters JSON doesn't escape, so this matches exactly that pair. '_' and '%' are LIKE wildcards.
+            sql.append(" AND ").append(p).append("attributes LIKE :s_attr ESCAPE '!'");
+            params.put("s_attr", "%" + like("\"" + attribute.name() + "\":\"" + attribute.value() + "\"") + "%");
+        }
         return new Sql(sql.toString(), params);
+    }
+
+    private static String like(String text) {
+        return text.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    }
+
+    /**
+     * An exact attribute pair ({@link de.vantrex.skysens.shared.bi.api.QueryParams#ATTR}).
+     *
+     * @param name  the attribute key
+     * @param value its value
+     */
+    public record Attribute(String name, String value) {
     }
 
     /** A SQL fragment and its named parameters. */

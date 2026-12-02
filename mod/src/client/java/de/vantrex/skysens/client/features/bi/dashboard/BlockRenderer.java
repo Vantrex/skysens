@@ -2,14 +2,21 @@ package de.vantrex.skysens.client.features.bi.dashboard;
 
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Bar;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Block;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Breakdown;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chart;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chip;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chips;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Line;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.LineChart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Kpi;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.KpiRow;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Note;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Pair;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Row;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Slice;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Table;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.ValueFormat;
+import de.vantrex.skysens.client.ui.render.LinePlot;
 import de.vantrex.skysens.client.ui.render.RenderUtil;
 import de.vantrex.skysens.client.ui.render.Theme;
 import de.vantrex.skysens.client.ui.render.UiText;
@@ -36,21 +43,55 @@ final class BlockRenderer {
     /** Two blocks of a {@link Pair} sit side by side from this width on. */
     private static final int PAIR_MIN_W = 380;
     /** Coins out in diverging charts (coins in use the accent). */
-    private static final int OUT_COLOUR = 0xFFE0804A;
+    static final int OUT_COLOUR = 0xFFE0804A;
+    private static final int BREAKDOWN_BAR_H = 10;
+    private static final int CHIPS_H = 18;
+    /**
+     * Categorical colours of breakdown parts and extra lines, in this fixed order (validated for colour-blind
+     * separation of neighbours on a dark surface). The tail is folded into "Other" ({@link #OTHER_COLOUR}).
+     */
+    static final int[] PALETTE = {0xFF338CED, 0xFFE76624, 0xFF00A888, 0xFFD28E05, 0xFFE24D8B, 0xFF0AAC23,
+            0xFF9887EF, 0xFFEB6263};
+    static final int OTHER_COLOUR = 0xFF7A7F87;
+    /** Label of the folded tail of a breakdown. */
+    static final String OTHER = "Other";
 
-    /** Lines to show next to the mouse, drawn by the screen above everything else. */
+    /** A clickable area a block drew (chips); the screen turns them into hits. */
+    record Click(int x, int y, int w, int h, Runnable action) {
+    }
+
+    /**
+     * Lines to show next to the mouse, drawn by the screen above everything else, and the clickable areas of this
+     * frame's blocks.
+     */
     static final class Tooltip {
         final List<String> lines = new ArrayList<>();
+        final List<Click> clicks = new ArrayList<>();
         int x;
         int y;
+        /** The area the tooltip should stay inside (the plot it belongs to), or width 0 for the whole screen. */
+        int areaX;
+        int areaY;
+        int areaW;
+        int areaH;
 
         void clear() {
             lines.clear();
+            clicks.clear();
         }
 
         void set(int x, int y, List<String> lines) {
+            set(x, y, lines, 0, 0, 0, 0);
+        }
+
+        /** As above, kept inside the given area so it never covers the card's title or legend. */
+        void set(int x, int y, List<String> lines, int areaX, int areaY, int areaW, int areaH) {
             this.x = x;
             this.y = y;
+            this.areaX = areaX;
+            this.areaY = areaY;
+            this.areaW = areaW;
+            this.areaH = areaH;
             this.lines.clear();
             this.lines.addAll(lines);
         }
@@ -64,7 +105,11 @@ final class BlockRenderer {
     static int height(Block block, int w) {
         return switch (block) {
             case KpiRow row -> KPI_H;
-            case Chart chart -> chartHeight(chart, w);
+            case Chart chart -> chartHeight(chart.note(), w);
+            case LineChart chart -> chartHeight(chart.note(), w);
+            case Breakdown breakdown -> PAD + TITLE_H + BREAKDOWN_BAR_H + 6
+                    + Math.max(1, breakdown.slices().size()) * ROW_H + PAD - 4;
+            case Chips chips -> CHIPS_H;
             case Table table -> TITLE_H + PAD + ROW_H + Math.max(1, table.rows().size()) * ROW_H + PAD - 2;
             case Note note -> PAD + TITLE_H + UiText.wrap(note.text(), w - 2 * PAD).size() * 10 + PAD - 4;
             case Pair pair -> w >= PAIR_MIN_W
@@ -85,10 +130,10 @@ final class BlockRenderer {
         return (w - GAP) / 2;
     }
 
-    private static int chartHeight(Chart chart, int w) {
+    private static int chartHeight(@Nullable String note, int w) {
         int h = PAD + TITLE_H + PLOT_H + 14;
-        if (chart.note() != null) {
-            h += UiText.wrap(chart.note(), w - 2 * PAD).size() * 10;
+        if (note != null) {
+            h += UiText.wrap(note, w - 2 * PAD).size() * 10;
         }
         return h + PAD - 4;
     }
@@ -100,6 +145,10 @@ final class BlockRenderer {
         switch (block) {
             case KpiRow row -> renderKpis(g, row, x, y, w);
             case Chart chart -> renderChart(g, chart, x, y, w, mouseX, mouseY, tooltip);
+            case LineChart chart -> renderLineChart(g, chart, x, y, w, mouseX, mouseY, tooltip);
+            case Breakdown breakdown -> renderBreakdown(g, breakdown, x, y, w, height(breakdown, w), mouseX, mouseY,
+                    tooltip);
+            case Chips chips -> renderChips(g, chips, x, y, w, mouseX, mouseY, tooltip);
             case Table table -> renderTable(g, table, x, y, w, height(table, w), mouseX, mouseY);
             case Note note -> renderNote(g, note, x, y, w, height(note, w));
             case Pair pair -> {
@@ -123,6 +172,8 @@ final class BlockRenderer {
             renderTable(g, table, x, y, w, h, mouseX, mouseY);
         } else if (block instanceof Note note) {
             renderNote(g, note, x, y, w, h);
+        } else if (block instanceof Breakdown breakdown) {
+            renderBreakdown(g, breakdown, x, y, w, h, mouseX, mouseY, tooltip);
         } else {
             render(g, block, x, y, w, mouseX, mouseY, tooltip);
         }
@@ -235,7 +286,7 @@ final class BlockRenderer {
 
     private static void renderChart(GuiGraphicsExtractor g, Chart chart, int x, int y, int w, int mouseX, int mouseY,
                                     Tooltip tooltip) {
-        final int h = chartHeight(chart, w);
+        final int h = chartHeight(chart.note(), w);
         card(g, x, y, w, h);
         UiText.draw(g, chart.title(), x + PAD, y + PAD - 1, Theme.TEXT, UiText.Weight.SEMIBOLD);
         // legend: diverging charts name both colours; a hatch swatch for "not tracked"
@@ -324,7 +375,7 @@ final class BlockRenderer {
             }
         }
         if (hovered >= 0) {
-            tooltip.set(mouseX, mouseY, tooltipLines(bars.get(hovered), chart));
+            tooltip.set(mouseX, mouseY, tooltipLines(bars.get(hovered), chart), px, py, pw, ph);
         }
     }
 
@@ -353,11 +404,295 @@ final class BlockRenderer {
         return lines;
     }
 
-    private static String value(double v, ValueFormat format) {
+    // ------------------------------------------------------------------ line chart
+
+    private static void renderLineChart(GuiGraphicsExtractor g, LineChart chart, int x, int y, int w, int mouseX,
+                                        int mouseY, Tooltip tooltip) {
+        final int h = chartHeight(chart.note(), w);
+        card(g, x, y, w, h);
+        UiText.draw(g, chart.title(), x + PAD, y + PAD - 1, Theme.TEXT, UiText.Weight.SEMIBOLD);
+        int lx = legend(g, x + w - PAD, y + PAD - 1, "not tracked", -1);
+        if (chart.lines().size() > 1) {
+            // one line is named by the title; several get a legend, and the tooltip names each value
+            for (int i = chart.lines().size() - 1; i >= 0; i--) {
+                lx = legend(g, lx - 8, y + PAD - 1, chart.lines().get(i).label(), chart.lines().get(i).colour());
+            }
+        }
+        final List<Bar> grid = chart.grid();
+        final int px = x + PAD + AXIS_W;
+        final int py = y + PAD + TITLE_H;
+        final int pw = w - 2 * PAD - AXIS_W;
+        final int ph = PLOT_H;
+        final float slot = grid.isEmpty() ? pw : pw / (float) grid.size();
+        for (int i = 0; i < grid.size(); i++) {
+            final Bar bar = grid.get(i);
+            final float x0 = px + i * slot;
+            for (int s = 0; s + 1 < bar.untracked().length; s += 2) {
+                final int a = Math.round(x0 + bar.untracked()[s] * slot);
+                final int b = Math.round(x0 + bar.untracked()[s + 1] * slot);
+                hatch(g, a, py, b - a, ph);
+            }
+        }
+        final double[] scale = scale(chart.lines(), chart.zeroBased());
+        final boolean empty = Double.isNaN(scale[0]);
+        final double min = empty ? 0 : scale[0];
+        final double max = empty ? 1 : scale[1];
+        final double span = max - min;
+        final java.util.function.DoubleToIntFunction yOf = v -> py + ph - (int) Math.round((v - min) / span * ph);
+
+        RenderUtil.rect(g, px, py, pw, 1, RenderUtil.withAlpha(Theme.DIVIDER, 0.6f));
+        RenderUtil.rect(g, px, py + ph, pw, 1, RenderUtil.withAlpha(Theme.DIVIDER, 0.6f));
+        UiText.drawRight(g, empty ? "" : value(max, chart.format()), px - 4, py - 3, Theme.TEXT_FAINT);
+        UiText.drawRight(g, empty ? "" : value(min, chart.format()), px - 4, py + ph - 8, Theme.TEXT_FAINT);
+        if (min < 0 && max > 0) {
+            final int zy = yOf.applyAsInt(0);
+            RenderUtil.rect(g, px, zy, pw, 1, Theme.DIVIDER);
+            UiText.drawRight(g, "0", px - 4, zy - 4, Theme.TEXT_FAINT);
+        }
+        if (empty) {
+            UiText.drawCentered(g, chart.empty(), px + pw / 2, py + ph / 2 - 4, Theme.TEXT_FAINT);
+        }
+
+        int hovered = -1;
+        if (RenderUtil.inside(mouseX, mouseY, px, py, pw, ph + 12) && !grid.isEmpty()) {
+            hovered = Math.min(grid.size() - 1, (int) ((mouseX - px) / slot));
+            RenderUtil.rect(g, Math.round(px + hovered * slot + slot / 2f), py, 1, ph,
+                    RenderUtil.withAlpha(Theme.TEXT_FAINT, 0.5f));
+        }
+        // the area under a single line is filled down to 0 (or the bottom when 0 is not on the axis)
+        final int base = min <= 0 && max >= 0 ? yOf.applyAsInt(0) : max < 0 ? py : py + ph;
+        final boolean area = chart.lines().size() == 1;
+        for (Line line : chart.lines()) {
+            drawLine(g, line, grid.size(), i -> Math.round(px + i * slot + slot / 2f), yOf,
+                    area ? base : Integer.MIN_VALUE, hovered);
+        }
+        if (!grid.isEmpty()) {
+            final int labelW = UiText.width(grid.getFirst().label()) + 8;
+            final int every = Math.max(1, (int) Math.ceil(labelW / slot));
+            for (int i = 0; i < grid.size(); i += every) {
+                final int cx = Math.round(px + i * slot + slot / 2f);
+                UiText.drawCentered(g, grid.get(i).label(), cx, py + ph + 4, Theme.TEXT_FAINT);
+            }
+        }
+        if (chart.note() != null) {
+            int ny = py + ph + 16;
+            for (FormattedCharSequence line : UiText.wrap(chart.note(), w - 2 * PAD)) {
+                UiText.drawLine(g, line, x + PAD, ny, Theme.TEXT_FAINT);
+                ny += 10;
+            }
+        }
+        if (hovered >= 0) {
+            tooltip.set(mouseX, mouseY, lineTooltip(chart, hovered), px, py, pw, ph);
+        }
+    }
+
+    /**
+     * {@code [min, max]} of the value axis over all finite values of the lines, {@code [NaN, NaN]} if there is none.
+     * {@code zeroBased}: 0 is always on the axis; else the values get a little room above and below.
+     */
+    static double[] scale(List<Line> lines, boolean zeroBased) {
+        double min = Double.POSITIVE_INFINITY;
+        double max = Double.NEGATIVE_INFINITY;
+        for (Line line : lines) {
+            for (double v : line.values()) {
+                if (Double.isFinite(v)) {
+                    min = Math.min(min, v);
+                    max = Math.max(max, v);
+                }
+            }
+        }
+        if (min > max) {
+            return new double[]{Double.NaN, Double.NaN};
+        }
+        if (zeroBased) {
+            min = Math.min(0, min);
+            max = Math.max(0, max);
+        }
+        if (max - min < 1e-9) {
+            final double pad = Math.max(1, Math.abs(max) * 0.05);
+            return new double[]{zeroBased && min >= 0 ? min : min - pad, max + pad};
+        }
+        if (!zeroBased) {
+            final double pad = (max - min) * 0.08;
+            return new double[]{min - pad, max + pad};
+        }
+        return new double[]{min, max};
+    }
+
+    /**
+     * One line through the finite values (bucket {@code i} at x {@code xOf(i)}); a non-finite value is a gap, a point
+     * between two gaps a small square. {@code base}: see {@link LinePlot#segment}.
+     * {@code hovered}: the bucket to mark, or -1.
+     */
+    static void drawLine(GuiGraphicsExtractor g, Line line, int buckets, java.util.function.IntUnaryOperator xOf,
+                         java.util.function.DoubleToIntFunction yOf, int base, int hovered) {
+        final double[] v = line.values();
+        final int n = Math.min(v.length, buckets);
+        for (int i = 0; i < n; i++) {
+            if (!Double.isFinite(v[i])) {
+                continue;
+            }
+            final int cx = xOf.applyAsInt(i);
+            final int cy = yOf.applyAsInt(v[i]);
+            final boolean next = i + 1 < n && Double.isFinite(v[i + 1]);
+            final boolean prev = i > 0 && Double.isFinite(v[i - 1]);
+            if (next) {
+                LinePlot.segment(g, cx, cy, xOf.applyAsInt(i + 1), yOf.applyAsInt(v[i + 1]), line.colour(), base);
+            } else if (!prev) {
+                RenderUtil.rect(g, cx - 1, cy - 1, 3, 3, line.colour());
+            }
+            if (i == hovered) {
+                RenderUtil.rect(g, cx - 2, cy - 2, 5, 5, Theme.CARD);
+                RenderUtil.rect(g, cx - 1, cy - 1, 3, 3, line.colour());
+            }
+        }
+    }
+
+    private static List<String> lineTooltip(LineChart chart, int index) {
+        final Bar bar = chart.grid().get(index);
+        final List<String> lines = new ArrayList<>();
+        lines.add(bar.tooltipLabel());
+        if (bar.future() <= 0f) {
+            lines.add("In the future");
+            return lines;
+        }
+        final float tracked = bar.trackedShare();
+        for (Line line : chart.lines()) {
+            final double v = index < line.values().length ? line.values()[index] : Double.NaN;
+            final String text = Double.isFinite(v) ? value(v, chart.format())
+                    : tracked <= 0f ? "not tracked" : "no data";
+            lines.add(chart.lines().size() > 1 ? line.label() + ": " + text : text);
+        }
+        if (tracked > 0f && tracked < 0.995f) {
+            lines.add(Format.percent(tracked) + " tracked");
+        }
+        return lines;
+    }
+
+    // ------------------------------------------------------------------ breakdown
+
+    /** Colour of part {@code i} of a breakdown. */
+    static int sliceColour(Slice slice, int i) {
+        return OTHER.equals(slice.label()) || i >= PALETTE.length ? OTHER_COLOUR : PALETTE[i];
+    }
+
+    private static void renderBreakdown(GuiGraphicsExtractor g, Breakdown breakdown, int x, int y, int w, int h,
+                                        int mouseX, int mouseY, Tooltip tooltip) {
+        card(g, x, y, w, h);
+        UiText.draw(g, UiText.ellipsize(breakdown.title(), w - 2 * PAD, UiText.Weight.SEMIBOLD), x + PAD, y + PAD - 1,
+                Theme.TEXT, UiText.Weight.SEMIBOLD);
+        final List<Slice> slices = breakdown.slices();
+        final int left = x + PAD;
+        final int right = x + w - PAD;
+        final int bw = right - left;
+        final int by = y + PAD + TITLE_H - 2;
+        double total = 0;
+        for (Slice slice : slices) {
+            total += Math.max(0, slice.value());
+        }
+        if (slices.isEmpty() || total <= 0) {
+            RenderUtil.roundedRect(g, left, by, bw, BREAKDOWN_BAR_H, 3, Theme.TRACK);
+            UiText.draw(g, breakdown.empty(), left, by + BREAKDOWN_BAR_H + 6, Theme.TEXT_FAINT);
+            return;
+        }
+        final int[] starts = new int[slices.size() + 1];
+        double acc = 0;
+        for (int i = 0; i < slices.size(); i++) {
+            starts[i] = left + (int) Math.round(bw * acc / total);
+            acc += Math.max(0, slices.get(i).value());
+        }
+        starts[slices.size()] = right;
+        // the hovered part: on the bar or on its legend row
+        int hovered = -1;
+        if (RenderUtil.inside(mouseX, mouseY, left, by - 2, bw, BREAKDOWN_BAR_H + 4)) {
+            for (int i = 0; i < slices.size(); i++) {
+                if (mouseX >= starts[i] && mouseX < starts[i + 1]) {
+                    hovered = i;
+                }
+            }
+        }
+        final int ly0 = by + BREAKDOWN_BAR_H + 6;
+        if (hovered < 0 && RenderUtil.inside(mouseX, mouseY, left - 3, ly0 - 2, bw + 6, slices.size() * ROW_H)) {
+            hovered = Math.min(slices.size() - 1, (mouseY - ly0 + 2) / ROW_H);
+        }
+        for (int i = 0; i < slices.size(); i++) {
+            // a 1 px gap in the card colour between parts
+            final int sw = starts[i + 1] - starts[i] - (i + 1 < slices.size() ? 1 : 0);
+            if (sw <= 0) {
+                continue;
+            }
+            final boolean first = i == 0;
+            final boolean last = i + 1 == slices.size();
+            int colour = sliceColour(slices.get(i), i);
+            if (hovered >= 0 && hovered != i) {
+                colour = RenderUtil.withAlpha(colour, 0.45f);
+            }
+            RenderUtil.roundedRect(g, starts[i], by, sw, BREAKDOWN_BAR_H, Math.min(3, sw / 2), colour, first, last,
+                    first, last);
+        }
+        final int shareW = UiText.width("100%") + 8;
+        int valueW = 0;
+        for (Slice slice : slices) {
+            valueW = Math.max(valueW, UiText.width(value(slice.value(), breakdown.format())));
+        }
+        valueW += 8;
+        int ly = ly0;
+        for (int i = 0; i < slices.size(); i++) {
+            final Slice slice = slices.get(i);
+            if (i == hovered) {
+                RenderUtil.roundedRect(g, left - 3, ly - 2, bw + 6, ROW_H, 3, Theme.HOVER_OVERLAY);
+            }
+            RenderUtil.roundedRect(g, left, ly, 7, 7, 2, sliceColour(slice, i));
+            UiText.draw(g, UiText.ellipsize(slice.label(), bw - 12 - valueW - shareW), left + 11, ly, Theme.TEXT);
+            UiText.drawRight(g, value(slice.value(), breakdown.format()), right - shareW, ly, Theme.TEXT_MUTED);
+            UiText.drawRight(g, Format.percent(Math.max(0, slice.value()) / total), right, ly, Theme.TEXT_FAINT);
+            ly += ROW_H;
+        }
+        if (hovered >= 0) {
+            final Slice slice = slices.get(hovered);
+            final List<String> lines = new ArrayList<>();
+            lines.add(slice.label());
+            lines.add(value(slice.value(), breakdown.format()) + " (" + Format.percent(Math.max(0, slice.value())
+                    / total) + ")");
+            if (!slice.detail().isEmpty()) {
+                lines.add(slice.detail());
+            }
+            // below the title: the bar and the legend rows
+            tooltip.set(mouseX, mouseY, lines, x, by, w, y + h - by);
+        }
+    }
+
+    // ------------------------------------------------------------------ chips
+
+    private static void renderChips(GuiGraphicsExtractor g, Chips chips, int x, int y, int w, int mouseX, int mouseY,
+                                    Tooltip tooltip) {
+        int cx = x;
+        if (!chips.label().isEmpty()) {
+            UiText.draw(g, chips.label(), cx, y + 5, Theme.TEXT_MUTED);
+            cx += UiText.width(chips.label()) + 8;
+        }
+        for (Chip chip : chips.chips()) {
+            final int cw = UiText.width(chip.label()) + 14;
+            if (cx + cw > x + w) {
+                break;
+            }
+            final boolean hover = RenderUtil.inside(mouseX, mouseY, cx, y + 1, cw, CHIPS_H - 2);
+            final int bg = chip.selected() ? Theme.ACCENT_SOFT : hover ? Theme.CARD_HOVER : Theme.CARD;
+            RenderUtil.roundedRect(g, cx, y + 1, cw, CHIPS_H - 2, 7, bg);
+            UiText.draw(g, chip.label(), cx + 7, y + 5, chip.selected() ? Theme.TEXT : Theme.TEXT_MUTED);
+            if (!chip.selected()) {
+                tooltip.clicks.add(new Click(cx, y + 1, cw, CHIPS_H - 2, chip.action()));
+            }
+            cx += cw + 4;
+        }
+    }
+
+    static String value(double v, ValueFormat format) {
         return switch (format) {
             case COINS -> Format.compact(v);
             case DURATION -> Format.duration(Math.round(v));
             case COUNT -> Format.compact(Math.round(v));
+            case DECIMAL -> Math.abs(v) >= 100 ? Format.compact(v) : String.format(java.util.Locale.ROOT, "%.2f", v);
         };
     }
 

@@ -96,6 +96,8 @@ public final class BiDashboardScreen extends Screen {
     private @Nullable CompletableFuture<CoopStateDto> coopState;
     private @Nullable String coopStateProfile;
     private long loadStartedAt;
+    /** The {@link TrackersTab#version()} the shown Trackers data was loaded for. */
+    private int trackerVersion = TrackersTab.version();
     private @Nullable List<Block> blocks;
     private long blocksBuiltAt;
     private @Nullable QueryException problem;
@@ -219,6 +221,11 @@ public final class BiDashboardScreen extends Screen {
     /** Starts (or keeps) the requests for the current tab, range and profile; never waits. */
     private void updateData() {
         final long now = System.currentTimeMillis();
+        if (tab == DashboardTabs.TRACKERS && trackerVersion != TrackersTab.version()) {
+            // another tracker or key was picked: its own requests
+            trackerVersion = TrackersTab.version();
+            reload();
+        }
         if (tab == DashboardTabs.COOP && range.local()) {
             if (blocks == null) {
                 blocks = tab.blocks(new DashboardData.LocalView(BiRecorder.getInstance().cache()), range);
@@ -647,6 +654,20 @@ public final class BiDashboardScreen extends Screen {
                 }
                 y += h + BlockRenderer.GAP;
             }
+            // a tooltip's area: only the part of its plot that is scrolled into view
+            if (tooltip.areaW > 0) {
+                final int top = Math.max(tooltip.areaY, vy);
+                tooltip.areaH = Math.max(0, Math.min(tooltip.areaY + tooltip.areaH, vy + vh) - top);
+                tooltip.areaY = top;
+            }
+            // chips the blocks drew: clickable where they are visible
+            for (BlockRenderer.Click click : tooltip.clicks) {
+                final int top = Math.max(click.y(), vy);
+                final int bottom = Math.min(click.y() + click.h(), vy + vh);
+                if (bottom > top) {
+                    hits.add(new Hit(click.x(), top, click.w(), bottom - top, click.action()));
+                }
+            }
         } else if (problem != null) {
             renderProblem(g, mx, my, problem);
         } else {
@@ -751,14 +772,29 @@ public final class BiDashboardScreen extends Screen {
         }
         w += 12;
         final int h = tooltip.lines.size() * 10 + 8;
+        // the plot the tooltip belongs to (or the screen): right of and above the mouse, flipped left / down near
+        // the area's edges, then pushed inside it, so it never covers the card's title or legend
+        final boolean area = tooltip.areaW > 0;
+        final int left = area ? tooltip.areaX : 4;
+        final int top = area ? tooltip.areaY : 4;
+        final int right = area ? tooltip.areaX + tooltip.areaW : sw - 4;
+        final int bottom = area ? tooltip.areaY + tooltip.areaH : sh - 4;
         int x = tooltip.x + 10;
         int y = tooltip.y - h - 4;
-        if (x + w > sw - 4) {
+        if (x + w > right) {
             x = tooltip.x - w - 10;
         }
-        if (y < 4) {
+        if (x < left) {
+            x = Math.max(left, right - w);
+        }
+        if (y < top) {
             y = tooltip.y + 14;
         }
+        if (y + h > bottom) {
+            y = Math.max(top, bottom - h);
+        }
+        x = Math.clamp(x, 4, Math.max(4, sw - 4 - w));
+        y = Math.clamp(y, 4, Math.max(4, sh - 4 - h));
         RenderUtil.roundedRectWithBorder(g, x, y, w, h, 4, Theme.POPOVER, Theme.POPOVER_BORDER);
         int ly = y + 5;
         for (int i = 0; i < tooltip.lines.size(); i++) {

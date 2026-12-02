@@ -262,6 +262,70 @@ class StatsApiTest extends BiApiTestSupport {
     }
 
     @Test
+    void seriesLastIsTheNewestSnapshotPerBucket() throws Exception {
+        long monday = Instant.parse("2026-11-16T00:00:00Z").toEpochMilli();
+        ingest(ev("coins.purse", "SNAPSHOT", monday + 10 * HOUR + 5 * 60_000).amount(100).dto(),
+                // newer reading in another 15-minute slice of the same hour wins
+                ev("coins.purse", "SNAPSHOT", monday + 10 * HOUR + 50 * 60_000).amount(300).dto(),
+                ev("coins.purse", "SNAPSHOT", monday + 10 * HOUR + 20 * 60_000).amount(200).dto(),
+                // a second key is added to the first
+                ev("coins.purse", "SNAPSHOT", monday + 10 * HOUR + 1).key("PIGGY").amount(7).dto(),
+                ev("coins.purse", "SNAPSHOT", monday + 12 * HOUR).amount(50).dto(),
+                // not a snapshot: counted in the sums, never the last reading
+                ev("coins.purse", "DELTA", monday + 12 * HOUR + 1).amount(9999).dto());
+
+        String path = ApiPaths.STATS_SERIES + "?type=coins.purse&bucket=HOUR&from=" + monday;
+        assertThat(getJson(path + "&last=true", SeriesResponse.class).points())
+                .extracting(SeriesPoint::bucketStart, SeriesPoint::count, SeriesPoint::last).containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(monday + 10 * HOUR, 4L, 307.0),
+                        org.assertj.core.groups.Tuple.tuple(monday + 12 * HOUR, 2L, 50.0));
+        assertThat(getJson(path + "&last=TRUE&key=PIGGY", SeriesResponse.class).points())
+                .extracting(SeriesPoint::last).containsExactly(7.0);
+        // without the flag nothing is computed
+        assertThat(getJson(path, SeriesResponse.class).points()).extracting(SeriesPoint::last)
+                .containsOnlyNulls();
+        mvc.perform(get(path + "&last=yes").header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void attributeFilterMatchesExactlyOnePair() throws Exception {
+        ingest(ev("drop.item", "DELTA", T0).key("A").coins(1).attributes(Map.of("slayerBoss", "REVENANT_5",
+                        "activity", "Slayer")).dto(),
+                ev("drop.item", "DELTA", T0 + 1).key("B").coins(2).attributes(Map.of("slayerBoss", "REVENANT_5")).dto(),
+                // another value, a longer value and '_' as a wildcard must not match
+                ev("drop.item", "DELTA", T0 + 2).key("A").coins(4).attributes(Map.of("slayerBoss", "REVENANT_4")).dto(),
+                ev("drop.item", "DELTA", T0 + 3).key("A").coins(8).attributes(Map.of("slayerBoss", "REVENANT_50")).dto(),
+                ev("drop.item", "DELTA", T0 + 4).key("A").coins(16).attributes(Map.of("slayerBoss", "REVENANTx5")).dto(),
+                // the pair inside another attribute's value is escaped in the JSON text: no match
+                ev("drop.item", "DELTA", T0 + 5).key("A").coins(32)
+                        .attributes(Map.of("note", "\"slayerBoss\":\"REVENANT_5\"")).dto(),
+                ev("drop.item", "DELTA", T0 + 6).key("A").coins(64).dto(),
+                ev("profit.gain", "DELTA", T0 + 7).key("Slayer").coins(-100)
+                        .attributes(Map.of("slayerBoss", "REVENANT_5")).dto());
+        String attr = "&attr=slayerBoss:REVENANT_5";
+
+        TotalsResponse totals = getJson(ApiPaths.STATS_TOTALS + "?types=drop.item" + attr, TotalsResponse.class);
+        assertThat(totals.rows()).extracting(StatRow::group, StatRow::count, StatRow::coins)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("drop.item", 2L, 3.0));
+        BreakdownResponse byItem = getJson(ApiPaths.STATS_BREAKDOWN + "?type=drop.item&groupBy=key" + attr,
+                BreakdownResponse.class);
+        assertThat(byItem.rows()).extracting(StatRow::group, StatRow::coins).containsExactly(
+                org.assertj.core.groups.Tuple.tuple("B", 2.0), org.assertj.core.groups.Tuple.tuple("A", 1.0));
+        assertThat(getJson(ApiPaths.STATS_SERIES + "?type=profit.gain&bucket=DAY" + attr, SeriesResponse.class)
+                .points()).extracting(SeriesPoint::coins).containsExactly(-100.0);
+        assertThat(getJson(ApiPaths.EVENTS + "?types=drop.item&attr=activity:Slayer",
+                de.vantrex.skysens.shared.bi.api.EventPage.class).events()).hasSize(1);
+
+        for (String bad : new String[] {"slayerBoss", ":x", "slayer%22Boss:x", "slayerBoss:", "1a:x",
+                "slayerBoss:a%22b", "slayerBoss:a%5Cb"}) {
+            mvc.perform(get(ApiPaths.STATS_TOTALS + "?attr=" + bad).header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value(ApiErrorCodes.INVALID_REQUEST));
+        }
+    }
+
+    @Test
     void latestReturnsNewestSnapshotPerKey() throws Exception {
         ingest(ev("coins.purse", "SNAPSHOT", T0).amount(100).dto(),
                 ev("coins.purse", "SNAPSHOT", T0 + 5).amount(250).dto(),
