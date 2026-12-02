@@ -23,9 +23,16 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    // JWT signing/verification (HS256). Not managed by the Spring Boot BOM, so the version is pinned here.
+    implementation("com.nimbusds:nimbus-jose-jwt:10.9.1")
     runtimeOnly("com.h2database:h2")
+    // prod profile: PostgreSQL. Flyway needs its PostgreSQL module since Flyway 10.
+    runtimeOnly("org.postgresql:postgresql")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

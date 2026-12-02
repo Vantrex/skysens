@@ -1,0 +1,5 @@
+# Tests run the default profile (in-memory H2) plus this. Test-only secret, not used anywhere else.
+skysens:
+  auth:
+    public-origin: http://localhost:8080
+    jwt-secret: test-only-secret-0123456789abcdef0123456789abcdef

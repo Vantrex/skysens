@@ -1,7 +1,8 @@
 # Testing changes
 
 The mod has no automated tests. A change to it is verified by building it and checking it in the game.
-The backend has a Spring context test that `build` runs (in-memory H2).
+`shared` and `backend` have JUnit tests that `build` runs (the backend's with an in-memory H2 and a mocked Mojang
+session server; no test calls Mojang).
 
 ## Build
 
@@ -20,6 +21,41 @@ sh ./gradlew :backend:bootRun
 
 Starts on port 8080 with the `local` profile (H2 file database in `backend/data/`). Check `http://localhost:8080/api/status`.
 Stopping Gradle may leave the backend JVM running; stop the process that listens on port 8080.
+
+Try the login endpoints (bash/Git Bash):
+
+```bash
+# Challenge (step 1 of the Mojang handshake)
+curl -s -X POST localhost:8080/api/v1/auth/challenge -H 'Content-Type: application/json' -d '{"username":"Notch"}'
+# Verify with an unknown id: 401 {"code":"challenge_invalid",...}. Verifying a real id twice gives the same on the
+# second call (single use); the first call asks Mojang and answers 401 not_joined unless the client joined.
+curl -s -X POST localhost:8080/api/v1/auth/verify -H 'Content-Type: application/json' -d '{"challengeId":"nope"}'
+# Dev login (local profile only, loopback only): a token for the offline UUID of the name
+curl -s -X POST localhost:8080/api/v1/auth/dev -H 'Content-Type: application/json' -d '{"username":"Player123"}'
+# Any other /api/v1 path needs the token: 401 without, 404 with it for a path that doesn't exist yet
+curl -s -i localhost:8080/api/v1/events -H "Authorization: Bearer <token>"
+```
+
+The real handshake (`/auth/verify` returning a token) needs a client with a Mojang session, i.e. the release jar in
+a normal launcher; the dev client's offline account uses `/auth/dev`.
+
+### Backend configuration
+
+| Property | Env variable (prod) | Meaning |
+|---|---|---|
+| `skysens.auth.public-origin` | `SKYSENS_PUBLIC_ORIGIN` | The backend URL the mod is configured with, e.g. `https://bi.example.com`. Part of the Mojang `serverId`, so it must match the mod's `backendUrl` origin exactly (after normalisation, see `JoinHash`) |
+| `skysens.auth.jwt-secret` | `SKYSENS_JWT_SECRET` | HS256 secret for the backend's tokens, at least 32 bytes, e.g. `openssl rand -base64 48`. Never commit it. Locally optional: without it a random one is generated per start (tokens then end with a restart) |
+| `spring.datasource.url` / `username` / `password` | `SKYSENS_DB_URL` / `SKYSENS_DB_USERNAME` / `SKYSENS_DB_PASSWORD` | PostgreSQL, e.g. `jdbc:postgresql://localhost:5432/skysens` |
+| `skysens.auth.dev-login` | (never) | Enables `POST /api/v1/auth/dev`. Only `application-local.yml` sets it |
+| `skysens.auth.rate-limit.per-ip` / `per-username` / `window` | | Auth endpoint limits, default 20 / 5 per minute |
+
+Profiles: `local` (bootRun default: H2 file database, dev login, generated secret), none (in-memory H2, tests) and
+`prod` (`-Dspring.profiles.active=prod` or `SPRING_PROFILES_ACTIVE=prod`; PostgreSQL, every value above from the
+environment, startup fails if one is missing). All H2 URLs use `MODE=PostgreSQL`; Flyway creates the schema.
+
+The client IP for rate limits and the dev-login loopback check is the TCP peer; forwarded headers are never trusted.
+Behind a reverse proxy every client would share the proxy's IP, so the per-IP limit needs revisiting when hosting is
+set up.
 
 ## Dev client (offline, singleplayer)
 

@@ -1,0 +1,14 @@
+# Production: PostgreSQL. Everything secret or host-specific comes from environment variables; startup fails if a
+# required one is missing. See docs/testing.md (Backend) for the list.
+spring:
+  datasource:
+    url: ${SKYSENS_DB_URL}
+    username: ${SKYSENS_DB_USERNAME}
+    password: ${SKYSENS_DB_PASSWORD}
+
+skysens:
+  auth:
+    public-origin: ${SKYSENS_PUBLIC_ORIGIN}
+    jwt-secret: ${SKYSENS_JWT_SECRET}
+    generate-dev-secret: false
+    dev-login: false

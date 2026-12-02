@@ -3,15 +3,31 @@ spring:
   application:
     name: skysens-backend
   datasource:
-    url: jdbc:h2:mem:skysens;DB_CLOSE_DELAY=-1
+    # PostgreSQL compatibility mode, so the SQL that runs here also runs on PostgreSQL (prod).
+    url: jdbc:h2:mem:skysens;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
     username: sa
     password: ""
+  mvc:
+    # Never log request details: the Authorization header carries the backend token.
+    log-request-details: false
 
 server:
   port: 8080
+  # The client IP for rate limits and the dev-login loopback check is the TCP peer. Forwarded headers
+  # (X-Forwarded-For, Forwarded) are not trusted in any profile; see docs/architecture/bi.md#auth.
+  forward-headers-strategy: none
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+
+skysens:
+  auth:
+    # Origin the mod is configured with (scheme://host[:port]). Part of the Mojang serverId and the token issuer.
+    public-origin: http://localhost:8080
+    # HS256 secret, at least 32 bytes. Never commit a real one; prod reads SKYSENS_JWT_SECRET.
+    jwt-secret: ""
+    generate-dev-secret: false
+    dev-login: false

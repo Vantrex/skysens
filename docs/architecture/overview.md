@@ -17,7 +17,10 @@ Dependencies: `mod` → `shared` ← `backend`. The mod and the backend never de
 `run/` at the repository root (set via `runDir("../run")` in `mod/build.gradle.kts`).
 `sh ./gradlew :backend:bootRun` starts the backend on port 8080 with the `local` profile, which keeps an H2 file
 database in `backend/data/` (git-ignored; delete it to start empty). Without a profile, e.g. in the backend's tests,
-H2 runs in memory. `GET /api/status` and `/actuator/health` show that it is up.
+H2 runs in memory; the `prod` profile uses PostgreSQL from environment variables. Flyway owns the schema
+(`backend/src/main/resources/db/migration/`). `GET /api/status` and `/actuator/health` show that it is up. Backend
+configuration (JWT secret, public origin, dev login) is in [testing.md](../testing.md#backend-configuration); the
+BI API and auth design in [bi.md](bi.md).
 
 ## Source sets
 
