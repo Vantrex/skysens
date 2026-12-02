@@ -4,6 +4,8 @@ import de.vantrex.skysens.client.bi.BiAuthService.LoginException;
 import de.vantrex.skysens.client.bi.BiAuthService.Session;
 import de.vantrex.skysens.client.bi.config.BiCategory;
 import de.vantrex.skysens.client.config.SkysensConfig;
+import de.vantrex.skysens.shared.bi.api.ApiPaths;
+import de.vantrex.skysens.shared.bi.api.DeleteResult;
 import de.vantrex.skysens.shared.bi.api.IngestResult;
 import de.vantrex.skysens.shared.bi.api.RejectedEvent;
 import de.vantrex.skysens.shared.bi.auth.JoinHash;
@@ -19,6 +21,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 /**
@@ -50,6 +53,8 @@ final class BiUploader {
     private static final long IDLE_MS = 15_000L;
     /** How long to wait for the Minecraft account while the game is still starting. */
     private static final long ACCOUNT_WAIT_MS = 1_000L;
+    /** How long a delete waits for the queue thread to drop the account's segments. */
+    private static final long QUEUE_PURGE_TIMEOUT_MS = 5_000L;
 
     private final BiQueue queue;
     private final BiBackendClient client;
@@ -70,6 +75,8 @@ final class BiUploader {
 
     // guarded by signal
     private boolean wakeRequested;
+    /** A delete-my-data request waiting for this thread, see {@link #requestDelete()}. */
+    private @Nullable CompletableFuture<Long> pendingDelete;
 
     BiUploader(@NotNull BiQueue queue, @NotNull BiBackendClient client, @NotNull BiAuthService auth,
                @NotNull BiStatus status, @NotNull BiMigration migration, @NotNull Supplier<UUID> account) {
@@ -106,6 +113,25 @@ final class BiUploader {
         }
     }
 
+    /**
+     * Deletes the player's data on the backend ({@code DELETE /me/data}), then this account's local upload queue, so
+     * nothing recorded before the delete is uploaded afterwards. Runs on this thread, between two uploads, so no
+     * batch can be in flight while it runs. Works with BI off too (an explicit request of the player): it then logs
+     * in once and forgets the token again. The future completes with the number of deleted events, or
+     * exceptionally with an {@link IOException} whose message says what went wrong.
+     * A second request while one is waiting gets the same future.
+     */
+    CompletableFuture<Long> requestDelete() {
+        synchronized (signal) {
+            if (pendingDelete == null) {
+                pendingDelete = new CompletableFuture<>();
+            }
+            wakeRequested = true;
+            signal.notifyAll();
+            return pendingDelete;
+        }
+    }
+
     private void loop() {
         while (true) {
             long sleepMs;
@@ -138,6 +164,15 @@ final class BiUploader {
             return ACCOUNT_WAIT_MS;
         }
         refreshQueueSize(player);
+        final CompletableFuture<Long> delete;
+        synchronized (signal) {
+            delete = pendingDelete;
+            pendingDelete = null;
+        }
+        if (delete != null) {
+            runDelete(player, delete);
+            return 0;
+        }
         final BiCategory config = SkysensConfig.getInstance().biCategory;
         if (!config.enabled) {
             status.state(BiStatus.State.OFF);
@@ -218,6 +253,55 @@ final class BiUploader {
         }
         recovered();
         return 0;
+    }
+
+    private void runDelete(UUID player, CompletableFuture<Long> result) {
+        final BiCategory config = SkysensConfig.getInstance().biCategory;
+        final boolean enabled = config.enabled;
+        try {
+            final String origin = JoinHash.normaliseOrigin(Objects.requireNonNullElse(config.backendUrl, ""));
+            Session session = auth.valid(origin, player);
+            if (session == null) {
+                session = auth.login(origin);
+            }
+            DeleteResult deleted;
+            try {
+                deleted = client.delete(origin, ApiPaths.ME_DATA, session.token(), DeleteResult.class);
+            } catch (BiHttpException e) {
+                if (e.status() != 401) {
+                    throw e;
+                }
+                auth.invalidate();
+                session = auth.login(origin);
+                deleted = client.delete(origin, ApiPaths.ME_DATA, session.token(), DeleteResult.class);
+            }
+            final int purged = queue.purge(player, QUEUE_PURGE_TIMEOUT_MS);
+            if (purged < 0) {
+                LOGGER.warn("[SkySens] BI: the local upload queue could not be cleared in time; events recorded "
+                        + "before the delete may be uploaded again");
+            }
+            refreshQueueSize(player);
+            final long count = deleted.deletedEvents() == null ? 0 : deleted.deletedEvents();
+            LOGGER.info("[SkySens] BI: deleted {} event(s) on {} and {} local queue file(s)", count, origin,
+                    Math.max(0, purged));
+            result.complete(count);
+        } catch (IOException | LoginException | IllegalArgumentException e) {
+            final String problem = switch (e) {
+                case BiHttpException http -> http.shortText();
+                case IOException io -> "backend unreachable, " + describe(io);
+                case IllegalArgumentException bad -> "the backend URL is not a valid http(s) URL";
+                default -> Objects.requireNonNullElse(e.getMessage(), e.getClass().getSimpleName());
+            };
+            LOGGER.warn("[SkySens] BI: deleting the data failed: {}", problem);
+            result.completeExceptionally(new IOException(problem, e));
+        } catch (RuntimeException e) {
+            result.completeExceptionally(e);
+            throw e;
+        } finally {
+            if (!enabled) {
+                auth.invalidate(); // BI off: the one login for the delete is not kept
+            }
+        }
     }
 
     private void upload(Session session, Path segment) throws IOException {

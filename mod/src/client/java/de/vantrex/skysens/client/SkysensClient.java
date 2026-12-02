@@ -84,6 +84,7 @@ public class SkysensClient implements ClientModInitializer {
         HudHandlers.register();
         ProfitService.getInstance(); // starts counting time on SkyBlock
         BiRecorder.getInstance().init(); // BI: session cache always, queue/upload only when enabled
+        de.vantrex.skysens.client.features.bi.BiCommands.init(); // lets the BI options open the dashboard
         DevUpdateService.getInstance().init();
     }
 
@@ -162,6 +163,7 @@ public class SkysensClient implements ClientModInitializer {
                                 return 1;
                             }))
                     .then(MacroCommands.node())
+                    .then(de.vantrex.skysens.client.features.bi.BiCommands.node())
                     .then(ClientCommands.literal("hud")
                             .executes(context -> {
                                 HudEditorScreen.open();

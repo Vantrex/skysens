@@ -132,6 +132,27 @@ Checklist:
 - [ ] The real Mojang handshake is tested with the release jar in a real launcher (premium account): BI on,
   Backend URL pointing at a backend whose `public-origin` is the same URL.
 
+### Dashboard (`/skysens bi`)
+
+Seed data: start the dev client with a fixed name (`sh ./gradlew runClient --args='--username BiDev'`), dev-login with
+the same name (`POST /auth/dev {"username":"BiDev"}`) and `POST /events` sessions over several days with gaps (no
+session on some days), `time.active`, `profit.gain`, `drop.*`, `bazaar.*`, `ah.*`, `coins.*`, extras, and a legacy import
+(`source: "import"`, no `profileId`, `profit.gain` key `ALL_TIME` with `legacyScope=overall` plus per-activity
+events, `drop.chest` key `LEGACY`).
+
+- [ ] Every tab in 7 days: KPIs, charts and tables filled; days without a session are hatched "not tracked", not zero.
+  Hovering a bar shows its values and the tracked share.
+- [ ] Today (hours), 30 days (days), All time (weeks): the legacy import is not in any chart or ranged number; on All
+  time the profit KPI says "incl. ... before BI" and "Profit by activity" has a "Before BI (imported)" row with the
+  `overall` value (not overall plus the activities).
+- [ ] Profile dropdown: each profile, "Unknown profile", "All profiles"; the import shows only in all/unknown.
+- [ ] Session: "This session, local" note, numbers from the session cache, no charts; works with BI off.
+- [ ] BI off: "BI is off" with "Open BI options" (opens the config on the BI category); no request in the backend log.
+- [ ] Backend stopped: "Backend unreachable" within a second, the game never stutters, Retry works once it is back.
+- [ ] Delete my data (sidebar link, BI options button, `/skysens bi delete` + `confirm`): 5 s disabled button, then
+  "Deleted N events", the dashboard is empty, the queue directory is empty. Backend down: a readable error, nothing
+  deleted. With BI off it still works (one login).
+
 ## On Hypixel
 
 Hypixel-only behaviour (chat commands, bazaar, dungeons, prices) is tested by the user in their own launcher instance.

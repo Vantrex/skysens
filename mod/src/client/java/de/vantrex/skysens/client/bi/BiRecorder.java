@@ -48,11 +48,14 @@ public final class BiRecorder {
     private final Set<String> invalidTypesLogged = new HashSet<>();
     private @Nullable BiQueue queue;
     private @Nullable BiUploader uploader;
+    private @Nullable BiQueryService queries;
     private volatile boolean capWarned;
     private volatile boolean capLogged;
     private volatile boolean capWarningPending;
     /** Client thread only. */
     private @Nullable String lastBackendUrl;
+    /** Opens the dashboard ({@code true}: with the delete confirmation); set by {@code features/bi}. */
+    private @Nullable java.util.function.Consumer<Boolean> dashboardOpener;
 
     private BiRecorder() {
     }
@@ -69,6 +72,7 @@ public final class BiRecorder {
         final BiAuthService auth = new BiAuthService(client);
         this.queue = queue;
         this.uploader = new BiUploader(queue, client, auth, status, new BiMigration(), BiRecorder::account);
+        this.queries = new BiQueryService(client, auth, uploader, BiRecorder::account);
         tracker.register();
         new BiExtrasRecorder(this).register();
         // runs before the shutdown hooks; only local disk work, the upload on quit is best effort
@@ -132,6 +136,23 @@ public final class BiRecorder {
     /** Totals of the current SkyBlock session, available whether BI is on or off. */
     public BiSessionCache cache() {
         return cache;
+    }
+
+    /** Backend reads for the dashboard (and the delete-my-data request). Null before {@link #init()}. */
+    public @Nullable BiQueryService queries() {
+        return queries;
+    }
+
+    /** Set once at startup by the dashboard feature, so the BI options can open it without depending on it. */
+    public void setDashboardOpener(@NotNull java.util.function.Consumer<Boolean> opener) {
+        this.dashboardOpener = opener;
+    }
+
+    /** Opens the BI dashboard; {@code confirmDelete} opens its delete-my-data confirmation. */
+    public void openDashboard(boolean confirmDelete) {
+        if (dashboardOpener != null) {
+            dashboardOpener.accept(confirmDelete);
+        }
     }
 
     /** Upload state for the options screen. */
