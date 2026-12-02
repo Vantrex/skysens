@@ -25,7 +25,8 @@ class TradeLineParserTest {
     void buyOrderPlaced() {
         final Trade t = parse("[Bazaar] Buy Order Setup! 1x Booster Cookie for 13,718,179 coins.");
         assertEquals("bazaar.order.placed", t.type());
-        assertEquals("Booster Cookie", t.key());
+        assertEquals("BOOSTER_COOKIE", t.key());
+        assertEquals("Booster Cookie", t.attributes().get("item"));
         assertEquals(1.0, t.amount());
         assertEquals(-13_718_179.0, t.coins());
         assertEquals("BUY", t.attributes().get("side"));
@@ -62,7 +63,7 @@ class TradeLineParserTest {
     void sellClaimHasCoinsAndTax() {
         final Trade t = parse("[Bazaar] Claimed 774,855 coins from selling 2x Feast Flask at 391,836 each!");
         assertEquals(774_855.0, t.coins());
-        assertEquals("Feast Flask", t.key());
+        assertEquals("FEAST_FLASK", t.key());
         assertEquals("391836", t.attributes().get("pricePerUnit"));
         assertEquals("8817", t.attributes().get("tax"));
     }
@@ -73,7 +74,8 @@ class TradeLineParserTest {
         assertEquals(1_720_294.0, buy.coins());
         assertNull(buy.key());
         final Trade sell = parse("[Bazaar] Cancelled! Refunded 2x Turbo-Warts I from cancelling Sell Offer!");
-        assertEquals("Turbo-Warts I", sell.key());
+        assertEquals("ENCHANTMENT_TURBO_WARTS_1", sell.key());
+        assertEquals("Turbo-Warts I", sell.attributes().get("item"));
         assertEquals(2.0, sell.amount());
         assertEquals(0.0, sell.coins());
     }
@@ -90,8 +92,10 @@ class TradeLineParserTest {
 
     @Test
     void symbolsInItemNames() {
-        assertEquals("❁ Flawless Jasper Gemstone",
-                parse("[Bazaar] Bought 1x ❁ Flawless Jasper Gemstone for 1,000 coins!").key());
+        final Trade t = parse("[Bazaar] Bought 1x ❁ Flawless Jasper Gemstone for 1,000 coins!");
+        assertEquals("FLAWLESS_JASPER_GEMSTONE", t.key());
+        assertEquals("❁ Flawless Jasper Gemstone", t.attributes().get("item"));
+        assertEquals("ESSENCE_WITHER", parse("[Bazaar] Bought 5x Wither Essence for 100 coins!").key());
     }
 
     @Test
@@ -142,7 +146,8 @@ class TradeLineParserTest {
         final Trade t = parse("You purchased Crimson Helmet ✪✪✪✪✪ for 240,000 coins!");
         assertEquals("ah.bought", t.type());
         assertEquals(-240_000.0, t.coins());
-        assertEquals("Crimson Helmet ✪✪✪✪✪", t.key());
+        assertEquals("Crimson Helmet", t.key());
+        assertEquals("Crimson Helmet ✪✪✪✪✪", t.attributes().get("item"));
         ignored("You purchased Mining Frenzy I!");
         ignored("You purchased Remote Perk Shop!");
         ignored("Visit the Auction House to collect your item!");

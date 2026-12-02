@@ -19,12 +19,12 @@ class AuctionBidLinesTest {
     }
 
     @Test
-    @Disabled("TODO(bid-lines): needs the real line. Expect ah.bid, coins 0, price = bid")
+    @Disabled("TODO(bid-lines): needs the real line. Expect ah.bid, coins -bid, price = bid")
     void bidPlaced() {
     }
 
     @Test
-    @Disabled("TODO(bid-lines): needs the real line. Expect ah.bid, coins 0, price = new total bid")
+    @Disabled("TODO(bid-lines): needs the real line. Expect ah.bid, coins -extra, price = new total bid")
     void bidRaised() {
     }
 
@@ -34,12 +34,12 @@ class AuctionBidLinesTest {
     }
 
     @Test
-    @Disabled("TODO(bid-lines): needs the real line. Expect ah.bid.refunded, coins 0")
+    @Disabled("TODO(bid-lines): needs the real line. Expect ah.bid.refunded, coins +refund")
     void bidRefundCollected() {
     }
 
     @Test
-    @Disabled("TODO(bid-lines): needs the real line. Expect ah.bought, bin=false, coins = -final bid, booked once")
+    @Disabled("TODO(bid-lines): needs the real line. Expect ah.bought, bin=false, coins 0, price = final bid")
     void auctionWon() {
     }
 

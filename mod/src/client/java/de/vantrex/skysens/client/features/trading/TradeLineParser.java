@@ -184,8 +184,13 @@ public final class TradeLineParser {
         return AuctionBidLines.parse(text);
     }
 
-    private static Builder trade(String type, boolean mark, @Nullable String key, @Nullable Number amount, @Nullable Double coins) {
-        return new Builder(type, mark, key == null ? null : key.trim(), amount == null ? null : amount.doubleValue(), coins);
+    /** Bazaar keys are guessed item ids, AH keys the cleaned display name; the chat's name is always the {@code item} attribute. */
+    private static Builder trade(String type, boolean mark, @Nullable String name, @Nullable Number amount, @Nullable Double coins) {
+        final String shown = name == null ? null : name.trim();
+        final String key = shown == null ? null
+                : type.startsWith("bazaar.") ? TradeItemIds.guessId(shown) : TradeItemIds.cleanName(shown);
+        final Builder builder = new Builder(type, mark, key, amount == null ? null : amount.doubleValue(), coins);
+        return shown == null ? builder : builder.with(AttributeKeys.ITEM, shown);
     }
 
     private static final class Builder {
