@@ -715,8 +715,9 @@ recorded themselves and chose to share.
 ### Mod side (`bi/BiCoopShare`)
 
 - **Where grants come from**: once a second on the client thread, but only while the co-op widget is in the tab list
-  right now (`CoopMemberTracker.isLive()`, private island) and the profile id is known. That reading (other members,
-  without the player) becomes the wanted grant of that profile. Members only known from "X joined SkyBlock." chat
+  right now (`CoopMemberTracker.isLive()`, private island) and the profile id is known. The co-op stored under exactly
+  that profile id in `CoopRepository`, read from the tab list in the last 2 s (other members, without the player),
+  becomes the wanted grant of that profile; never another profile's cached co-op. Members only known from "X joined SkyBlock." chat
   lines or from an earlier run are never granted. `/bidev coop <profileId> [names]` sets it in the dev client.
 - **Sending** runs on the uploader thread after login, between uploads: sharing on and a wanted grant that differs
   from what was sent in this run (per backend and account) = one PUT. Each run sends once per visited co-op profile,

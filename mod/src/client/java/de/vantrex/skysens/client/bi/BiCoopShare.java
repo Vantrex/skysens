@@ -50,6 +50,8 @@ final class BiCoopShare {
     static final String SHARED_KEY_PREFIX = "bi.coopShared.";
     private static final Gson GSON = new Gson();
     private static final int READ_TICKS = 20;
+    /** How old the tab list reading of the co-op may be (the tracker reads it once a second). */
+    private static final long LIVE_MS = 2_000L;
     private static final long MIN_BACKOFF_MS = 30_000L;
     private static final long MAX_BACKOFF_MS = 10 * 60_000L;
 
@@ -98,8 +100,10 @@ final class BiCoopShare {
         if (!tracker.isLive() || !EventValidator.isUuid(profileId)) {
             return;
         }
-        final CoopRepository.Coop coop = tracker.getCoop();
-        if (coop == null) {
+        // exactly this profile's co-op, read from the tab list just now: never another profile's cached members
+        final CoopRepository.Coop coop = RepositoryRegistry.COOP_REPOSITORY == null ? null
+                : RepositoryRegistry.COOP_REPOSITORY.profiles.get(profileId);
+        if (coop == null || System.currentTimeMillis() - coop.lastSeenAt > LIVE_MS) {
             return;
         }
         final List<String> names = new ArrayList<>();
