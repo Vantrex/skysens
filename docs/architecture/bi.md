@@ -114,9 +114,12 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 | Extras (T010) | `pet.change`, `pet.levelup` | MARK | pet type | level | - | `rarity` |
 | Extras (T010) | `mining.event`, `garden.visitor`, `garden.pest` | MARK | event / visitor / pest | count | - | |
 | Extras (T010) | `mayor.change` | MARK | mayor | - | - | `perks` |
-| Extras (T010) | `coop.member.joined` / `coop.member.left` | MARK | member name | - | - | |
+| Extras (T010) | `coop.member.online` / `coop.member.offline` | MARK | member name | - | - | Presence: "X joined/left SkyBlock." |
+| Extras (T010) | `coop.member.added` / `coop.member.removed` | MARK | member name | - | - | Membership: added to / removed or kicked from the co-op |
 | Extras (T010) | `player.death` | MARK | cause (as parsed) | 1 | - | `island` from the envelope |
 | Extras (T010) | `bits.balance`, `motes.balance` | SNAPSHOT | - | balance | - | |
+
+Extras as recorded by `bi/BiExtrasRecorder` (listeners on the existing domain events, registered from `BiRecorder.init()`): `slayer.boss` on a completed quest (key = `SlayerTypeEnum` name + tier as Hypixel shows it: `REVENANT_5`, `TARANTULA_4`, `SVEN_4`, `VOIDGLOOM_4`, `INFERNO_4`, `RIFTSTALKER_5`; duration = quest start to kill, or boss spawn to kill when the start message was not seen; no `rngMeter` yet, the meter is read after the quest ends); `dungeon.run` with `class` = the selected class; `diana.treasure` key `COINS` (with `coins`) or the item id; `pet.change` skips despawns and the first tab list reading; `garden.visitor` is recorded when the sidebar visitor count rises (amount = how many; no name, the sidebar has none); `mayor.change` when the election data shows a different mayor than the last reading since start; `coop.member.online`/`offline` are the "X joined/left SkyBlock." presence messages of co-op members; `coop.member.added`/`removed` are real membership changes, diffed from the tab list widget by `CoopMemberTracker` (the first reading after start, rejoin or profile change is a baseline and fires nothing). Not recorded because the mod has no event for them: `garden.pest`, Kuudra tier. Dev check: `/bidev extras` fires one sample of each.
 
 ### v2 categories in the same envelope
 
@@ -601,6 +604,14 @@ It only holds aggregates (no per-event history), so it is imported as aggregates
 | `activities[name]` | `profit.gain` DELTA per activity, `key` = activity name, `coins` = its profit |
 | `dungeonChests` | `drop.chest` DELTA, `key` = `LEGACY`, `amount` = chests, `coins` = revenue - cost, attributes `revenue`, `cost` |
 | `day` / `dayStats` | Not imported (already part of `overall`) |
+
+Implemented by `bi/ProfitLegacyImport`, import name `profit` (permanent). Event ids are `importEventId(player, what)` with
+`what` = `profit.overall`, `profit.activity|<activity name>` and `profit.chests`. Empty entries (no events, no profit, no
+uptime) are skipped. The live side records `profit.gain` (`key` = activity, `coins` = amount) from every
+`ProfitService.record` call, `drop.item` (key = item id, `amount` = count, `coins` = value when the price is known,
+attributes `rarity`, `magicFind`, `activity`) from the rare drop chat messages in `LootShareFeature`, and `drop.chest`
+(key `DUNGEON_<floor>`, `DUNGEON` or `KUUDRA`; `coins` = revenue - cost) from `RewardChestFeature`. Sack-only gains
+are only a `profit.gain`; SkyHanni's trackers are read for `!profit` as before and are not recorded as events.
 
 The dashboard shows imported totals as one "before BI" bucket: they count in all-time totals but have no time
 distribution. Note `overall` already contains the activities, so the import events are tagged

@@ -70,6 +70,7 @@ public final class BiRecorder {
         this.queue = queue;
         this.uploader = new BiUploader(queue, client, auth, status, new BiMigration(), BiRecorder::account);
         tracker.register();
+        new BiExtrasRecorder(this).register();
         // runs before the shutdown hooks; only local disk work, the upload on quit is best effort
         ClientLifecycleEvents.CLIENT_STOPPING.register(client1 -> shutdown());
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
