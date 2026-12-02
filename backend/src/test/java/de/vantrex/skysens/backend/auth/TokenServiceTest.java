@@ -7,7 +7,10 @@ import de.vantrex.skysens.backend.MutableClock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class TokenServiceTest {
 
@@ -18,8 +21,14 @@ class TokenServiceTest {
     }
 
     private static AuthProperties properties(String origin, String secret, boolean generate, boolean requireHttps) {
-        return new AuthProperties(origin, secret, generate, Duration.ofHours(1), Duration.ofSeconds(30),
+        return new AuthProperties(origin, secret, generate, "build/tmp/test-jwt-secret", Duration.ofHours(1), Duration.ofSeconds(30),
                 100, false, "https://sessionserver.mojang.com", Duration.ofSeconds(5), requireHttps,
+                new AuthProperties.RateLimit(Duration.ofMinutes(1), 20));
+    }
+
+    private static AuthProperties devProperties(Path file) {
+        return new AuthProperties("http://localhost:8080", "", true, file.toString(), Duration.ofHours(1),
+                Duration.ofSeconds(30), 100, false, "https://sessionserver.mojang.com", Duration.ofSeconds(5), false,
                 new AuthProperties.RateLimit(Duration.ofMinutes(1), 20));
     }
 
@@ -49,9 +58,9 @@ class TokenServiceTest {
     }
 
     @Test
-    void generatedSecretsDiffer() {
-        TokenService a = new TokenService(clock, properties("", true));
-        TokenService b = new TokenService(clock, properties("", true));
+    void generatedSecretsDifferPerDataDirectory(@TempDir Path dir) {
+        TokenService a = new TokenService(clock, devProperties(dir.resolve("a").resolve("jwt-secret")));
+        TokenService b = new TokenService(clock, devProperties(dir.resolve("b").resolve("jwt-secret")));
         assertThat(b.verify(a.issue(UUID.randomUUID(), "Dev").token())).isEmpty();
     }
 
@@ -76,5 +85,31 @@ class TokenServiceTest {
         String token = service.issue(UUID.randomUUID(), "Steve").token();
         String tampered = token.substring(0, token.length() - 2) + (token.endsWith("A") ? "BB" : "AA");
         assertThat(service.verify(tampered)).isEmpty();
+    }
+
+    @Test
+    void devSecretIsGeneratedOnceAndReused(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("data").resolve("jwt-secret");
+        byte[] first = TokenService.devSecret(file);
+        assertThat(file).exists();
+        assertThat(first.length).isGreaterThanOrEqualTo(TokenService.MIN_SECRET_BYTES);
+        assertThat(TokenService.devSecret(file)).isEqualTo(first);
+
+        // A token from one "start" is valid after the next one.
+        AuthProperties props = devProperties(file);
+        UUID uuid = UUID.randomUUID();
+        String token = new TokenService(clock, props).issue(uuid, "Dev").token();
+        assertThat(new TokenService(clock, props).verify(token)).contains(new AuthenticatedPlayer(uuid, "Dev"));
+
+        // Deleting it (the data dir) resets the secret.
+        Files.delete(file);
+        assertThat(TokenService.devSecret(file)).isNotEqualTo(first);
+    }
+
+    @Test
+    void shortDevSecretFileIsReplaced(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("jwt-secret");
+        Files.writeString(file, "short");
+        assertThat(TokenService.devSecret(file).length).isGreaterThanOrEqualTo(TokenService.MIN_SECRET_BYTES);
     }
 }
