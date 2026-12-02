@@ -158,9 +158,20 @@ public final class BiQueryService {
      */
     public CompletableFuture<SeriesResponse> series(@NotNull Scope scope, @NotNull String type,
                                                     @NotNull SeriesBucket bucket) {
+        return series(scope, type, null, bucket, false);
+    }
+
+    /**
+     * As {@link #series(Scope, String, SeriesBucket)}, of one {@code key} (null: all keys); {@code last}: every point
+     * also carries the newest SNAPSHOT reading of its bucket ({@code SeriesPoint#last()}, purse over time).
+     */
+    public CompletableFuture<SeriesResponse> series(@NotNull Scope scope, @NotNull String type, @Nullable String key,
+                                                    @NotNull SeriesBucket bucket, boolean last) {
         final String zone = ZoneId.systemDefault().getId();
         final String path = ApiPaths.STATS_SERIES + params(scope).add(QueryParams.TYPE, type)
-                .add(QueryParams.BUCKET, bucket.name());
+                .add(QueryParams.KEY, key)
+                .add(QueryParams.BUCKET, bucket.name())
+                .add(QueryParams.LAST, last ? "true" : null);
         return cached(path + "#" + zone, () -> {
             try {
                 return fetch(path + "&" + QueryParams.TZ + "=" + encode(zone), SeriesResponse.class);

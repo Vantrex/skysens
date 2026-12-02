@@ -2,16 +2,23 @@ package de.vantrex.skysens.client.features.bi.dashboard;
 
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Bar;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Block;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Breakdown;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Kpi;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.KpiRow;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Line;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.LineChart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Note;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.NoteKind;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Pair;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Row;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Slice;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Table;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.ValueFormat;
 import de.vantrex.skysens.client.features.bi.dashboard.DashboardData.Needs;
+import de.vantrex.skysens.client.features.bi.dashboard.DashboardData.SeriesQuery;
+import de.vantrex.skysens.client.features.bi.dashboard.DataView.SeriesValues;
+import de.vantrex.skysens.client.ui.render.Theme;
 import de.vantrex.skysens.shared.bi.api.SnapshotDto;
 import de.vantrex.skysens.shared.bi.api.StatRow;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
@@ -22,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 
 /** The dashboard's tabs: what each one loads ({@link Needs}) and the blocks it shows for a {@link DataView}. */
 enum DashboardTabs {
@@ -29,8 +37,8 @@ enum DashboardTabs {
     OVERVIEW("Overview", "Profit, rates and time at a glance") {
         @Override
         Needs needs() {
-            return new Needs(List.of(EventTypes.PROFIT_GAIN, EventTypes.DROP_ITEM), List.of(EventTypes.PROFIT_GAIN),
-                    List.of());
+            return new Needs(List.of(EventTypes.PROFIT_GAIN, EventTypes.DROP_ITEM),
+                    List.of(EventTypes.PROFIT_GAIN, EventTypes.TIME_ACTIVE), List.of());
         }
 
         @Override
@@ -48,6 +56,8 @@ enum DashboardTabs {
             kpis.add(trackedKpi(view));
             out.add(new KpiRow(kpis));
             chart(view, range, "Profit", List.of(EventTypes.PROFIT_GAIN), ValueFormat.COINS, false, out);
+            profitLines(view, out);
+            out.add(new Pair(activityBreakdown(view), dropBreakdown(view)));
             out.add(new Pair(activityTable(view, before), dropTable(view, 8)));
             beforeBiNote(before, out);
         }
@@ -74,6 +84,10 @@ enum DashboardTabs {
                             Format.signedCoins(coins(chests)) + " profit"))));
             chart(view, range, "Profit", List.of(EventTypes.PROFIT_GAIN), ValueFormat.COINS, false, out);
             chart(view, range, "Drop value", List.of(EventTypes.DROP_ITEM), ValueFormat.COINS, false, out);
+            out.add(new Pair(dropBreakdown(view), new Breakdown("Reward chest profit by chest",
+                    slices(view.breakdown(EventTypes.DROP_CHEST), DashboardTabs::coins,
+                            row -> Format.count(Math.round(amount(row))) + " opened"),
+                    ValueFormat.COINS, "No profitable chests")));
             out.add(new Pair(activityTable(view, view.beforeBi()), table("Reward chests",
                     List.of("Chest", "Opened", "Profit"), view.breakdown(EventTypes.DROP_CHEST), 10,
                     row -> List.of(pretty(row.group()), Format.count(Math.round(amount(row))),
@@ -126,7 +140,8 @@ enum DashboardTabs {
         @Override
         Needs needs() {
             return new Needs(List.of(EventTypes.COINS_CHANGE), List.of(EventTypes.COINS_CHANGE),
-                    List.of(EventTypes.COINS_PURSE));
+                    List.of(EventTypes.COINS_PURSE),
+                    List.of(new SeriesQuery(PURSE, EventTypes.COINS_PURSE, null, true)));
         }
 
         @Override
@@ -140,6 +155,19 @@ enum DashboardTabs {
                     new Kpi("Purse", purse == null || purse.amount() == null ? "-" : Format.compact(purse.amount()),
                             "latest reading"))));
             chart(view, range, "Purse coins", List.of(EventTypes.COINS_CHANGE), ValueFormat.COINS, true, out);
+            final SeriesValues purseSeries = view.series(PURSE);
+            if (purseSeries != null) {
+                out.add(new LineChart("Purse at the end of each " + bucketName(range), purseSeries.grid(),
+                        List.of(new Line("Purse", Theme.ACCENT, pastOnly(purseSeries, purseSeries.last()))), ValueFormat.COINS,
+                        false, "No purse readings", view.chartNote(List.of())
+                        + (view.coopTotal() ? " Co-op total: the purses of the members who share, added up." : "")));
+            }
+            final List<StatRow> reasons = view.breakdown(EventTypes.COINS_CHANGE);
+            out.add(new Pair(
+                    new Breakdown("Where coins come from", slices(reasons, DashboardTabs::in, row -> ""),
+                            ValueFormat.COINS, "No coins in"),
+                    new Breakdown("Where coins go", slices(reasons, DashboardTabs::out, row -> ""),
+                            ValueFormat.COINS, "No coins out")));
             out.add(table("By reason", List.of("Reason", "In", "Out", "Net"), view.breakdown(EventTypes.COINS_CHANGE),
                     20, row -> List.of(pretty(row.group()), Format.compact(in(row)), Format.compact(out(row)),
                             Format.signedCoins(coins(row))), "No purse changes recorded"));
@@ -243,6 +271,13 @@ enum DashboardTabs {
         }
     };
 
+    /** Series id of the purse readings (Coins tab). */
+    private static final String PURSE = "purse";
+    /** A bucket needs this much active time for a profit per hour point (less is too noisy). */
+    private static final long MIN_RATE_ACTIVE_MS = 5 * 60_000L;
+    /** Breakdown parts before the rest is folded into "Other". */
+    private static final int BREAKDOWN_PARTS = 6;
+
     private static final List<String> SHOWN_ELSEWHERE = List.of(EventTypes.PROFIT_GAIN, EventTypes.DROP_ITEM,
             EventTypes.DROP_CHEST, EventTypes.COINS_CHANGE, EventTypes.COINS_PURSE, EventTypes.TIME_ACTIVE,
             EventTypes.ACTIVITY_SPAN, EventTypes.SLAYER_BOSS, EventTypes.DUNGEON_RUN, EventTypes.PLAYER_DEATH,
@@ -297,6 +332,99 @@ enum DashboardTabs {
         }
         out.add(new Chart(title + " per " + bucketName(range), bars, format, diverging, "In", "Out",
                 view.chartNote(types)));
+    }
+
+    /**
+     * The two profit lines of the Overview: cumulative profit over the range, and profit per active hour of each
+     * bucket. Buckets that were never tracked are gaps; the cumulative line goes on after a gap at the same level.
+     */
+    private static void profitLines(DataView view, List<Block> out) {
+        final SeriesValues profit = view.series(EventTypes.PROFIT_GAIN);
+        final SeriesValues active = view.series(EventTypes.TIME_ACTIVE);
+        if (profit == null || active == null) {
+            return;
+        }
+        final int n = profit.grid().size();
+        final double[] cumulative = new double[n];
+        final double[] rate = new double[n];
+        double sum = 0;
+        for (int i = 0; i < n; i++) {
+            final Bar bar = profit.grid().get(i);
+            sum += profit.coins()[i];
+            final boolean shown = bar.future() > 0f && (bar.trackedShare() > 0f || profit.hasData()[i]);
+            cumulative[i] = shown ? sum : Double.NaN;
+            final double activeMs = active.duration()[i];
+            rate[i] = bar.future() > 0f && activeMs >= MIN_RATE_ACTIVE_MS
+                    ? profit.coins()[i] / (activeMs / 3_600_000.0) : Double.NaN;
+        }
+        final String note = view.chartNote(List.of(EventTypes.PROFIT_GAIN));
+        out.add(new LineChart("Cumulative profit", profit.grid(),
+                List.of(new Line("Profit", Theme.ACCENT, cumulative)), ValueFormat.COINS, true,
+                "No profit recorded", null));
+        out.add(new LineChart("Profit per active hour", profit.grid(),
+                List.of(new Line("Profit / h", BlockRenderer.PALETTE[2], rate)), ValueFormat.COINS, true,
+                "Not enough active time", "A point needs at least " + MIN_RATE_ACTIVE_MS / 60_000L
+                + " minutes of active time in its bucket. " + note));
+    }
+
+    /** {@code values} with every bucket that lies wholly in the future blanked out. */
+    private static double[] pastOnly(SeriesValues series, double[] values) {
+        final double[] out = values.clone();
+        for (int i = 0; i < out.length && i < series.grid().size(); i++) {
+            if (series.grid().get(i).future() <= 0f) {
+                out[i] = Double.NaN;
+            }
+        }
+        return out;
+    }
+
+    /** Profit by activity as a breakdown; activities with a loss are left out of the bar and named below it. */
+    private static Breakdown activityBreakdown(DataView view) {
+        final List<StatRow> rows = view.breakdown(EventTypes.PROFIT_GAIN);
+        final List<String> losses = new ArrayList<>();
+        for (StatRow row : rows) {
+            if (coins(row) < 0) {
+                losses.add(pretty(row.group()) + " " + Format.signedCoins(coins(row)));
+            }
+        }
+        return new Breakdown(losses.isEmpty() ? "Where profit comes from"
+                : "Where profit comes from (losses: " + String.join(", ", losses) + ")",
+                slices(rows, DashboardTabs::coins, row -> Format.count(count(row)) + " gains"), ValueFormat.COINS,
+                "No profit recorded");
+    }
+
+    private static Breakdown dropBreakdown(DataView view) {
+        return new Breakdown("Top drops by value", slices(view.breakdown(EventTypes.DROP_ITEM), DashboardTabs::coins,
+                row -> Format.count(Math.round(amount(row))) + " dropped"), ValueFormat.COINS, "No rare drops");
+    }
+
+    /**
+     * The positive {@code value}s of {@code rows}, largest first, the first {@link #BREAKDOWN_PARTS} by name and the
+     * rest added up as "Other". {@code detail}: a tooltip line per row.
+     */
+    static List<Slice> slices(List<StatRow> rows, ToDoubleFunction<StatRow> value, Function<StatRow, String> detail) {
+        final List<StatRow> positive = new ArrayList<>();
+        for (StatRow row : rows) {
+            if (value.applyAsDouble(row) > 0) {
+                positive.add(row);
+            }
+        }
+        positive.sort((a, b) -> Double.compare(value.applyAsDouble(b), value.applyAsDouble(a)));
+        final List<Slice> out = new ArrayList<>();
+        double other = 0;
+        int folded = 0;
+        for (StatRow row : positive) {
+            if (out.size() < BREAKDOWN_PARTS) {
+                out.add(new Slice(pretty(row.group()), value.applyAsDouble(row), detail.apply(row)));
+            } else {
+                other += value.applyAsDouble(row);
+                folded++;
+            }
+        }
+        if (folded > 0) {
+            out.add(new Slice(BlockRenderer.OTHER, other, folded + " more"));
+        }
+        return out;
     }
 
     private static String bucketName(DashboardRange range) {

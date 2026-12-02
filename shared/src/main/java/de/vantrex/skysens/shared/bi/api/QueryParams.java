@@ -32,6 +32,17 @@ public final class QueryParams {
      * from Monday 00:00 local, DST included. Absent: {@code UTC}.
      */
     public static final String TZ = "tz";
+    /**
+     * {@code true}: every series point also carries {@link SeriesPoint#last()}, the newest {@code SNAPSHOT} reading in
+     * the bucket (purse over time). Absent or {@code false}: not computed.
+     */
+    public static final String LAST = "last";
+    /**
+     * {@code <name>:<value>}: only events whose attributes hold exactly this pair, e.g. {@code slayerBoss:REVENANT_5}
+     * (totals, breakdown, series, events). Name: a letter, then letters, digits and {@code _}; value: letters, digits,
+     * space and {@code _ . : ; , + -}. Attributes are filtered on, never grouped or summed.
+     */
+    public static final String ATTR = "attr";
     /** Maximum rows (breakdown) or page size (events). */
     public static final String LIMIT = "limit";
     /** Opaque {@link EventPage#nextCursor()} of the previous page (events). */

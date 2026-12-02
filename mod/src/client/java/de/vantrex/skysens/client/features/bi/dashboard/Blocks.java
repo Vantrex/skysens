@@ -13,7 +13,7 @@ final class Blocks {
     private Blocks() {
     }
 
-    sealed interface Block permits KpiRow, Chart, Table, Note, Pair {
+    sealed interface Block permits KpiRow, Chart, LineChart, Breakdown, Chips, Table, Note, Pair {
     }
 
     /** One headline number. {@code sub}: a small second line (e.g. "per hour", "of 7 days"). */
@@ -25,7 +25,9 @@ final class Blocks {
 
     /** How chart values are printed. */
     enum ValueFormat {
-        COINS, DURATION, COUNT
+        COINS, DURATION, COUNT,
+        /** A small ratio, e.g. drops per 100 runs: two decimals. */
+        DECIMAL
     }
 
     /**
@@ -57,6 +59,39 @@ final class Blocks {
      */
     record Chart(String title, List<Bar> bars, ValueFormat format, boolean diverging, String upLabel,
                  String downLabel, @Nullable String note) implements Block {
+    }
+
+    /** One line of a {@link LineChart}: a value per bucket of the chart's grid, {@code NaN} = no point (a gap). */
+    record Line(String label, int colour, double[] values) {
+    }
+
+    /**
+     * A line chart over time on the same bucket grid as {@link Chart} ({@code grid}: the buckets with their labels,
+     * "not tracked" spans and future part; their values are not used). A bucket without a value breaks the line, so
+     * untracked time is a gap, never a zero. {@code zeroBased}: the value axis always includes 0 (profit), else it
+     * fits the values (purse). {@code empty}: the text when no line has a single point.
+     */
+    record LineChart(String title, List<Bar> grid, List<Line> lines, ValueFormat format, boolean zeroBased,
+                     String empty, @Nullable String note) implements Block {
+    }
+
+    /** One part of a {@link Breakdown}. */
+    record Slice(String label, double value, String detail) {
+    }
+
+    /**
+     * Where a total comes from: one 100% stacked bar with a legend below (value and share per part). Parts are
+     * positive and sorted; the tab folds the tail into "Other".
+     */
+    record Breakdown(String title, List<Slice> slices, ValueFormat format, String empty) implements Block {
+    }
+
+    /** A clickable choice in a {@link Chips} row. */
+    record Chip(String label, boolean selected, Runnable action) {
+    }
+
+    /** A row of choices (e.g. which tracker and which boss); {@code label} on the left, may be empty. */
+    record Chips(String label, List<Chip> chips) implements Block {
     }
 
     /** A table row. {@code share}: 0..1 for the inline share bar behind the first column, or negative for none. */

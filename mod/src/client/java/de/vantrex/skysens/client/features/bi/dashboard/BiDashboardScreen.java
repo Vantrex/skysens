@@ -647,6 +647,14 @@ public final class BiDashboardScreen extends Screen {
                 }
                 y += h + BlockRenderer.GAP;
             }
+            // chips the blocks drew: clickable where they are visible
+            for (BlockRenderer.Click click : tooltip.clicks) {
+                final int top = Math.max(click.y(), vy);
+                final int bottom = Math.min(click.y() + click.h(), vy + vh);
+                if (bottom > top) {
+                    hits.add(new Hit(click.x(), top, click.w(), bottom - top, click.action()));
+                }
+            }
         } else if (problem != null) {
             renderProblem(g, mx, my, problem);
         } else {

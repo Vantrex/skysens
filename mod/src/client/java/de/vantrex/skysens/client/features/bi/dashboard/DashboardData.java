@@ -49,11 +49,25 @@ final class DashboardData {
     private DashboardData() {
     }
 
-    /** What a tab asks for besides the totals and the coverage, which are always loaded. */
-    record Needs(List<String> breakdowns, List<String> series, List<String> latest) {
+    /**
+     * What a tab asks for besides the totals and the coverage, which are always loaded. {@code series}: whole types
+     * (id = the type); {@code queries}: series of one key or with the newest snapshot per bucket.
+     */
+    record Needs(List<String> breakdowns, List<String> series, List<String> latest, List<SeriesQuery> queries) {
+        Needs(List<String> breakdowns, List<String> series, List<String> latest) {
+            this(breakdowns, series, latest, List.of());
+        }
+
         static Needs none() {
             return new Needs(List.of(), List.of(), List.of());
         }
+    }
+
+    /**
+     * One series request: {@code type}, optionally of one {@code key}; {@code last}: with the newest SNAPSHOT reading
+     * of each bucket. {@code id} names it for {@link DataView#series(String)}.
+     */
+    record SeriesQuery(String id, String type, @Nullable String key, boolean last) {
     }
 
     /** Result of {@link Load#poll()}: exactly one of the fields is set, or none while loading. */
@@ -75,6 +89,7 @@ final class DashboardData {
         private final CompletableFuture<CoverageResponse> coverage;
         private final Map<String, CompletableFuture<BreakdownResponse>> breakdowns = new LinkedHashMap<>();
         private final Map<String, CompletableFuture<SeriesResponse>> series = new LinkedHashMap<>();
+        private final Map<String, SeriesQuery> queryById = new LinkedHashMap<>();
         private final Map<String, CompletableFuture<LatestResponse>> latest = new LinkedHashMap<>();
         private final @Nullable CompletableFuture<List<EventDto>> imports;
         private final List<CompletableFuture<?>> all = new ArrayList<>();
@@ -95,6 +110,10 @@ final class DashboardData {
             final SeriesBucket bucket = Objects.requireNonNull(range.bucket());
             for (String type : needs.series()) {
                 series.put(type, add(queries.series(scope, type, bucket)));
+            }
+            for (SeriesQuery query : needs.queries()) {
+                queryById.put(query.id(), query);
+                series.put(query.id(), add(queries.series(scope, query.type(), query.key(), bucket, query.last())));
             }
             for (String type : needs.latest()) {
                 latest.put(type, add(queries.latest(latestScope, type)));
@@ -311,7 +330,7 @@ final class DashboardData {
                     v[2] += switch (format) {
                         case COINS -> point.coins() == null ? 0 : point.coins();
                         case DURATION -> point.durationMs() == null ? 0 : point.durationMs();
-                        case COUNT -> point.count() == null ? 0 : point.count();
+                        case COUNT, DECIMAL -> point.count() == null ? 0 : point.count();
                     };
                     present.put(point.bucketStart(), true);
                     first = Math.min(first, point.bucketStart());
@@ -382,6 +401,123 @@ final class DashboardData {
             return bars;
         }
 
+        private @Nullable List<Long> grid;
+        private final Map<String, SeriesValues> seriesValues = new HashMap<>();
+
+        @Override
+        public @Nullable SeriesValues series(@NotNull String id) {
+            final CompletableFuture<SeriesResponse> future = load.series.get(id);
+            if (future == null) {
+                return null;
+            }
+            final SeriesValues cached = seriesValues.get(id);
+            if (cached != null) {
+                return cached;
+            }
+            final List<Long> starts = sharedGrid();
+            if (starts == null) {
+                return null;
+            }
+            final SeriesBucket bucket = Objects.requireNonNull(load.range.bucket());
+            final int n = starts.size() - 1;
+            final double[] coins = new double[n];
+            final double[] count = new double[n];
+            final double[] duration = new double[n];
+            final double[] last = new double[n];
+            java.util.Arrays.fill(last, Double.NaN);
+            final boolean[] hasData = new boolean[n];
+            final long[] lastAt = new long[n];
+            final SeriesResponse response = future.join();
+            if (response.points() != null) {
+                for (SeriesPoint point : response.points()) {
+                    if (point.bucketStart() == null) {
+                        continue;
+                    }
+                    final int index = indexOf(starts, point.bucketStart());
+                    if (index < 0) {
+                        continue;
+                    }
+                    hasData[index] = true;
+                    coins[index] += point.coins() == null ? 0 : point.coins();
+                    count[index] += point.count() == null ? 0 : point.count();
+                    duration[index] += point.durationMs() == null ? 0 : point.durationMs();
+                    if (point.last() != null && point.bucketStart() >= lastAt[index]) {
+                        last[index] = point.last();
+                        lastAt[index] = point.bucketStart();
+                    }
+                }
+            }
+            // the import events come out of their bucket, like in the bar charts
+            final SeriesQuery query = load.queryById.get(id);
+            final String type = query == null ? id : query.type();
+            final String key = query == null ? null : query.key();
+            for (EventDto event : importsInRange) {
+                if (!type.equals(event.type()) || event.occurredAt() == null
+                        || (key != null && !key.equals(event.key()))) {
+                    continue;
+                }
+                final int index = indexOf(starts, event.occurredAt());
+                if (index >= 0) {
+                    coins[index] -= event.coins() == null ? 0 : event.coins();
+                    count[index] -= 1;
+                }
+            }
+            final List<Bar> bars = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                final long start = starts.get(i);
+                final long end = starts.get(i + 1);
+                bars.add(new Bar(start, end, DashboardRange.axisLabel(start, bucket, chartZone),
+                        DashboardRange.tooltipLabel(start, end, bucket, chartZone), 0, 0, untracked(start, end),
+                        futureFrom(start, end), hasData[i]));
+            }
+            final SeriesValues values = new SeriesValues(bars, coins, count, duration, last, hasData);
+            seriesValues.put(id, values);
+            return values;
+        }
+
+        /**
+         * The bucket grid all line charts of this view share: from the range start (all time: the first tracked
+         * interval or point, at most {@link DashboardRange#MAX_ALL_WEEKS} weeks back) to the end of the range. Null
+         * on all time when nothing was ever tracked or recorded.
+         */
+        private @Nullable List<Long> sharedGrid() {
+            if (grid != null) {
+                return grid;
+            }
+            final SeriesBucket bucket = Objects.requireNonNull(load.range.bucket());
+            ZoneId zone = load.zone;
+            long first = Long.MAX_VALUE;
+            for (CompletableFuture<SeriesResponse> future : load.series.values()) {
+                final SeriesResponse response = future.join();
+                zone = zoneOf(response);
+                if (response.points() != null) {
+                    for (SeriesPoint point : response.points()) {
+                        if (point.bucketStart() != null) {
+                            first = Math.min(first, point.bucketStart());
+                        }
+                    }
+                }
+            }
+            chartZone = zone;
+            final Long from = load.scope.from();
+            final long gridFrom;
+            if (from != null) {
+                gridFrom = from;
+            } else {
+                for (long[] interval : intervals) {
+                    first = Math.min(first, interval[0]);
+                }
+                if (first == Long.MAX_VALUE) {
+                    return null;
+                }
+                final long earliest = DashboardRange.bucketStart(java.time.Instant.ofEpochMilli(load.now).atZone(zone),
+                        SeriesBucket.WEEK).minusWeeks(DashboardRange.MAX_ALL_WEEKS - 1L).toInstant().toEpochMilli();
+                gridFrom = Math.max(first, earliest);
+            }
+            grid = DashboardRange.grid(gridFrom, load.range.gridEnd(load.now, zone), bucket, zone);
+            return grid;
+        }
+
         private ZoneId zoneOf(SeriesResponse response) {
             if (response.timeZone() == null) {
                 return load.zone;
@@ -445,6 +581,11 @@ final class DashboardData {
 
         private static float fraction(long time, long start, long end) {
             return end <= start ? 0f : Math.max(0f, Math.min(1f, (time - start) / (float) (end - start)));
+        }
+
+        @Override
+        public boolean coopTotal() {
+            return QueryParams.MEMBER_ALL.equals(load.scope.member());
         }
 
         @Override
@@ -541,6 +682,11 @@ final class DashboardData {
 
         @Override
         public @Nullable List<Bar> chart(@NotNull List<String> types, @NotNull ValueFormat format, boolean diverging) {
+            return null;
+        }
+
+        @Override
+        public @Nullable SeriesValues series(@NotNull String id) {
             return null;
         }
 

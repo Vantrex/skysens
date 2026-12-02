@@ -89,8 +89,9 @@ public class EventController {
             @RequestParam(name = QueryParams.TYPES, required = false) String types,
             @RequestParam(name = QueryParams.MEMBER, required = false) String member,
             @RequestParam(name = QueryParams.LIMIT, required = false) String limit,
-            @RequestParam(name = QueryParams.CURSOR, required = false) String cursor) {
-        EventScope scope = scopes.scope(player, profile, from, to, types, member);
+            @RequestParam(name = QueryParams.CURSOR, required = false) String cursor,
+            @RequestParam(name = QueryParams.ATTR, required = false) String attr) {
+        EventScope scope = scopes.scope(player, profile, from, to, types, member, attr);
         int pageSize = QueryParser.limit(limit, EventLimits.DEFAULT_EVENTS_PAGE, EventLimits.MAX_EVENTS_PAGE);
         // One extra row tells whether there is a next page.
         List<EventRepository.EventRow> rows = events.page(scope, EventCursor.decode(cursor), pageSize + 1);

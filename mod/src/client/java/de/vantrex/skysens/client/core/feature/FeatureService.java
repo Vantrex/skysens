@@ -104,6 +104,7 @@ public class FeatureService {
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.sidebar.SidebarEventTracker.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.features.coins.CoinsTracker.getInstance());
         this.featureRegistry.register(new de.vantrex.skysens.client.features.macro.MacroFeature());
+        this.featureRegistry.register(new de.vantrex.skysens.client.features.bi.session.SessionGraphFeature());
 
     }
 
