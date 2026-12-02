@@ -217,4 +217,44 @@ class ChatDropParserTest {
         assertEquals("TARANTULA_SILK", parse("RARE DROP! (Tarantula Silk)").id());
     }
 
+
+    /** Crop Fever bonus crops (user's logs, 26.1.2 profile, 2026-06-28); "RARE CROP!" lines are no fever drops. */
+    @Test
+    void cropFeverDrops() {
+        final ChatDrop uncommon = ChatDropParser.parseCropFever("UNCOMMON DROP! You dropped 24x Enchanted Melon Slice!").orElseThrow();
+        assertEquals(DropSignal.CROP_FEVER, uncommon.signal());
+        assertEquals("UNCOMMON DROP!", uncommon.prefix());
+        assertNull(uncommon.tier());
+        assertEquals("ENCHANTED_MELON_SLICE", uncommon.id());
+        assertEquals(24, uncommon.amount());
+        final ChatDrop rare = ChatDropParser.parseCropFever("RARE DROP! You dropped 48x Enchanted Melon Slice!").orElseThrow();
+        assertEquals(DropTierEnum.RARE, rare.tier());
+        assertEquals(48, rare.amount());
+        final ChatDrop crazy = ChatDropParser.parseCropFever("CRAZY RARE DROP! You dropped 4x Enchanted Melon!").orElseThrow();
+        assertEquals(DropTierEnum.CRAZY_RARE, crazy.tier());
+        assertEquals("ENCHANTED_MELON", crazy.id());
+        assertEquals("ENCHANTED_MELON_SLICE", ChatDropParser.parseCropFever("UNCOMMON DROP! You dropped 24x Enchanted Melon Slice! (2)").orElseThrow().id());
+        assertTrue(ChatDropParser.parseCropFever("RARE CROP! Squash (+110☀)").isEmpty());
+        assertTrue(ChatDropParser.parseCropFever("RARE DROP! Nether Star").isEmpty());
+        assertTrue(ChatDropParser.parseCropFever("Party > X: RARE DROP! You dropped 48x Enchanted Melon Slice!").isEmpty());
+        // outside a fever the plain parser sees the RARE ones as ordinary drops and ignores the UNCOMMON one
+        assertEquals(DropSignal.RARE_DROP, parse("RARE DROP! You dropped 48x Enchanted Melon Slice!").signal());
+        assertTrue(ChatDropParser.parse("UNCOMMON DROP! You dropped 24x Enchanted Melon Slice!").isEmpty());
+        assertTrue(ChatDropParser.parse("RARE CROP! Squash (+110☀)").isEmpty());
+        assertEquals("Crop Fever", DropService.activityOf(uncommon));
+    }
+
+    /** The bonus crops are in the sack summary too: 24 + 48 + 24 from chat, "+665" from the sack (user's 2026-06-28 log). */
+    @Test
+    void cropFeverDropsUseUpTheirSackEntry() {
+        final DropMemory memory = new DropMemory();
+        for (final String line : new String[]{"UNCOMMON DROP! You dropped 24x Enchanted Melon Slice!",
+                "RARE DROP! You dropped 48x Enchanted Melon Slice!", "UNCOMMON DROP! You dropped 24x Enchanted Melon Slice! (2)"}) {
+            final ChatDrop drop = ChatDropParser.parseCropFever(line).orElseThrow();
+            memory.remember(drop.id(), drop.amount(), 0);
+        }
+        // the rest of the summary is farmed crops: Garden, not Crop Fever
+        assertEquals(665 - 96, memory.subtract("ENCHANTED_MELON_SLICE", 665, 13_000));
+    }
+
 }

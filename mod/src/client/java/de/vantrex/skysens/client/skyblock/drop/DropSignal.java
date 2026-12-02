@@ -25,6 +25,11 @@ public enum DropSignal {
      * "You received 39x Enchanted Red Mushroom for killing a Slug!": the guaranteed loot of a Garden pest (T028). Sack
      * matching as for {@link #PRISTINE}.
      */
-    PEST
+    PEST,
+    /**
+     * "UNCOMMON DROP! You dropped 24x Enchanted Melon Slice!": a bonus crop while a Crop Fever is active (T038), any
+     * rarity. The crops also go into a sack; that summary entry is used up by the line.
+     */
+    CROP_FEVER
 
 }

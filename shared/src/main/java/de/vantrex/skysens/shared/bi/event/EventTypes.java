@@ -83,6 +83,11 @@ public final class EventTypes {
     /** MARK, key = pest id ({@code SLUG}), amount = 1 per kill (T028; from the kill loot line). */
     public static final String GARDEN_PEST = "garden.pest";
     /**
+     * SPAN, key = the crop farmed most during the fever ({@code MELON}, {@code UNKNOWN}), amount = 1 per fever (T038). The
+     * span is the fever ({@code occurredAt} = end). Attributes drops, dropRarities, blocksDuring, blocksOutside, complete.
+     */
+    public static final String GARDEN_CROP_FEVER = "garden.cropfever";
+    /**
      * DELTA, key = visitor id ({@code MADAME_ELEANOR_Q_GOLDSWORTH_III}), amount = 1, coins = value of the item rewards
      * minus the required items (T028). Attributes rarity, revenue, cost, costKnown, copper, bits.
      */

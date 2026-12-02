@@ -30,6 +30,12 @@ public final class AttributeKeys {
     public static final String POWDER = "powder";
     /** On a corpse {@code drop.chest}: {@code true} when "LUCKY! Your Resourceful perk saved your key" came with it (T028). */
     public static final String KEY_SAVED = "keySaved";
+    /** On {@code garden.cropfever}: how many bonus crop drops the fever gave, and {@code UNCOMMON:3,RARE:1} by rarity (T038). */
+    public static final String DROPS = "drops";
+    public static final String DROP_RARITIES = "dropRarities";
+    /** On {@code garden.cropfever}: crops broken (client break clicks, not the collection count) during the fever, and since the previous fever ended (T038). */
+    public static final String BLOCKS_DURING = "blocksDuring";
+    public static final String BLOCKS_OUTSIDE = "blocksOutside";
     /** On {@code garden.visitor.accepted}: the Copper and Bits rewarded, as amounts (not valued, T028). */
     public static final String COPPER = "copper";
     public static final String BITS = "bits";

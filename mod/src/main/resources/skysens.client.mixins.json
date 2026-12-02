@@ -29,7 +29,8 @@
     "LevelRendererSkyMixin",
     "FogRendererMixin",
     "BlockEntityRenderDispatcherMixin",
-    "SectionOcclusionGraphMixin"
+    "SectionOcclusionGraphMixin",
+    "MultiPlayerGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

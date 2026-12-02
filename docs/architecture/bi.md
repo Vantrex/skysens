@@ -120,6 +120,7 @@ same API.
 | Extras (T010) | `pet.change`, `pet.levelup` | MARK | pet type | level | - | `rarity` |
 | Extras (T010) | `mining.event`, `garden.visitor` | MARK | event / visitor | count | - | |
 | Garden (T028) | `garden.pest` | MARK | pest id (`SLUG`) | 1 per kill | - | `activity` `Pests`, `activityGroup`. See [Grind trackers](#grind-trackers-t028) |
+| Garden (T038) | `garden.cropfever` | SPAN | crop farmed most during the fever (`MELON`, `UNKNOWN` without block data) | 1 | - | `activity` `Crop Fever`, `activityGroup`, `drops`, `dropRarities` (`UNCOMMON:3,RARE:1`), `blocksDuring`, `blocksOutside`, `complete` (only `false`). One per fever, `occurredAt` = its end. See [Grind trackers](#grind-trackers-t028) |
 | Garden (T028) | `garden.visitor.accepted` | DELTA | visitor id | 1 | item rewards - required items | `rarity`, `revenue`, `cost`, `costKnown` (only `false`), `unpriced`, `copper`, `bits` |
 | Fossil Excavator (T037) | `fossil.excavation` | DELTA | `EXCAVATION` | 1 per excavation | loot - Suspicious Scrap | `activity` `Fossil Excavator`, `activityGroup` `Mining`, `revenue`, `cost`, `costKnown` (only `false`), `unpriced`, `empty` (only `true`), `fossilDust`, `powder`, `loot`. See [Fossil Excavator](#fossil-excavator-t037) |
 | Ghosts (T028) | `ghost.kill` | DELTA | `GHOST` | 1 per kill | - | From the Bestiary tab widget; a jump of more than 50 kills is one event with amount = kills |
@@ -472,7 +473,7 @@ Activity attribution (for the own trackers T023-T026, T028): `ItemDropEvent.acti
 somewhere in the last `windowMs` (up to 30 s); a tracker that knows its own activity span (slayer quest, Diana chain,
 fishing) attributes a drop to itself when its span overlaps that window, and otherwise ignores it.
 
-Persisted: attribute key `signal` with the values `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`, `TREASURE`, `PRISTINE`, `PEST` (`DropSignal` constant
+Persisted: attribute key `signal` with the values `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`, `TREASURE`, `PRISTINE`, `PEST`, `CROP_FEVER` (`DropSignal` constant
 names); `rarity` stays the `DropTierEnum` name or `PET`.
 
 ### Slayer profit (T023)
@@ -577,6 +578,7 @@ Mining, the Garden and ghosts. Own activities named like the SkyHanni trackers t
 | `Corpses` | `Mining` | Mineshaft corpse loot minus the key | Corpses |
 | `Garden` | `Garden` | Crops (sack drops on the Garden) and accepted visitor offers | - |
 | `Pests` | `Garden` | Pest loot lines and pest rare drops | Pests |
+| `Crop Fever` | `Garden` | The bonus crops dropped while a Crop Fever is active (T038) | Crop Fever |
 | `Ghosts` | `Ghosts` | Drops in The Mist, ghost kill coins, Bag of Cash | Ghosts |
 
 `ProfitService.detectActivity()` returns `Ghosts` in The Mist, `Mining` on the mining islands and `Garden` on the Garden
@@ -630,6 +632,23 @@ it was a few items smaller in 12 of 95 (non-sack items like eggs); after a Cryst
   remembered **window-bound**: they only use up the entry of a sack summary whose window (plus 3 s) contains the line.
   A rare drop with a farming bonus instead of Magic Find ("(+2,070☘)", "(+130☀)", "(Cocoaleech)") is a pest drop; the
   bonus is stripped from the item name. `LootShareFeature` does not share `PRISTINE` and `PEST` drops (as `COMPACT` and `TREASURE`).
+- **Crop Fever** (T038, `skyblock/garden/CropFeverState`, `features/garden/CropFeverFeature`): the state comes from the
+  raw chat lines "WOAH! You caught a case of the CROP FEVER for 60 seconds!" and "GONE! Your CROP FEVER has been cured!"
+  (user's logs 2026-06-28, 11 fevers of 61-62 s, and SkyHanni's regexes; **not re-captured since**). It ends unannounced
+  on an island change, a quit or after 150 s (`complete=false`). While it is active, `ChatDropParser.parseCropFever` reads
+  "UNCOMMON DROP! You dropped 24x Enchanted Melon Slice!" (also RARE, CRAZY RARE; they never appear outside a fever in the
+  logs) as `signal` `CROP_FEVER` with activity `Crop Fever`: the value is booked there once, not under `Garden`. The same
+  crops are in the next "[Sacks]" summary, which the chat line uses up (`DropMemory`, not window-bound), so the rest of
+  the summary (the farmed crops) stays `Garden`. The Garden group total includes both. "RARE CROP! Squash (+110☀)" lines
+  are a different mechanic and not parsed. `LootShareFeature` does not share `CROP_FEVER` drops. One `garden.cropfever`
+  SPAN per fever at its end.
+  `blocksDuring` and `blocksOutside` count the crops the player broke on the Garden (since the previous fever ended): the
+  client's break count (`BlockBreakFeature`, one per `MultiPlayerGameMode.destroyBlock`, like SkyHanni's CropClickEvent),
+  **not** Hypixel's collection count; cane and cactus fall by server updates after the first break, abilities that break
+  far away are not seen. `CropBlocks` maps the vanilla blocks wheat, carrots, potatoes, nether_wart, sugar_cane, cactus,
+  cocoa, melon, pumpkin, red_mushroom and brown_mushroom; wheat, carrots, potatoes, nether wart and cocoa count only fully
+  grown. **Unverified:** sunflower, lilac and rose_bush as Sunflower, Moonflower and Wild Rose (SkyHanni's blocks). The key
+  of the event is the crop broken most during the fever. Counters live in memory, nothing is recorded per block.
 - **Hints**: a widget the trackers need that stays missing gets a one-time chat hint (`skyblock/TabWidgetHints`,
   key-value entries `hint.powdersWidget` and `hint.bestiaryWidget`).
 - **Pest formats**: the pest lines in the user's logs are from June 2026 or older; the parser follows them and
@@ -1074,7 +1093,7 @@ These become permanent with the first release that contains them. Never rename; 
 | What | Names |
 |---|---|
 | Event types | Every string in `EventTypes`, see the tables above |
-| Attribute keys | Every string in `AttributeKeys` and their enumerated values (`signal`: `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`, `TREASURE`, `PRISTINE`, `PEST`; `activityGroup`: `Mining`, `Garden`, `Ghosts`) |
+| Attribute keys | Every string in `AttributeKeys` and their enumerated values (`signal`: `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`, `TREASURE`, `PRISTINE`, `PEST`, `CROP_FEVER`; `activityGroup`: `Mining`, `Garden`, `Ghosts`) |
 | `EventKind` constants | `DELTA`, `SNAPSHOT`, `SPAN`, `MARK` |
 | Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb`, `biCategory.sessionGraph` (`enabled`, `showPurse`, `moved`, `x`, `y`, `scale`) |
 | Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl` (open or old) and `*.jsonl.gz` (closed; both suffixes are permanent), key-value entries `bi.migrated.<playerUuid>`, `bi.coopShared.<playerUuid>`, `hint.powdersWidget` and `hint.bestiaryWidget` |

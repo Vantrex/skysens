@@ -17,6 +17,7 @@ All extend `Feature` (`isActive()`, `priority()`; lower priority runs first).
 | `CameraFeature` | `MinecraftMixin`, `HudMixin` | Camera perspective cycling, forcing the crosshair |
 | `MouseFeature` | `MouseMixin` | Mouse sensitivity multiplier |
 | `ItemRightClickFeature` | `platform/hook/UseHandlers` | Right-clicking with an item |
+| `BlockBreakFeature` | `MultiPlayerGameModeMixin` → `platform/hook/BlockHandlers` | The player broke a block on this client (`destroyBlock` HEAD, state from before the break), **only while on SkyBlock**. Server-side breaks (cane falling, abilities) are not reported. Used by `CropFeverFeature` |
 | `AfterTickFeature` | `platform/hook/TickHandlers` | End of every client tick, **only while on SkyBlock** |
 | `GameMessageListeningFeature` | `platform/hook/ChatHandler` | Every incoming game (chat) message |
 | `RawGameMessageListeningFeature` | `SystemChatPacketMixin` → `ChatHandler.onRawGameMessage` | Every game message as the server sent it, before Fabric's events and other mods cancel or rewrite it |

@@ -42,6 +42,13 @@ public final class ChatDropParser {
             "^You received (\\d+)x (.+?) for killing an? (.+?)!(?: \\(\\d+\\))?$");
     /** The prefix of a pest loot {@link ChatDrop}; its {@code text} is the pest's name. */
     public static final String PEST_PREFIX = "PEST";
+    /**
+     * A Crop Fever bonus crop: "UNCOMMON DROP! You dropped 24x Enchanted Melon Slice!", also "RARE DROP!" and
+     * "CRAZY RARE DROP!" (user's logs, June 2026; SkyHanni's CropFeverTracker regex). Any rarity word; only read while
+     * a fever is active, see {@link #parseCropFever}.
+     */
+    private static final Pattern CROP_FEVER_PATTERN = Pattern.compile(
+            "^([A-Z][A-Z ]*? DROP!) You dropped (\\d+)x (.+?)!(?: \\(\\d+\\))?$");
     /** A pet as a treasure: "[Lvl 1] COMMON Squid". */
     private static final Pattern PET_TREASURE_PATTERN = Pattern.compile(
             "^\\[Lvl \\d+\\] (COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC) (.+)$");
@@ -107,6 +114,22 @@ public final class ChatDropParser {
         return Optional.of(new ChatDrop(pet ? DropSignal.PET_DROP : DropSignal.RARE_DROP, prefix,
                 pet ? null : DropTierEnum.fromPrefix(prefix), dropText, item,
                 magicFind.find() ? magicFind.group(1).replace(",", "") : null, count.id(), count.amount()));
+    }
+
+    /**
+     * The bonus crop of a stripped line while a Crop Fever is active, empty if the line is none. Not part of
+     * {@link #parse}: the same words outside a fever are an ordinary drop.
+     */
+    public static @NotNull Optional<ChatDrop> parseCropFever(@NotNull String line) {
+        final Matcher matcher = CROP_FEVER_PATTERN.matcher(line.trim());
+        if (!matcher.matches()) {
+            return Optional.empty();
+        }
+        final String prefix = matcher.group(1);
+        final String name = asciiOnly(matcher.group(3));
+        final int amount = Integer.parseInt(matcher.group(2));
+        return Optional.of(new ChatDrop(DropSignal.CROP_FEVER, prefix, DropTierEnum.fromPrefix(prefix),
+                "You dropped " + amount + "x " + name, amount + "x " + name, null, DropItemIds.id(name), amount));
     }
 
     /** "a Raw Cod x16", "Fig Log x100", "an Azure Shard", "a 44,757 Coins" (coins are no item drop, T024 books them). */

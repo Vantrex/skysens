@@ -39,7 +39,7 @@ public class LootShareFeature implements AfterTickFeature, SkysensListener<ItemD
         final ChatDrop chat = event.getChat();
         // Compact finds, treasure, Pristine gems and pest loot are no rare drops to share
         if (chat == null || chat.signal() == DropSignal.COMPACT || chat.signal() == DropSignal.TREASURE
-                || chat.signal() == DropSignal.PRISTINE || chat.signal() == DropSignal.PEST || event.getDrops().isEmpty()) {
+                || chat.signal() == DropSignal.PRISTINE || chat.signal() == DropSignal.PEST || chat.signal() == DropSignal.CROP_FEVER || event.getDrops().isEmpty()) {
             return;
         }
         final LootShareAccordion config = SkysensConfig.getInstance().chatCommandsCategory.lootShare;
