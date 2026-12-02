@@ -93,6 +93,8 @@ public class FeatureService {
         this.featureRegistry.register(ProfileService.getInstance());
         this.featureRegistry.register(SackTracker.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.drop.DropService.getInstance());
+        this.featureRegistry.register(de.vantrex.skysens.client.skyblock.reward.RewardBlockService.getInstance());
+        this.featureRegistry.register(new de.vantrex.skysens.client.features.mining.loot.MiningLootFeature());
         this.featureRegistry.register(PartyTracker.getInstance());
         this.featureRegistry.register(CoopMemberTracker.getInstance());
         this.featureRegistry.register(SlayerTracker.getInstance());
