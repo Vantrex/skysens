@@ -34,6 +34,8 @@ public final class AttributeKeys {
     public static final String PRICE = "price";
     public static final String FILLED = "filled";
     public static final String COMPLETE = "complete";
+    /** {@code "true"} on {@code ah.cancelled} when the auction ran out unsold and the item was claimed back. */
+    public static final String EXPIRED = "expired";
 
     // Activities and extras
     public static final String LABEL = "label";

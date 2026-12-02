@@ -384,6 +384,16 @@ Features don't talk to the backend. They call `BiRecorder` from the places that 
 (`ProfitService.record`, `BazaarOrderService`, the trackers' events in `skyblock/`). The recorder depends only on
 `skyblock/` and `shared`; features depend on the recorder, never the other way round.
 
+### Bazaar and AH trades (T008)
+
+`features/trading/TradeTrackingFeature` reads the raw chat lines (`RawGameMessageListeningFeature`, so other mods' lines
+and chat-stacking never reach it) and `TradeLineParser` (pure, unit tested in `mod/src/test`) maps them to events.
+It is independent of `BazaarOrderService` and the order alert options: the overlay works with BI off or the backend down.
+`key` is the item's display name as the chat shows it (no offline name to id lookup exists yet). `bazaar.order.cancelled`
+for a buy order has no item (the line names only the refund). `ah.sold` is recorded from "You collected ..." (coins
+received); the broadcast lines and the "[Auction] X bought ..." notice are ignored. `ah.cancelled` with `expired=true`
+is an auction claimed back unsold. `Order Flipped!` is ignored. AH bids/outbid/won are not captured yet (TODO in the parser).
+
 ### Options
 
 New category "BI" (`bi/config/BiCategory`, a `@Category` field `biCategory` in `SkysensConfig`). JSON keys are
@@ -582,7 +592,7 @@ distribution. Note `overall` already contains the activities, so the import even
 It holds the currently open orders, not a trade history, so there are no past trades to import. At migration the mod
 emits one `bazaar.order.snapshot` per open order (`key` = item id, `amount` = `amount - filled`, attributes `side`,
 `pricePerUnit`, `filled`, `complete`), so the backend can match later `filled`/`claimed` events to orders it never saw
-placed. The file keeps driving the overlay.
+placed. The file keeps driving the overlay. Implemented by `BazaarSnapshotImport` (import name `bazaar`, permanent).
 
 ### `ActivityTracker.json`
 
