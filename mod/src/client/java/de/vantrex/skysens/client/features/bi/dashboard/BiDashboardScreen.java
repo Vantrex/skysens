@@ -96,6 +96,8 @@ public final class BiDashboardScreen extends Screen {
     private @Nullable CompletableFuture<CoopStateDto> coopState;
     private @Nullable String coopStateProfile;
     private long loadStartedAt;
+    /** The {@link TrackersTab#version()} the shown Trackers data was loaded for. */
+    private int trackerVersion = TrackersTab.version();
     private @Nullable List<Block> blocks;
     private long blocksBuiltAt;
     private @Nullable QueryException problem;
@@ -219,6 +221,11 @@ public final class BiDashboardScreen extends Screen {
     /** Starts (or keeps) the requests for the current tab, range and profile; never waits. */
     private void updateData() {
         final long now = System.currentTimeMillis();
+        if (tab == DashboardTabs.TRACKERS && trackerVersion != TrackersTab.version()) {
+            // another tracker or key was picked: its own requests
+            trackerVersion = TrackersTab.version();
+            reload();
+        }
         if (tab == DashboardTabs.COOP && range.local()) {
             if (blocks == null) {
                 blocks = tab.blocks(new DashboardData.LocalView(BiRecorder.getInstance().cache()), range);

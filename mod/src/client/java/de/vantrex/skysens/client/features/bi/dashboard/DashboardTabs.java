@@ -158,7 +158,8 @@ enum DashboardTabs {
             final SeriesValues purseSeries = view.series(PURSE);
             if (purseSeries != null) {
                 out.add(new LineChart("Purse at the end of each " + bucketName(range), purseSeries.grid(),
-                        List.of(new Line("Purse", Theme.ACCENT, pastOnly(purseSeries, purseSeries.last()))), ValueFormat.COINS,
+                        List.of(new Line("Purse", Theme.ACCENT, pastOnly(purseSeries, purseSeries.last()))),
+                        ValueFormat.COINS,
                         false, "No purse readings", view.chartNote(List.of())
                         + (view.coopTotal() ? " Co-op total: the purses of the members who share, added up." : "")));
             }
@@ -252,6 +253,18 @@ enum DashboardTabs {
             out.add(table("Other events", List.of("Type", "Events", "Amount", "Coins"), other, 20,
                     row -> List.of(row.group(), Format.count(count(row)), Format.compact(amount(row)),
                             Format.signedCoins(coins(row))), "No other events"));
+        }
+    },
+
+    TRACKERS("Trackers", "Graphs per slayer boss, dungeon floor, Diana mob and reward chest") {
+        @Override
+        Needs needs() {
+            return TrackersTab.needs();
+        }
+
+        @Override
+        void build(DataView view, DashboardRange range, List<Block> out) {
+            TrackersTab.build(view, range, out);
         }
     },
 
@@ -427,7 +440,7 @@ enum DashboardTabs {
         return out;
     }
 
-    private static String bucketName(DashboardRange range) {
+    static String bucketName(DashboardRange range) {
         return range.bucket() == null ? "session" : range.bucket().name().toLowerCase(Locale.ROOT);
     }
 
@@ -501,12 +514,12 @@ enum DashboardTabs {
         return sorted;
     }
 
-    private static Table table(String title, List<String> headers, List<StatRow> rows, int limit,
+    static Table table(String title, List<String> headers, List<StatRow> rows, int limit,
                                Function<StatRow, List<String>> cells, String empty) {
         return table(title, headers, rows, limit, cells, empty, row -> -1f);
     }
 
-    private static Table table(String title, List<String> headers, List<StatRow> rows, int limit,
+    static Table table(String title, List<String> headers, List<StatRow> rows, int limit,
                                Function<StatRow, List<String>> cells, String empty, Function<StatRow, Float> share) {
         final List<Row> out = new ArrayList<>();
         for (StatRow row : rows) {

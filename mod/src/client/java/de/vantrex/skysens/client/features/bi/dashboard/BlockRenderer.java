@@ -507,7 +507,8 @@ final class BlockRenderer {
 
     /**
      * One line through the finite values (bucket {@code i} at x {@code xOf(i)}); a non-finite value is a gap, a point
-     * between two gaps a small square. {@code base}: see {@link LinePlot#segment}. {@code hovered}: the bucket to mark, or -1.
+     * between two gaps a small square. {@code base}: see {@link LinePlot#segment}.
+     * {@code hovered}: the bucket to mark, or -1.
      */
     static void drawLine(GuiGraphicsExtractor g, Line line, int buckets, java.util.function.IntUnaryOperator xOf,
                          java.util.function.DoubleToIntFunction yOf, int base, int hovered) {

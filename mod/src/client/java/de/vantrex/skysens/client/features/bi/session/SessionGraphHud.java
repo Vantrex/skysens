@@ -121,7 +121,8 @@ final class SessionGraphHud {
             final int cx = x + (int) Math.round((point.at() - t0) / (double) span * (w - 1));
             final int cy = top + plotH - 1 - (int) Math.round((v - lo) / range * (plotH - 1));
             if (px != Integer.MIN_VALUE && cx > px) {
-                LinePlot.segment(g, px, py, cx, cy, colour, profit ? Math.min(zero, top + plotH - 1) : Integer.MIN_VALUE);
+                final int base = profit ? Math.min(zero, top + plotH - 1) : Integer.MIN_VALUE;
+                LinePlot.segment(g, px, py, cx, cy, colour, base);
             }
             px = cx;
             py = cy;

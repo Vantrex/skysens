@@ -146,9 +146,16 @@ public final class BiQueryService {
     /** {@code GET /stats/breakdown} of one type. */
     public CompletableFuture<BreakdownResponse> breakdown(@NotNull Scope scope, @NotNull String type,
                                                           @NotNull StatsGroupBy groupBy, int limit) {
+        return breakdown(scope, type, groupBy, limit, null);
+    }
+
+    /** As above, of the events whose attributes hold {@code attr} ({@code name:value}, null: all). */
+    public CompletableFuture<BreakdownResponse> breakdown(@NotNull Scope scope, @NotNull String type,
+                                                          @NotNull StatsGroupBy groupBy, int limit,
+                                                          @Nullable String attr) {
         return query(ApiPaths.STATS_BREAKDOWN + params(scope).add(QueryParams.TYPE, type)
-                .add(QueryParams.GROUP_BY, groupBy.name()).add(QueryParams.LIMIT, Integer.toString(limit)),
-                BreakdownResponse.class);
+                .add(QueryParams.GROUP_BY, groupBy.name()).add(QueryParams.LIMIT, Integer.toString(limit))
+                .add(QueryParams.ATTR, attr), BreakdownResponse.class);
     }
 
     /**
@@ -158,18 +165,21 @@ public final class BiQueryService {
      */
     public CompletableFuture<SeriesResponse> series(@NotNull Scope scope, @NotNull String type,
                                                     @NotNull SeriesBucket bucket) {
-        return series(scope, type, null, bucket, false);
+        return series(scope, type, null, null, bucket, false);
     }
 
     /**
-     * As {@link #series(Scope, String, SeriesBucket)}, of one {@code key} (null: all keys); {@code last}: every point
-     * also carries the newest SNAPSHOT reading of its bucket ({@code SeriesPoint#last()}, purse over time).
+     * As {@link #series(Scope, String, SeriesBucket)}, of one {@code key} (null: all keys) and of the events whose
+     * attributes hold {@code attr} ({@code name:value}, null: all); {@code last}: every point also carries the
+     * newest SNAPSHOT reading of its bucket ({@code SeriesPoint#last()}, purse over time).
      */
     public CompletableFuture<SeriesResponse> series(@NotNull Scope scope, @NotNull String type, @Nullable String key,
-                                                    @NotNull SeriesBucket bucket, boolean last) {
+                                                    @Nullable String attr, @NotNull SeriesBucket bucket,
+                                                    boolean last) {
         final String zone = ZoneId.systemDefault().getId();
         final String path = ApiPaths.STATS_SERIES + params(scope).add(QueryParams.TYPE, type)
                 .add(QueryParams.KEY, key)
+                .add(QueryParams.ATTR, attr)
                 .add(QueryParams.BUCKET, bucket.name())
                 .add(QueryParams.LAST, last ? "true" : null);
         return cached(path + "#" + zone, () -> {
@@ -197,8 +207,14 @@ public final class BiQueryService {
 
     /** {@code GET /events}: the newest raw events of the range (first page only). */
     public CompletableFuture<EventPage> events(@NotNull Scope scope, @Nullable String types, int limit) {
+        return events(scope, types, limit, null);
+    }
+
+    /** As above, of the events whose attributes hold {@code attr} ({@code name:value}, null: all). */
+    public CompletableFuture<EventPage> events(@NotNull Scope scope, @Nullable String types, int limit,
+                                               @Nullable String attr) {
         return query(ApiPaths.EVENTS + params(scope).add(QueryParams.TYPES, types)
-                .add(QueryParams.LIMIT, Integer.toString(limit)), EventPage.class);
+                .add(QueryParams.LIMIT, Integer.toString(limit)).add(QueryParams.ATTR, attr), EventPage.class);
     }
 
     /**

@@ -8,6 +8,8 @@ import de.vantrex.skysens.client.features.bi.dashboard.Blocks.ValueFormat;
 import de.vantrex.skysens.shared.bi.api.BreakdownResponse;
 import de.vantrex.skysens.shared.bi.api.CoverageResponse;
 import de.vantrex.skysens.shared.bi.api.EventDto;
+import de.vantrex.skysens.shared.bi.api.EventPage;
+import de.vantrex.skysens.shared.bi.api.StoredEvent;
 import de.vantrex.skysens.shared.bi.api.LatestResponse;
 import de.vantrex.skysens.shared.bi.api.QueryParams;
 import de.vantrex.skysens.shared.bi.api.SeriesBucket;
@@ -53,9 +55,14 @@ final class DashboardData {
      * What a tab asks for besides the totals and the coverage, which are always loaded. {@code series}: whole types
      * (id = the type); {@code queries}: series of one key or with the newest snapshot per bucket.
      */
-    record Needs(List<String> breakdowns, List<String> series, List<String> latest, List<SeriesQuery> queries) {
+    record Needs(List<String> breakdowns, List<String> series, List<String> latest, List<SeriesQuery> queries,
+                 List<BreakdownQuery> breakdownQueries, List<EventsQuery> eventQueries) {
         Needs(List<String> breakdowns, List<String> series, List<String> latest) {
-            this(breakdowns, series, latest, List.of());
+            this(breakdowns, series, latest, List.of(), List.of(), List.of());
+        }
+
+        Needs(List<String> breakdowns, List<String> series, List<String> latest, List<SeriesQuery> queries) {
+            this(breakdowns, series, latest, queries, List.of(), List.of());
         }
 
         static Needs none() {
@@ -67,7 +74,21 @@ final class DashboardData {
      * One series request: {@code type}, optionally of one {@code key}; {@code last}: with the newest SNAPSHOT reading
      * of each bucket. {@code id} names it for {@link DataView#series(String)}.
      */
-    record SeriesQuery(String id, String type, @Nullable String key, boolean last) {
+    record SeriesQuery(String id, String type, @Nullable String key, @Nullable String attr, boolean last) {
+        SeriesQuery(String id, String type, @Nullable String key, boolean last) {
+            this(id, type, key, null, last);
+        }
+    }
+
+    /** A breakdown by key of {@code type}, of the events with attribute pair {@code attr} ({@code name:value}). */
+    record BreakdownQuery(String id, String type, String attr) {
+    }
+
+    /**
+     * The newest raw events of {@code types} in the range (one page, at most {@code limit}), optionally only those
+     * with attribute pair {@code attr}. For "since" counters, which need the order of events.
+     */
+    record EventsQuery(String id, String types, @Nullable String attr, int limit) {
     }
 
     /** Result of {@link Load#poll()}: exactly one of the fields is set, or none while loading. */
@@ -90,6 +111,8 @@ final class DashboardData {
         private final Map<String, CompletableFuture<BreakdownResponse>> breakdowns = new LinkedHashMap<>();
         private final Map<String, CompletableFuture<SeriesResponse>> series = new LinkedHashMap<>();
         private final Map<String, SeriesQuery> queryById = new LinkedHashMap<>();
+        private final Map<String, CompletableFuture<BreakdownResponse>> attrBreakdowns = new LinkedHashMap<>();
+        private final Map<String, CompletableFuture<EventPage>> events = new LinkedHashMap<>();
         private final Map<String, CompletableFuture<LatestResponse>> latest = new LinkedHashMap<>();
         private final @Nullable CompletableFuture<List<EventDto>> imports;
         private final List<CompletableFuture<?>> all = new ArrayList<>();
@@ -113,7 +136,15 @@ final class DashboardData {
             }
             for (SeriesQuery query : needs.queries()) {
                 queryById.put(query.id(), query);
-                series.put(query.id(), add(queries.series(scope, query.type(), query.key(), bucket, query.last())));
+                series.put(query.id(), add(queries.series(scope, query.type(), query.key(), query.attr(), bucket,
+                        query.last())));
+            }
+            for (BreakdownQuery query : needs.breakdownQueries()) {
+                attrBreakdowns.put(query.id(), add(queries.breakdown(scope, query.type(), StatsGroupBy.KEY,
+                        BREAKDOWN_LIMIT, query.attr())));
+            }
+            for (EventsQuery query : needs.eventQueries()) {
+                events.put(query.id(), add(queries.events(scope, query.types(), query.limit(), query.attr())));
             }
             for (String type : needs.latest()) {
                 latest.put(type, add(queries.latest(latestScope, type)));
@@ -223,6 +254,39 @@ final class DashboardData {
                 rows.sort(BY_COINS);
                 breakdowns.put(entry.getKey(), rows);
             }
+            // attribute-filtered breakdowns: the import has no such attributes, nothing to take out
+            for (Map.Entry<String, CompletableFuture<BreakdownResponse>> entry : load.attrBreakdowns.entrySet()) {
+                final BreakdownResponse breakdown = entry.getValue().join();
+                final List<StatRow> rows = breakdown.rows() == null ? new ArrayList<>()
+                        : new ArrayList<>(breakdown.rows());
+                rows.sort(BY_COINS);
+                breakdowns.put(entry.getKey(), rows);
+            }
+        }
+
+        @Override
+        public @NotNull List<EventDto> events(@NotNull String id) {
+            final CompletableFuture<EventPage> future = load.events.get(id);
+            if (future == null || future.join().events() == null) {
+                return List.of();
+            }
+            final List<EventDto> out = new ArrayList<>();
+            for (StoredEvent stored : future.join().events()) {
+                if (stored.event() != null) {
+                    out.add(stored.event());
+                }
+            }
+            return out;
+        }
+
+        @Override
+        public boolean eventsTruncated(@NotNull String id) {
+            final CompletableFuture<EventPage> future = load.events.get(id);
+            if (future == null) {
+                return false;
+            }
+            final String next = future.join().nextCursor();
+            return next != null && !next.isEmpty();
         }
 
         private static BeforeBi beforeBi(List<EventDto> imports) {
@@ -451,7 +515,8 @@ final class DashboardData {
             final SeriesQuery query = load.queryById.get(id);
             final String type = query == null ? id : query.type();
             final String key = query == null ? null : query.key();
-            for (EventDto event : importsInRange) {
+            final boolean filtered = query != null && query.attr() != null;
+            for (EventDto event : filtered ? List.<EventDto>of() : importsInRange) {
                 if (!type.equals(event.type()) || event.occurredAt() == null
                         || (key != null && !key.equals(event.key()))) {
                     continue;

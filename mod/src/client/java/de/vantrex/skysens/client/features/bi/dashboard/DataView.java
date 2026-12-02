@@ -27,7 +27,10 @@ interface DataView {
     /** Totals of every type in the range, by type. */
     @NotNull Map<String, StatRow> totalsByType();
 
-    /** Rows per {@code key} of one type, largest coins first (then count). Only types the tab asked for. */
+    /**
+     * Rows per {@code key} of one type, largest coins first (then count). Only types the tab asked for; also the id of
+     * a {@code DashboardData.BreakdownQuery}.
+     */
     @NotNull List<StatRow> breakdown(@NotNull String type);
 
     /**
@@ -49,6 +52,16 @@ interface DataView {
      */
     record SeriesValues(List<Bar> grid, double[] coins, double[] count, double[] duration, double[] last,
                         boolean[] hasData) {
+    }
+
+    /** The events of a {@code DashboardData.EventsQuery} by id, newest first (empty if none or not loaded). */
+    default @NotNull List<de.vantrex.skysens.shared.bi.api.EventDto> events(@NotNull String id) {
+        return List.of();
+    }
+
+    /** Whether the events query {@code id} had more events than the one page it loaded. */
+    default boolean eventsTruncated(@NotNull String id) {
+        return false;
     }
 
     /** Whether the view is the co-op total ({@code member=ALL}): the members' data added up. */

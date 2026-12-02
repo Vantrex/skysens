@@ -91,7 +91,8 @@ public class SessionGraphFeature implements AfterTickFeature, HudRenderFeature {
         for (int i = 0; i <= 30; i++) {
             profit += 120_000 + 90_000 * Math.sin(i * 0.7) - (i == 12 ? 900_000 : 0);
             purse += 60_000 + 40_000 * Math.cos(i * 0.5);
-            points.add(new SessionTimeline.Point(i * hour / 20, profit, i % 9 == 4 ? Double.NaN : purse, i * hour / 20));
+            final double shownPurse = i % 9 == 4 ? Double.NaN : purse;
+            points.add(new SessionTimeline.Point(i * hour / 20, profit, shownPurse, i * hour / 20));
         }
         return new SessionGraphHud.View(points, profit, profit / 1.5, purse, 3 * hour / 2, 3 * hour / 2);
     }

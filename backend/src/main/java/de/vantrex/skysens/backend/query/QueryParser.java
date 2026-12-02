@@ -164,8 +164,10 @@ public final class QueryParser {
         throw invalid(QueryParams.LIMIT + " must be between 1 and " + max);
     }
 
-    private static final java.util.regex.Pattern ATTR_NAME = java.util.regex.Pattern.compile("[A-Za-z][A-Za-z0-9_]{0,63}");
-    private static final java.util.regex.Pattern ATTR_VALUE = java.util.regex.Pattern.compile("[A-Za-z0-9 _.:;,+-]{1,128}");
+    private static final java.util.regex.Pattern ATTR_NAME =
+            java.util.regex.Pattern.compile("[A-Za-z][A-Za-z0-9_]{0,63}");
+    private static final java.util.regex.Pattern ATTR_VALUE =
+            java.util.regex.Pattern.compile("[A-Za-z0-9 _.:;,+-]{1,128}");
 
     /** {@code name:value} of {@link QueryParams#ATTR}, or {@code null} if absent. */
     public static EventScope.Attribute attribute(String value) {
