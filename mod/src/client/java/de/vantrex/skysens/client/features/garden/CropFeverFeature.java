@@ -3,26 +3,35 @@ package de.vantrex.skysens.client.features.garden;
 import de.vantrex.skysens.client.bi.BiEvent;
 import de.vantrex.skysens.client.bi.BiRecorder;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
-import de.vantrex.skysens.client.core.feature.Feature;
+import de.vantrex.skysens.client.core.feature.BlockBreakFeature;
 import de.vantrex.skysens.client.core.feature.SkySensFeature;
 import de.vantrex.skysens.client.skyblock.drop.ChatDrop;
 import de.vantrex.skysens.client.skyblock.drop.DropSignal;
 import de.vantrex.skysens.client.skyblock.event.CropFeverChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.ItemDropEvent;
+import de.vantrex.skysens.client.skyblock.garden.CropBlocks;
+import de.vantrex.skysens.client.skyblock.location.LocationService;
+import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
 import de.vantrex.skysens.client.skyblock.profit.ProfitService;
 import de.vantrex.skysens.shared.bi.event.AttributeKeys;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
 import java.util.TreeMap;
 
 /**
  * SkySens' own Crop Fever tracker (T038): one {@code garden.cropfever} SPAN per fever, with the bonus crops it gave
- * and the crop blocks broken during it and since the previous fever. The bonus crops' value is booked by the drop
+ * and the crops broken during it and since the previous fever. Those are client break counts ("clicks", like
+ * SkyHanni's CropClickEvent), not Hypixel's collection: cane and cactus fall by server updates after the first break. The bonus crops' value is booked by the drop
  * pipeline under "Crop Fever" (activity group Garden), see {@code DropService}. Read-only. Client thread.
  */
 @SkySensFeature
-public class CropFeverFeature implements Feature {
+public class CropFeverFeature implements BlockBreakFeature {
 
     /** The drops of the running fever by rarity word ("UNCOMMON", "RARE", "CRAZY RARE"). */
     private final Map<String, Integer> rarities = new TreeMap<>();
@@ -70,8 +79,27 @@ public class CropFeverFeature implements Feature {
         }
     }
 
-    /** A crop block the player broke on the Garden ({@code crop} = {@code MELON}, {@code WHEAT}, ...). */
-    public void onCropBroken(String crop) {
+    @Override
+    public void onBlockBreak(@NotNull BlockPos pos, @NotNull BlockState state) {
+        if (LocationService.getInstance().getCurrentLocation() != SkyblockLocationEnum.THE_GARDEN) {
+            return;
+        }
+        int age = -1;
+        int maxAge = -1;
+        for (final var property : state.getProperties()) {
+            if (property instanceof IntegerProperty integer && integer.getName().equals("age")) {
+                age = state.getValue(integer);
+                maxAge = integer.getPossibleValues().stream().mapToInt(Integer::intValue).max().orElse(-1);
+            }
+        }
+        final String crop = CropBlocks.brokenCrop(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath(), age, maxAge);
+        if (crop != null) {
+            this.onCropBroken(crop);
+        }
+    }
+
+    /** A crop the player broke on the Garden ({@code crop} = {@code MELON}, {@code WHEAT}, ...). */
+    void onCropBroken(String crop) {
         if (this.active) {
             this.blocksDuring.merge(crop, 1L, Long::sum);
         } else {

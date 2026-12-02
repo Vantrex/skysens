@@ -16,6 +16,7 @@ public final class FeatureRegistry {
     private final List<CameraFeature> cameraFeature = new ArrayList<>();
     private final List<MouseFeature> mouseFeature = new ArrayList<>();
     private final List<ItemRightClickFeature> itemRightClickFeature = new ArrayList<>();
+    private final List<BlockBreakFeature> blockBreakFeature = new ArrayList<>();
     private final List<AfterTickFeature> afterTickFeature = new ArrayList<>();
     private final List<GameMessageListeningFeature> gameMessageListeningFeatures = new ArrayList<>();
     private final List<RawGameMessageListeningFeature> rawGameMessageListeningFeatures = new ArrayList<>();
@@ -44,6 +45,9 @@ public final class FeatureRegistry {
         }
         if (feature instanceof ItemRightClickFeature itemRightClickFeature) {
             this.itemRightClickFeature.add(itemRightClickFeature);
+        }
+        if (feature instanceof BlockBreakFeature blockBreakFeature) {
+            this.blockBreakFeature.add(blockBreakFeature);
         }
         if (feature instanceof AfterTickFeature afterTickFeature) {
             this.afterTickFeature.add(afterTickFeature);

@@ -641,6 +641,13 @@ it was a few items smaller in 12 of 95 (non-sack items like eggs); after a Cryst
   the summary (the farmed crops) stays `Garden`. The Garden group total includes both. "RARE CROP! Squash (+110☀)" lines
   are a different mechanic and not parsed. `LootShareFeature` does not share `CROP_FEVER` drops. One `garden.cropfever`
   SPAN per fever at its end.
+  `blocksDuring` and `blocksOutside` count the crops the player broke on the Garden (since the previous fever ended): the
+  client's break count (`BlockBreakFeature`, one per `MultiPlayerGameMode.destroyBlock`, like SkyHanni's CropClickEvent),
+  **not** Hypixel's collection count; cane and cactus fall by server updates after the first break, abilities that break
+  far away are not seen. `CropBlocks` maps the vanilla blocks wheat, carrots, potatoes, nether_wart, sugar_cane, cactus,
+  cocoa, melon, pumpkin, red_mushroom and brown_mushroom; wheat, carrots, potatoes, nether wart and cocoa count only fully
+  grown. **Unverified:** sunflower, lilac and rose_bush as Sunflower, Moonflower and Wild Rose (SkyHanni's blocks). The key
+  of the event is the crop broken most during the fever. Counters live in memory, nothing is recorded per block.
 - **Hints**: a widget the trackers need that stays missing gets a one-time chat hint (`skyblock/TabWidgetHints`,
   key-value entries `hint.powdersWidget` and `hint.bestiaryWidget`).
 - **Pest formats**: the pest lines in the user's logs are from June 2026 or older; the parser follows them and
