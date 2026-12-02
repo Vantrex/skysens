@@ -77,7 +77,11 @@ public class MojangSessionClient {
 
     static UUID parseUndashedUuid(String id) {
         if (id.length() == 36) {
-            return UUID.fromString(id);
+            try {
+                return UUID.fromString(id);
+            } catch (IllegalArgumentException e) {
+                throw new SessionServerException("Session server returned an invalid id", e);
+            }
         }
         if (id.length() != 32) {
             throw new SessionServerException("Session server returned an invalid id", null);

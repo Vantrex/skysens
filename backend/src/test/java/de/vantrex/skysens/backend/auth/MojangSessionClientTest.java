@@ -66,6 +66,14 @@ class MojangSessionClientTest {
     }
 
     @Test
+    void malformedDashedIdThrows() {
+        // 36 characters, but not a UUID: must become a SessionServerException (502), not an unhandled 500.
+        server.expect(requestTo(URL)).andRespond(withSuccess(
+                "{\"id\":\"zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz\",\"name\":\"Notch\"}", MediaType.APPLICATION_JSON));
+        assertThatThrownBy(() -> client.hasJoined("Notch", "abc123")).isInstanceOf(SessionServerException.class);
+    }
+
+    @Test
     void parseUndashedUuid() {
         assertThat(MojangSessionClient.parseUndashedUuid("069a79f444e94726a5befca90e38aaf5"))
                 .isEqualTo(UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5"));

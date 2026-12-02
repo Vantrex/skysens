@@ -37,25 +37,6 @@ public class RateLimiter {
         }
     }
 
-    /**
-     * Checks {@code key} without counting a hit: throws if it already has {@code limit} or more hits in the current
-     * window. Use with {@link #recordHit(String)} to limit only some outcomes (e.g. failed logins).
-     *
-     * @throws ApiException 429 with {@code Retry-After}
-     */
-    public void check(String key, int limit) {
-        long now = clock.millis();
-        Window window = windows.get(key);
-        if (window != null && now < window.end && window.hits >= limit) {
-            throw tooManyRequests(window, now);
-        }
-    }
-
-    /** Counts one hit for {@code key} without checking the limit. */
-    public void recordHit(String key) {
-        record(key);
-    }
-
     private Window record(String key) {
         long now = clock.millis();
         return windows.compute(key, (k, current) -> {

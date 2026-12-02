@@ -14,9 +14,23 @@ class TokenServiceTest {
     private final MutableClock clock = new MutableClock(Instant.parse("2026-12-02T12:00:00Z"));
 
     private static AuthProperties properties(String secret, boolean generate) {
-        return new AuthProperties("http://localhost:8080", secret, generate, Duration.ofHours(1), Duration.ofSeconds(30),
-                100, false, "https://sessionserver.mojang.com", Duration.ofSeconds(5),
-                new AuthProperties.RateLimit(Duration.ofMinutes(1), 20, 5));
+        return properties("http://localhost:8080", secret, generate, false);
+    }
+
+    private static AuthProperties properties(String origin, String secret, boolean generate, boolean requireHttps) {
+        return new AuthProperties(origin, secret, generate, Duration.ofHours(1), Duration.ofSeconds(30),
+                100, false, "https://sessionserver.mojang.com", Duration.ofSeconds(5), requireHttps,
+                new AuthProperties.RateLimit(Duration.ofMinutes(1), 20));
+    }
+
+    @Test
+    void httpOriginIsRefusedWhenHttpsIsRequired() {
+        String secret = "0123456789abcdef0123456789abcdef";
+        assertThatThrownBy(() -> new TokenService(clock, properties("http://bi.example.com", secret, false, true)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("https");
+        new TokenService(clock, properties("https://bi.example.com", secret, false, true));
+        new TokenService(clock, properties("http://localhost:8080", secret, false, false));
     }
 
     @Test

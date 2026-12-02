@@ -19,7 +19,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param devLogin             enables {@code POST /api/v1/auth/dev} (loopback only). Only the local profile sets it
  * @param sessionServerUrl     Mojang session server base URL
  * @param sessionServerTimeout connect and read timeout for the session server
- * @param rateLimit            per-IP request limits and the per-username limit of failed verifies
+ * @param requireHttpsOrigin   refuse to start unless {@code publicOrigin} is https (set in the prod profile)
+ * @param rateLimit            per-IP request limits of the auth endpoints (IPv6 counted per /64)
  */
 @ConfigurationProperties("skysens.auth")
 public record AuthProperties(
@@ -32,17 +33,15 @@ public record AuthProperties(
         @DefaultValue("false") boolean devLogin,
         @DefaultValue("https://sessionserver.mojang.com") String sessionServerUrl,
         @DefaultValue("5s") Duration sessionServerTimeout,
+        @DefaultValue("false") boolean requireHttpsOrigin,
         @DefaultValue RateLimit rateLimit) {
 
     /**
-     * @param window      length of one rate-limit window
-     * @param perIp       requests per window and client IP, per endpoint
-     * @param perUsername failed verifies (Mojang: not joined) per window and username; further verifies for that
-     *                    username get 429 until the window ends. Challenge requests are limited per IP only
+     * @param window length of one rate-limit window
+     * @param perIp  requests per window and client IP (IPv6: per /64 prefix), per endpoint
      */
     public record RateLimit(
             @DefaultValue("1m") Duration window,
-            @DefaultValue("20") int perIp,
-            @DefaultValue("5") int perUsername) {
+            @DefaultValue("20") int perIp) {
     }
 }

@@ -43,6 +43,10 @@ public class TokenService {
         this.clock = clock;
         this.properties = properties;
         this.issuer = JoinHash.normaliseOrigin(properties.publicOrigin());
+        if (properties.requireHttpsOrigin() && !issuer.startsWith("https://")) {
+            // Tokens would travel in clear text.
+            throw new IllegalStateException("skysens.auth.public-origin must be https in this profile, got " + issuer);
+        }
         byte[] secret = secret(properties);
         try {
             this.signer = new MACSigner(secret);

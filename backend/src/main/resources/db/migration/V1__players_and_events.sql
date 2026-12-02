@@ -3,7 +3,7 @@
 
 CREATE TABLE player (
     player_uuid   UUID PRIMARY KEY,
-    name          VARCHAR(16) NOT NULL,
+    name          VARCHAR(32) NOT NULL,
     first_seen    TIMESTAMP WITH TIME ZONE NOT NULL,
     last_seen     TIMESTAMP WITH TIME ZONE NOT NULL
 );

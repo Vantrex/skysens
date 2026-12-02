@@ -3,7 +3,6 @@ package de.vantrex.skysens.backend.auth;
 import de.vantrex.skysens.backend.web.ApiException;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
@@ -23,11 +22,6 @@ final class Usernames {
                     "username must be 1-16 characters of A-Z, a-z, 0-9 and _");
         }
         return username;
-    }
-
-    /** Key for per-username rate limits; usernames are case-insensitive. */
-    static String key(String username) {
-        return username.toLowerCase(Locale.ROOT);
     }
 
     /** The UUID Minecraft gives an offline-mode player with this name (what the dev client uses). */

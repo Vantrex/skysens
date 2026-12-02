@@ -46,8 +46,9 @@ a normal launcher; the dev client's offline account uses `/auth/dev`.
 | `skysens.auth.public-origin` | `SKYSENS_PUBLIC_ORIGIN` | The backend URL the mod is configured with, e.g. `https://bi.example.com`. Part of the Mojang `serverId`, so it must match the mod's `backendUrl` origin exactly (after normalisation, see `JoinHash`) |
 | `skysens.auth.jwt-secret` | `SKYSENS_JWT_SECRET` | HS256 secret for the backend's tokens, at least 32 bytes, e.g. `openssl rand -base64 48`. Never commit it. Locally optional: without it a random one is generated per start (tokens then end with a restart) |
 | `spring.datasource.url` / `username` / `password` | `SKYSENS_DB_URL` / `SKYSENS_DB_USERNAME` / `SKYSENS_DB_PASSWORD` | PostgreSQL, e.g. `jdbc:postgresql://localhost:5432/skysens` |
+| `skysens.auth.require-https-origin` | (set in `prod`) | Startup fails unless the public origin is `https` |
 | `skysens.auth.dev-login` | (never) | Enables `POST /api/v1/auth/dev`. Only `application-local.yml` sets it |
-| `skysens.auth.rate-limit.per-ip` / `per-username` / `window` | | Requests per IP and endpoint (default 20), failed verifies per username (default 5), per window (default 1 minute) |
+| `skysens.auth.rate-limit.per-ip` / `window` | | Requests per client IP and auth endpoint (IPv6 per /64), default 20 per minute. Deliberately no per-username limit (it would let anyone lock a player out), see [bi.md](architecture/bi.md#auth) |
 
 Profiles: `local` (bootRun default: H2 file database, dev login, generated secret), none (in-memory H2, tests) and
 `prod` (`-Dspring.profiles.active=prod` or `SPRING_PROFILES_ACTIVE=prod`; PostgreSQL, every value above from the

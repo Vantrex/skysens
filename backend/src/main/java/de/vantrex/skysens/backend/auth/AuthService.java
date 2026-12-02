@@ -2,6 +2,7 @@ package de.vantrex.skysens.backend.auth;
 
 import de.vantrex.skysens.backend.player.PlayerRepository;
 import de.vantrex.skysens.backend.web.ApiException;
+import de.vantrex.skysens.backend.web.ClientAddresses;
 import de.vantrex.skysens.backend.web.RateLimiter;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.ChallengeResponse;
@@ -48,10 +49,10 @@ public class AuthService {
 
     /** Step 1: a single-use challenge bound to {@code username}. */
     public ChallengeResponse challenge(String username, String clientIp) {
-        rateLimiter.acquire("challenge:ip:" + clientIp, properties.rateLimit().perIp());
+        rateLimiter.acquire("challenge:ip:" + ClientAddresses.rateLimitKey(clientIp), properties.rateLimit().perIp());
         Usernames.requireValid(username);
-        // No per-username limit here: anyone could otherwise block a player's login by requesting challenges for
-        // their name. Usernames are limited by failed verifies instead, see verify().
+        // Deliberately no per-username limit (here or on verify): it would let anyone lock a player out by failing
+        // logins in their name. The single-use 128-bit nonce can't be guessed, and Mojang load is bounded per IP.
         Challenge challenge = challenges.create(username);
         return new ChallengeResponse(challenge.id(), challenge.nonce(), challenge.expiresAt().toEpochMilli());
     }
@@ -61,20 +62,15 @@ public class AuthService {
      * the challenge's username joined with that serverId. The challenge is consumed by this call either way.
      */
     public TokenResponse verify(String challengeId, String clientIp) {
-        rateLimiter.acquire("verify:ip:" + clientIp, properties.rateLimit().perIp());
+        rateLimiter.acquire("verify:ip:" + ClientAddresses.rateLimitKey(clientIp), properties.rateLimit().perIp());
         Challenge challenge = challenges.take(challengeId).orElseThrow(() -> new ApiException(
                 HttpStatus.UNAUTHORIZED, ApiErrorCodes.CHALLENGE_INVALID,
                 "Challenge unknown, expired or already used; request a new one"));
-        // Per username, only failed verifies (Mojang says "not joined") count. Checked before asking Mojang.
-        String failedKey = "verify-failed:user:" + Usernames.key(challenge.username());
-        rateLimiter.check(failedKey, properties.rateLimit().perUsername());
-
         MojangProfile profile;
         try {
             Optional<MojangProfile> joined =
                     sessionServer.hasJoined(challenge.username(), JoinHash.of(origin, challenge.nonce()));
             if (joined.isEmpty()) {
-                rateLimiter.recordHit(failedKey);
                 throw new ApiException(HttpStatus.UNAUTHORIZED, ApiErrorCodes.NOT_JOINED,
                         "Mojang did not confirm the join; request a new challenge");
             }
@@ -92,7 +88,7 @@ public class AuthService {
      * {@code skysens.auth.dev-login=true} and from loopback, see {@link DevLoginController}.
      */
     public TokenResponse devLogin(String username, String clientIp) {
-        rateLimiter.acquire("dev:ip:" + clientIp, properties.rateLimit().perIp());
+        rateLimiter.acquire("dev:ip:" + ClientAddresses.rateLimitKey(clientIp), properties.rateLimit().perIp());
         Usernames.requireValid(username);
         return login(Usernames.offlineUuid(username), username);
     }

@@ -187,10 +187,11 @@ never leaves the client except to Mojang.
   makes it useless for another SkySens backend. The function lives in `shared` so both sides use the same code.
 - **Challenges are single-use, short-lived and bound to the username**: `hasJoined` takes a username and returns the
   UUID, so the backend verifies with the username it stored for that challenge and deletes the challenge on the first
-  verify attempt, successful or not. Expiry 30 s. Rate limits (decided 2026-12-02): both endpoints per IP; per
-  username only **failed verifies** count (Mojang says "not joined"; default 5 per minute, then 429 for that name until
-  the window ends). Challenge requests are not limited per username, so nobody can block a player's login by
-  requesting challenges for their name.
+  verify attempt, successful or not. Expiry 30 s. Rate limits (decided 2026-12-02): per client IP on both
+  endpoints (IPv6 addresses counted per /64 prefix, since one client usually holds a whole /64). There is **no
+  per-username limit**: any per-name counter (challenges or failed verifies) lets anyone lock a player out by
+  failing logins in their name. It isn't needed either: the single-use 128-bit nonce can't be guessed, and the load
+  on Mojang is bounded by the per-IP limit.
 - **Backend token**: a JWT signed by the backend (HS256, secret from backend config, never in the repo), claims
   `sub` = player UUID, `name`, `iss` = the backend's normalised public origin, `iat`, `exp` = 1 hour. The mod keeps it **in memory only** and runs the handshake again when
   it expires or a call returns 401. Nothing auth-related is written to disk by the mod.
@@ -279,7 +280,7 @@ Decided: H2 file database locally, PostgreSQL in production, Flyway migrations t
 -- V1__players_and_events.sql (common)
 CREATE TABLE player (
     player_uuid   UUID PRIMARY KEY,
-    name          VARCHAR(16) NOT NULL,          -- last seen name
+    name          VARCHAR(32) NOT NULL,          -- last seen name, as Mojang returns it
     first_seen    TIMESTAMP WITH TIME ZONE NOT NULL,
     last_seen     TIMESTAMP WITH TIME ZONE NOT NULL
 );

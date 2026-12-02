@@ -246,45 +246,41 @@ class AuthFlowTest {
     }
 
     @Test
-    void repeatedFailedVerifiesAreRateLimitedPerUsername() throws Exception {
-        // Default: 5 failed verifies per minute and username, counted case-insensitively, across IPs.
-        when(sessionServer.hasJoined(anyString(), anyString())).thenReturn(Optional.empty());
-        for (int i = 0; i < 5; i++) {
-            String name = i % 2 == 0 ? "Unlucky2" : "UNLUCKY2";
-            String id = JsonPath.read(challengeJson(name), "$.challengeId");
+    void failedVerifiesForANameDoNotBlockIt() throws Exception {
+        // No per-username limit: others failing logins in a name (from many IPs) must not lock its owner out.
+        when(sessionServer.hasJoined(eq("Target"), anyString())).thenReturn(Optional.empty());
+        for (int i = 0; i < 10; i++) {
+            String attackerIp = "10.3.0." + i;
+            String body = mvc.perform(from(post(ApiPaths.AUTH_CHALLENGE).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"username\":\"Target\"}"), attackerIp))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            String id = JsonPath.read(body, "$.challengeId");
             mvc.perform(from(post(ApiPaths.AUTH_VERIFY).contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"challengeId\":\"" + id + "\"}"), "10.3.0." + i))
+                            .content("{\"challengeId\":\"" + id + "\"}"), attackerIp))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.code").value(ApiErrorCodes.NOT_JOINED));
         }
-        // Challenges are still handed out, but the next verify for that name is refused without asking Mojang.
-        String id = JsonPath.read(challengeJson("unlucky2"), "$.challengeId");
-        mvc.perform(json(ApiPaths.AUTH_VERIFY, "{\"challengeId\":\"" + id + "\"}"))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(header().exists("Retry-After"))
-                .andExpect(jsonPath("$.code").value(ApiErrorCodes.RATE_LIMITED));
-        verify(sessionServer, times(5)).hasJoined(anyString(), anyString());
-
-        // Another name is not affected; after the window the name may try again.
-        String other = JsonPath.read(challengeJson("Bystander"), "$.challengeId");
-        mvc.perform(json(ApiPaths.AUTH_VERIFY, "{\"challengeId\":\"" + other + "\"}"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(ApiErrorCodes.NOT_JOINED));
-        clock.advance(Duration.ofMinutes(1));
-        String again = JsonPath.read(challengeJson("Unlucky2"), "$.challengeId");
-        mvc.perform(json(ApiPaths.AUTH_VERIFY, "{\"challengeId\":\"" + again + "\"}"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(ApiErrorCodes.NOT_JOINED));
+        when(sessionServer.hasJoined(eq("Target"), anyString()))
+                .thenReturn(Optional.of(new MojangProfile(UUID.randomUUID(), "Target")));
+        String id = JsonPath.read(challengeJson("Target"), "$.challengeId");
+        mvc.perform(json(ApiPaths.AUTH_VERIFY, "{\"challengeId\":\"" + id + "\"}")).andExpect(status().isOk());
     }
 
     @Test
-    void successfulVerifiesDoNotCountTowardsTheUsernameLimit() throws Exception {
-        when(sessionServer.hasJoined(eq("Regular"), anyString()))
-                .thenReturn(Optional.of(new MojangProfile(UUID.randomUUID(), "Regular")));
-        for (int i = 0; i < 8; i++) {
-            String id = JsonPath.read(challengeJson("Regular"), "$.challengeId");
-            mvc.perform(json(ApiPaths.AUTH_VERIFY, "{\"challengeId\":\"" + id + "\"}")).andExpect(status().isOk());
+    void ipv6IsRateLimitedPerSlash64() throws Exception {
+        // 20 requests from 20 different addresses of one /64 use up that prefix's budget ...
+        for (int i = 1; i <= 20; i++) {
+            mvc.perform(from(post(ApiPaths.AUTH_CHALLENGE).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"username\":\"Six" + i + "\"}"), "2001:db8:aaaa:1::" + Integer.toHexString(i)))
+                    .andExpect(status().isOk());
         }
+        mvc.perform(from(post(ApiPaths.AUTH_CHALLENGE).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"SixX\"}"), "2001:db8:aaaa:1:ffff:ffff:ffff:ffff"))
+                .andExpect(status().isTooManyRequests());
+        // ... while the neighbouring /64 still has its own.
+        mvc.perform(from(post(ApiPaths.AUTH_CHALLENGE).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"SixY\"}"), "2001:db8:aaaa:2::1"))
+                .andExpect(status().isOk());
     }
 
     @Test
