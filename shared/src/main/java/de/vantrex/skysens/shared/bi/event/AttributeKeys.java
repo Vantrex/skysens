@@ -27,6 +27,8 @@ public final class AttributeKeys {
 
     // Bazaar / AH
     /** {@code BUY} or {@code SELL}. */
+    /** The item's display name as the chat shows it, next to the item id in {@code key}. */
+    public static final String ITEM = "item";
     public static final String SIDE = "side";
     public static final String PRICE_PER_UNIT = "pricePerUnit";
     public static final String TAX = "tax";
@@ -34,6 +36,8 @@ public final class AttributeKeys {
     public static final String PRICE = "price";
     public static final String FILLED = "filled";
     public static final String COMPLETE = "complete";
+    /** {@code "true"} on {@code ah.cancelled} when the auction ran out unsold and the item was claimed back. */
+    public static final String EXPIRED = "expired";
 
     // Activities and extras
     public static final String LABEL = "label";

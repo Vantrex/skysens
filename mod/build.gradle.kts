@@ -93,6 +93,22 @@ dependencies {
 
 }
 
+// Unit tests for pure-Java classes of the client source set (chat parsers); anything touching Minecraft stays untested here.
+sourceSets.test {
+    compileClasspath += sourceSets.named("client").get().output + sourceSets.named("client").get().compileClasspath
+    runtimeClasspath += sourceSets.named("client").get().output + sourceSets.named("client").get().runtimeClasspath
+}
+
+dependencies {
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
+
 tasks.shadowJar {
     mergeServiceFiles()
     configurations = listOf(shadowModImpl, shadowImpl)
