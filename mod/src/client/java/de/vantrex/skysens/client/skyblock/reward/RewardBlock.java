@@ -25,7 +25,9 @@ public record RewardBlock(@NotNull Kind kind, @Nullable String detail, @Nullable
         /** "  TUNGSTEN CORPSE LOOT! ": a Glacite Mineshaft corpse; {@code detail} is the corpse type. */
         CORPSE,
         /** "OFFER ACCEPTED with Carpenter (RARE)": a Garden visitor's offer; {@code detail} is the visitor. */
-        VISITOR
+        VISITOR,
+        /** "  EXCAVATION COMPLETE": the loot of one Fossil Excavator run (T037, format from SkyHanni, not captured). */
+        EXCAVATION
     }
 
     /** The reward lines parsed. */

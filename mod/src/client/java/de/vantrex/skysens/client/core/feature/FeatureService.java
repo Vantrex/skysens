@@ -95,6 +95,7 @@ public class FeatureService {
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.drop.DropService.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.reward.RewardBlockService.getInstance());
         this.featureRegistry.register(new de.vantrex.skysens.client.features.mining.loot.MiningLootFeature());
+        this.featureRegistry.register(new de.vantrex.skysens.client.features.mining.fossil.FossilExcavatorFeature());
         this.featureRegistry.register(new de.vantrex.skysens.client.features.garden.GardenTrackerFeature());
         this.featureRegistry.register(new de.vantrex.skysens.client.features.ghost.GhostTrackerFeature());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.mining.PowderTracker.getInstance());

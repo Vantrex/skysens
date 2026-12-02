@@ -60,19 +60,21 @@ public final class ProfitService {
     public static final String CRYSTAL_NUCLEUS = "Crystal Nucleus";
     /** Everything else on the mining islands (T028): mined drops, Pristine gems, treasure chests. */
     public static final String MINING = "Mining";
+    /** Fossil Excavator runs minus the Suspicious Scrap used (T037). Named like SkyHanni's tracker it replaces. */
+    public static final String FOSSIL_EXCAVATOR = "Fossil Excavator";
 
     /**
      * Activities SkySens tracks itself. With SkyHanni as the tracker, its trackers of the same name are left out
      * (nothing is counted twice) and these are added to the overall instead.
      */
     private static final Set<String> OWN_ACTIVITIES = Set.of(DUNGEONS, KUUDRA, SLAYER, DIANA, FISHING,
-            PESTS, GARDEN, GHOSTS, CORPSES, CRYSTAL_NUCLEUS, MINING);
+            PESTS, GARDEN, GHOSTS, CORPSES, CRYSTAL_NUCLEUS, MINING, FOSSIL_EXCAVATOR);
     /**
      * The broad group of a fine activity (BI attribute {@code activityGroup}, T028): Mining = Corpses + Crystal
      * Nucleus + Mining, Garden = Pests + Garden, Ghosts = Ghosts. The values are persisted names.
      */
     private static final Map<String, String> ACTIVITY_GROUPS = Map.of(
-            CORPSES, MINING, CRYSTAL_NUCLEUS, MINING, MINING, MINING,
+            CORPSES, MINING, CRYSTAL_NUCLEUS, MINING, MINING, MINING, FOSSIL_EXCAVATOR, MINING,
             PESTS, GARDEN, GARDEN, GARDEN,
             GHOSTS, GHOSTS);
 

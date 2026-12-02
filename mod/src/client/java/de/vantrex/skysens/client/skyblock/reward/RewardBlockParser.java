@@ -35,6 +35,7 @@ public final class RewardBlockParser {
     private static final Pattern VISITOR = Pattern.compile("^OFFER ACCEPTED with (.+) \\((\\w+)\\)$");
     private static final String CHEST_LOCKPICKED = "CHEST LOCKPICKED";
     private static final String NUCLEUS = "CRYSTAL NUCLEUS LOOT BUNDLE";
+    private static final String EXCAVATION = "EXCAVATION COMPLETE";
     private static final String REWARDS = "REWARDS";
     private static final String REWARD_INDENT = "    ";
 
@@ -84,6 +85,8 @@ public final class RewardBlockParser {
             this.open(RewardBlock.Kind.CHEST_LOCKPICKED, null, null, now);
         } else if (trimmed.equals(NUCLEUS)) {
             this.open(RewardBlock.Kind.CRYSTAL_NUCLEUS, null, null, now);
+        } else if (trimmed.equals(EXCAVATION)) {
+            this.open(RewardBlock.Kind.EXCAVATION, null, null, now);
         } else if (corpse.matches()) {
             this.open(RewardBlock.Kind.CORPSE, corpse.group(1).toUpperCase(Locale.ROOT), null, now);
         } else if (visitor.matches()) {

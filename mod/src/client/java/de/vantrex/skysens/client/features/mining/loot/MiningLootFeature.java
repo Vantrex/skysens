@@ -107,6 +107,7 @@ public class MiningLootFeature implements RawGameMessageListeningFeature, Skysen
             case CRYSTAL_NUCLEUS -> "Crystal Nucleus Loot Bundle";
             case CORPSE -> block.detail() + " Corpse";
             case VISITOR -> "Visitor";
+            case EXCAVATION -> "Fossil Excavation";
         };
     }
 
