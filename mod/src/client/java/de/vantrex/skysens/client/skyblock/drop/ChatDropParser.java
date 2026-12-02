@@ -1,7 +1,9 @@
 package de.vantrex.skysens.client.skyblock.drop;
 
+import de.vantrex.skysens.client.skyblock.item.ItemIdUtil;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -23,6 +25,17 @@ public final class ChatDropParser {
             "^((?:VERY |CRAZY )?RARE DROP!|INSANE DROP!|PRAY TO RNGESUS DROP!|PET DROP!) (.+?)(?: \\(\\d+\\))?$");
     /** The Compact enchantment: "COMPACT! You found an Enchanted Glacite!". */
     private static final Pattern COMPACT_PATTERN = Pattern.compile("^(COMPACT!) You found (?:an? )?(.+?)!(?: \\(\\d+\\))?$");
+    /**
+     * A fishing treasure: "GOOD CATCH! You caught a Raw Cod x16!", "GREAT JUNK CATCH! You caught a Busted Belt Buckle!".
+     * Hypixel puts an icon glyph (private use area) and a space in front, which is skipped; anything that starts with a
+     * letter first (a chat message "Party > X: GOOD CATCH! ...", "[Lvl 3] ...") doesn't match.
+     */
+    private static final Pattern TREASURE_PATTERN = Pattern.compile(
+            "^[^A-Za-z]*((?:GOOD|GREAT|OUTSTANDING)(?: JUNK)?) CATCH! You caught (.+?)!(?: \\(\\d+\\))?$");
+    /** A pet as a treasure: "[Lvl 1] COMMON Squid". */
+    private static final Pattern PET_TREASURE_PATTERN = Pattern.compile(
+            "^\\[Lvl \\d+\\] (COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC) (.+)$");
+    private static final List<String> PET_RARITIES = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
     /** "(+323% ✯ Magic Find)", some drops leave out the "%": "(+309 ✯ Magic Find)". */
     private static final Pattern MAGIC_FIND_PATTERN = Pattern.compile("\\s*\\(\\+[\\d,.]+%?[^)]*Magic Find\\)", Pattern.CASE_INSENSITIVE);
     /** The number in "(+323% ✯ Magic Find)". */
@@ -46,6 +59,10 @@ public final class ChatDropParser {
             return Optional.of(new ChatDrop(DropSignal.COMPACT, compact.group(1), null, compact.group(2), item, null,
                     count.id(), count.amount()));
         }
+        final Matcher treasure = TREASURE_PATTERN.matcher(text);
+        if (treasure.matches()) {
+            return parseTreasure(treasure.group(1) + " CATCH!", asciiOnly(treasure.group(2)));
+        }
         final Matcher matcher = DROP_PATTERN.matcher(text);
         if (!matcher.matches()) {
             return Optional.empty();
@@ -62,6 +79,22 @@ public final class ChatDropParser {
         return Optional.of(new ChatDrop(pet ? DropSignal.PET_DROP : DropSignal.RARE_DROP, prefix,
                 pet ? null : DropTierEnum.fromPrefix(prefix), dropText, item,
                 magicFind.find() ? magicFind.group(1).replace(",", "") : null, count.id(), count.amount()));
+    }
+
+    /** "a Raw Cod x16", "Fig Log x100", "an Azure Shard", "a 44,757 Coins" (coins are no item drop, T024 books them). */
+    private static Optional<ChatDrop> parseTreasure(String prefix, String caught) {
+        final String item = caught.replaceFirst("^(?:an?) ", "");
+        if (COINS_PATTERN.matcher(item).matches()) {
+            return Optional.empty();
+        }
+        final Matcher pet = PET_TREASURE_PATTERN.matcher(item);
+        if (pet.matches()) {
+            // Hypixel's pet id: SQUID;0 (COMMON) .. ;5 (MYTHIC)
+            return Optional.of(new ChatDrop(DropSignal.TREASURE, prefix, null, caught, item, null,
+                    ItemIdUtil.toId(pet.group(2)) + ";" + PET_RARITIES.indexOf(pet.group(1)), 1));
+        }
+        final DropItemIds.ItemCount count = DropItemIds.parse(item);
+        return Optional.of(new ChatDrop(DropSignal.TREASURE, prefix, null, caught, item, null, count.id(), count.amount()));
     }
 
     /** The drop text without the Magic Find part, e.g. "(◆ Lavatears Rune I)". */

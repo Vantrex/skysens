@@ -126,4 +126,40 @@ class ChatDropParserTest {
         assertTrue(ChatDropParser.parse("[Sacks] +64 items. (Last 5s.)").isEmpty());
     }
 
+    @Test
+    void fishingTreasureWithCountAndIcon() {
+        final ChatDrop drop = parse(" GOOD CATCH! You caught a Raw Cod x16!");
+        assertEquals(DropSignal.TREASURE, drop.signal());
+        assertEquals("GOOD CATCH!", drop.prefix());
+        assertEquals("RAW_COD", drop.id());
+        assertEquals(16, drop.amount());
+        assertEquals("Raw Cod", drop.name());
+    }
+
+    @Test
+    void fishingTreasureArticlesAndRanks() {
+        assertEquals("ENCHANTED_GLOWSTONE_DUST", parse(" GOOD CATCH! You caught an Enchanted Glowstone Dust x4!").id());
+        assertEquals(100, parse(" GOOD CATCH! You caught Fig Log x100!").amount());
+        assertEquals("FLAMES", parse(" GOOD CATCH! You caught a Flames!").id());
+        assertEquals("LAVA_SHELL", parse(" GREAT CATCH! You caught a Lava Shell!").id());
+        assertEquals("OUTSTANDING CATCH!", parse(" OUTSTANDING CATCH! You caught a Flames x3!").prefix());
+        assertEquals("GREAT JUNK CATCH!", parse(" GREAT JUNK CATCH! You caught a Busted Belt Buckle!").prefix());
+        assertEquals("RUSTY_COIN", parse(" GOOD JUNK CATCH! You caught a Rusty Coin!").id());
+        assertEquals("INFERNO_KOI_SHARD", parse(" GOOD CATCH! You caught an Inferno Koi Shard x2!").id());
+        assertEquals(2, parse(" GOOD CATCH! You caught an Inferno Koi Shard x2!").amount());
+    }
+
+    @Test
+    void fishingTreasurePet() {
+        final ChatDrop drop = parse(" GREAT CATCH! You caught a [Lvl 1] COMMON Squid!");
+        assertEquals("SQUID;0", drop.id());
+        assertEquals(1, drop.amount());
+    }
+
+    @Test
+    void fishingCoinsAndChatAreNoItemDrops() {
+        assertTrue(ChatDropParser.parse(" GOOD CATCH! You caught a 44,757 Coins!").isEmpty());
+        assertTrue(ChatDropParser.parse("Party > [MVP++] Vantrex: GOOD CATCH! You caught a Raw Cod x16!").isEmpty());
+    }
+
 }

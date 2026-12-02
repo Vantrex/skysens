@@ -13,6 +13,8 @@ public enum DropSignal {
     /** "COMPACT! You found an Enchanted Hard Stone!": the Compact enchantment's bonus item, a real extra drop. */
     COMPACT,
     /** An item that went straight into a sack, from a "[Sacks] +N items. (Last Ns.)" summary. */
-    SACK
+    SACK,
+    /** "GOOD CATCH! You caught a Raw Cod x16!": a fishing treasure ("GOOD/GREAT/OUTSTANDING [JUNK] CATCH!"), T024. */
+    TREASURE
 
 }

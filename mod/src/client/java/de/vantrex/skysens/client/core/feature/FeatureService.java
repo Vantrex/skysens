@@ -84,6 +84,7 @@ public class FeatureService {
         this.featureRegistry.register(new de.vantrex.skysens.client.features.chatfilter.ChatSpamFilterFeature());
         this.featureRegistry.register(new JunkHighlightFeature());
         this.featureRegistry.register(new TrophyFrogFeature());
+        this.featureRegistry.register(new de.vantrex.skysens.client.features.fishing.tracker.FishingTrackerFeature());
         this.featureRegistry.register(new WitchIngredientFeature());
         this.featureRegistry.register(new VolcanoEruptionFeature());
         this.featureRegistry.register(new WarpMeRequestFeature());

@@ -131,8 +131,9 @@ This is the check that v2 needs no schema change. Every v2 category maps onto ex
 | Skill level (T014) | `skill.levelup` | MARK | skill | new level | - | |
 | Powder (T015) | `powder.gain` | DELTA | `MITHRIL`, `GEMSTONE`, `GLACITE` | powder | - | |
 | Essence (T015) | `essence.gain` | DELTA | `WITHER`, `UNDEAD`, `CRIMSON`, ... | essence | value | |
-| Fishing (T015) | `fishing.catch` | DELTA | sea creature or item id | count | value | `double` (double hook) |
-| Trophy fish (T015) | `fishing.trophy` | DELTA | fish id | 1 | - | `tier` (`BRONZE`..`DIAMOND`) |
+| Fishing (T024, covers T015's fishing part) | `fishing.catch` | DELTA | sea creature id, treasure item id or `COINS` | count (a double hook is 2) | only `COINS` | `kind` (`SEA_CREATURE`/`TREASURE`), `double`, `rarity`, `item`, see [Fishing](#fishing-t024) |
+| Trophy fish (T024) | `fishing.trophy` | DELTA | fish id | 1 | - | `tier` (`BRONZE`..`DIAMOND`), `item` |
+| Trophy fish (T024) | `fishing.fillet` | DELTA | `TROPHY_FISH` | fish filleted | value of the Magmafish received | |
 | Kuudra (T015) | `kuudra.run` | SPAN | tier (`T5`) | 1 | - | `result`, `phaseTimes` |
 | Collections (T016) | `collection.count` | SNAPSHOT | collection id (`WHEAT`) | total collected | - | `tier` |
 | Minions (T016) | `minion.state` | SNAPSHOT | minion id + slot (`WHEAT_GENERATOR_11#3`) | tier | - | `fuel`, `upgrades`, `storage` |
@@ -417,6 +418,9 @@ Signals and which one wins:
   compactor duplicate.
 - **Raw chat only.** Lines are read before other mods see them (`RawGameMessageListeningFeature`); a chat stacking mod
   turns repeats into "... (2)" later, and identical raw lines are separate drops. They are never deduplicated.
+- **Fishing treasure lines** ("GOOD/GREAT/OUTSTANDING [JUNK] CATCH! You caught a Raw Cod x16!", T024) are chat drops
+  as well (`signal` `TREASURE`, activity `Fishing`); coin treasure ("You caught a 44,757 Coins!") is no item drop, see
+  [Fishing](#fishing-t024). `LootShareFeature` never shares them.
 - **Sack summaries** ("[Sacks] +N items, -M items. (Last Ns.)", both hovers) give `signal` `SACK`, one drop per item
   per summary (amounts of the same item on several sack lines are added up).
 - **Compaction is value-neutral.** Since SkyBlock 0.27.3 (2026-11-17) compactors work inside the sacks above 25 %
@@ -449,7 +453,7 @@ Activity attribution (for the own trackers T023-T026, T028): `ItemDropEvent.acti
 somewhere in the last `windowMs` (up to 30 s); a tracker that knows its own activity span (slayer quest, Diana chain,
 fishing) attributes a drop to itself when its span overlaps that window, and otherwise ignores it.
 
-Persisted: attribute key `signal` with the values `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK` (`DropSignal` constant
+Persisted: attribute key `signal` with the values `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`, `TREASURE` (`DropSignal` constant
 names); `rarity` stays the `DropTierEnum` name or `PET`.
 
 ### Slayer profit (T023)
@@ -505,6 +509,41 @@ drop", rates, coins) live in memory for the session and in `DianaStatsRepository
   and also treats "CAUGHT! You cocooned a Empyrean Cretan Bull!" (tier prefix, or a rare mob name; Hunting cocoons don't
   match) as a mob, unless the spawn line for it was just seen. Rare mobs never cocooned and not announced by a line
   are not counted (no entity scanning).
+
+### Fishing (T024)
+
+SkySens' own fishing tracker (`features/fishing/tracker/`), the fishing part of `!profit` and BI; with SkyHanni selected,
+`ProfitService` skips SkyHanni's "Fishing" tracker (`OWN_ACTIVITIES`) and uses SkySens' own "Fishing" activity.
+
+| Class | Responsibility |
+|---|---|
+| `FishingTrackerFeature` | Raw chat hook (never deduplicated) plus `ItemDropEvent` listener. Records the BI events below and books coin treasure and fillets into `!profit` |
+| `FishingLineParser` (pure) | Sea creature lines (`DOUBLE HOOK!` prefix optional), `TROPHY FISH! You caught X TIER!`, coin treasure, `You filleted N Trophy Fish and received ...` |
+| `SeaCreatureMessages` | Table of the flavour line of every sea creature (no common pattern exists), captured in the user's logs. A missing creature is not counted; add its line |
+| `skyblock/fishing/FishingActivity` | "Fishing" is active for 120 s after the last fishing line |
+
+How a gain is counted once:
+
+- **Item treasure** goes through the drop pipeline as a chat drop (`DropSignal.TREASURE`), so the "[Sacks]" entry that
+  lists the same item is used up (`DropMemory`). Its `drop.item` carries the value and `DropProfitFeature` books it under
+  "Fishing". The tracker only adds a `fishing.catch` (no coins) per treasure line.
+- **Everything else dropped while fishing** (sack summaries, sea creature loot such as Lord Jawbus' drops) is attributed
+  by activity: while `FishingActivity` is active `ProfitService.detectActivity()` returns `Fishing` (after the slayer
+  check), so those `drop.item` events get attribute `activity` = `Fishing` and the profit goes to "Fishing". This is a
+  change for `drop.item` recorded while fishing: its `activity` was the island name before.
+- **Coin treasure** is no item drop: `fishing.catch` key `COINS` with `coins`, plus one `ProfitService.record("Fishing", coins)`.
+- **Trophy fish** have no value when caught (the Magmafish yield differs per fish and tier: 1 fish gave 12, 32, 48 and 80
+  Magmafish in the logs). `fishing.trophy` records the catch with its `tier`; the profit is booked when the fish are
+  filleted: `fishing.fillet` with `coins` = value of the received Magmafish (`DropValues`, bazaar price) and one
+  `ProfitService.record("Fishing", value)`. The received items are also registered with `DropService.expectInSacks`, so
+  a "[Sacks]" summary that lists them is not a second drop. Catch time and profit time differ for trophy fish.
+- **Sea creatures** are `fishing.catch` with `kind` `SEA_CREATURE`, key = id of the name (`LAVA_LEECH`), `amount` 1, or 2
+  with `double` = `true` when the line has the "DOUBLE HOOK!" prefix (one line comes for both creatures; the
+  "It's a Double Hook!" announcement line before it is ignored). A prefixed line with an unknown text is recorded as key
+  `UNKNOWN` (text in `item`), so a missing creature shows up.
+- `fishing.catch` `rarity` on treasure is the line's rank: `GOOD`, `GREAT`, `OUTSTANDING`, `GOOD JUNK`, ...
+- Not captured yet: see the PR description (OUTSTANDING coin form, plain single-catch lines of the lava creatures, the
+  Reindrake own-catch line, the sack hovers of treasure and trophy fish, where the fillet's Magmafish go).
 
 ### Bazaar and AH trades (T008)
 

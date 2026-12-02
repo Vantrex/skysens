@@ -19,6 +19,18 @@ public final class EventTypes {
     /** DELTA, key = chest kind ({@code DUNGEON_F7}), amount = 1, coins = revenue - cost. */
     public static final String DROP_CHEST = "drop.chest";
 
+    // Fishing (T024)
+    /**
+     * DELTA, one per sea creature line, treasure and coin treasure. key = sea creature id ({@code LAVA_LEECH}), item id
+     * (treasure) or {@code COINS}, amount = how many (a double hook is 2). coins only on {@code COINS}: the value of
+     * treasure items is on their {@code drop.item}.
+     */
+    public static final String FISHING_CATCH = "fishing.catch";
+    /** DELTA, key = trophy fish id ({@code BLOBFISH}), amount = 1, no coins (a trophy fish is valued when filleted). */
+    public static final String FISHING_TROPHY = "fishing.trophy";
+    /** DELTA, key = {@code TROPHY_FISH}, amount = fish filleted, coins = value of the Magmafish received. */
+    public static final String FISHING_FILLET = "fishing.fillet";
+
     // Profit (T007)
     /** DELTA, key = activity, coins = amount. */
     public static final String PROFIT_GAIN = "profit.gain";

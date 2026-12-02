@@ -40,7 +40,7 @@ public final class AttributeKeys {
     public static final String ESSENCE_BONUS = "essenceBonus";
     /**
      * On {@code drop.item}: which message reported the drop, one of {@code RARE_DROP}, {@code PET_DROP},
-     * {@code COMPACT} (the Compact enchantment) or {@code SACK} (a "[Sacks]" summary), see bi.md#drops-t027.
+     * {@code COMPACT} (the Compact enchantment), {@code SACK} (a "[Sacks]" summary) or {@code TREASURE} (a fishing "GOOD CATCH!" line), see bi.md#drops-t027.
      */
     public static final String SIGNAL = "signal";
     /**
@@ -50,6 +50,14 @@ public final class AttributeKeys {
     public static final String CREDITED = "credited";
     /** On {@code drop.item} and {@code profit.gain}: the slayer boss key ({@code REVENANT_5}) of a slayer quest, if known. */
     public static final String SLAYER_BOSS = "slayerBoss";
+
+    // Fishing (T024)
+    /** On {@code fishing.catch}: {@code SEA_CREATURE} or {@code TREASURE}. */
+    public static final String KIND = "kind";
+    /** On {@code fishing.catch}: {@code "true"} for a double hook (the amount already counts both). */
+    public static final String DOUBLE = "double";
+    /** On {@code fishing.trophy}: {@code BRONZE}, {@code SILVER}, {@code GOLD} or {@code DIAMOND}. */
+    public static final String TIER = "tier";
 
     // Bazaar / AH
     /** {@code BUY} or {@code SELL}. */
