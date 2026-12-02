@@ -5,6 +5,7 @@ import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.core.feature.AfterTickFeature;
 import de.vantrex.skysens.client.core.feature.RawGameMessageListeningFeature;
 import de.vantrex.skysens.client.skyblock.event.ItemDropEvent;
+import de.vantrex.skysens.client.skyblock.garden.CropFeverState;
 import de.vantrex.skysens.client.skyblock.event.SackSummaryEvent;
 import de.vantrex.skysens.client.skyblock.price.ItemPriceService;
 import de.vantrex.skysens.client.skyblock.profit.ProfitService;
@@ -18,6 +19,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalDouble;
 
 /**
@@ -25,7 +27,7 @@ import java.util.OptionalDouble;
  * drop. See {@code docs/architecture/bi.md#drops-t027}.
  * <ul>
  *     <li>Chat drops ("RARE DROP!", "PET DROP!", the Compact enchantment's "COMPACT! You found ...", "PRISTINE!", a
- *     pest's "You received ... for killing a ...!") are read from the
+ *     pest's "You received ... for killing a ...!", the bonus crops of an active Crop Fever) are read from the
  *     raw message, before chat stacking mods merge repeated lines. Each line is one drop event and is remembered.</li>
  *     <li>"[Sacks]" summaries ({@link SackSummaryEvent}): the added items minus the remembered chat drops, minus
  *     compaction output ({@link SackDropResolver}). Summaries that overlap a deposit into the sacks are skipped.</li>
@@ -68,7 +70,10 @@ public final class DropService implements RawGameMessageListeningFeature, AfterT
             this.lastDepositMs = System.currentTimeMillis();
             return;
         }
-        ChatDropParser.parse(text).ifPresent(this::onChatDrop);
+        // while a Crop Fever is active its bonus crops (any rarity) are a drop signal of their own
+        final Optional<ChatDrop> fever = CropFeverState.getInstance().isFeverActive()
+                ? ChatDropParser.parseCropFever(text) : Optional.empty();
+        (fever.isPresent() ? fever : ChatDropParser.parse(text)).ifPresent(this::onChatDrop);
     }
 
     private void onChatDrop(ChatDrop chat) {
@@ -92,6 +97,9 @@ public final class DropService implements RawGameMessageListeningFeature, AfterT
     static String activityOf(ChatDrop chat) {
         if (chat.signal() == DropSignal.TREASURE) {
             return ProfitService.FISHING;
+        }
+        if (chat.signal() == DropSignal.CROP_FEVER) {
+            return ProfitService.CROP_FEVER;
         }
         if (chat.signal() == DropSignal.PEST
                 || (chat.signal() != DropSignal.COMPACT && chat.signal() != DropSignal.PRISTINE

@@ -70,6 +70,7 @@ final class TrackersTab {
         FISHING("Fishing", EventTypes.FISHING_CATCH, "Catch", "catches", null, "Fishing"),
         GHOSTS("Ghosts", EventTypes.GHOST_KILL, "Mob", "kills", null, "Ghosts"),
         PESTS("Pests", EventTypes.GARDEN_PEST, "Pest", "kills", null, "Pests"),
+        CROP_FEVER("Crop Fever", EventTypes.GARDEN_CROP_FEVER, "Crop", "fevers", null, "Crop Fever"),
         VISITORS("Visitors", EventTypes.GARDEN_VISITOR_ACCEPTED, "Visitor", "offers", null, null),
         CHESTS("Reward chests", EventTypes.DROP_CHEST, "Chest", "chests", null, null);
 

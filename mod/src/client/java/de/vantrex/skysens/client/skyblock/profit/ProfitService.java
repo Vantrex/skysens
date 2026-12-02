@@ -52,6 +52,8 @@ public final class ProfitService {
     public static final String PESTS = "Pests";
     /** Everything else on the Garden (T028): crops (sack drops) and visitor offers. */
     public static final String GARDEN = "Garden";
+    /** The bonus crops of a Crop Fever (T038). Named like SkyHanni's tracker it replaces; part of the Garden group. */
+    public static final String CROP_FEVER = "Crop Fever";
     /** Ghosts in The Mist (T028): their drops and coins. Named like SkyHanni's tracker it replaces. */
     public static final String GHOSTS = "Ghosts";
     /** Glacite Mineshaft corpse loot minus the keys (T028). Named like SkyHanni's tracker it replaces. */
@@ -66,14 +68,14 @@ public final class ProfitService {
      * (nothing is counted twice) and these are added to the overall instead.
      */
     private static final Set<String> OWN_ACTIVITIES = Set.of(DUNGEONS, KUUDRA, SLAYER, DIANA, FISHING,
-            PESTS, GARDEN, GHOSTS, CORPSES, CRYSTAL_NUCLEUS, MINING);
+            PESTS, GARDEN, CROP_FEVER, GHOSTS, CORPSES, CRYSTAL_NUCLEUS, MINING);
     /**
      * The broad group of a fine activity (BI attribute {@code activityGroup}, T028): Mining = Corpses + Crystal
      * Nucleus + Mining, Garden = Pests + Garden, Ghosts = Ghosts. The values are persisted names.
      */
     private static final Map<String, String> ACTIVITY_GROUPS = Map.of(
             CORPSES, MINING, CRYSTAL_NUCLEUS, MINING, MINING, MINING,
-            PESTS, GARDEN, GARDEN, GARDEN,
+            PESTS, GARDEN, GARDEN, GARDEN, CROP_FEVER, GARDEN,
             GHOSTS, GHOSTS);
 
     /** A tick gap longer than this is a lag spike or a paused game, not time played. */

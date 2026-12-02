@@ -96,6 +96,8 @@ public class FeatureService {
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.reward.RewardBlockService.getInstance());
         this.featureRegistry.register(new de.vantrex.skysens.client.features.mining.loot.MiningLootFeature());
         this.featureRegistry.register(new de.vantrex.skysens.client.features.garden.GardenTrackerFeature());
+        this.featureRegistry.register(de.vantrex.skysens.client.skyblock.garden.CropFeverState.getInstance());
+        this.featureRegistry.register(new de.vantrex.skysens.client.features.garden.CropFeverFeature());
         this.featureRegistry.register(new de.vantrex.skysens.client.features.ghost.GhostTrackerFeature());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.mining.PowderTracker.getInstance());
         this.featureRegistry.register(PartyTracker.getInstance());
