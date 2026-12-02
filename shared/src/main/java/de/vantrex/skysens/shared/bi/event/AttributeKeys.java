@@ -24,6 +24,12 @@ public final class AttributeKeys {
     public static final String REVENUE = "revenue";
     public static final String COST = "cost";
     public static final String CHEST = "chest";
+    /** On {@code drop.chest}: where the prices came from, e.g. {@code SkyHanni}, {@code SkySens} or both comma-separated. */
+    public static final String PRICE_SOURCE = "priceSource";
+    /** On {@code drop.chest}: {@code false} if the chest's cost or a key price was unknown (then {@code coins} is left out). */
+    public static final String COST_KNOWN = "costKnown";
+    /** On {@code drop.chest}: how many reward lines had no price (valued 0). */
+    public static final String UNPRICED = "unpriced";
     /**
      * On {@code drop.item}: which message reported the drop, one of {@code RARE_DROP}, {@code PET_DROP},
      * {@code COMPACT} (the Compact enchantment) or {@code SACK} (a "[Sacks]" summary), see bi.md#drops-t027.

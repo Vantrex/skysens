@@ -96,7 +96,7 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 | Session (T005) | `session.start` / `session.end` | MARK | - | - | - | `modVersion`, `reason` (`JOIN`/`QUIT`/`BI_ON`/`BI_OFF`/`SHUTDOWN`/`PROFILE`); `session.start` also `profileName` (decided: the backend stores the newest one on the profile, max 32 chars). Mark the start and end of *tracked* time, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | Session (T005) | `time.active` | SPAN | island mode | - | - | Active (non-AFK) time on SkyBlock, emitted every few minutes and on quit. Basis for "per hour" rates |
 | Drops (T007, T027) | `drop.item` | DELTA | item id | count | value at drop time | `rarity`, `magicFind`, `activity`, `signal`. One per physical drop, see [Drops](#drops-t027) |
-| Drops (T007) | `drop.chest` | DELTA | `DUNGEON_F7`, `KUUDRA_T5`, ... | 1 | profit (revenue - cost) | `revenue`, `cost`, `chest` |
+| Drops (T007) | `drop.chest` | DELTA | `DUNGEON_F7`, `DUNGEON_M7`, `KUUDRA_T5`, ... | 1 | profit (revenue - cost); left out if the cost is unknown | `revenue`, `cost`, `chest`, `priceSource`, `unpriced`, `costKnown` (only `false`) |
 | Profit (T007) | `profit.gain` | DELTA | activity (`Dungeons`, `Slayer`, ...) | - | amount | What `ProfitService.record` receives today. `source` = `skysens` or `skyhanni` |
 | Bazaar (T008) | `bazaar.order.placed` | DELTA | item | units | `-total` for buy orders, `0` for sell offers | `side` (`BUY`/`SELL`), `pricePerUnit` |
 | Bazaar (T008) | `bazaar.order.filled` | MARK | item | units | - | `side` |
@@ -862,3 +862,15 @@ The open questions of the first draft, answered by the user on 2026-12-02. The s
 8. **Queue size cap**: a config option (`biCategory.queueLimitMb`), default 50 MB, oldest dropped.
 9. **"Absorb"**: the old local files stay the source for `!profit` and the overlay (also with BI off); the backend is
    the only source for the dashboard; periods with BI off show as "not tracked".
+
+### Chest profit (T026)
+
+`RewardChestFeature` values a chest as rewards at market price minus the cost read from the "Open Reward Chest" button
+(coins + keys). Keys are never priced 0: a key with no price (by name, for Kuudra keys also by bazaar id
+`KUUDRA_<TIER>_TIER_KEY`) makes the cost unknown; the chest is then recorded with `costKnown=false`, no `coins`, and is
+left out of the profit totals. A chest whose button was not seen is treated the same. Kuudra chests use the key
+`KUUDRA_T<n>`, the tier from the key name ("Fiery Kuudra Key" = T4) or, for free chests, the player's last "entered
+Kuudra's Hollow, <Tier> Tier!" line; `KUUDRA` if unknown. `priceSource` lists the providers used. Totals per key are in
+`ProfitRepository.dungeonChests.byKey` (`/skysens dungeon profit`). Chest rewards never become `ItemDropEvent`s: their lines
+are not drop messages (`KuudraTierTest.chestRewardLinesAreNotDrops`) and chests don't produce sack summaries.
+Unverified: the Kuudra open button's lore (assumed to list coins and the tier key like dungeon chests).

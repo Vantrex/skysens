@@ -40,6 +40,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -83,6 +85,8 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
     private final Map<String, SeenFloor> floorByChest = new HashMap<>();
     /** The floor of the run last opened at Croesus. */
     private @Nullable SeenFloor croesusFloor;
+    /** The tier of the Kuudra run the player entered last, for free chests (they show no key). */
+    private @Nullable KuudraTier enteredTier;
     private final ProfitRepository.DungeonChestStats session = new ProfitRepository.DungeonChestStats();
 
     /** Cost parts seen on the open button: coins, and keys that are priced once the chest is opened. */
@@ -93,7 +97,12 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
     private record SeenFloor(String floor, long seenAt) {
     }
 
-    private record Reward(String name, double value) {
+    /** A reward line with its value; {@code source} is the price provider, null if the line is coins or unpriced. */
+    private record Reward(String name, double value, @Nullable String source, boolean priced) {
+    }
+
+    /** The price of a key and where it came from. */
+    private record KeyPrice(double price, @Nullable String source) {
     }
 
     /** A rewards message still receiving reward lines. */
@@ -198,6 +207,12 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
             return;
         }
         final String text = ChatFormatting.stripFormatting(message.getString());
+        if (text != null && text.contains("entered Kuudra's Hollow")) {
+            final KuudraTier tier = KuudraTier.ofEnteredLine(text, Minecraft.getInstance().getUser().getName());
+            if (tier != null) {
+                this.enteredTier = tier;
+            }
+        }
         if (text == null || (this.pending == null && !text.contains("CHEST REWARDS"))) {
             return;
         }
@@ -228,7 +243,7 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
             return;
         }
         final PendingChest chest = this.pending;
-        chest.rewards().add(new Reward(name, value(name)));
+        chest.rewards().add(value(name));
     }
 
     private void finishPending() {
@@ -241,29 +256,64 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
 
     private void onChestOpened(String chest, List<Reward> rewards) {
         final SeenCost seen = this.costByChest.remove(chest);
-        final boolean costKnown = seen != null && System.currentTimeMillis() - seen.seenAt() <= COST_MAX_AGE_MS;
-        final double cost = costKnown
-                ? seen.coins() + seen.keys().stream().mapToDouble(key -> ItemPriceService.getInstance().getPrice(key).orElse(0)).sum()
-                : 0;
-        final double revenue = rewards.stream().mapToDouble(Reward::value).sum();
+        final boolean costSeen = seen != null && System.currentTimeMillis() - seen.seenAt() <= COST_MAX_AGE_MS;
+        final Set<String> sources = new TreeSet<>();
+        double cost = 0;
+        boolean costKnown = costSeen;
+        KuudraTier tier = isKuudra(chest) ? this.enteredTier : null;
+        if (costSeen) {
+            cost = seen.coins();
+            for (final String key : seen.keys()) {
+                final KeyPrice price = keyPrice(key);
+                if (price == null) {
+                    // a key is never worth 0: the chest's profit is unknown, not inflated
+                    costKnown = false;
+                } else {
+                    cost += price.price();
+                    if (price.source() != null) {
+                        sources.add(price.source());
+                    }
+                }
+                final KuudraTier keyTier = KuudraTier.ofKey(key);
+                if (keyTier != null) {
+                    tier = keyTier;
+                }
+            }
+        }
+        double revenue = 0;
+        int unpriced = 0;
+        for (final Reward reward : rewards) {
+            revenue += reward.value();
+            if (!reward.priced()) {
+                unpriced++;
+            }
+            if (reward.source() != null) {
+                sources.add(reward.source());
+            }
+        }
         final double profit = revenue - cost;
         final String chestName = displayName(chest);
         ClientUtil.sendDebug("Opened " + chestName + ": revenue " + revenue + ", cost " + (costKnown ? cost : "unknown") + ", " + rewards);
 
         final DungeonCategory config = SkysensConfig.getInstance().dungeonCategory;
         if (config.chestProfit.enabled) {
-            this.session.add(revenue, cost);
-            RepositoryRegistry.PROFIT_REPOSITORY.dungeonChests.add(revenue, cost);
-            // the total stays tracked as "Dungeons", the floor's share comes on top for the run stats
-            ProfitService.getInstance().record(isKuudra(chest) ? ProfitService.KUUDRA : ProfitService.DUNGEONS, profit);
             final SeenFloor floor = this.floorByChest.remove(chest);
-            this.recordBi(chest, chestName, floor, revenue, cost, profit);
-            if (!isKuudra(chest) && floor != null && System.currentTimeMillis() - floor.seenAt() <= COST_MAX_AGE_MS
-                    && config.runStats.enabled) {
-                DungeonRunStats.getInstance().recordChest(floor.floor(), profit);
+            final String key = chestKey(chest, floor, tier);
+            if (costKnown) {
+                this.session.add(revenue, cost);
+                RepositoryRegistry.PROFIT_REPOSITORY.dungeonChests.add(revenue, cost);
+                this.session.addTo(key, revenue, cost);
+                RepositoryRegistry.PROFIT_REPOSITORY.dungeonChests.addTo(key, revenue, cost);
+                // the total stays tracked as "Dungeons", the floor's share comes on top for the run stats
+                ProfitService.getInstance().record(isKuudra(chest) ? ProfitService.KUUDRA : ProfitService.DUNGEONS, profit);
+                if (!isKuudra(chest) && floor != null && System.currentTimeMillis() - floor.seenAt() <= COST_MAX_AGE_MS
+                        && config.runStats.enabled) {
+                    DungeonRunStats.getInstance().recordChest(floor.floor(), profit);
+                }
             }
+            this.recordBi(key, chestName, revenue, cost, profit, costKnown, unpriced, sources);
             if (config.chestProfit.chatSummary) {
-                ClientUtil.sendPrefixed("§7" + chestName + ": " + coins(profit)
+                ClientUtil.sendPrefixed("§7" + chestName + ": " + (costKnown ? coins(profit) : "§7?")
                         + " §8(" + NumberUtil.formatCoins(revenue) + " - " + (costKnown ? NumberUtil.formatCoins(cost) : "? cost") + ")"
                         + " §7| Session: " + coins(this.session.profit()) + " §7over §f" + this.session.chests + " §7chests");
             }
@@ -301,34 +351,57 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
 
     // --- pricing ---
 
-    /** Value of one reward line; 0 if unknown. */
-    private static double value(String reward) {
+    /** Value of one reward line; 0 and not {@code priced} if unknown. */
+    private static Reward value(String reward) {
         final ItemPriceService prices = ItemPriceService.getInstance();
+        final String idSource = prices.getIdPriceSource();
         final Matcher coins = COINS.matcher(reward);
         if (coins.matches()) {
-            return NumberUtil.parseNumber(coins.group(1));
+            return new Reward(reward, NumberUtil.parseNumber(coins.group(1)), null, true);
         }
         final Matcher essence = ESSENCE.matcher(reward);
         if (essence.matches()) {
-            return prices.getPriceById("ESSENCE_" + essence.group(1).toUpperCase(Locale.ROOT)).orElse(0) * NumberUtil.parseNumber(essence.group(2));
+            final OptionalDouble price = prices.getPriceById("ESSENCE_" + essence.group(1).toUpperCase(Locale.ROOT));
+            return new Reward(reward, price.orElse(0) * NumberUtil.parseNumber(essence.group(2)), idSource, price.isPresent());
         }
         final Matcher book = BOOK.matcher(reward);
         if (book.matches()) {
-            return prices.getBookPrice(book.group(1), ItemIdUtil.romanToInt(book.group(2))).orElse(0);
+            final OptionalDouble price = prices.getBookPrice(book.group(1), ItemIdUtil.romanToInt(book.group(2)));
+            return new Reward(reward, price.orElse(0), idSource, price.isPresent());
         }
         final Matcher shard = SHARD.matcher(reward);
         if (shard.matches()) {
             final double amount = shard.group(2) == null ? 1 : NumberUtil.parseNumber(shard.group(2));
             final OptionalDouble price = prices.getPriceById("SHARD_" + ItemIdUtil.toId(shard.group(1)));
             if (price.isPresent()) {
-                return price.getAsDouble() * amount;
+                return new Reward(reward, price.getAsDouble() * amount, idSource, true);
             }
         }
         final Matcher amount = AMOUNT.matcher(reward);
         if (amount.matches()) {
-            return prices.getPrice(amount.group(1)).orElse(0) * NumberUtil.parseNumber(amount.group(2));
+            final OptionalDouble price = prices.getPrice(amount.group(1));
+            return new Reward(reward, price.orElse(0) * NumberUtil.parseNumber(amount.group(2)),
+                    prices.getPriceSource(amount.group(1)), price.isPresent());
         }
-        return prices.getPrice(reward).orElse(0);
+        final OptionalDouble price = prices.getPrice(reward);
+        return new Reward(reward, price.orElse(0), prices.getPriceSource(reward), price.isPresent());
+    }
+
+    /** A key's price by name ("Fiery Kuudra Key"), for Kuudra keys also by bazaar id; never 0, null if unknown. */
+    private static @Nullable KeyPrice keyPrice(String key) {
+        final ItemPriceService prices = ItemPriceService.getInstance();
+        final OptionalDouble byName = prices.getPrice(key);
+        if (byName.isPresent() && byName.getAsDouble() > 0) {
+            return new KeyPrice(byName.getAsDouble(), prices.getPriceSource(key));
+        }
+        final KuudraTier tier = KuudraTier.ofKey(key);
+        if (tier != null) {
+            final OptionalDouble byId = prices.getPriceById(tier.keyId());
+            if (byId.isPresent() && byId.getAsDouble() > 0) {
+                return new KeyPrice(byId.getAsDouble(), prices.getIdPriceSource());
+            }
+        }
+        return null;
     }
 
     // --- tracker output ---
@@ -343,15 +416,38 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
                 + ", cost " + NumberUtil.formatCoins(stats.cost) + ")";
     }
 
-    /** One {@code drop.chest} per opened chest: key {@code DUNGEON_F7} (floor known), {@code DUNGEON} or {@code KUUDRA}. */
-    private void recordBi(String chest, String chestName, @Nullable SeenFloor floor, double revenue, double cost, double profit) {
-        final boolean kuudra = isKuudra(chest);
-        final boolean floorKnown = !kuudra && floor != null && System.currentTimeMillis() - floor.seenAt() <= COST_MAX_AGE_MS;
-        final String key = kuudra ? "KUUDRA" : floorKnown ? "DUNGEON_" + floor.floor() : "DUNGEON";
-        BiRecorder.getInstance().record(BiEvent.delta(EventTypes.DROP_CHEST).key(key).amount(1).coins(profit)
+    /**
+     * The BI key of a chest: {@code DUNGEON_F7} / {@code DUNGEON_M7} (floor known), {@code DUNGEON}, {@code KUUDRA_T5}
+     * (tier known from the key or the run entered) or {@code KUUDRA}.
+     */
+    private static String chestKey(String chest, @Nullable SeenFloor floor, @Nullable KuudraTier tier) {
+        if (isKuudra(chest)) {
+            return tier == null ? "KUUDRA" : tier.biKey();
+        }
+        final boolean floorKnown = floor != null && System.currentTimeMillis() - floor.seenAt() <= COST_MAX_AGE_MS;
+        return floorKnown ? "DUNGEON_" + floor.floor() : "DUNGEON";
+    }
+
+    /**
+     * One {@code drop.chest} per opened chest. {@code coins} = profit only if the cost is known (no key priced 0);
+     * else {@code costKnown=false} and the revenue stays available as an attribute.
+     */
+    private void recordBi(String key, String chestName, double revenue, double cost, double profit, boolean costKnown,
+                          int unpriced, Set<String> sources) {
+        final BiEvent event = BiEvent.delta(EventTypes.DROP_CHEST).key(key).amount(1)
                 .attribute(AttributeKeys.REVENUE, String.valueOf(Math.round(revenue)))
                 .attribute(AttributeKeys.COST, String.valueOf(Math.round(cost)))
-                .attribute(AttributeKeys.CHEST, chestName));
+                .attribute(AttributeKeys.CHEST, chestName)
+                .attribute(AttributeKeys.UNPRICED, String.valueOf(unpriced));
+        if (costKnown) {
+            event.coins(profit);
+        } else {
+            event.attribute(AttributeKeys.COST_KNOWN, "false");
+        }
+        if (!sources.isEmpty()) {
+            event.attribute(AttributeKeys.PRICE_SOURCE, String.join(",", sources));
+        }
+        BiRecorder.getInstance().record(event);
     }
 
     private static String coins(double amount) {
