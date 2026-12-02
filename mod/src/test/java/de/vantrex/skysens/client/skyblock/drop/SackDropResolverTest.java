@@ -14,12 +14,28 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Summaries shaped like the user's post-rework logs (the hover text isn't in the logs: the totals are real, the
- * per-item split follows the format {@code SackMessage} parses).
+ * {@link #realDianaCapture()} is a real hover (user capture); the other summaries are shaped like the user's
+ * post-rework logs (real totals, per-item split following the format {@code SackMessage} parses).
  */
 class SackDropResolverTest {
 
     private static final Function<String, OptionalDouble> NO_PRICES = name -> OptionalDouble.empty();
+
+    /**
+     * "[Sacks] +111 items, -160 items. (Last 9s.)" with the captured "Added items" hover (2026-12-03, Diana). The
+     * "Removed items" hover wasn't captured; its total is 160, one Enchanted Ancient Claw's worth of Ancient Claws.
+     * It also shows the gross listing: the 74 claws that dropped are added although claws were compacted away.
+     */
+    @Test
+    void realDianaCapture() {
+        final List<SackItem> added = List.of(item(74, "Ancient Claw", "Events Sack"),
+                item(1, "Enchanted Ancient Claw", "Events Sack"), item(36, "Enchanted Gold Ingot", "Enchanted Mining Sack"));
+        final List<SackItem> removed = List.of(item(160, "Ancient Claw", "Events Sack"));
+        final List<SackDrop> expected = List.of(new SackDrop("Ancient Claw", 74), new SackDrop("Enchanted Gold Ingot", 36));
+        assertEquals(expected, SackDropResolver.resolve(added, removed, NO_PRICES));
+        assertEquals(expected, SackDropResolver.resolve(added, removed,
+                prices(Map.of("Ancient Claw", 400.0, "Enchanted Ancient Claw", 66_956.4, "Enchanted Gold Ingot", 800.0))));
+    }
 
     private static Function<String, OptionalDouble> prices(Map<String, Double> prices) {
         return name -> prices.containsKey(name) ? OptionalDouble.of(prices.get(name)) : OptionalDouble.empty();

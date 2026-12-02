@@ -417,9 +417,11 @@ Signals and which one wins:
   per summary (amounts of the same item on several sack lines are added up).
 - **Compaction is value-neutral.** Since SkyBlock 0.27.3 (2026-11-17) compactors work inside the sacks above 25 %
   capacity: raw items go out ("Removed items"), the compacted item comes in ("Added items"). Hypixel lists both
-  directions gross, not netted per item. This is inferred, not yet seen in a captured hover: after the rework 94 % of
-  the removal counts in the user's logs are multiples of 4 (92 % of 16 or 20, the compaction ratios), before it 23 %;
-  netting against the drops of the same window would scatter them. So: every added item is a drop, also when the same item is removed in the
+  directions gross, not netted per item: a captured hover of "[Sacks] +111 items, -160 items." lists "+74 Ancient
+  Claw" and "+1 Enchanted Ancient Claw" as added while 160 claws were removed (fixture in `SackDropResolverTest`), and
+  after the rework 94 % of the removal counts in the user's logs are multiples of 4 (92 % of 16 or 20, the compaction
+  ratios), before it 23 %. The hover is read from the raw packet, so price lines other mods add to the tooltip never
+  reach the parser, and only "+N Item (Sack)" lines are read anyway. So: every added item is a drop, also when the same item is removed in the
   same summary; removed items are never negative drops (compaction or crafting input, or a withdrawal); an added item
   is compaction output, not a drop, when a removed item is related by name (shared family word, e.g. "Hard Stone" /
   "Enchanted Hard Stone", "Rough Ruby Gemstone" / "Flawed Ruby Gemstone", plus a few renamed steps such as "Wheat" /
