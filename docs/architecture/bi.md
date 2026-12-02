@@ -307,6 +307,15 @@ Decided: H2 file database locally, PostgreSQL in production, Flyway migrations t
   resolves to `h2`/`postgresql`. Prefer the common subset; `TEXT`, `BIGINT`, `DOUBLE PRECISION`, `VARCHAR`,
   `BOOLEAN`, `UUID` and `TIMESTAMP WITH TIME ZONE` exist in both. No `JSONB` (H2 has no equivalent with the same
   operators); `attributes` is `TEXT`.
+- Local dev data and `DELETE /me/data` (T030). `DELETE /me/data` is one transaction with one `DELETE FROM event ...`;
+  its `deletedEvents` is that statement's row count, so a count larger than expected means the rows were there. Seeding
+  the same data twice with fresh `eventId`s doubles it (ingest only dedupes on `(player_uuid, event_id)`); delete
+  `backend/data/` or the account's data before re-seeding. A committed delete survives killing the backend process (checked
+  with seed, delete, kill, restart): H2's MVStore only loses recent commits on an OS crash or power loss, because its
+  default write delay is 500 ms. The local URL keeps that default; add `;WRITE_DELAY=0` if that ever matters locally.
+  PostgreSQL commits are durable (WAL, synchronous commit) when the transaction returns. On the mod side nothing can
+  re-upload deleted data: the delete runs on the uploader thread between two batches and purges the account's queue
+  before the next upload.
 - Data access with Spring JDBC (`JdbcClient`) and plain SQL, so it is obvious which statements must stay portable. No
   JPA schema generation; Flyway owns the schema.
 
