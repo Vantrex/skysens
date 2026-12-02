@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  * Sources: wiki "Crimson Essence" (pet +15% to 20%, shards +1% to 13%), "Kuudra Keys" (recipes), SkyHanni
  * {@code InstanceChestProfit} (pet 0.15% per level for Rare, 0.2% for Epic and above) and {@code ItemDiscounts.json}
  * (Emissary discount by reputation). Chat and tab list formats are from the user's logs and SkyHanni's patterns;
- * the Attribute Menu format is only verified for a locked attribute, see {@link #parseMenuItem(String, List)}.
+ * the Attribute Menu format is from the user's captures, see {@link #parseMenuItem(String, List)}.
  */
 public final class CrimsonBonuses {
 
@@ -34,6 +34,8 @@ public final class CrimsonBonuses {
     private static final Pattern TOGGLE = Pattern.compile("^(.+) is now (enabled|disabled)!$");
     /** "Source: Lava Leech Shard (R26)". */
     private static final Pattern SOURCE = Pattern.compile("^Source: (.+?) \\([A-Z]\\d+\\)$");
+    /** "Attribute Level: 1" or "Attribute Level: 10 (MAX!)". */
+    private static final Pattern LEVEL_LINE = Pattern.compile("^Attribute Level: (\\d+)(?: \\(MAX!\\))?$");
     private static final Pattern MENU_ITEM = Pattern.compile("^(.+?)(?: ([IVXL]+))?$");
 
     private CrimsonBonuses() {
@@ -93,35 +95,44 @@ public final class CrimsonBonuses {
     }
 
     /**
-     * An Attribute Menu item by its stripped name and lore. Format from the user's capture of a locked attribute: the name is
-     * the attribute's ability name without a level ("Crop Speed"), the lore has "Source: Locust Shard (C28)" and
-     * "Syphon 1 shard to unlock!". Unlocked attributes carry the level as a roman numeral after the name ("Essence of Crimson V",
-     * as SkyHanni reads it) and, in advanced mode, "Enabled: Yes/No". A name without a level counts as level 0. The attribute is
-     * found by its name or by the shard in the "Source:" line. Returns null for other items.
+     * An Attribute Menu item by its stripped name and lore. Format from the user's captures:
+     * <ul>
+     *     <li>unlocked: the name carries the roman level ("Mangrove Collector I"), the lore has "Source: Seagull Shard (U28)",
+     *     "Enabled: Yes/No" and "Attribute Level: 1"</li>
+     *     <li>maxed: "Dwarven Training X", "Attribute Level: 10 (MAX!)"</li>
+     *     <li>locked: no level in the name, no Enabled line, "Syphon 1 shard to unlock!" (counts as level 0)</li>
+     * </ul>
+     * The level comes from the "Attribute Level:" line, else from the roman numeral in the name. The attribute is found by the
+     * name or by the shard in the "Source:" line. Lines other mods add (e.g. "Bazaar Buy Price") are ignored. Returns null
+     * for other items.
      */
     public static @Nullable AttributeLevel parseMenuItem(String name, List<String> lore) {
         String key = null;
-        int level = 0;
+        int nameLevel = 0;
         final Matcher matcher = MENU_ITEM.matcher(name.trim());
         if (matcher.matches()) {
             key = attributeKey(matcher.group(1));
-            if (key != null && matcher.group(2) != null) {
-                level = ItemIdUtil.romanToInt(matcher.group(2));
+            if (matcher.group(2) != null) {
+                nameLevel = ItemIdUtil.romanToInt(matcher.group(2));
             }
         }
         Boolean enabled = null;
+        int lineLevel = -1;
         for (final String line : lore) {
             final String text = line.trim();
             final Matcher source = SOURCE.matcher(text);
+            final Matcher levelLine = LEVEL_LINE.matcher(text);
             if (key == null && source.matches()) {
                 key = attributeKey(source.group(1));
+            } else if (levelLine.matches()) {
+                lineLevel = Integer.parseInt(levelLine.group(1));
             } else if (text.equals("Enabled: Yes")) {
                 enabled = true;
             } else if (text.equals("Enabled: No")) {
                 enabled = false;
             }
         }
-        return key == null ? null : new AttributeLevel(key, level, enabled);
+        return key == null ? null : new AttributeLevel(key, lineLevel >= 0 ? lineLevel : nameLevel, enabled);
     }
 
     /** Extra Crimson Essence from the active Kuudra pet, as a fraction: 0.15% per level (Rare), 0.2% (Epic and above). */
@@ -158,12 +169,15 @@ public final class CrimsonBonuses {
     }
 
     /**
-     * What a key costs at the Emissary: coins (discounted by reputation, 0 or less = unknown, no discount) plus the cheaper
-     * of Enchanted Red Sand and Enchanted Mycelium times the tier's amount plus two Nether Stars.
+     * What a key costs at the Emissary: coins (discounted by reputation, 0 or less = unknown, no discount) plus the tier's
+     * amount of the faction's material (Barbarian: Enchanted Red Sand, Mage: Enchanted Mycelium; any other faction, e.g.
+     * unknown, the cheaper of the two) plus two Nether Stars.
      */
-    public static double keyCost(KuudraTier tier, int reputation, double redSand, double mycelium, double netherStar) {
+    public static double keyCost(KuudraTier tier, int reputation, @Nullable String faction, double redSand, double mycelium,
+                                 double netherStar) {
         final double coins = tier.keyCoins() * (1 - emissaryDiscount(reputation));
-        return coins + tier.keyMaterials() * Math.min(redSand, mycelium) + 2 * netherStar;
+        final double material = "Barbarian".equals(faction) ? redSand : "Mage".equals(faction) ? mycelium : Math.min(redSand, mycelium);
+        return coins + tier.keyMaterials() * material + 2 * netherStar;
     }
 
 }

@@ -37,6 +37,9 @@ public class CrimsonRepository {
         /** Whether the Attribute Menu was read at all (a level of 0 for the three attributes then means "none"). */
         @Expose
         public boolean menuSeen;
+        /** The faction ("Barbarian" / "Mage") whose reputation widget was seen last; null = never seen. Added later, absent in old files. */
+        @Expose
+        public String faction;
     }
 
     public synchronized ProfileData profile(String profileId) {

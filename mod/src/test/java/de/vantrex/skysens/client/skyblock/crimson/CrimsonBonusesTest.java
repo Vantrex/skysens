@@ -33,12 +33,29 @@ class CrimsonBonusesTest {
 
     @Test
     void keyCostIsRecipePlusDiscountedCoins() {
-        // Fiery: 1.5M coins, 60 Enchanted Red Sand or Mycelium (the cheaper), 2 Nether Stars
-        assertEquals(1_500_000 + 60 * 1000 + 2 * 50_000,
-                CrimsonBonuses.keyCost(KuudraTier.FIERY, 0, 1000, 1500, 50_000), 0.001);
-        assertEquals(1_500_000 * 0.8 + 60 * 1000 + 2 * 50_000,
-                CrimsonBonuses.keyCost(KuudraTier.FIERY, 19130, 1000, 1500, 50_000), 0.001);
-        assertEquals(200_000 + 2 * 100 + 2 * 50_000, CrimsonBonuses.keyCost(KuudraTier.BASIC, 0, 100, 100, 50_000), 0.001);
+        // Fiery: 1.5M coins, 40 Enchanted Red Sand or Mycelium (the cheaper), 2 Nether Stars
+        assertEquals(1_500_000 + 40 * 1000 + 2 * 50_000,
+                CrimsonBonuses.keyCost(KuudraTier.FIERY, 0, null, 1000, 1500, 50_000), 0.001);
+        assertEquals(1_500_000 * 0.8 + 40 * 1000 + 2 * 50_000,
+                CrimsonBonuses.keyCost(KuudraTier.FIERY, 19130, null, 1000, 1500, 50_000), 0.001);
+        assertEquals(200_000 + 2 * 100 + 2 * 50_000, CrimsonBonuses.keyCost(KuudraTier.BASIC, 0, null, 100, 100, 50_000), 0.001);
+    }
+
+    @Test
+    void keyMaterialFollowsFaction() {
+        // red sand 1000, mycelium 1500: Barbarian pays sand, Mage mycelium even when dearer, unknown the cheaper
+        assertEquals(1_500_000 + 40 * 1000 + 100_000, CrimsonBonuses.keyCost(KuudraTier.FIERY, 0, "Barbarian", 1000, 1500, 50_000), 0.001);
+        assertEquals(1_500_000 + 40 * 1500 + 100_000, CrimsonBonuses.keyCost(KuudraTier.FIERY, 0, "Mage", 1000, 1500, 50_000), 0.001);
+        assertEquals(1_500_000 + 40 * 1000 + 100_000, CrimsonBonuses.keyCost(KuudraTier.FIERY, 0, null, 1000, 1500, 50_000), 0.001);
+    }
+
+    @Test
+    void parsesLockedEchoOfEssenceCapture() {
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ESSENCE, 0, null),
+                CrimsonBonuses.parseMenuItem("Echo of Essence", List.of("Hunting", "Your Essence Attributes are",
+                        "0%➜+2% 0%➜+3% stronger.", "Buffed by Echo of Echoes attribute.", "Source: Komodo Dragon Shard (E22)",
+                        "Rarity: EPIC", "Syphon 1 shard to unlock!", "Syphon 32 more to max!", "Left-Click to open!",
+                        "Bazaar Buy Price: 1 Coins", "Bazaar Sell Price: 1 Coins", "No Craft Cost found")));
     }
 
     @Test
@@ -81,5 +98,24 @@ class CrimsonBonusesTest {
                 CrimsonBonuses.parseMenuItem("Essence of Crimson", List.of("Source: Lava Leech Shard (R26)", "Syphon 1 shard to unlock!")));
         assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ESSENCE, 0, null),
                 CrimsonBonuses.parseMenuItem("Some Name", List.of("Source: Komodo Dragon Shard (E12)")));
+        // real captures: other attributes are not ours
+        assertNull(CrimsonBonuses.parseMenuItem("Mangrove Collector I", List.of("Foraging", "Source: Seagull Shard (U28)",
+                "Rarity: UNCOMMON", "Enabled: Yes", "Attribute Level: 1", "Syphon 1 shard to level up!")));
+        assertNull(CrimsonBonuses.parseMenuItem("Pest Fortune", List.of("Source: Cricket Shard (U19)", "Syphon 1 shard to unlock!")));
+    }
+
+    @Test
+    void parsesUnlockedAndMaxedMenuItemsFromCaptures() {
+        // the "Attribute Level:" line wins; extra lines from other mods are ignored
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ESSENCE_OF_CRIMSON, 4, true),
+                CrimsonBonuses.parseMenuItem("Essence of Crimson IV", List.of("Mining", "Source: Lava Leech Shard (R26)",
+                        "Rarity: RARE", "Enabled: Yes", "Attribute Level: 4", "Bazaar Buy Price: 1,000.0 Coins",
+                        "Syphon 1 shard to level up!", "Right-Click to toggle!")));
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ESSENCE, 10, false),
+                CrimsonBonuses.parseMenuItem("Echo of Essence X", List.of("Source: Komodo Dragon Shard (E12)",
+                        "Enabled: No", "Attribute Level: 10 (MAX!)")));
+        // no level line: the roman numeral of the name, attribute found via Source
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ECHOES, 3, true),
+                CrimsonBonuses.parseMenuItem("Odd Name III", List.of("Source: Tiamat Shard (X1)", "Enabled: Yes")));
     }
 }

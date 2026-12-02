@@ -72,6 +72,8 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
     /** A run's chests at Croesus. */
     private static final Pattern CROESUS_RUN_SCREEN = Pattern.compile("^(Master )?Catacombs - Floor ([IVX]+)$");
     private static final int OPEN_BUTTON_SLOT = 31;
+    /** The info item of a Kuudra chest, its lore names the tier. */
+    private static final int INFO_SLOT = 49;
     /** A cost seen longer ago than this belongs to another chest. */
     private static final long COST_MAX_AGE_MS = 2 * 60 * 1000;
     private static final int MAX_SHARE_LENGTH = 200;
@@ -83,6 +85,7 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
     private static final Pattern AMOUNT = Pattern.compile("^(.+?) x([\\d,]+)$");
 
     private final Map<String, SeenCost> costByChest = new HashMap<>();
+    private final Map<String, KuudraTier> infoTierByChest = new HashMap<>();
     private final Map<String, SeenFloor> floorByChest = new HashMap<>();
     /** The floor of the run last opened at Croesus. */
     private @Nullable SeenFloor croesusFloor;
@@ -91,7 +94,7 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
     private final ProfitRepository.DungeonChestStats session = new ProfitRepository.DungeonChestStats();
 
     /** Cost parts seen on the open button: coins, and keys that are priced once the chest is opened. */
-    private record SeenCost(double coins, List<String> keys, long seenAt) {
+    record SeenCost(double coins, List<String> keys, long seenAt) {
     }
 
     /** The floor ("M7") a chest belongs to. */
@@ -156,6 +159,13 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
         if (cost != null) {
             this.costByChest.put(title.group(1).toUpperCase(Locale.ROOT), cost);
         }
+        if (container.getMenu().slots.size() > INFO_SLOT) {
+            final KuudraTier infoTier = KuudraTier.ofInfoLore(
+                    ItemUtil.strippedLore(container.getMenu().slots.get(INFO_SLOT).getItem()));
+            if (infoTier != null) {
+                this.infoTierByChest.put(title.group(1).toUpperCase(Locale.ROOT), infoTier);
+            }
+        }
     }
 
     private static boolean isNearRewardChests() {
@@ -189,7 +199,7 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
             if (coinsLine.matches()) {
                 coins += NumberUtil.parseNumber(coinsLine.group(1));
                 found = true;
-            } else if (text.equals("FREE")) {
+            } else if (text.equalsIgnoreCase("FREE")) {
                 found = true;
             } else if (text.endsWith(" Key") && !text.startsWith("Requires")) {
                 // Dungeon Chest Key, Kuudra keys
@@ -262,7 +272,8 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
         String keyCost = null;
         double cost = 0;
         boolean costKnown = costSeen;
-        KuudraTier tier = isKuudra(chest) ? this.enteredTier : null;
+        final KuudraTier infoTier = this.infoTierByChest.remove(chest);
+        KuudraTier tier = isKuudra(chest) ? (infoTier != null ? infoTier : this.enteredTier) : null;
         if (costSeen) {
             cost = seen.coins();
             for (final String key : seen.keys()) {
@@ -434,15 +445,15 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
             // Kuudra keys are an Emissary purchase and in no price feed: price the recipe
             final OptionalDouble sand = prices.getPriceById("ENCHANTED_RED_SAND");
             final OptionalDouble mycelium = prices.getPriceById("ENCHANTED_MYCELIUM");
-            final OptionalDouble star = prices.getPriceById("NETHER_STAR");
+            final OptionalDouble star = prices.getPriceById("CORRUPTED_NETHER_STAR");
             if (sand.isPresent() && mycelium.isPresent() && star.isPresent()) {
                 final CrimsonTracker crimson = CrimsonTracker.getInstance();
                 if (!crimson.reputationKnown()) {
                     crimson.hintReputation();
                 }
-                return new KeyPrice(CrimsonBonuses.keyCost(tier, crimson.reputation(), sand.getAsDouble(),
+                return new KeyPrice(CrimsonBonuses.keyCost(tier, crimson.reputation(), crimson.faction(), sand.getAsDouble(),
                         mycelium.getAsDouble(), star.getAsDouble()), prices.getIdPriceSource(),
-                        crimson.reputationKnown() ? "recipe" : "estimate");
+                        crimson.reputationKnown() && crimson.faction() != null ? "recipe" : "estimate");
             }
         }
         return null;
