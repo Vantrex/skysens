@@ -5,12 +5,12 @@ import de.vantrex.skysens.client.chatcommand.ChatCommandService;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.slayer.config.SlayerCategory;
 import de.vantrex.skysens.client.features.slayer.config.SlayerFieldsAccordion;
+import de.vantrex.skysens.client.features.slayer.profit.SlayerProfitRepository;
+import de.vantrex.skysens.client.features.slayer.profit.SlayerProfitTracker;
 import de.vantrex.skysens.client.skyblock.event.SlayerBossCocoonEvent;
 import de.vantrex.skysens.client.skyblock.event.SlayerBossSpawnEvent;
 import de.vantrex.skysens.client.skyblock.event.SlayerQuestEndEvent;
 import de.vantrex.skysens.client.skyblock.event.SlayerQuestStartEvent;
-import de.vantrex.skysens.client.skyblock.profit.ProfitService;
-import de.vantrex.skysens.client.skyblock.profit.ProfitStats;
 import de.vantrex.skysens.client.skyblock.slayer.SlayerTracker;
 import de.vantrex.skysens.client.util.ChatUtil;
 import de.vantrex.skysens.client.util.ClientUtil;
@@ -68,8 +68,6 @@ public final class SlayerService {
     private long killActiveMs;
     /** The boss was cocooned: the kill time stops, the quest time runs until the cocoon hatches. */
     private boolean bossCocooned;
-    /** Questing time of the session for profit per hour, with its own (longer) idle pause. */
-    private long profitActiveMs;
     private long lastTickMs;
     private long lastInputMs;
     /** The quest progress line of the sidebar (e.g. "(1,200/2,400) Combat XP") and when it last changed. */
@@ -234,7 +232,7 @@ public final class SlayerService {
         }
         final long idleMs = now - this.lastInputMs;
         if (idleMs <= config().profitIdlePauseMinutes * 60_000) {
-            this.profitActiveMs += delta;
+            SlayerProfitTracker.getInstance().addActiveTime(delta);
         }
         if (idleMs > config().idlePauseSeconds * 1_000) {
             return;
@@ -283,12 +281,6 @@ public final class SlayerService {
         for (final Map.Entry<String, BossStats> entry : entries.subList(0, Math.min(3, entries.size()))) {
             parts.add(describe(entry.getKey(), entry.getValue(), fields));
         }
-        if (fields.profit) {
-            final String profit = this.profit();
-            if (profit != null) {
-                parts.add(profit);
-            }
-        }
         return String.join(" | ", parts);
     }
 
@@ -297,7 +289,8 @@ public final class SlayerService {
                 fields.averageKillTime ? averageTime("avg kill", stats.killTimeMs, stats.killTimed) : null,
                 fields.averageQuestTime ? averageTime("avg quest", stats.questTimeMs, stats.questTimed) : null,
                 fields.failed && stats.failed > 0 ? stats.failed + " failed" : null,
-                fields.rngMeter ? this.rngMeterOf(boss) : null);
+                fields.rngMeter ? this.rngMeterOf(boss) : null,
+                fields.profit ? profitOf(boss) : null);
         return Stream.concat(Stream.of(headline(boss, stats, fields)), details.filter(Objects::nonNull))
                 .collect(Collectors.joining(" | "));
     }
@@ -321,23 +314,16 @@ public final class SlayerService {
         return xp == null ? null : "RNG " + NumberUtil.formatCoins(xp) + " XP";
     }
 
-    /**
-     * Profit per boss and per hour of questing of the profit tracker's slayer activity, or null if it has none. The
-     * tracker doesn't split by boss type, so this covers all slayers of the session.
-     */
-    private @Nullable String profit() {
-        if (this.totalKills == 0) {
+    /** E.g. "1.4M/boss (43.7M/h)": this session's profit of the boss, from {@link SlayerProfitTracker}, or null without kills. */
+    private static @Nullable String profitOf(String boss) {
+        final SlayerProfitRepository.BossProfit stats = SlayerProfitTracker.getInstance().sessionOf(boss);
+        if (stats == null || stats.kills == 0) {
             return null;
         }
-        final ProfitService.ActivityProfit activity = ProfitService.getInstance().getCurrentActivity(false);
-        if (activity == null || !activity.name().toLowerCase(Locale.ROOT).contains("slayer")) {
-            return null;
-        }
-        final ProfitStats stats = activity.stats();
-        final StringBuilder out = new StringBuilder(formatSigned(stats.profit / this.totalKills)).append("/boss");
-        // per hour of questing as timed here, the tracker's own uptime knows nothing about idling during a quest
-        if (this.profitActiveMs >= 60_000) {
-            out.append(" (").append(formatSigned(stats.profit / (this.profitActiveMs / 3_600_000.0))).append("/h)");
+        final StringBuilder out = new StringBuilder(formatSigned(stats.perBoss())).append("/boss");
+        final double perHour = stats.perHour();
+        if (!Double.isNaN(perHour)) {
+            out.append(" (").append(formatSigned(perHour)).append("/h)");
         }
         return out.toString();
     }

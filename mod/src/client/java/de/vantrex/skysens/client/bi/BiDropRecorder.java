@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client.bi;
 
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
+import de.vantrex.skysens.client.features.slayer.profit.SlayerProfitTracker;
 import de.vantrex.skysens.client.skyblock.drop.DropSignal;
 import de.vantrex.skysens.client.skyblock.drop.ItemDrop;
 import de.vantrex.skysens.client.skyblock.event.ItemDropEvent;
@@ -25,11 +26,16 @@ final class BiDropRecorder {
     }
 
     private void onDrops(ItemDropEvent event) {
+        // a slayer quest that claims the drops is their activity, with the boss it was for
+        final boolean slayer = SlayerProfitTracker.getInstance().claims(event);
+        final String slayerBoss = slayer ? SlayerProfitTracker.getInstance().claimedBossKey(event) : null;
+        final String activity = slayer ? SlayerProfitTracker.ACTIVITY : event.getActivity();
         for (final ItemDrop drop : event.getDrops()) {
             final BiEvent bi = BiEvent.delta(EventTypes.DROP_ITEM).key(drop.id()).amount(drop.amount())
                     .attribute(AttributeKeys.RARITY, rarity(drop))
                     .attribute(AttributeKeys.MAGIC_FIND, drop.magicFind())
-                    .attribute(AttributeKeys.ACTIVITY, event.getActivity())
+                    .attribute(AttributeKeys.ACTIVITY, activity)
+                    .attribute(AttributeKeys.SLAYER_BOSS, slayerBoss)
                     .attribute(AttributeKeys.SIGNAL, drop.signal().name());
             if (drop.coins() != null) {
                 bi.coins(drop.coins());

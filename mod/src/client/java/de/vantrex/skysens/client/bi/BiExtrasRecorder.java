@@ -2,6 +2,7 @@ package de.vantrex.skysens.client.bi;
 
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.features.dungeon.DungeonRunCompleteEvent;
+import de.vantrex.skysens.client.features.slayer.profit.SlayerProfitTracker;
 import de.vantrex.skysens.client.features.slayer.rng.SlayerTypeEnum;
 import de.vantrex.skysens.client.skyblock.dungeon.DungeonClass;
 import de.vantrex.skysens.client.skyblock.dungeon.DungeonClassTracker;
@@ -101,6 +102,8 @@ final class BiExtrasRecorder {
     }
 
     private void onQuestEnd(SlayerQuestEndEvent event) {
+        // the profit tracker books the quest (drops, cost); idempotent, so the listener order doesn't matter
+        final SlayerProfitTracker.QuestResult result = SlayerProfitTracker.getInstance().finish(event);
         final String boss = this.slayerBoss;
         final long now = System.currentTimeMillis();
         final long spawnMs = this.bossSpawnMs;
@@ -132,6 +135,12 @@ final class BiExtrasRecorder {
         final BiEvent bi = BiEvent.span(EventTypes.SLAYER_BOSS, duration).key(key).amount(1);
         if (spawnMs > 0 && now >= spawnMs) {
             bi.attribute(AttributeKeys.SPAWN_TO_KILL_MS, Long.toString(now - spawnMs));
+        }
+        if (result != null) {
+            bi.attribute(AttributeKeys.REVENUE, Double.toString(result.revenue()));
+            if (result.costKnown()) {
+                bi.attribute(AttributeKeys.COST, Double.toString(result.cost()));
+            }
         }
         this.recorder.record(bi);
     }

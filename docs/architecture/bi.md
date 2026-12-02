@@ -108,7 +108,7 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 | Coins (T009) | `coins.change` | DELTA | reason (`NPC_SELL`, `NPC_BUY`, `BANK`, `TRADE`, `BAZAAR`, `AH`, `DROP`, `DEATH`, `OTHER`; `CoinReasons`) | - | signed diff | Purse diff with a reason where known |
 | Coins (T009) | `coins.purse` | SNAPSHOT | - | purse balance | - | Sampled at most once a minute and on profile change |
 | Time (T009) | `activity.span` | SPAN | `ActivityType` name (`DUNGEON`, `SLAYER`, `DIANA`, `KUUDRA`, `LOCATION`) | count | - | `label` (floor, boss, island) |
-| Extras (T010) | `slayer.boss` | SPAN | boss + tier (`REVENANT_5`) | 1 | - | `spawnToKillMs`, `rngMeter` |
+| Extras (T010) | `slayer.boss` | SPAN | boss + tier (`REVENANT_5`) | 1 | - | `spawnToKillMs`, `rngMeter`; on a finished quest also `revenue` (drops during it) and `cost` (spawn cost, only when seen), see [Slayer](#slayer-profit-t023) |
 | Extras (T010) | `dungeon.run` | SPAN | floor (`F7`, `M3`) | 1 | - | `score`, `rank`, `deaths`, `class` |
 | Extras (T010) | `diana.burrow`, `diana.mob`, `diana.treasure` | DELTA | burrow type / mob / item | 1 / count | value | |
 | Extras (T010) | `pet.change`, `pet.levelup` | MARK | pet type | level | - | `rarity` |
@@ -448,6 +448,32 @@ fishing) attributes a drop to itself when its span overlaps that window, and oth
 
 Persisted: attribute key `signal` with the values `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK` (`DropSignal` constant
 names); `rarity` stays the `DropTierEnum` name or `PET`.
+
+### Slayer profit (T023)
+
+SkySens tracks slayer profit itself (`features/slayer/profit/`), `!profit` no longer reads SkyHanni's Slayer trackers.
+`SlayerProfitTracker` (a feature) books per boss key (`REVENANT_5`, `SlayerBossKey`; also the key of `slayer.boss`):
+
+- **Drops** from `ItemDropEvent` only (never chat or sacks, so every drop counts once, RNG drops included). `QuestAttribution`
+  (pure) picks the quest: a chat drop belongs to the running quest, or to the one that ended up to 3 s ago (the boss
+  drop line comes right before "SLAYER QUEST COMPLETE!", the next auto-slayer quest starts in the same second); a sack
+  summary belongs to the quest covering most of its window, if that is at least half of it. A claimed drop is recorded
+  as activity `Slayer` with attribute `slayerBoss` (also on `profit.gain`), and `DropProfitFeature` skips it.
+- **Cost** from `QuestCostDetector` (pure): the auto-slayer line "Took 96k coins from your bank for auto-slayer..."
+  (comes right before "SLAYER QUEST STARTED!", abbreviated so only as exact as the line), else the first purse
+  decrease of 1,000 to 2,000,000 coins within 3 s before to 8 s after the start message (a quest started at Maddox is paid
+  from the purse; only where the start message was seen). One cost per quest, recorded as a negative `profit.gain`.
+- **Per boss** kills, failed quests, revenue, cost, active time (the idle rule of `SlayerService`) and item totals,
+  for the session (memory) and all time (`SlayerProfitRepository.json`, persisted names `bosses`, `kills`, `failed`,
+  `revenue`, `cost`, `costKnown`, `activeMs`, `items` -> `amount`, `coins`). `!slayer` shows `x/boss (y/h)` per boss
+  from it. Quests that ended are booked when the end event comes (`finish` is idempotent, `BiExtrasRecorder` asks it for
+  `revenue`/`cost` of `slayer.boss`); drops after that are booked straight away.
+- **!profit with SkyHanni**: SkyHanni's trackers named like an own activity (`ProfitService.OWN_ACTIVITIES`: Dungeons,
+  Kuudra, Slayer, ...) are left out and SkySens' own are added, so nothing is counted twice. Without SkyHanni the own
+  `Slayer` activity is the same data.
+- Known limits: a sack summary in the first seconds of a quest, or one mixing quest and other farming, may not be
+  attributed; a purse decrease from another source right at the quest start looks like its cost; the drops of the
+  boss' own RNG meter pick (no chat line) arrive through the sacks only when they go there.
 
 ### Bazaar and AH trades (T008)
 
