@@ -1,0 +1,56 @@
+package de.vantrex.skysens.shared.bi.event;
+
+/**
+ * Keys of {@link de.vantrex.skysens.shared.bi.api.EventDto#attributes()} used by the v1 event types (see
+ * {@code docs/architecture/bi.md#v1-event-types}). Attribute keys are persisted names: never rename one.
+ * Attributes are for display only; the backend never aggregates or filters on them.
+ */
+public final class AttributeKeys {
+
+    // session.start / session.end
+    public static final String MOD_VERSION = "modVersion";
+    /** Why recording started or stopped, one of {@link SessionReasons}. */
+    public static final String REASON = "reason";
+    /**
+     * On {@code session.start} (with {@code profileId} set): the SkyBlock profile's name ({@code "Lemon"}). The
+     * backend stores it on the profile; the newest one wins. At most {@link EventLimits#MAX_PROFILE_NAME_LENGTH} chars.
+     */
+    public static final String PROFILE_NAME = "profileName";
+
+    // Drops, profit
+    public static final String RARITY = "rarity";
+    public static final String MAGIC_FIND = "magicFind";
+    public static final String ACTIVITY = "activity";
+    public static final String REVENUE = "revenue";
+    public static final String COST = "cost";
+    public static final String CHEST = "chest";
+
+    // Bazaar / AH
+    /** {@code BUY} or {@code SELL}. */
+    public static final String SIDE = "side";
+    public static final String PRICE_PER_UNIT = "pricePerUnit";
+    public static final String TAX = "tax";
+    public static final String BIN = "bin";
+    public static final String PRICE = "price";
+    public static final String FILLED = "filled";
+    public static final String COMPLETE = "complete";
+
+    // Activities and extras
+    public static final String LABEL = "label";
+    public static final String SPAWN_TO_KILL_MS = "spawnToKillMs";
+    public static final String RNG_METER = "rngMeter";
+    public static final String SCORE = "score";
+    public static final String RANK = "rank";
+    public static final String DEATHS = "deaths";
+    public static final String DUNGEON_CLASS = "class";
+    public static final String PERKS = "perks";
+
+    // Legacy import (bi.md#migration-of-existing-data)
+    public static final String UPTIME_MS = "uptimeMs";
+    public static final String EVENTS = "events";
+    /** {@code overall} or {@code activity}: imported totals that must not be added up twice. */
+    public static final String LEGACY_SCOPE = "legacyScope";
+
+    private AttributeKeys() {
+    }
+}

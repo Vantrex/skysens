@@ -1,0 +1,72 @@
+package de.vantrex.skysens.shared.bi.event;
+
+/**
+ * Every BI event type (see {@code docs/architecture/bi.md#v1-event-types}). Types are persisted names: never rename
+ * one; a replacement is a new constant and the old one stays. Features use these constants, never inline strings.
+ * The backend doesn't check types against this list, so a new type needs no backend release.
+ */
+public final class EventTypes {
+
+    // Session (T005). MARK; attributes modVersion, reason. Delimit tracked time, see bi.md#tracked-and-not-tracked-periods.
+    public static final String SESSION_START = "session.start";
+    public static final String SESSION_END = "session.end";
+    /** SPAN, key = island mode. Active (non-AFK) time, the basis for per-hour rates. */
+    public static final String TIME_ACTIVE = "time.active";
+
+    // Drops (T007)
+    /** DELTA, key = item id, amount = count, coins = value at drop time. */
+    public static final String DROP_ITEM = "drop.item";
+    /** DELTA, key = chest kind ({@code DUNGEON_F7}), amount = 1, coins = revenue - cost. */
+    public static final String DROP_CHEST = "drop.chest";
+
+    // Profit (T007)
+    /** DELTA, key = activity, coins = amount. */
+    public static final String PROFIT_GAIN = "profit.gain";
+
+    // Bazaar (T008)
+    public static final String BAZAAR_ORDER_PLACED = "bazaar.order.placed";
+    /** MARK. */
+    public static final String BAZAAR_ORDER_FILLED = "bazaar.order.filled";
+    public static final String BAZAAR_ORDER_CLAIMED = "bazaar.order.claimed";
+    public static final String BAZAAR_ORDER_CANCELLED = "bazaar.order.cancelled";
+    public static final String BAZAAR_INSTANT = "bazaar.instant";
+    /** SNAPSHOT, open units of an order; only from the legacy migration. */
+    public static final String BAZAAR_ORDER_SNAPSHOT = "bazaar.order.snapshot";
+
+    // Auction house (T008)
+    public static final String AH_LISTED = "ah.listed";
+    public static final String AH_SOLD = "ah.sold";
+    public static final String AH_BOUGHT = "ah.bought";
+    public static final String AH_BID = "ah.bid";
+    public static final String AH_CLAIMED = "ah.claimed";
+    public static final String AH_CANCELLED = "ah.cancelled";
+
+    // Coins and time (T009)
+    /** DELTA, key = reason ({@code NPC_SELL}, {@code BANK}, ...), coins = signed purse diff. */
+    public static final String COINS_CHANGE = "coins.change";
+    /** SNAPSHOT, amount = purse balance. */
+    public static final String COINS_PURSE = "coins.purse";
+    /** SPAN, key = {@code ActivityType} name, amount = count. */
+    public static final String ACTIVITY_SPAN = "activity.span";
+
+    // Extras (T010)
+    public static final String SLAYER_BOSS = "slayer.boss";
+    public static final String DUNGEON_RUN = "dungeon.run";
+    public static final String DIANA_BURROW = "diana.burrow";
+    public static final String DIANA_MOB = "diana.mob";
+    public static final String DIANA_TREASURE = "diana.treasure";
+    public static final String PET_CHANGE = "pet.change";
+    public static final String PET_LEVELUP = "pet.levelup";
+    public static final String MINING_EVENT = "mining.event";
+    public static final String GARDEN_VISITOR = "garden.visitor";
+    public static final String GARDEN_PEST = "garden.pest";
+    public static final String MAYOR_CHANGE = "mayor.change";
+    public static final String COOP_MEMBER_JOINED = "coop.member.joined";
+    public static final String COOP_MEMBER_LEFT = "coop.member.left";
+    public static final String PLAYER_DEATH = "player.death";
+    public static final String BITS_BALANCE = "bits.balance";
+    public static final String MOTES_BALANCE = "motes.balance";
+
+    private EventTypes() {
+    }
+}

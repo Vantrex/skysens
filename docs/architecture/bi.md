@@ -92,7 +92,7 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 
 | Area (ticket) | `type` | kind | `key` | `amount` | `coins` | notes / attributes |
 |---|---|---|---|---|---|---|
-| Session (T005) | `session.start` / `session.end` | MARK | - | - | - | `modVersion`, `reason` (`JOIN`/`QUIT`/`BI_ON`/`BI_OFF`/`SHUTDOWN`). Mark the start and end of *tracked* time, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
+| Session (T005) | `session.start` / `session.end` | MARK | - | - | - | `modVersion`, `reason` (`JOIN`/`QUIT`/`BI_ON`/`BI_OFF`/`SHUTDOWN`); `session.start` also `profileName` (decided: the backend stores the newest one on the profile, max 32 chars). Mark the start and end of *tracked* time, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | Session (T005) | `time.active` | SPAN | island mode | - | - | Active (non-AFK) time on SkyBlock, emitted every few minutes and on quit. Basis for "per hour" rates |
 | Drops (T007) | `drop.item` | DELTA | item id | count | value at drop time | `rarity`, `magicFind`, `activity` |
 | Drops (T007) | `drop.chest` | DELTA | `DUNGEON_F7`, `KUUDRA_T5`, ... | 1 | profit (revenue - cost) | `revenue`, `cost`, `chest` |
@@ -234,11 +234,21 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 | GET | `/coop/{profileId}` | | Sharing state of the co-op, see [Co-op](#co-op-sharing) |
 | PUT | `/coop/{profileId}/share` | `ShareRequest { members: [playerUuid] }` | The player's share grant for that profile (empty list = stop sharing) |
 | GET | `/stats/coverage` | `profile`, `from`, `to`, `member` | Tracked intervals `[{ from, to, member }]`, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
-| DELETE | `/me/data` | optional `profile` | Deletes the player's events (all, or one profile) and share grants |
+| DELETE | `/me/data` | optional `profile` | Deletes the player's events (all, or one profile including its sessions' events recorded before the profile was known) and share grants |
 
 - The player is always the token's subject. `member` on the stats endpoints is either the caller, `ALL` (co-op
   total) or another member's UUID, and the backend returns other members' data only within a valid
   [co-op share](#co-op-sharing).
+- Query parameters (names in `QueryParams`): `from`/`to` are epoch millis on `occurredAt` (0 up to the end of year 9999, else 400), `from` inclusive, `to`
+  exclusive, both optional; a SPAN counts in the range its `occurredAt` (end) falls into. `profile` is a profile UUID,
+  `unknown` (events without a profile: the legacy import bucket) or absent (all). `types` entries ending in `.` are
+  prefixes, others exact types. `breakdown`, `series` and `latest` take one exact `type`. Series buckets are aligned in
+  the time zone given as `tz` (IANA id such as `Europe/Berlin`, default `UTC`; an unknown id, or an offset that is not a multiple of 15 minutes such as `+01:07`, = 400): local hours, local
+  midnight, weeks from Monday 00:00 local, DST included (a DAY can have 23 or 25 hours, the repeated hour of a fall-back
+  is two HOUR buckets). SQL groups by 15-minute UTC slices and the backend rolls them up in Java, so no time zone
+  arithmetic has to be portable SQL (every accepted zone offset and DST change is a multiple of 15 minutes). `totals` also returns `trackedMs`, the tracked part of the range (from coverage).
+- `member` is resolved in one place (`MemberResolver`): until co-op sharing (T011) only the caller's own data is
+  visible (`ALL` = the caller, another UUID = 403). T011 extends the resolver, not the endpoints.
 - Derived rates (profit/hour, XP/hour) are computed by the client from `totals` (coins or amount divided by the
   `time.active` duration of the same range), so the backend needs no per-metric endpoint.
 - Errors use one body: `{ code, message }` (`ApiError`) with HTTP 400 (validation), 401 (token missing/expired), 403 (not shared),
@@ -251,12 +261,16 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 
 - The primary key of an event is `(player_uuid, event_id)`. Re-sending a batch (lost response, retry after a crash)
   inserts nothing twice; repeats are counted as `duplicates`, and the client treats them as delivered.
-- Insert statement: `INSERT ... ON CONFLICT (player_uuid, event_id) DO NOTHING`. PostgreSQL supports it natively; H2 is
-  run in PostgreSQL compatibility mode (`MODE=PostgreSQL`), which is documented to accept `ON CONFLICT DO NOTHING`. T006 must prove
-  this with a test against H2 before building on it. Fallback if it doesn't hold: the standard
-  `MERGE INTO events USING (VALUES ...) ON ... WHEN NOT MATCHED THEN INSERT`, which H2 2.x and PostgreSQL 15+ both run.
-- Validation is per event: an invalid event is listed in `rejected` with a reason and the rest of the batch is
-  stored. The client drops rejected events (logged once; retrying won't fix them).
+- Insert statement: `INSERT ... ON CONFLICT DO NOTHING`, **without** a conflict target. Checked in T006
+  (`EventRepositoryTest`): H2 2.5 in `MODE=PostgreSQL` doesn't parse the form with a target
+  (`ON CONFLICT (player_uuid, event_id)`), but runs the target-less form and returns update count 1 for a new row and
+  0 for an existing one, like PostgreSQL. The primary key is the table's only unique constraint, so both mean the same.
+  It is preferred over `MERGE` because it is safe against concurrent inserts on PostgreSQL. Events are inserted one
+  statement per event (not a JDBC batch) so the per-row count gives `duplicates`.
+- Validation is per event (`EventValidator` in shared, also used by the mod before queueing): an invalid event is
+  listed in `rejected` with its batch `index` and a reason code (`RejectReasons`) and the rest of the batch is
+  stored. The client drops rejected events (logged once; retrying won't fix them). A batch over 500 events or 1 MiB is
+  answered with 413 `payload_too_large` as a whole (the body is read with a size bound, also when chunked).
 - Clock skew: `occurredAt` more than 10 minutes in the future is clamped to `received_at` and flagged
   (`clock_adjusted`); older events are accepted as they are (the offline queue can hold days).
 - A legacy import uses deterministic ids (see [Migration](#migration-of-existing-data)), so it is idempotent too.
@@ -288,7 +302,7 @@ CREATE TABLE player (
 CREATE TABLE profile (
     player_uuid   UUID NOT NULL REFERENCES player,
     profile_id    UUID NOT NULL,
-    name          VARCHAR(32),                   -- "Lemon", from events
+    name          VARCHAR(32),                   -- "Lemon", from the profileName attribute of session.start
     first_seen    TIMESTAMP WITH TIME ZONE NOT NULL,
     last_seen     TIMESTAMP WITH TIME ZONE NOT NULL,
     PRIMARY KEY (player_uuid, profile_id)
@@ -431,6 +445,11 @@ The dashboard must show periods in which BI was off (or nothing was recorded) as
   starts (joining SkyBlock with BI on, or turning BI on while on SkyBlock) and `session.end` when it stops (leaving
   SkyBlock, turning BI off, closing the game), with the `reason` attribute.
 - A session without `session.end` (crash, dropped queue segment) ends at its last event.
+- Markers are paired per `sessionId` in time order, ignoring their `profileId` (a `session.start` on joining SkyBlock
+  is usually recorded before the profile is known); BI off/on inside one game session gives several intervals. A
+  `session.end` whose start was lost covers the session from its first event (only as the session's first interval).
+  For a profile filter, intervals are cut to the parts of the session in which that profile's events occur (an event
+  without a profile belongs to the profile before it, at the session start to the first profile after it).
 - The backend derives tracked intervals per player and profile from these markers and returns them from
   `GET /stats/coverage`. Charts shade everything outside them as "not tracked"; totals for a range say how much of
   the range was tracked.

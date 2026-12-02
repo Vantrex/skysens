@@ -32,9 +32,37 @@ curl -s -X POST localhost:8080/api/v1/auth/challenge -H 'Content-Type: applicati
 curl -s -X POST localhost:8080/api/v1/auth/verify -H 'Content-Type: application/json' -d '{"challengeId":"nope"}'
 # Dev login (local profile only, loopback only): a token for the offline UUID of the name
 curl -s -X POST localhost:8080/api/v1/auth/dev -H 'Content-Type: application/json' -d '{"username":"Player123"}'
-# Any other /api/v1 path needs the token: 401 without, 404 with it for a path that doesn't exist yet
-curl -s -i localhost:8080/api/v1/events -H "Authorization: Bearer <token>"
+# Any other /api/v1 path needs the token: 401 without it
+curl -s -i localhost:8080/api/v1/events
 ```
+
+Ingest and queries (bash/Git Bash, with the dev login token):
+
+```bash
+B=localhost:8080/api/v1
+TOKEN=$(curl -s -X POST $B/auth/dev -H 'Content-Type: application/json' -d '{"username":"Player123"}' \
+  | sed -E 's/.*"token":"([^"]+)".*/\1/')
+AUTH="Authorization: Bearer $TOKEN"
+NOW=$(($(date +%s)*1000)); S=7c9e6679-7425-40de-944b-e07fc1f90ae7; P=0f8fad5b-d9cb-469f-a165-70867728950e
+BATCH="{\"schemaVersion\":1,\"events\":[
+ {\"eventId\":\"a0000000-0000-0000-0000-000000000001\",\"type\":\"session.start\",\"kind\":\"MARK\",\"occurredAt\":$((NOW-3600000)),\"sessionId\":\"$S\",\"source\":\"skysens\"},
+ {\"eventId\":\"a0000000-0000-0000-0000-000000000002\",\"type\":\"profit.gain\",\"kind\":\"DELTA\",\"occurredAt\":$((NOW-1800000)),\"profileId\":\"$P\",\"sessionId\":\"$S\",\"key\":\"Dungeons\",\"coins\":250000,\"source\":\"skysens\"},
+ {\"eventId\":\"a0000000-0000-0000-0000-000000000003\",\"type\":\"time.active\",\"kind\":\"SPAN\",\"occurredAt\":$((NOW-60000)),\"durationMs\":3000000,\"profileId\":\"$P\",\"sessionId\":\"$S\",\"source\":\"skysens\"},
+ {\"eventId\":\"a0000000-0000-0000-0000-000000000004\",\"type\":\"session.end\",\"kind\":\"MARK\",\"occurredAt\":$NOW,\"profileId\":\"$P\",\"sessionId\":\"$S\",\"source\":\"skysens\"},
+ {\"eventId\":\"bad\",\"type\":\"drop.item\",\"kind\":\"DELTA\",\"occurredAt\":$NOW,\"sessionId\":\"$S\",\"source\":\"skysens\"}]}"
+# First post: accepted 4, rejected [{eventId:"bad", index:4, reason:"invalid_event_id"}]. Second post: duplicates 4.
+curl -s -X POST $B/events -H "$AUTH" -H 'Content-Type: application/json' -d "$BATCH"
+curl -s -X POST $B/events -H "$AUTH" -H 'Content-Type: application/json' -d "$BATCH"
+curl -s "$B/stats/totals?profile=$P" -H "$AUTH"         # rows per type, trackedMs 3600000
+curl -s "$B/stats/coverage" -H "$AUTH"                  # one tracked interval of one hour
+curl -s "$B/stats/breakdown?type=profit.gain&groupBy=key" -H "$AUTH"
+curl -s "$B/stats/series?type=profit.gain&bucket=DAY&tz=Europe/Berlin" -H "$AUTH"   # local days, DST aware
+curl -s "$B/profiles" -H "$AUTH"
+curl -s "$B/events?limit=2" -H "$AUTH"                  # newest first, nextCursor for the next page
+curl -s -X DELETE "$B/me/data" -H "$AUTH"               # {"deletedEvents":4}
+```
+
+A body over 1 MiB or more than 500 events gets 413 `payload_too_large`.
 
 The real handshake (`/auth/verify` returning a token) needs a client with a Mojang session, i.e. the release jar in
 a normal launcher; the dev client's offline account uses `/auth/dev`.

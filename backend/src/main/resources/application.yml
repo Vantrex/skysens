@@ -16,6 +16,11 @@ server:
   # The client IP for rate limits and the dev-login loopback check is the TCP peer. Forwarded headers
   # (X-Forwarded-For, Forwarded) are not trusted in any profile; see docs/architecture/bi.md#auth.
   forward-headers-strategy: none
+  tomcat:
+    # POST /events answers 413 above 1 MiB without reading the body. Tomcat then drains up to this much unread body
+    # before it closes the connection; the default 2MB would reset clients that send a larger batch before reading
+    # the response (java.net.http does), and they would see an IOException instead of 413.
+    max-swallow-size: 8MB
 
 management:
   endpoints:
