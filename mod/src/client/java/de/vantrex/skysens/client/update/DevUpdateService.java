@@ -12,7 +12,6 @@ import net.fabricmc.loader.api.VersionParsingException;
 import net.fabricmc.loader.api.metadata.CustomValue;
 import net.fabricmc.loader.api.metadata.ModOrigin;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
@@ -51,8 +50,9 @@ import java.util.zip.ZipFile;
  *     rolling {@code dev-latest} GitHub prerelease and, if that build is newer and for this Minecraft version,
  *     downloads its jar to {@code config/skysens/updates/} (never into {@code mods/}, a second SkySens jar there
  *     would stop the game from starting).</li>
- *     <li>On the title screen the user is asked whether to install it. If they decline, they are asked again when
- *     they quit the game (title screen Quit button or the window's close button).</li>
+ *     <li>On the title screen the user is asked whether to install it ({@link DevUpdateScreen}, which also lists
+ *     what changed since the installed build, from the {@code changes} list in version.json). If they decline,
+ *     they are asked again when they quit the game (title screen Quit button or the window's close button).</li>
  *     <li>Once approved, a helper process ({@link UpdateInstaller}) swaps the jar after the game has exited, so the
  *     new version runs from the next launch. Approval is remembered in a marker file, so a swap that didn't happen
  *     (e.g. the launcher killed the helper) is retried on the next exit without asking again.</li>
@@ -126,7 +126,7 @@ public final class DevUpdateService {
         if (state == State.READY && !approved && !promptedAtLaunch
                 && client.gui.screen() instanceof TitleScreen title && client.gui.overlay() == null) {
             promptedAtLaunch = true;
-            client.gui.setScreen(new ConfirmScreen(install -> {
+            client.gui.setScreen(new DevUpdateScreen(install -> {
                 if (install) {
                     approve();
                 }
@@ -137,7 +137,8 @@ public final class DevUpdateService {
                             + ownVersion() + ").\n\nInstall it? It is installed when you close the game "
                             + "and runs from the next launch."),
                     Component.literal("Install on exit"),
-                    Component.literal("Not now")));
+                    Component.literal("Not now"),
+                    changelog()));
         }
     }
 
@@ -160,7 +161,7 @@ public final class DevUpdateService {
         askedOnQuit = true;
         // the window's close button sets GLFW's close flag, which would quit again on the next frame
         GLFW.glfwSetWindowShouldClose(client.getWindow().handle(), false);
-        client.gui.setScreen(new ConfirmScreen(install -> {
+        client.gui.setScreen(new DevUpdateScreen(install -> {
             if (install) {
                 approve();
             }
@@ -171,8 +172,14 @@ public final class DevUpdateService {
                         + ").\n\nInstall it now? It is put in place after the game has closed and runs from "
                         + "the next launch."),
                 Component.literal("Install and quit"),
-                Component.literal("Just quit")));
+                Component.literal("Just quit"),
+                changelog()));
         return true;
+    }
+
+    /** What changed between the running build and the offered one, empty if version.json has no change list. */
+    private DevChangelog changelog() {
+        return DevChangelog.since(build.changes(), ownCommit());
     }
 
     private void installIfApproved() {
