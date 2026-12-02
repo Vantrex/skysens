@@ -1,12 +1,18 @@
 package de.vantrex.skysens.client.ui.widget;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import de.vantrex.skysens.client.config.annotation.ConfigSliderManualInput;
 import de.vantrex.skysens.client.ui.model.OptionNode;
 import de.vantrex.skysens.client.ui.render.Animated;
 import de.vantrex.skysens.client.ui.render.RenderUtil;
 import de.vantrex.skysens.client.ui.render.Theme;
 import de.vantrex.skysens.client.ui.render.UiText;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorSlider;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.util.Util;
 
 import java.util.Locale;
 
@@ -17,20 +23,27 @@ public class SliderWidget extends CardWidget {
 
     private static final int TRACK_W = 100;
     private static final int CHIP_W = 30;
+    private static final int MANUAL_CHIP_W = 42;
     private static final int GAP = 6;
     private static final int H = 14;
+    private static final int MAX_INPUT_LENGTH = 16;
+
+    private static SliderWidget focusedWidget;
 
     private final double min;
     private final double max;
     private final double step;
+    private final ConfigSliderManualInput manualInput;
     private final Animated thumb = new Animated(8f, 100f);
     private int lastThumbBase = -1;
     private boolean dragging;
+    private String editText;
     /** Left x of the track as of the last render/layout; used by drag handling. */
     private int trackX;
 
     public SliderWidget(OptionNode node) {
         super(node);
+        this.manualInput = node.annotation(ConfigSliderManualInput.class);
         ConfigEditorSlider s = node.annotation(ConfigEditorSlider.class);
         if (s != null) {
             this.min = s.minValue();
@@ -45,7 +58,24 @@ public class SliderWidget extends CardWidget {
 
     @Override
     protected int controlWidth() {
-        return TRACK_W + GAP + CHIP_W;
+        return TRACK_W + GAP + chipWidth();
+    }
+
+    private int chipWidth() {
+        return manualInput == null ? CHIP_W : MANUAL_CHIP_W;
+    }
+
+    private int chipX() {
+        return controlX() + TRACK_W + GAP;
+    }
+
+    private boolean overChip(double mx, double my) {
+        return mx >= chipX() && mx < chipX() + chipWidth()
+                && my >= controlY() && my < controlY() + H;
+    }
+
+    private boolean focused() {
+        return focusedWidget == this;
     }
 
     @Override
@@ -91,6 +121,43 @@ public class SliderWidget extends CardWidget {
         }
     }
 
+    private void commitEdit() {
+        if (!focused()) {
+            return;
+        }
+        String text = editText;
+        focusedWidget = null;
+        editText = null;
+        try {
+            double value = Double.parseDouble(text);
+            if (step > 0) {
+                value = min + Math.round((value - min) / step) * step;
+            }
+            value = Math.max(manualInput.hardMin(), Math.min(manualInput.hardMax(), value));
+            Object nv = box(value);
+            if (!nv.equals(node.get())) {
+                node.set(nv);
+            }
+        } catch (NumberFormatException ignored) {
+        }
+    }
+
+    /** Commits a focused manual value when a click moves outside its chip. */
+    public static void handleClick(double mx, double my) {
+        SliderWidget focused = focusedWidget;
+        if (focused != null && !focused.overChip(mx, my)) {
+            focused.commitEdit();
+        }
+    }
+
+    /** Discards any in-progress manual entry when the config screen closes. */
+    public static void cancelFocusedEdit() {
+        if (focusedWidget != null) {
+            focusedWidget.editText = null;
+            focusedWidget = null;
+        }
+    }
+
     private void setFromMouse(double mx) {
         double frac = Math.max(0.0, Math.min(1.0, (mx - trackX) / TRACK_W));
         setValue(min + frac * (max - min));
@@ -112,8 +179,9 @@ public class SliderWidget extends CardWidget {
     protected void renderControl(GuiGraphicsExtractor g, int cx, int cy, int mouseX, int mouseY,
                                  float partialTick) {
         trackX = cx;
-        double cur = Math.max(min, Math.min(max, current()));
-        double frac = max > min ? (cur - min) / (max - min) : 0.0;
+        double cur = current();
+        double thumbValue = Math.max(min, Math.min(max, cur));
+        double frac = max > min ? (thumbValue - min) / (max - min) : 0.0;
         int midY = cy + H / 2;
         int thumbCx = cx + (int) Math.round(frac * TRACK_W);
 
@@ -136,14 +204,31 @@ public class SliderWidget extends CardWidget {
         RenderUtil.knob(g, thumbCx, midY, r, active ? 1f : 0.6f);
 
         int chipX = cx + TRACK_W + GAP;
-        RenderUtil.inputBox(g, chipX, cy, CHIP_W, H, 3, false, Theme.ACCENT, Theme.BORDER);
-        String label = format(cur);
-        UiText.drawCentered(g, label, chipX + CHIP_W / 2, cy + (H - UiText.lineHeight()) / 2 + 1,
+        boolean focused = focused();
+        int chipWidth = chipWidth();
+        RenderUtil.inputBox(g, chipX, cy, chipWidth, H, 3, focused, Theme.ACCENT, Theme.BORDER);
+        String label = focused ? editText + ((Util.getMillis() / 500) % 2 == 0 ? "|" : "") : format(cur);
+        RenderUtil.scissor(g, chipX, cy, chipWidth, H);
+        UiText.drawCentered(g, label, chipX + chipWidth / 2, cy + (H - UiText.lineHeight()) / 2 + 1,
                 Theme.TEXT);
+        RenderUtil.unscissor(g);
     }
 
     @Override
     protected boolean onMouseClicked(double mx, double my, int button) {
+        if (button == 0 && manualInput != null && overChip(mx, my)) {
+            if (focusedWidget != null && focusedWidget != this) {
+                focusedWidget.commitEdit();
+            }
+            if (!focused()) {
+                editText = format(current());
+            }
+            focusedWidget = this;
+            return true;
+        }
+        if (focused()) {
+            commitEdit();
+        }
         if (button == 0 && overSlider(mx, my)) {
             trackX = controlX();
             dragging = true;
@@ -151,6 +236,64 @@ public class SliderWidget extends CardWidget {
             return true;
         }
         return false;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent e) {
+        if (!focused()) {
+            return false;
+        }
+        if (e.isPaste()) {
+            String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
+            if (clip != null) {
+                for (int i = 0; i < clip.length(); i++) {
+                    appendCharacter(clip.charAt(i));
+                }
+            }
+            return true;
+        }
+        switch (e.key()) {
+            case InputConstants.KEY_BACKSPACE -> {
+                if (e.hasControlDownWithQuirk()) {
+                    editText = "";
+                } else if (!editText.isEmpty()) {
+                    editText = editText.substring(0, editText.length() - 1);
+                }
+                return true;
+            }
+            case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
+                commitEdit();
+                return true;
+            }
+            default -> {
+                return !e.hasControlDown();
+            }
+        }
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent e) {
+        if (!focused() || !e.isAllowedChatCharacter()) {
+            return false;
+        }
+        String typed = e.codepointAsString();
+        if (typed.length() == 1) {
+            appendCharacter(typed.charAt(0));
+        }
+        return true;
+    }
+
+    private void appendCharacter(char c) {
+        if (editText.length() >= MAX_INPUT_LENGTH) {
+            return;
+        }
+        if (c >= '0' && c <= '9') {
+            editText += c;
+        } else if (c == '-' && editText.isEmpty()) {
+            editText = "-";
+        } else if (c == '.' && !isIntegral() && !editText.contains(".")) {
+            editText = editText.isEmpty() ? "0." : editText + ".";
+        }
     }
 
     @Override
