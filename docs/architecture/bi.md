@@ -392,7 +392,25 @@ It is independent of `BazaarOrderService` and the order alert options: the overl
 `key` is the item's display name as the chat shows it (no offline name to id lookup exists yet). `bazaar.order.cancelled`
 for a buy order has no item (the line names only the refund). `ah.sold` is recorded from "You collected ..." (coins
 received); the broadcast lines and the "[Auction] X bought ..." notice are ignored. `ah.cancelled` with `expired=true`
-is an auction claimed back unsold. `Order Flipped!` is ignored. AH bids/outbid/won are not captured yet (TODO in the parser).
+is an auction claimed back unsold. `Order Flipped!` is ignored.
+
+#### Auction bids (placeholders, `AuctionBidLines`)
+
+The non-BIN chat lines are not captured yet. `AuctionBidLines` holds one disabled (`null`) pattern per expected message
+(bid placed, own bid raised, outbid notice, lost-bid refund collected, auction won, won item claimed, seller: bid
+received / auction ended / collected / ended without bids), each marked `TODO(bid-lines)` with a disabled test stub.
+Nothing fires until a real line is filled in. The model is fixed already so coin totals stay right:
+
+- A bid, also raising an own bid, is a **commitment**: `ah.bid`, `coins` 0, the bid in attribute `price`. Never a spend.
+- Being outbid books nothing. The lost-bid refund is `ah.bid.refunded` (new type), `coins` 0: informational, because the
+  bid was never booked as spent.
+- Winning books the spend once: `ah.bought` with `bin=false`, `coins` = -(final bid). Claiming the item is `ah.claimed`
+  (coins 0). No second event carries the same coins.
+- The seller books `ah.sold` from the collect line, like a BIN sale.
+
+Open until real lines exist: whether a raise line gives the new total or the extra coins; whether the win line shows the
+final price; whether the collect line for non-BIN sales equals the BIN one; whether an unsold ending needs its own event;
+how to pair several bids on the same item (only the item name is expected, so the dashboard orders by time).
 
 ### Options
 

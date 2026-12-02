@@ -21,8 +21,7 @@ import java.util.regex.Pattern;
  * broadcast of the player's own collect/cancel (the "You ..." line is the one that counts, so nothing counts twice).
  * Coins are signed from the player's view. No other player's name is ever kept.
  * <p>
- * TODO (T008, waiting for the user's captured lines): placing an AH bid, being outbid, winning an auction. Add the
- * patterns here and emit {@link EventTypes#AH_BID}; don't guess formats.
+ * Non-BIN auction (bid) lines are placeholders in {@link AuctionBidLines}, disabled until real lines are captured.
  */
 public final class TradeLineParser {
 
@@ -182,8 +181,7 @@ public final class TradeLineParser {
                     .with(AttributeKeys.BIN, String.valueOf(m.group(2) != null))
                     .with(AttributeKeys.PRICE, plain(number(m.group(4)))).build());
         }
-        // TODO: bids, outbid and won auctions (formats not captured yet)
-        return Optional.empty();
+        return AuctionBidLines.parse(text);
     }
 
     private static Builder trade(String type, boolean mark, @Nullable String key, @Nullable Number amount, @Nullable Double coins) {
