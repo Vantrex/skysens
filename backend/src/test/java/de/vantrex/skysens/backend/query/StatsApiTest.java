@@ -1,0 +1,293 @@
+package de.vantrex.skysens.backend.query;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import de.vantrex.skysens.backend.BiApiTestSupport;
+import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
+import de.vantrex.skysens.shared.bi.api.ApiPaths;
+import de.vantrex.skysens.shared.bi.api.BreakdownResponse;
+import de.vantrex.skysens.shared.bi.api.CoverageResponse;
+import de.vantrex.skysens.shared.bi.api.DeleteResult;
+import de.vantrex.skysens.shared.bi.api.LatestResponse;
+import de.vantrex.skysens.shared.bi.api.SeriesPoint;
+import de.vantrex.skysens.shared.bi.api.SeriesResponse;
+import de.vantrex.skysens.shared.bi.api.SnapshotDto;
+import de.vantrex.skysens.shared.bi.api.StatRow;
+import de.vantrex.skysens.shared.bi.api.TotalsResponse;
+import de.vantrex.skysens.shared.bi.api.TrackedInterval;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+
+class StatsApiTest extends BiApiTestSupport {
+
+    private static final long T0 = Instant.parse("2026-11-30T10:00:00Z").toEpochMilli(); // a Monday
+    private static final long HOUR = 3_600_000L;
+    private static final long DAY = 24 * HOUR;
+    private static final UUID P1 = UUID.randomUUID();
+    private static final UUID P2 = UUID.randomUUID();
+
+    private <T> T getJson(String pathAndQuery, Class<T> type) throws Exception {
+        String body = mvc.perform(get(pathAndQuery).header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return json.readValue(body, type);
+    }
+
+    @Test
+    void totalsSumPerTypeWithPrefixAndExactFilters() throws Exception {
+        ingest(ev("profit.gain", "DELTA", T0).key("Dungeons").coins(100).profile(P1).dto(),
+                ev("profit.gain", "DELTA", T0 + 1).key("Slayer").coins(50).profile(P1).dto(),
+                ev("drop.item", "DELTA", T0 + 2).key("WHEAT").amount(3).coins(9).profile(P1).dto(),
+                ev("time.active", "SPAN", T0 + 3).duration(60_000).profile(P1).dto(),
+                ev("time.active", "SPAN", T0 + 4).duration(30_000).profile(P1).dto(),
+                ev("pet_x.levelup", "MARK", T0 + 5).profile(P1).dto(),
+                ev("petxx.levelup", "MARK", T0 + 6).profile(P1).dto());
+
+        TotalsResponse all = getJson(ApiPaths.STATS_TOTALS, TotalsResponse.class);
+        assertThat(all.rows()).containsExactly(
+                new StatRow("drop.item", 1L, 3.0, 9.0, null),
+                new StatRow("pet_x.levelup", 1L, null, null, null),
+                new StatRow("petxx.levelup", 1L, null, null, null),
+                new StatRow("profit.gain", 2L, null, 150.0, null),
+                new StatRow("time.active", 2L, null, null, 90_000L));
+
+        TotalsResponse filtered = getJson(ApiPaths.STATS_TOTALS + "?types=profit.,time.active", TotalsResponse.class);
+        assertThat(filtered.rows()).extracting(StatRow::group).containsExactly("profit.gain", "time.active");
+
+        // '_' in a prefix is literal, not a LIKE wildcard: "pet_x." must not match "petxx.levelup".
+        TotalsResponse underscore = getJson(ApiPaths.STATS_TOTALS + "?types=pet_x.", TotalsResponse.class);
+        assertThat(underscore.rows()).extracting(StatRow::group).containsExactly("pet_x.levelup");
+        // An exact type doesn't match longer types.
+        assertThat(getJson(ApiPaths.STATS_TOTALS + "?types=profit.gai", TotalsResponse.class).rows()).isEmpty();
+    }
+
+    @Test
+    void totalsFilterByRangeAndProfileIncludingUnknown() throws Exception {
+        ingest(ev("profit.gain", "DELTA", T0).coins(1).profile(P1).dto(),
+                ev("profit.gain", "DELTA", T0 + HOUR).coins(2).profile(P2).dto(),
+                ev("profit.gain", "DELTA", T0 + 2 * HOUR).coins(4).source("import").dto());
+
+        assertThat(coins(ApiPaths.STATS_TOTALS + "?profile=" + P1)).isEqualTo(1.0);
+        assertThat(coins(ApiPaths.STATS_TOTALS + "?profile=" + P2)).isEqualTo(2.0);
+        assertThat(coins(ApiPaths.STATS_TOTALS + "?profile=unknown")).isEqualTo(4.0);
+        assertThat(coins(ApiPaths.STATS_TOTALS)).isEqualTo(7.0);
+        // from inclusive, to exclusive
+        assertThat(coins(ApiPaths.STATS_TOTALS + "?from=" + T0 + "&to=" + (T0 + HOUR))).isEqualTo(1.0);
+        assertThat(coins(ApiPaths.STATS_TOTALS + "?from=" + (T0 + HOUR))).isEqualTo(6.0);
+    }
+
+    private Double coins(String query) throws Exception {
+        List<StatRow> rows = getJson(query, TotalsResponse.class).rows();
+        return rows.isEmpty() ? null : rows.getFirst().coins();
+    }
+
+    @Test
+    void totalsReportTrackedTime() throws Exception {
+        UUID session = UUID.randomUUID();
+        ingest(ev("session.start", "MARK", T0).session(session).dto(),
+                ev("profit.gain", "DELTA", T0 + HOUR).coins(10).session(session).dto(),
+                ev("session.end", "MARK", T0 + 2 * HOUR).session(session).dto());
+        TotalsResponse totals = getJson(ApiPaths.STATS_TOTALS + "?from=" + (T0 + HOUR) + "&to=" + (T0 + 3 * HOUR),
+                TotalsResponse.class);
+        assertThat(totals.trackedMs()).isEqualTo(HOUR);
+        assertThat(totals.from()).isEqualTo(T0 + HOUR);
+    }
+
+    @Test
+    void breakdownGroupsAndSortsByCoins() throws Exception {
+        ingest(ev("drop.item", "DELTA", T0).key("A").coins(10).amount(1).dto(),
+                ev("drop.item", "DELTA", T0).key("B").coins(500).amount(1).island("dynamic").dto(),
+                ev("drop.item", "DELTA", T0).key("A").coins(20).amount(2).dto(),
+                ev("drop.item", "DELTA", T0).key("C").amount(7).dto(),
+                ev("drop.item", "DELTA", T0).coins(1).dto(),
+                ev("profit.gain", "DELTA", T0).key("A").coins(9999).dto());
+
+        BreakdownResponse byKey = getJson(ApiPaths.STATS_BREAKDOWN + "?type=drop.item&groupBy=key",
+                BreakdownResponse.class);
+        assertThat(byKey.groupBy()).isEqualTo("KEY");
+        assertThat(byKey.rows()).containsExactly(
+                new StatRow("B", 1L, 1.0, 500.0, null),
+                new StatRow("A", 2L, 3.0, 30.0, null),
+                new StatRow(null, 1L, null, 1.0, null),
+                new StatRow("C", 1L, 7.0, null, null));
+
+        BreakdownResponse byIsland = getJson(ApiPaths.STATS_BREAKDOWN + "?type=drop.item&groupBy=island&limit=1",
+                BreakdownResponse.class);
+        assertThat(byIsland.rows()).containsExactly(new StatRow("dynamic", 1L, 1.0, 500.0, null));
+
+        BreakdownResponse byMember = getJson(ApiPaths.STATS_BREAKDOWN + "?type=drop.item&groupBy=MEMBER",
+                BreakdownResponse.class);
+        assertThat(byMember.rows()).extracting(StatRow::group).containsExactly(player.toString());
+
+        for (String bad : new String[] {"?groupBy=key", "?type=drop.item&groupBy=attributes", "?type=Bad Type"}) {
+            mvc.perform(get(ApiPaths.STATS_BREAKDOWN + bad).header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value(ApiErrorCodes.INVALID_REQUEST));
+        }
+    }
+
+    @Test
+    void seriesBucketsInUtc() throws Exception {
+        long monday = Instant.parse("2026-11-16T00:00:00Z").toEpochMilli(); // a Monday, in the past (no clamping)
+        ingest(ev("profit.gain", "DELTA", monday + 10 * HOUR + 5).key("X").coins(1).dto(),
+                ev("profit.gain", "DELTA", monday + 10 * HOUR + 59 * 60_000).key("Y").coins(2).dto(),
+                ev("profit.gain", "DELTA", monday + 11 * HOUR).key("X").coins(4).dto(),
+                ev("profit.gain", "DELTA", monday + 3 * DAY).key("X").coins(8).dto(),
+                ev("profit.gain", "DELTA", monday - 1).key("X").coins(16).dto());
+
+        SeriesResponse hourly = getJson(ApiPaths.STATS_SERIES + "?type=profit.gain&bucket=HOUR&from=" + monday,
+                SeriesResponse.class);
+        assertThat(hourly.points()).containsExactly(
+                new SeriesPoint(monday + 10 * HOUR, 2L, null, 3.0, null),
+                new SeriesPoint(monday + 11 * HOUR, 1L, null, 4.0, null),
+                new SeriesPoint(monday + 3 * DAY, 1L, null, 8.0, null));
+
+        SeriesResponse daily = getJson(ApiPaths.STATS_SERIES + "?type=profit.gain&bucket=day&key=X",
+                SeriesResponse.class);
+        assertThat(daily.key()).isEqualTo("X");
+        assertThat(daily.points()).containsExactly(
+                new SeriesPoint(monday - DAY, 1L, null, 16.0, null),
+                new SeriesPoint(monday, 2L, null, 5.0, null),
+                new SeriesPoint(monday + 3 * DAY, 1L, null, 8.0, null));
+
+        // Weeks start on Monday 00:00 UTC: Sunday's event is in the previous week.
+        SeriesResponse weekly = getJson(ApiPaths.STATS_SERIES + "?type=profit.gain&bucket=WEEK", SeriesResponse.class);
+        assertThat(weekly.points()).containsExactly(
+                new SeriesPoint(monday - 7 * DAY, 1L, null, 16.0, null),
+                new SeriesPoint(monday, 4L, null, 15.0, null));
+    }
+
+    @Test
+    void latestReturnsNewestSnapshotPerKey() throws Exception {
+        ingest(ev("coins.purse", "SNAPSHOT", T0).amount(100).dto(),
+                ev("coins.purse", "SNAPSHOT", T0 + 5).amount(250).dto(),
+                ev("collection.count", "SNAPSHOT", T0).key("WHEAT").amount(10).dto(),
+                ev("collection.count", "SNAPSHOT", T0 + 9).key("WHEAT").amount(30).attributes(Map.of("tier", "3")).dto(),
+                ev("collection.count", "SNAPSHOT", T0 + 1).key("CARROT").amount(5).dto(),
+                // Not a SNAPSHOT: ignored even though newer.
+                ev("collection.count", "DELTA", T0 + 99).key("WHEAT").amount(1).dto());
+
+        LatestResponse purse = getJson(ApiPaths.STATS_LATEST + "?type=coins.purse", LatestResponse.class);
+        assertThat(purse.snapshots()).containsExactly(new SnapshotDto(player.toString(), null, 250.0, T0 + 5, null));
+
+        LatestResponse collections = getJson(ApiPaths.STATS_LATEST + "?type=collection.count", LatestResponse.class);
+        assertThat(collections.snapshots()).containsExactly(
+                new SnapshotDto(player.toString(), "CARROT", 5.0, T0 + 1, null),
+                new SnapshotDto(player.toString(), "WHEAT", 30.0, T0 + 9, Map.of("tier", "3")));
+
+        LatestResponse wheat = getJson(ApiPaths.STATS_LATEST + "?type=collection.count&key=WHEAT", LatestResponse.class);
+        assertThat(wheat.snapshots()).extracting(SnapshotDto::amount).containsExactly(30.0);
+    }
+
+    @Test
+    void coverageFromSessionMarkers() throws Exception {
+        UUID s1 = UUID.randomUUID();
+        UUID s2 = UUID.randomUUID();
+        UUID imported = UUID.randomUUID();
+        ingest(
+                // Session 1: start before the profile is known, events on P1, BI off and on, then a crash (no end).
+                ev("session.start", "MARK", T0).session(s1).dto(),
+                ev("profit.gain", "DELTA", T0 + 10).session(s1).profile(P1).coins(1).dto(),
+                ev("session.end", "MARK", T0 + HOUR).session(s1).profile(P1).dto(),
+                ev("session.start", "MARK", T0 + 2 * HOUR).session(s1).profile(P1).dto(),
+                ev("profit.gain", "DELTA", T0 + 3 * HOUR).session(s1).profile(P1).coins(1).dto(),
+                // Session 2 on P2.
+                ev("session.start", "MARK", T0 + 5 * HOUR).session(s2).profile(P2).dto(),
+                ev("session.end", "MARK", T0 + 6 * HOUR).session(s2).profile(P2).dto(),
+                // Imported data has no markers: not tracked.
+                ev("profit.gain", "DELTA", T0 + 4 * HOUR).session(imported).source("import").coins(5).dto());
+
+        String me = player.toString();
+        CoverageResponse all = getJson(ApiPaths.STATS_COVERAGE, CoverageResponse.class);
+        assertThat(all.intervals()).containsExactly(
+                new TrackedInterval(T0, T0 + HOUR, me),
+                new TrackedInterval(T0 + 2 * HOUR, T0 + 3 * HOUR, me),
+                new TrackedInterval(T0 + 5 * HOUR, T0 + 6 * HOUR, me));
+        assertThat(all.trackedMs()).isEqualTo(3 * HOUR);
+
+        CoverageResponse p1 = getJson(ApiPaths.STATS_COVERAGE + "?profile=" + P1, CoverageResponse.class);
+        assertThat(p1.intervals()).containsExactly(
+                new TrackedInterval(T0, T0 + HOUR, me),
+                new TrackedInterval(T0 + 2 * HOUR, T0 + 3 * HOUR, me));
+
+        CoverageResponse p2Clipped = getJson(ApiPaths.STATS_COVERAGE + "?profile=" + P2 + "&from="
+                + (T0 + 5 * HOUR + 1000) + "&to=" + (T0 + 7 * HOUR), CoverageResponse.class);
+        assertThat(p2Clipped.intervals()).containsExactly(new TrackedInterval(T0 + 5 * HOUR + 1000, T0 + 6 * HOUR, me));
+
+        assertThat(getJson(ApiPaths.STATS_COVERAGE + "?profile=unknown", CoverageResponse.class).intervals()).isEmpty();
+        // A range that only overlaps a session's untracked gap.
+        assertThat(getJson(ApiPaths.STATS_COVERAGE + "?from=" + (T0 + HOUR) + "&to=" + (T0 + 2 * HOUR),
+                CoverageResponse.class).trackedMs()).isZero();
+    }
+
+    @Test
+    void otherMembersAreForbiddenUntilCoopSharing() throws Exception {
+        UUID other = UUID.randomUUID();
+        ingest(other, ev("profit.gain", "DELTA", T0).coins(100).dto());
+        ingest(ev("profit.gain", "DELTA", T0).coins(1).dto());
+
+        mvc.perform(get(ApiPaths.STATS_TOTALS + "?member=" + other).header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(ApiErrorCodes.FORBIDDEN));
+        assertThat(coins(ApiPaths.STATS_TOTALS + "?member=ALL")).isEqualTo(1.0);
+        assertThat(coins(ApiPaths.STATS_TOTALS + "?member=" + player)).isEqualTo(1.0);
+        mvc.perform(get(ApiPaths.STATS_TOTALS + "?member=x").header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void badParametersAre400() throws Exception {
+        for (String query : new String[] {"?from=abc", "?from=10&to=5", "?profile=nope", "?types=Bad"}) {
+            mvc.perform(get(ApiPaths.STATS_TOTALS + query).header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value(ApiErrorCodes.INVALID_REQUEST));
+        }
+        mvc.perform(get(ApiPaths.STATS_SERIES + "?type=x&bucket=MONTH").header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(ApiPaths.STATS_TOTALS)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void deleteMyDataByProfileUnknownAndAll() throws Exception {
+        ingest(ev("profit.gain", "DELTA", T0).coins(1).profile(P1).dto(),
+                ev("profit.gain", "DELTA", T0).coins(2).profile(P2).dto(),
+                ev("profit.gain", "DELTA", T0).coins(4).dto());
+        UUID other = UUID.randomUUID();
+        ingest(other, ev("profit.gain", "DELTA", T0).coins(100).profile(P1).dto());
+
+        assertThat(deleteData("?profile=" + P1).deletedEvents()).isEqualTo(1);
+        assertThat(coins(ApiPaths.STATS_TOTALS)).isEqualTo(6.0);
+        mvc.perform(get(ApiPaths.PROFILES).header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].profileId").value(P2.toString()));
+
+        assertThat(deleteData("?profile=unknown").deletedEvents()).isEqualTo(1);
+        assertThat(coins(ApiPaths.STATS_TOTALS)).isEqualTo(2.0);
+
+        assertThat(deleteData("").deletedEvents()).isEqualTo(1);
+        assertThat(getJson(ApiPaths.STATS_TOTALS, TotalsResponse.class).rows()).isEmpty();
+        mvc.perform(get(ApiPaths.PROFILES).header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(jsonPath("$.length()").value(0));
+
+        // Another player's data is untouched.
+        String body = mvc.perform(get(ApiPaths.STATS_TOTALS).header(HttpHeaders.AUTHORIZATION, bearer(other)))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(json.readValue(body, TotalsResponse.class).rows().getFirst().coins()).isEqualTo(100.0);
+
+        // Events can be ingested again after a delete.
+        assertThat(ingest(ev("profit.gain", "DELTA", T0).coins(1).dto()).accepted()).isEqualTo(1);
+    }
+
+    private DeleteResult deleteData(String query) throws Exception {
+        String body = mvc.perform(delete(ApiPaths.ME_DATA + query).header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return json.readValue(body, DeleteResult.class);
+    }
+}

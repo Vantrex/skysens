@@ -342,10 +342,10 @@ class AuthFlowTest {
         mvc.perform(from(get(path), ip).header("Authorization", "Bearer " + otherIssuer.serialize()))
                 .andExpect(status().isUnauthorized());
 
-        // A real token works until it expires.
+        // A real token works until it expires (GET /events exists since T006).
         String token = tokens.issue(uuid, "Valid").token();
         mvc.perform(from(get(path), ip).header("Authorization", "Bearer " + token))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
         clock.advance(Duration.ofHours(1));
         mvc.perform(from(get(path), ip).header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized());
