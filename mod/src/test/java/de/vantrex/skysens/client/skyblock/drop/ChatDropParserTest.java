@@ -183,6 +183,32 @@ class ChatDropParserTest {
     }
 
     @Test
+    void pristineGem() {
+        // the log loses the gem glyph and keeps its space
+        final ChatDrop drop = parse("PRISTINE! You found  Flawed Peridot Gemstone x21!");
+        assertEquals(DropSignal.PRISTINE, drop.signal());
+        assertEquals("FLAWED_PERIDOT_GEMSTONE", drop.id());
+        assertEquals(21, drop.amount());
+        assertEquals("FLAWED_ONYX_GEMSTONE", parse("PRISTINE! You found ☠ Flawed Onyx Gemstone x16!").id());
+        assertEquals(16, parse("PRISTINE! You found ☠ Flawed Onyx Gemstone x16!").amount());
+    }
+
+    @Test
+    void pestLoot() {
+        final ChatDrop drop = parse("You received 39x Enchanted Red Mushroom for killing a Slug!");
+        assertEquals(DropSignal.PEST, drop.signal());
+        assertEquals("ENCHANTED_RED_MUSHROOM", drop.id());
+        assertEquals(39, drop.amount());
+        assertEquals("Slug", drop.text());
+        assertEquals("Earthworm", parse("You received 244x Enchanted Melon Slice for killing an Earthworm!").text());
+        assertEquals("Praying Mantis", parse("You received 96x Enchanted Wild Rose for killing a Praying Mantis!").text());
+        assertEquals("OVERCLOCKER_3000", parse("You received 1x Overclocker 3000 for killing a Slug!").id());
+        // the Golden Goblin's powder is no item drop
+        assertTrue(ChatDropParser.parse("You received 750 ᠅ Mithril Powder from killing a Golden Goblin!").isEmpty());
+        assertTrue(ChatDropParser.parse("You received rewards for killing a DIAMOND GOBLIN:").isEmpty());
+    }
+
+    @Test
     void magicFindIsNoFarmingBonus() {
         final ChatDrop sorrow = parse("RARE DROP! Sorrow (+273  Magic Find)");
         assertEquals("SORROW", sorrow.id());

@@ -47,4 +47,29 @@ class DropMemoryTest {
         assertEquals(0, memory.subtract("NETHER_STAR", 1, 1_000));
     }
 
+    /** A reward block or Pristine gem only matches the summary covering it, never gems mined after it. */
+    @Test
+    void windowBoundDropOnlyMatchesItsSummary() {
+        final DropMemory memory = new DropMemory();
+        memory.rememberInWindow("ROUGH_SAPPHIRE_GEMSTONE", 48, 0);
+        // a summary 40 s later covering only the last 10 s doesn't contain the chest
+        assertEquals(30, memory.subtract("ROUGH_SAPPHIRE_GEMSTONE", 30, 40_000, 10_000));
+        // one covering it does
+        assertEquals(2, memory.subtract("ROUGH_SAPPHIRE_GEMSTONE", 50, 20_000, 20_000));
+    }
+
+    @Test
+    void windowBoundDropAllowsSlack() {
+        final DropMemory memory = new DropMemory();
+        memory.rememberInWindow("FLAWED_JADE_GEMSTONE", 21, 1_000);
+        assertEquals(0, memory.subtract("FLAWED_JADE_GEMSTONE", 21, 1_000 + 5_000 + DropMemory.WINDOW_SLACK_MS, 5_000));
+    }
+
+    @Test
+    void openDropIgnoresTheWindow() {
+        final DropMemory memory = new DropMemory();
+        memory.remember("NETHER_STAR", 1, 0);
+        assertEquals(0, memory.subtract("NETHER_STAR", 1, 40_000, 5_000));
+    }
+
 }

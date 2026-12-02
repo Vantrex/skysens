@@ -47,6 +47,8 @@ public final class ProfitService {
     public static final String DIANA = "Diana";
     /** SkySens' own fishing tracker (T024): sea creatures, treasure, trophy fish and the drops while fishing. */
     public static final String FISHING = "Fishing";
+    /** Garden pests (T028): their kill loot and pest rare drops. Named like SkyHanni's tracker it replaces. */
+    public static final String PESTS = "Pests";
 
     /**
      * Activities SkySens tracks itself. With SkyHanni as the tracker, its trackers of the same name are left out

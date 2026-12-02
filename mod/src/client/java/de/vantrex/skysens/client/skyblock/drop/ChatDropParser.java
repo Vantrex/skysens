@@ -32,6 +32,16 @@ public final class ChatDropParser {
      */
     private static final Pattern TREASURE_PATTERN = Pattern.compile(
             "^[^A-Za-z]*((?:GOOD|GREAT|OUTSTANDING)(?: JUNK)?) CATCH! You caught (.+?)!(?: \\(\\d+\\))?$");
+    /** A Pristine gemstone while mining: "PRISTINE! You found  Flawed Peridot Gemstone x21!" (a gem glyph before the name). */
+    private static final Pattern PRISTINE_PATTERN = Pattern.compile("^(PRISTINE!) You found (.+?)!(?: \\(\\d+\\))?$");
+    /**
+     * A pest's loot: "You received 39x Enchanted Red Mushroom for killing a Slug!" (user's logs up to June 2026, same as
+     * SkyHanni's current regex). Group 3 is the pest.
+     */
+    private static final Pattern PEST_PATTERN = Pattern.compile(
+            "^You received (\\d+)x (.+?) for killing an? (.+?)!(?: \\(\\d+\\))?$");
+    /** The prefix of a pest loot {@link ChatDrop}; its {@code text} is the pest's name. */
+    public static final String PEST_PREFIX = "PEST";
     /** A pet as a treasure: "[Lvl 1] COMMON Squid". */
     private static final Pattern PET_TREASURE_PATTERN = Pattern.compile(
             "^\\[Lvl \\d+\\] (COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC) (.+)$");
@@ -63,6 +73,19 @@ public final class ChatDropParser {
             final DropItemIds.ItemCount count = DropItemIds.parse(item);
             return Optional.of(new ChatDrop(DropSignal.COMPACT, compact.group(1), null, compact.group(2), item, null,
                     count.id(), count.amount()));
+        }
+        final Matcher pristine = PRISTINE_PATTERN.matcher(text);
+        if (pristine.matches()) {
+            final String item = asciiOnly(pristine.group(2));
+            final DropItemIds.ItemCount count = DropItemIds.parse(item);
+            return Optional.of(new ChatDrop(DropSignal.PRISTINE, pristine.group(1), null, pristine.group(2), item, null,
+                    count.id(), count.amount()));
+        }
+        final Matcher pest = PEST_PATTERN.matcher(text);
+        if (pest.matches()) {
+            final String item = asciiOnly(pest.group(2));
+            return Optional.of(new ChatDrop(DropSignal.PEST, PEST_PREFIX, null, pest.group(3), pest.group(1) + "x " + item,
+                    null, DropItemIds.id(item), Integer.parseInt(pest.group(1))));
         }
         final Matcher treasure = TREASURE_PATTERN.matcher(text);
         if (treasure.matches()) {

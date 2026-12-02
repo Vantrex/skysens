@@ -24,7 +24,8 @@ import java.util.OptionalDouble;
  * The shared drop pipeline: turns every way Hypixel reports a drop into exactly one {@link ItemDropEvent} per physical
  * drop. See {@code docs/architecture/bi.md#drops-t027}.
  * <ul>
- *     <li>Chat drops ("RARE DROP!", "PET DROP!", the Compact enchantment's "COMPACT! You found ...") are read from the
+ *     <li>Chat drops ("RARE DROP!", "PET DROP!", the Compact enchantment's "COMPACT! You found ...", "PRISTINE!", a
+ *     pest's "You received ... for killing a ...!") are read from the
  *     raw message, before chat stacking mods merge repeated lines. Each line is one drop event and is remembered.</li>
  *     <li>"[Sacks]" summaries ({@link SackSummaryEvent}): the added items minus the remembered chat drops, minus
  *     compaction output ({@link SackDropResolver}). Summaries that overlap a deposit into the sacks are skipped.</li>
@@ -74,10 +75,30 @@ public final class DropService implements RawGameMessageListeningFeature, AfterT
         final OptionalDouble value = DropValues.value(chat.item());
         final ItemDrop drop = new ItemDrop(chat.id(), chat.name(), chat.amount(),
                 value.isPresent() ? value.getAsDouble() : null, chat.signal(), chat.tier(), chat.magicFind());
-        this.memory.remember(chat.id(), chat.amount(), System.currentTimeMillis());
-        // a fishing treasure is by definition fishing, whichever listener sees the message first
-        final String activity = chat.signal() == DropSignal.TREASURE ? ProfitService.FISHING : ProfitService.detectActivity();
-        EventListenerRegistry.REGISTRY.fireEvent(new ItemDropEvent(List.of(drop), 0, activity, chat));
+        if (chat.signal() == DropSignal.PRISTINE || chat.signal() == DropSignal.PEST) {
+            // unverified whether these go into a sack: only a summary covering the line may be used up by it
+            this.memory.rememberInWindow(chat.id(), chat.amount(), System.currentTimeMillis());
+        } else {
+            this.memory.remember(chat.id(), chat.amount(), System.currentTimeMillis());
+        }
+        EventListenerRegistry.REGISTRY.fireEvent(new ItemDropEvent(List.of(drop), 0, activityOf(chat), chat));
+    }
+
+    /**
+     * The activity of a chat drop: a fishing treasure is fishing and a pest's loot (its kill line, or a rare drop with
+     * a farming bonus such as "(+2,070☘)") is "Pests", whichever listener sees the message first; else what the player
+     * is doing.
+     */
+    static String activityOf(ChatDrop chat) {
+        if (chat.signal() == DropSignal.TREASURE) {
+            return ProfitService.FISHING;
+        }
+        if (chat.signal() == DropSignal.PEST
+                || (chat.signal() != DropSignal.COMPACT && chat.signal() != DropSignal.PRISTINE
+                && ChatDropParser.hasFarmingBonus(chat.text()))) {
+            return ProfitService.PESTS;
+        }
+        return ProfitService.detectActivity();
     }
 
     /**
@@ -88,6 +109,15 @@ public final class DropService implements RawGameMessageListeningFeature, AfterT
         this.memory.remember(DropItemIds.id(name), amount, System.currentTimeMillis());
     }
 
+    /**
+     * As {@link #expectInSacks}, for items that may or may not go into a sack (reward blocks of mining chests, corpses
+     * and visitors, not verified yet): only a "[Sacks]" summary whose window contains this moment is used up by them,
+     * so the same item mined later still counts.
+     */
+    public void expectInSacksInWindow(String name, int amount) {
+        this.memory.rememberInWindow(DropItemIds.id(name), amount, System.currentTimeMillis());
+    }
+
     private void onSackSummary(SackSummaryEvent event) {
         if (event.getAdded().isEmpty()) {
             return;
@@ -96,7 +126,7 @@ public final class DropService implements RawGameMessageListeningFeature, AfterT
         // chat drops are used up by their sack entry also in a skipped summary, so they don't eat a later one
         final List<SackItem> unreported = new ArrayList<>();
         for (final SackItem item : event.getAdded()) {
-            final int left = this.memory.subtract(DropItemIds.id(item.name()), item.amount(), now);
+            final int left = this.memory.subtract(DropItemIds.id(item.name()), item.amount(), now, event.getWindowMs());
             if (left > 0) {
                 unreported.add(new SackItem(item.name(), left, item.sack()));
             }

@@ -15,6 +15,16 @@ public enum DropSignal {
     /** An item that went straight into a sack, from a "[Sacks] +N items. (Last Ns.)" summary. */
     SACK,
     /** "GOOD CATCH! You caught a Raw Cod x16!": a fishing treasure ("GOOD/GREAT/OUTSTANDING [JUNK] CATCH!"), T024. */
-    TREASURE
+    TREASURE,
+    /**
+     * "PRISTINE! You found  Flawed Peridot Gemstone x21!": a gemstone that dropped one quality higher while mining (T028).
+     * The gems may go into a sack; that summary entry is used up only if its window contains the line.
+     */
+    PRISTINE,
+    /**
+     * "You received 39x Enchanted Red Mushroom for killing a Slug!": the guaranteed loot of a Garden pest (T028). Sack
+     * matching as for {@link #PRISTINE}.
+     */
+    PEST
 
 }
