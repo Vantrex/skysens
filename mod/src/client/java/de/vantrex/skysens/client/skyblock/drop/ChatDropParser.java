@@ -1,0 +1,88 @@
+package de.vantrex.skysens.client.skyblock.drop;
+
+import org.jetbrains.annotations.NotNull;
+
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Parses Hypixel's drop chat lines (colour codes already stripped): the rare drop tiers, "PET DROP!" and the Compact
+ * enchantment's "COMPACT! You found an Enchanted Hard Stone!". Pure, unit tested with lines from real logs.
+ *
+ * <p>Meant for the raw message (see {@code RawGameMessageListeningFeature}): chat stacking mods add " (2)" to
+ * repeated lines after that point, and every raw line is a drop of its own, so identical lines are never merged.
+ */
+public final class ChatDropParser {
+
+    /**
+     * Anchored at the start, so chat messages (i.e. "Co-op/Party > X: RARE DROP! ...") never match. Leaves out the " (2)"
+     * that chat stacking appends to repeated messages, in case a line comes from a stacked source.
+     */
+    private static final Pattern DROP_PATTERN = Pattern.compile(
+            "^((?:VERY |CRAZY )?RARE DROP!|INSANE DROP!|PRAY TO RNGESUS DROP!|PET DROP!) (.+?)(?: \\(\\d+\\))?$");
+    /** The Compact enchantment: "COMPACT! You found an Enchanted Glacite!". */
+    private static final Pattern COMPACT_PATTERN = Pattern.compile("^(COMPACT!) You found (?:an? )?(.+?)!(?: \\(\\d+\\))?$");
+    /** "(+323% ✯ Magic Find)", some drops leave out the "%": "(+309 ✯ Magic Find)". */
+    private static final Pattern MAGIC_FIND_PATTERN = Pattern.compile("\\s*\\(\\+[\\d,.]+%?[^)]*Magic Find\\)", Pattern.CASE_INSENSITIVE);
+    /** The number in "(+323% ✯ Magic Find)". */
+    private static final Pattern MAGIC_FIND_VALUE_PATTERN = Pattern.compile("\\(\\+([\\d,.]+)%?[^)]*Magic Find\\)", Pattern.CASE_INSENSITIVE);
+    /** "RARE DROP! You dug out a Griffin Feather!" (Diana), "RARE DROP! You dropped 48x Enchanted Melon Slice!" (Garden). */
+    private static final Pattern YOU_PATTERN = Pattern.compile("^You (?:dug out|dropped|found) (?:an? )?(.+?)!?$");
+    /** Dug-out coins ("10,000 coins") are not an item drop; Diana coin accounting is T025/T009's. */
+    private static final Pattern COINS_PATTERN = Pattern.compile("^[\\d,.]+[kKmM]? [Cc]oins$");
+    private static final String PET_DROP = "PET DROP!";
+
+    private ChatDropParser() {
+    }
+
+    /** The drop of a stripped chat line, empty if the line isn't a drop message. */
+    public static @NotNull Optional<ChatDrop> parse(@NotNull String line) {
+        final String text = line.trim();
+        final Matcher compact = COMPACT_PATTERN.matcher(text);
+        if (compact.matches()) {
+            final String item = asciiOnly(compact.group(2));
+            final DropItemIds.ItemCount count = DropItemIds.parse(item);
+            return Optional.of(new ChatDrop(DropSignal.COMPACT, compact.group(1), null, compact.group(2), item, null,
+                    count.id(), count.amount()));
+        }
+        final Matcher matcher = DROP_PATTERN.matcher(text);
+        if (!matcher.matches()) {
+            return Optional.empty();
+        }
+        final String prefix = matcher.group(1);
+        final String dropText = matcher.group(2);
+        final String item = itemName(MAGIC_FIND_PATTERN.matcher(dropText).replaceAll("").trim());
+        if (COINS_PATTERN.matcher(item).matches()) {
+            return Optional.empty();
+        }
+        final Matcher magicFind = MAGIC_FIND_VALUE_PATTERN.matcher(dropText);
+        final DropItemIds.ItemCount count = DropItemIds.parse(item);
+        final boolean pet = prefix.equals(PET_DROP);
+        return Optional.of(new ChatDrop(pet ? DropSignal.PET_DROP : DropSignal.RARE_DROP, prefix,
+                pet ? null : DropTierEnum.fromPrefix(prefix), dropText, item,
+                magicFind.find() ? magicFind.group(1).replace(",", "") : null, count.id(), count.amount()));
+    }
+
+    /** The drop text without the Magic Find part, e.g. "(◆ Lavatears Rune I)". */
+    public static @NotNull String withoutMagicFind(@NotNull String dropText) {
+        return MAGIC_FIND_PATTERN.matcher(dropText).replaceAll("").trim();
+    }
+
+    /** Hypixel rejects some symbols (e.g. the Magic Find star) in player messages, and they break price lookups. */
+    public static @NotNull String asciiOnly(@NotNull String text) {
+        return text.replaceAll("[^\\x20-\\x7E]", "").replaceAll("\\s{2,}", " ").trim();
+    }
+
+    /**
+     * "(◆ Lavatears Rune I)" -> "Lavatears Rune I"; "Enchanted Book (Smoldering I)" stays as it is;
+     * "You dug out a Griffin Feather!" -> "Griffin Feather", "You dropped 48x Enchanted Melon Slice!" -> "48x Enchanted Melon Slice".
+     */
+    private static String itemName(String drop) {
+        final String name = asciiOnly(drop);
+        final String unwrapped = name.startsWith("(") && name.endsWith(")") ? name.substring(1, name.length() - 1).trim() : name;
+        final Matcher you = YOU_PATTERN.matcher(unwrapped);
+        return you.matches() ? you.group(1) : unwrapped;
+    }
+
+}

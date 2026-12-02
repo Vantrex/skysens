@@ -24,6 +24,11 @@ public final class AttributeKeys {
     public static final String REVENUE = "revenue";
     public static final String COST = "cost";
     public static final String CHEST = "chest";
+    /**
+     * On {@code drop.item}: which message reported the drop, one of {@code RARE_DROP}, {@code PET_DROP},
+     * {@code COMPACT} (the Compact enchantment) or {@code SACK} (a "[Sacks]" summary), see bi.md#drops-t027.
+     */
+    public static final String SIGNAL = "signal";
 
     // Bazaar / AH
     /** {@code BUY} or {@code SELL}. */

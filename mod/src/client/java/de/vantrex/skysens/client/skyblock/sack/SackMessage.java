@@ -64,9 +64,24 @@ final class SackMessage {
             return List.of();
         }
         final String hoverText = findHover(message, hoverStart);
-        if (hoverText == null) {
-            return List.of();
-        }
+        return hoverText == null ? List.of() : entries(hoverText, line);
+    }
+
+    /** The added items of the "Added items:" hover text (stripped), see {@link #entries(String, Pattern)}. */
+    static @NotNull List<SackItem> addedLines(@NotNull String hoverText) {
+        return entries(hoverText, ADDED_LINE_PATTERN);
+    }
+
+    /** The removed items of the "Removed items:" hover text (stripped), see {@link #entries(String, Pattern)}. */
+    static @NotNull List<SackItem> removedLines(@NotNull String hoverText) {
+        return entries(hoverText, REMOVED_LINE_PATTERN);
+    }
+
+    /**
+     * The item lines of a hover text. Only "+27 Item (Sack)" / "-5 Item (Sack)" lines count, so the header, the
+     * "This message can be disabled" footer and lines other mods may add (prices) are skipped. Pure.
+     */
+    private static List<SackItem> entries(String hoverText, Pattern line) {
         final List<SackItem> entries = new ArrayList<>();
         for (final String hoverLine : hoverText.split("\\R")) {
             final Matcher matcher = line.matcher(hoverLine);

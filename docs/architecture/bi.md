@@ -95,7 +95,7 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 |---|---|---|---|---|---|---|
 | Session (T005) | `session.start` / `session.end` | MARK | - | - | - | `modVersion`, `reason` (`JOIN`/`QUIT`/`BI_ON`/`BI_OFF`/`SHUTDOWN`/`PROFILE`); `session.start` also `profileName` (decided: the backend stores the newest one on the profile, max 32 chars). Mark the start and end of *tracked* time, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | Session (T005) | `time.active` | SPAN | island mode | - | - | Active (non-AFK) time on SkyBlock, emitted every few minutes and on quit. Basis for "per hour" rates |
-| Drops (T007) | `drop.item` | DELTA | item id | count | value at drop time | `rarity`, `magicFind`, `activity` |
+| Drops (T007, T027) | `drop.item` | DELTA | item id | count | value at drop time | `rarity`, `magicFind`, `activity`, `signal`. One per physical drop, see [Drops](#drops-t027) |
 | Drops (T007) | `drop.chest` | DELTA | `DUNGEON_F7`, `KUUDRA_T5`, ... | 1 | profit (revenue - cost) | `revenue`, `cost`, `chest` |
 | Profit (T007) | `profit.gain` | DELTA | activity (`Dungeons`, `Slayer`, ...) | - | amount | What `ProfitService.record` receives today. `source` = `skysens` or `skyhanni` |
 | Bazaar (T008) | `bazaar.order.placed` | DELTA | item | units | `-total` for buy orders, `0` for sell offers | `side` (`BUY`/`SELL`), `pricePerUnit` |
@@ -387,6 +387,67 @@ record into it). The dashboard screen and `/skysens bi` commands are T012 and li
 Features don't talk to the backend. They call `BiRecorder` from the places that already observe the action
 (`ProfitService.record`, `BazaarOrderService`, the trackers' events in `skyblock/`). The recorder depends only on
 `skyblock/` and `shared`; features depend on the recorder, never the other way round.
+
+### Drops (T027)
+
+One pipeline turns every way Hypixel reports a drop into exactly one drop event. Package `skyblock/drop/`:
+
+| Class | Responsibility |
+|---|---|
+| `DropService` | Reads the drop chat lines from the raw hook and the `SackSummaryEvent` of `SackTracker`; fires one `ItemDropEvent` per chat line or sack summary. Keeps the prices loaded while on SkyBlock. Registered in `FeatureService` |
+| `ChatDropParser` (pure) | "RARE DROP!", "VERY/CRAZY RARE DROP!", "INSANE DROP!", "PRAY TO RNGESUS DROP!", "PET DROP!" and "COMPACT! You found an Enchanted X!" |
+| `DropItemIds` (pure) | The one name -> id normalisation for both sides (books `ENCHANTMENT_X_n`, runes `X_RUNE;n`, else `ItemIdUtil.toId`), so a chat drop and its sack entry match |
+| `DropMemory` (pure) | Chat drops of the last 60 s, used up by the sack entries of the same item id |
+| `SackDropResolver` (pure) | Which added items of a summary are new drops (compaction rule below) |
+| `DropValues` | Prices (books and runes by id, the rest by name) |
+
+Consumers listen to `ItemDropEvent` (drops, `windowMs`, `activity`, the parsed chat line or null) and never read drop
+chat or sack messages themselves: `bi/BiDropRecorder` records one `drop.item` per drop (the only place that does),
+`DropProfitFeature` feeds `!profit` (one entry per event, as before), `LootShareFeature` shares rare and pet drops to
+co-op chat.
+
+Signals and which one wins:
+
+- **Chat lines win.** Each "RARE DROP!"/"PET DROP!"/"COMPACT!" line is one drop event (`signal` `RARE_DROP`,
+  `PET_DROP`, `COMPACT`) and is remembered; the next sack summaries subtract it from their added items of the same
+  id. "COMPACT! You found ..." is the Compact enchantment's bonus item: a real extra drop (user, 2026-12-03), not a
+  compactor duplicate.
+- **Raw chat only.** Lines are read before other mods see them (`RawGameMessageListeningFeature`); a chat stacking mod
+  turns repeats into "... (2)" later, and identical raw lines are separate drops. They are never deduplicated.
+- **Sack summaries** ("[Sacks] +N items, -M items. (Last Ns.)", both hovers) give `signal` `SACK`, one drop per item
+  per summary (amounts of the same item on several sack lines are added up).
+- **Compaction is value-neutral.** Since SkyBlock 0.27.3 (2026-11-17) compactors work inside the sacks above 25 %
+  capacity: raw items go out ("Removed items"), the compacted item comes in ("Added items"). Hypixel lists both
+  directions gross, not netted per item: a captured hover of "[Sacks] +111 items, -160 items." lists "+74 Ancient
+  Claw" and "+1 Enchanted Ancient Claw" as added while 160 claws were removed (fixture in `SackDropResolverTest`), and
+  after the rework 94 % of the removal counts in the user's logs are multiples of 4 (92 % of 16 or 20, the compaction
+  ratios), before it 23 %. The hover is read from the raw packet, so price lines other mods add to the tooltip never
+  reach the parser, and only "+N Item (Sack)" lines are read anyway. So: every added item is a drop, also when the same item is removed in the
+  same summary; removed items are never negative drops (compaction or crafting input, or a withdrawal); an added item
+  is compaction output, not a drop, when a removed item is related by name (shared family word, e.g. "Hard Stone" /
+  "Enchanted Hard Stone", "Rough Ruby Gemstone" / "Flawed Ruby Gemstone", plus a few renamed steps such as "Wheat" /
+  "Hay Bale"), it is the higher tier (higher unit price; without prices at least as many tier words, e.g. "Enchanted"), and only up to what the
+  removed amount can make (removed / 4 units, and at most 2x the removed value when prices are known). Anything above
+  that cap is a drop.
+- **Deposits are not drops.** A summary whose window (plus 3 s) contains an open sack menu (screen title containing
+  "Sack") or "You have successfully transferred your items from this stash to your sacks!" adds no drops (also not to
+  `!profit`; decided by the user, 2026-12-03). One constant (`DropService.DEPOSITS_ARE_DROPS`) flips this.
+- **Coins are not item drops.** "Wow! You dug out 10,000 coins!" (and any drop line whose item is just "N coins") is
+  never a `drop.item`; "You dug out a Griffin Feather!" and other dug-out items are normal drops. Note for T025 (Diana
+  coins, with T009): while a Crown of Avarice is levelling it consumes the dug-out coins, so they are not purse gain
+  (SkyHanni skips them then), and the Four-Eyed Fish pet adds coins per burrow without a chat line of its own (SBO
+  counts 4,000 per burrow, 2,000 for the first).
+- Not covered: drops that go only to the inventory without a chat line (no inventory pickup tracking), and the
+  "UNCOMMON DROP!", "RNG DROP!" and "FLOOR DROP!" lines (their items still arrive through the sack summary when they
+  go into a sack).
+
+Activity attribution (for the own trackers T023-T026, T028): `ItemDropEvent.activity` is
+`ProfitService.detectActivity()` when the message arrived (recorded as attribute `activity`). A sack drop happened
+somewhere in the last `windowMs` (up to 30 s); a tracker that knows its own activity span (slayer quest, Diana chain,
+fishing) attributes a drop to itself when its span overlaps that window, and otherwise ignores it.
+
+Persisted: attribute key `signal` with the values `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK` (`DropSignal` constant
+names); `rarity` stays the `DropTierEnum` name or `PET`.
 
 ### Bazaar and AH trades (T008)
 
@@ -691,9 +752,10 @@ Implemented by `bi/ProfitLegacyImport`, import name `profit` (permanent). Event 
 `what` = `profit.overall`, `profit.activity|<activity name>` and `profit.chests`. Empty entries (no events, no profit, no
 uptime) are skipped. The live side records `profit.gain` (`key` = activity, `coins` = amount) from every
 `ProfitService.record` call, `drop.item` (key = item id, `amount` = count, `coins` = value when the price is known,
-attributes `rarity`, `magicFind`, `activity`) from the rare drop chat messages in `LootShareFeature`, and `drop.chest`
-(key `DUNGEON_<floor>`, `DUNGEON` or `KUUDRA`; `coins` = revenue - cost) from `RewardChestFeature`. Sack-only gains
-are only a `profit.gain`; SkyHanni's trackers are read for `!profit` as before and are not recorded as events.
+attributes `rarity`, `magicFind`, `activity`, `signal`) from the drop pipeline (chat drops and sack summaries, see
+[Drops](#drops-t027)), and `drop.chest`
+(key `DUNGEON_<floor>`, `DUNGEON` or `KUUDRA`; `coins` = revenue - cost) from `RewardChestFeature`. SkyHanni's
+trackers are read for `!profit` as before and are not recorded as events.
 
 The dashboard shows imported totals as one "before BI" bucket: they count in all-time totals but have no time
 distribution. Note `overall` already contains the activities, so the import events are tagged
@@ -719,7 +781,7 @@ These become permanent with the first release that contains them. Never rename; 
 | What | Names |
 |---|---|
 | Event types | Every string in `EventTypes`, see the tables above |
-| Attribute keys | Every string in `AttributeKeys` |
+| Attribute keys | Every string in `AttributeKeys` and their enumerated values (`signal`: `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`) |
 | `EventKind` constants | `DELTA`, `SNAPSHOT`, `SPAN`, `MARK` |
 | Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb` |
 | Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl` (open or old) and `*.jsonl.gz` (closed; both suffixes are permanent), key-value entries `bi.migrated.<playerUuid>` |

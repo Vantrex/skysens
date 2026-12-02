@@ -1,4 +1,4 @@
-package de.vantrex.skysens.client.features.lootshare;
+package de.vantrex.skysens.client.skyblock.drop;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
