@@ -29,6 +29,8 @@ public final class AttributeKeys {
      * {@code COMPACT} (the Compact enchantment) or {@code SACK} (a "[Sacks]" summary), see bi.md#drops-t027.
      */
     public static final String SIGNAL = "signal";
+    /** On {@code drop.item} and {@code profit.gain}: the slayer boss key ({@code REVENANT_5}) of a slayer quest, if known. */
+    public static final String SLAYER_BOSS = "slayerBoss";
 
     // Bazaar / AH
     /** {@code BUY} or {@code SELL}. */
