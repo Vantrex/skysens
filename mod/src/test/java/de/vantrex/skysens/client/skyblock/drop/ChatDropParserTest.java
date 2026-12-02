@@ -162,4 +162,33 @@ class ChatDropParserTest {
         assertTrue(ChatDropParser.parse("Party > [MVP++] Vantrex: GOOD CATCH! You caught a Raw Cod x16!").isEmpty());
     }
 
+
+    /** Garden pest drops (user's logs: 1.21.10 profile April 2026 and 26.1.2 June 2026) carry a farming bonus, not Magic Find. */
+    @Test
+    void pestDropFarmingBonus() {
+        final ChatDrop vinyl = parse("RARE DROP! Slow and Groovy Vinyl (+2,070☘)");
+        assertEquals("SLOW_AND_GROOVY_VINYL", vinyl.id());
+        assertEquals("Slow and Groovy Vinyl", vinyl.item());
+        assertNull(vinyl.magicFind());
+        assertTrue(ChatDropParser.hasFarmingBonus(vinyl.text()));
+        final ChatDrop blocks = parse("RARE DROP! Enchanted Brown Mushroom Block x3 (+2,070☘)");
+        assertEquals("ENCHANTED_BROWN_MUSHROOM_BLOCK", blocks.id());
+        assertEquals(3, blocks.amount());
+        assertEquals("SLOW_AND_GROOVY_VINYL", parse("RARE DROP! Slow and Groovy Vinyl (+130☀)").id());
+        assertEquals("MUTANT_NETHER_WART", parse("RARE DROP! Mutant Nether Wart x9 (+2,455☘)").id());
+        assertEquals(9, parse("RARE DROP! Mutant Nether Wart x9 (+2,455☘)").amount());
+        assertEquals("EPIC_SLUG", parse("PET DROP! EPIC Slug (+2,458☘)").id());
+        // SkyHanni's pest drop regex test (not in the user's logs)
+        assertEquals("NOT_JUST_A_PEST_VINYL", parse("RARE DROP! Not Just a Pest Vinyl (Cocoaleech)").id());
+    }
+
+    @Test
+    void magicFindIsNoFarmingBonus() {
+        final ChatDrop sorrow = parse("RARE DROP! Sorrow (+273  Magic Find)");
+        assertEquals("SORROW", sorrow.id());
+        assertEquals("273", sorrow.magicFind());
+        assertTrue(!ChatDropParser.hasFarmingBonus(sorrow.text()));
+        assertEquals("TARANTULA_SILK", parse("RARE DROP! (Tarantula Silk)").id());
+    }
+
 }
