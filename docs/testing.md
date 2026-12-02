@@ -47,7 +47,7 @@ a normal launcher; the dev client's offline account uses `/auth/dev`.
 | `skysens.auth.jwt-secret` | `SKYSENS_JWT_SECRET` | HS256 secret for the backend's tokens, at least 32 bytes, e.g. `openssl rand -base64 48`. Never commit it. Locally optional: without it a random one is generated per start (tokens then end with a restart) |
 | `spring.datasource.url` / `username` / `password` | `SKYSENS_DB_URL` / `SKYSENS_DB_USERNAME` / `SKYSENS_DB_PASSWORD` | PostgreSQL, e.g. `jdbc:postgresql://localhost:5432/skysens` |
 | `skysens.auth.dev-login` | (never) | Enables `POST /api/v1/auth/dev`. Only `application-local.yml` sets it |
-| `skysens.auth.rate-limit.per-ip` / `per-username` / `window` | | Auth endpoint limits, default 20 / 5 per minute |
+| `skysens.auth.rate-limit.per-ip` / `per-username` / `window` | | Requests per IP and endpoint (default 20), failed verifies per username (default 5), per window (default 1 minute) |
 
 Profiles: `local` (bootRun default: H2 file database, dev login, generated secret), none (in-memory H2, tests) and
 `prod` (`-Dspring.profiles.active=prod` or `SPRING_PROFILES_ACTIVE=prod`; PostgreSQL, every value above from the

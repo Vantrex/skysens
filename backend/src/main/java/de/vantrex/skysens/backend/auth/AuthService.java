@@ -8,6 +8,7 @@ import de.vantrex.skysens.shared.bi.api.ChallengeResponse;
 import de.vantrex.skysens.shared.bi.api.TokenResponse;
 import de.vantrex.skysens.shared.bi.auth.JoinHash;
 import java.time.Clock;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,7 +50,8 @@ public class AuthService {
     public ChallengeResponse challenge(String username, String clientIp) {
         rateLimiter.acquire("challenge:ip:" + clientIp, properties.rateLimit().perIp());
         Usernames.requireValid(username);
-        rateLimiter.acquire("challenge:user:" + Usernames.key(username), properties.rateLimit().perUsername());
+        // No per-username limit here: anyone could otherwise block a player's login by requesting challenges for
+        // their name. Usernames are limited by failed verifies instead, see verify().
         Challenge challenge = challenges.create(username);
         return new ChallengeResponse(challenge.id(), challenge.nonce(), challenge.expiresAt().toEpochMilli());
     }
@@ -63,13 +65,20 @@ public class AuthService {
         Challenge challenge = challenges.take(challengeId).orElseThrow(() -> new ApiException(
                 HttpStatus.UNAUTHORIZED, ApiErrorCodes.CHALLENGE_INVALID,
                 "Challenge unknown, expired or already used; request a new one"));
-        rateLimiter.acquire("verify:user:" + Usernames.key(challenge.username()), properties.rateLimit().perUsername());
+        // Per username, only failed verifies (Mojang says "not joined") count. Checked before asking Mojang.
+        String failedKey = "verify-failed:user:" + Usernames.key(challenge.username());
+        rateLimiter.check(failedKey, properties.rateLimit().perUsername());
 
         MojangProfile profile;
         try {
-            profile = sessionServer.hasJoined(challenge.username(), JoinHash.of(origin, challenge.nonce()))
-                    .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, ApiErrorCodes.NOT_JOINED,
-                            "Mojang did not confirm the join; request a new challenge"));
+            Optional<MojangProfile> joined =
+                    sessionServer.hasJoined(challenge.username(), JoinHash.of(origin, challenge.nonce()));
+            if (joined.isEmpty()) {
+                rateLimiter.recordHit(failedKey);
+                throw new ApiException(HttpStatus.UNAUTHORIZED, ApiErrorCodes.NOT_JOINED,
+                        "Mojang did not confirm the join; request a new challenge");
+            }
+            profile = joined.get();
         } catch (SessionServerException e) {
             LOG.warn("Session server check failed: {}", e.getMessage());
             throw new ApiException(HttpStatus.BAD_GATEWAY, ApiErrorCodes.SESSION_SERVER_UNAVAILABLE,

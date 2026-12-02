@@ -231,17 +231,60 @@ class AuthFlowTest {
     }
 
     @Test
-    void challengeIsRateLimitedPerUsername() throws Exception {
-        // Default: 5 per minute and username, counted case-insensitively, across IPs.
-        for (int i = 0; i < 5; i++) {
+    void manyChallengesForOneNameDoNotBlockIt() throws Exception {
+        // Someone else requesting challenges for a name (from many IPs) must not lock its owner out.
+        for (int i = 0; i < 30; i++) {
             mvc.perform(from(post(ApiPaths.AUTH_CHALLENGE).contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"username\":\"" + (i % 2 == 0 ? "Spammer" : "SPAMMER") + "\"}"), "10.2.0." + i))
+                            .content("{\"username\":\"Popular\"}"), "10.2.0." + (i % 15)))
                     .andExpect(status().isOk());
         }
-        mvc.perform(json(ApiPaths.AUTH_CHALLENGE, "{\"username\":\"spammer\"}"))
+        String response = challengeJson("Popular");
+        String id = JsonPath.read(response, "$.challengeId");
+        when(sessionServer.hasJoined(eq("Popular"), anyString()))
+                .thenReturn(Optional.of(new MojangProfile(UUID.randomUUID(), "Popular")));
+        mvc.perform(json(ApiPaths.AUTH_VERIFY, "{\"challengeId\":\"" + id + "\"}")).andExpect(status().isOk());
+    }
+
+    @Test
+    void repeatedFailedVerifiesAreRateLimitedPerUsername() throws Exception {
+        // Default: 5 failed verifies per minute and username, counted case-insensitively, across IPs.
+        when(sessionServer.hasJoined(anyString(), anyString())).thenReturn(Optional.empty());
+        for (int i = 0; i < 5; i++) {
+            String name = i % 2 == 0 ? "Unlucky2" : "UNLUCKY2";
+            String id = JsonPath.read(challengeJson(name), "$.challengeId");
+            mvc.perform(from(post(ApiPaths.AUTH_VERIFY).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"challengeId\":\"" + id + "\"}"), "10.3.0." + i))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value(ApiErrorCodes.NOT_JOINED));
+        }
+        // Challenges are still handed out, but the next verify for that name is refused without asking Mojang.
+        String id = JsonPath.read(challengeJson("unlucky2"), "$.challengeId");
+        mvc.perform(json(ApiPaths.AUTH_VERIFY, "{\"challengeId\":\"" + id + "\"}"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"))
                 .andExpect(jsonPath("$.code").value(ApiErrorCodes.RATE_LIMITED));
+        verify(sessionServer, times(5)).hasJoined(anyString(), anyString());
+
+        // Another name is not affected; after the window the name may try again.
+        String other = JsonPath.read(challengeJson("Bystander"), "$.challengeId");
+        mvc.perform(json(ApiPaths.AUTH_VERIFY, "{\"challengeId\":\"" + other + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(ApiErrorCodes.NOT_JOINED));
+        clock.advance(Duration.ofMinutes(1));
+        String again = JsonPath.read(challengeJson("Unlucky2"), "$.challengeId");
+        mvc.perform(json(ApiPaths.AUTH_VERIFY, "{\"challengeId\":\"" + again + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(ApiErrorCodes.NOT_JOINED));
+    }
+
+    @Test
+    void successfulVerifiesDoNotCountTowardsTheUsernameLimit() throws Exception {
+        when(sessionServer.hasJoined(eq("Regular"), anyString()))
+                .thenReturn(Optional.of(new MojangProfile(UUID.randomUUID(), "Regular")));
+        for (int i = 0; i < 8; i++) {
+            String id = JsonPath.read(challengeJson("Regular"), "$.challengeId");
+            mvc.perform(json(ApiPaths.AUTH_VERIFY, "{\"challengeId\":\"" + id + "\"}")).andExpect(status().isOk());
+        }
     }
 
     @Test
