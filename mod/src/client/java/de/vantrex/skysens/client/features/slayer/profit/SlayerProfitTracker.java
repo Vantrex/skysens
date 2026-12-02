@@ -4,7 +4,7 @@ import de.vantrex.skysens.client.SkysensClient;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.core.feature.AfterTickFeature;
 import de.vantrex.skysens.client.core.feature.RawGameMessageListeningFeature;
-import de.vantrex.skysens.client.features.coins.PurseParser;
+import de.vantrex.skysens.client.skyblock.player.PurseParser;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
 import de.vantrex.skysens.client.skyblock.drop.ItemDrop;
 import de.vantrex.skysens.client.skyblock.event.ItemDropEvent;
