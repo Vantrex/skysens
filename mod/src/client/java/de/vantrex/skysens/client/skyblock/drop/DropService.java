@@ -1,0 +1,130 @@
+package de.vantrex.skysens.client.skyblock.drop;
+
+import de.vantrex.skysens.client.SkysensClient;
+import de.vantrex.skysens.client.core.event.EventListenerRegistry;
+import de.vantrex.skysens.client.core.feature.AfterTickFeature;
+import de.vantrex.skysens.client.core.feature.RawGameMessageListeningFeature;
+import de.vantrex.skysens.client.skyblock.event.ItemDropEvent;
+import de.vantrex.skysens.client.skyblock.event.SackSummaryEvent;
+import de.vantrex.skysens.client.skyblock.price.ItemPriceService;
+import de.vantrex.skysens.client.skyblock.profit.ProfitService;
+import de.vantrex.skysens.client.skyblock.sack.SackItem;
+import de.vantrex.skysens.client.util.ClientUtil;
+import lombok.Getter;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.OptionalDouble;
+
+/**
+ * The shared drop pipeline: turns every way Hypixel reports a drop into exactly one {@link ItemDropEvent} per physical
+ * drop. See {@code docs/architecture/bi.md#drops-t027}.
+ * <ul>
+ *     <li>Chat drops ("RARE DROP!", "PET DROP!", the Compact enchantment's "COMPACT! You found ...") are read from the
+ *     raw message, before chat stacking mods merge repeated lines. Each line is one drop event and is remembered.</li>
+ *     <li>"[Sacks]" summaries ({@link SackSummaryEvent}): the added items minus the remembered chat drops, minus
+ *     compaction output ({@link SackDropResolver}). Summaries that overlap a deposit into the sacks are skipped.</li>
+ * </ul>
+ * Only on SkyBlock. Client thread.
+ */
+public final class DropService implements RawGameMessageListeningFeature, AfterTickFeature {
+
+    @Getter
+    private static final DropService instance = new DropService();
+
+    /** Hypixel's line after "/pickupstash" moved stashed items into the sacks. */
+    private static final String STASH_TRANSFER = "You have successfully transferred your items from this stash to your sacks!";
+    /** Summaries come a moment after their window ends, so a deposit just before the window still belongs to it. */
+    private static final long DEPOSIT_SLACK_MS = 3_000L;
+    /**
+     * Whether items deposited into the sacks (a sack menu was open, or the stash was moved into the sacks) count as
+     * drops. They don't: they were picked up earlier, some already counted. Flip here if that ever changes.
+     */
+    private static final boolean DEPOSITS_ARE_DROPS = false;
+
+    private final DropMemory memory = new DropMemory();
+    /** When a deposit into the sacks was last possible; 0 = never. */
+    private long lastDepositMs;
+
+    private DropService() {
+        EventListenerRegistry.REGISTRY.registerListener(this::onSackSummary, SackSummaryEvent.class);
+    }
+
+    @Override
+    public void onRawGameMessage(Component message, boolean overlay) {
+        if (overlay || !SkysensClient.getInstance().isOnSkyBlock()) {
+            return;
+        }
+        final String text = ChatFormatting.stripFormatting(message.getString());
+        if (text == null) {
+            return;
+        }
+        if (text.trim().equals(STASH_TRANSFER)) {
+            this.lastDepositMs = System.currentTimeMillis();
+            return;
+        }
+        ChatDropParser.parse(text).ifPresent(this::onChatDrop);
+    }
+
+    private void onChatDrop(ChatDrop chat) {
+        final OptionalDouble value = DropValues.value(chat.item());
+        final ItemDrop drop = new ItemDrop(chat.id(), chat.name(), chat.amount(),
+                value.isPresent() ? value.getAsDouble() : null, chat.signal(), chat.tier(), chat.magicFind());
+        this.memory.remember(chat.id(), chat.amount(), System.currentTimeMillis());
+        EventListenerRegistry.REGISTRY.fireEvent(new ItemDropEvent(List.of(drop), 0, ProfitService.detectActivity(), chat));
+    }
+
+    private void onSackSummary(SackSummaryEvent event) {
+        if (event.getAdded().isEmpty()) {
+            return;
+        }
+        final long now = System.currentTimeMillis();
+        // chat drops are used up by their sack entry also in a skipped summary, so they don't eat a later one
+        final List<SackItem> unreported = new ArrayList<>();
+        for (final SackItem item : event.getAdded()) {
+            final int left = this.memory.subtract(DropItemIds.id(item.name()), item.amount(), now);
+            if (left > 0) {
+                unreported.add(new SackItem(item.name(), left, item.sack()));
+            }
+        }
+        if (!DEPOSITS_ARE_DROPS && this.lastDepositMs >= now - event.getWindowMs() - DEPOSIT_SLACK_MS) {
+            ClientUtil.sendDebug("Drops: sack summary skipped, items were deposited into the sacks");
+            return;
+        }
+        final List<ItemDrop> drops = new ArrayList<>();
+        for (final SackDropResolver.SackDrop sackDrop : SackDropResolver.resolve(unreported, event.getRemoved(), DropValues::unitPrice)) {
+            final OptionalDouble value = DropValues.value(sackDrop.name(), sackDrop.amount());
+            drops.add(new ItemDrop(DropItemIds.id(sackDrop.name()), sackDrop.name(), sackDrop.amount(),
+                    value.isPresent() ? value.getAsDouble() : null, DropSignal.SACK, null, null));
+        }
+        if (!drops.isEmpty()) {
+            EventListenerRegistry.REGISTRY.fireEvent(new ItemDropEvent(List.copyOf(drops), event.getWindowMs(),
+                    ProfitService.detectActivity(), null));
+        }
+    }
+
+    @Override
+    public void afterTick() {
+        if (!SkysensClient.getInstance().isOnSkyBlock()) {
+            return;
+        }
+        // drop values and the compaction check need prices, also when neither loot share nor !profit is on
+        ItemPriceService.getInstance().prefetch();
+        ItemPriceService.getInstance().prefetchOwn();
+        // "Insert inventory" and dragging items into a sack happen in the sack menus ("Mining Sack", "Sack of Sacks")
+        final Screen screen = Minecraft.getInstance().gui.screen();
+        if (screen != null && screen.getTitle().getString().contains("Sack")) {
+            this.lastDepositMs = System.currentTimeMillis();
+        }
+    }
+
+    @Override
+    public boolean isActive() {
+        return true;
+    }
+
+}

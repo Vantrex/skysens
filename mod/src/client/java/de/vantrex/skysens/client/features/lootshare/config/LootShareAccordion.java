@@ -2,7 +2,7 @@ package de.vantrex.skysens.client.features.lootshare.config;
 
 import de.vantrex.skysens.client.config.annotation.ConfigMasterToggle;
 import com.google.gson.annotations.Expose;
-import de.vantrex.skysens.client.features.lootshare.DropTierEnum;
+import de.vantrex.skysens.client.skyblock.drop.DropTierEnum;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorDropdown;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorSlider;

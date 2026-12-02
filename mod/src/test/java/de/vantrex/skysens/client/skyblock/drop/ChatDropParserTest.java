@@ -1,0 +1,129 @@
+package de.vantrex.skysens.client.skyblock.drop;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Lines from the user's own logs (26.1.2 profile, 2026), colour codes stripped as the parser gets them. */
+class ChatDropParserTest {
+
+    private static ChatDrop parse(String line) {
+        return ChatDropParser.parse(line).orElseThrow(() -> new AssertionError("no drop: " + line));
+    }
+
+    @Test
+    void plainRareDrop() {
+        final ChatDrop drop = parse("RARE DROP! Nether Star");
+        assertEquals(DropSignal.RARE_DROP, drop.signal());
+        assertEquals(DropTierEnum.RARE, drop.tier());
+        assertEquals("NETHER_STAR", drop.id());
+        assertEquals(1, drop.amount());
+        assertNull(drop.magicFind());
+    }
+
+    @Test
+    void magicFindWithoutPercent() {
+        final ChatDrop drop = parse("RARE DROP! Enchanted String (+188 Magic Find)");
+        assertEquals("ENCHANTED_STRING", drop.id());
+        assertEquals("Enchanted String", drop.item());
+        assertEquals("188", drop.magicFind());
+    }
+
+    @Test
+    void runeInParenthesesWithStar() {
+        final ChatDrop drop = parse("VERY RARE DROP! (◆ Lavatears Rune I) (+323% ✯ Magic Find)");
+        assertEquals(DropTierEnum.VERY_RARE, drop.tier());
+        assertEquals("LAVATEARS_RUNE;1", drop.id());
+        assertEquals("Lavatears Rune I", drop.item());
+        assertEquals("323", drop.magicFind());
+        assertEquals("(◆ Lavatears Rune I) (+323% ✯ Magic Find)", drop.text());
+        assertEquals("(◆ Lavatears Rune I)", ChatDropParser.withoutMagicFind(drop.text()));
+    }
+
+    @Test
+    void countInsideParentheses() {
+        final ChatDrop drop = parse("VERY RARE DROP! (3x Foul Flesh) (+177 Magic Find)");
+        assertEquals("FOUL_FLESH", drop.id());
+        assertEquals("Foul Flesh", drop.name());
+        assertEquals(3, drop.amount());
+        assertEquals(64, parse("RARE DROP! (64x Toxic Arrow Poison) (+280% ✯ Magic Find)").amount());
+    }
+
+    @Test
+    void enchantedBook() {
+        final ChatDrop drop = parse("RARE DROP! Enchanted Book (Smoldering I) (+404 ✯ Magic Find)");
+        assertEquals("ENCHANTMENT_SMOLDERING_1", drop.id());
+        assertEquals(1, drop.amount());
+    }
+
+    @Test
+    void higherTiers() {
+        assertEquals(DropTierEnum.CRAZY_RARE, parse("CRAZY RARE DROP! (Sinful Dice) (+172 Magic Find)").tier());
+        assertEquals("SINFUL_DICE", parse("CRAZY RARE DROP! (Sinful Dice) (+172 Magic Find)").id());
+        assertEquals(DropTierEnum.INSANE, parse("INSANE DROP! (Warden Heart)").tier());
+    }
+
+    @Test
+    void youDugOutAndYouDropped() {
+        assertEquals("GRIFFIN_FEATHER", parse("RARE DROP! You dug out a Griffin Feather!").id());
+        assertEquals("MYTHOS_FRAGMENT", parse("RARE DROP! You dug out a Mythos Fragment!").id());
+        final ChatDrop melon = parse("RARE DROP! You dropped 48x Enchanted Melon Slice!");
+        assertEquals("ENCHANTED_MELON_SLICE", melon.id());
+        assertEquals(48, melon.amount());
+    }
+
+    @Test
+    void dugOutCoinsAreNotAnItemDrop() {
+        assertTrue(ChatDropParser.parse("Wow! You dug out 10,000 coins!").isEmpty());
+        assertTrue(ChatDropParser.parse("RARE DROP! You dug out 25,000 coins!").isEmpty());
+        assertTrue(ChatDropParser.parse("RARE DROP! You dug out 1.5M Coins!").isEmpty());
+        assertEquals("GRIFFIN_FEATHER", parse("RARE DROP! You dug out a Griffin Feather!").id());
+    }
+
+    @Test
+    void doubleSpaceAfterPrefix() {
+        assertEquals("FINE_ONYX_GEMSTONE", parse("RARE DROP!  Fine Onyx Gemstone (+137 Magic Find)").id());
+    }
+
+    @Test
+    void petDrop() {
+        final ChatDrop drop = parse("PET DROP! RARE Scatha");
+        assertEquals(DropSignal.PET_DROP, drop.signal());
+        assertNull(drop.tier());
+        assertEquals("PET DROP!", drop.prefix());
+    }
+
+    @Test
+    void compactEnchantmentIsADrop() {
+        final ChatDrop drop = parse("COMPACT! You found an Enchanted Hard Stone!");
+        assertEquals(DropSignal.COMPACT, drop.signal());
+        assertEquals("ENCHANTED_HARD_STONE", drop.id());
+        assertEquals("Enchanted Hard Stone", drop.name());
+        assertEquals(1, drop.amount());
+        assertNull(drop.tier());
+        assertEquals("ENCHANTED_GLACITE", parse("COMPACT! You found an Enchanted Glacite!").id());
+        assertEquals("ENCHANTED_GOLD_INGOT", parse("COMPACT! You found an Enchanted Gold Ingot!").id());
+    }
+
+    @Test
+    void identicalLinesAreEachADrop() {
+        // the raw hook sees every repeat; nothing in the parser merges them
+        assertEquals(parse("COMPACT! You found an Enchanted Hard Stone!"), parse("COMPACT! You found an Enchanted Hard Stone!"));
+    }
+
+    @Test
+    void stackedSuffixIsIgnored() {
+        assertEquals("ENCHANTED_HARD_STONE", parse("COMPACT! You found an Enchanted Hard Stone! (2)").id());
+        assertEquals("NETHER_STAR", parse("RARE DROP! Nether Star (3)").id());
+    }
+
+    @Test
+    void playerMessagesAreNotDrops() {
+        assertTrue(ChatDropParser.parse("Co-op > [MVP+] Vantrex: RARE DROP! Nether Star").isEmpty());
+        assertTrue(ChatDropParser.parse("[525] [MVP+] eveternet: COMPACT! You found an Enchanted Hard Stone!").isEmpty());
+        assertTrue(ChatDropParser.parse("[Sacks] +64 items. (Last 5s.)").isEmpty());
+    }
+
+}
