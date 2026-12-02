@@ -29,7 +29,7 @@ injection point and delegates to them.
 | `FogRendererMixin` | `FogRenderer` | `FogFeature`: `setupFog` RETURN, `fogComputed(FogData)` for every fog feature, active or not. See [Fog hooks](#fog-hooks) |
 | `BlockEntityRenderDispatcherMixin` | `BlockEntityRenderDispatcher` | `FogFeature`: `tryExtractRenderState` HEAD, returns no render state for block entities beyond the cull distance |
 | `SectionOcclusionGraphMixin` | `SectionOcclusionGraph` | `FogFeature`: `@ModifyExpressionValue` on `ViewArea.getViewDistance()` in `isInViewDistance`, shrinks the terrain view distance to the cull distance |
-| `LevelRendererSkyMixin` | `LevelRenderer` | `FogFeature`: `addSkyPass` before `addPass`, skips the sky pass like vanilla does with blindness |
+| `LevelRendererSkyMixin` | `LevelRenderer` | `FogFeature`: `addSkyPass` HEAD (priority 500, before other mods), skips the sky pass like vanilla does with blindness |
 | `MouseMixin` | `MouseHandler` | `MouseFeature`: sensitivity (`turnPlayer` redirect); `RawInputFeature`: `onButton` HEAD inject, see [Raw input hooks](#raw-input-hooks) |
 | `KeyboardHandlerMixin` | `KeyboardHandler` | `RawInputFeature`: `keyPress` HEAD inject, see [Raw input hooks](#raw-input-hooks) |
 | `ClientPlayNetworkMixin` | `ClientPacketListener` | Strips "Don't <action>!" from titles |
@@ -90,9 +90,12 @@ its colour is the clear colour of the frame.
   It passes the `ClientLevel`, the `Camera` and the rain level to `atmosphericFog$Tail`: the feature reads the time of
   day (`Level.getDefaultClockTime()`, sampled twice a second because it allocates) for the night colour and the sky
   light at the camera block (`getBrightness(LightLayer.SKY, camera.blockPosition())`) for the underground thickening.
-- `LevelRendererSkyMixin` cancels `addSkyPass` right before it adds the pass, like vanilla skips the sky in lava,
-  powder snow and with blindness. Not at HEAD: the method first rebuilds the `SkyRenderer` when a resource reload
-  asked for it, a request that only lasts one frame. `CustomFogFeature` only cancels for frames whose `FogData` it
+- `LevelRendererSkyMixin` cancels `addSkyPass` at HEAD, like vanilla skips the sky in lava, powder snow and with
+  blindness. The mixin has priority 500 so its handler runs before those of other mods: sky mods such as Skyboxify
+  queue their draws at HEAD of `addSkyPass` and only draw and clear that queue inside the pass, so cancelling after
+  them lets the queue grow every hidden frame and freezes the game when the sky returns. One exception: when a
+  resource reload asked for a new `SkyRenderer` (a request that only lasts one frame) the method runs on to rebuild
+  it and is cancelled right before `addPass` instead. `CustomFogFeature` only cancels for frames whose `FogData` it
   changed itself.
 - `FogRendererMixin` injects at RETURN of `FogRenderer.setupFog` and calls `fogComputed(FogData)` on every fog
   feature, active or not. `CustomFogFeature` compares the object with the one it overrode to know the frame is its own
