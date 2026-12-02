@@ -87,6 +87,9 @@ its colour is the clear colour of the frame.
 
 - `AtmosphericFogEnvironmentMixin` injects at the TAIL of `AtmosphericFogEnvironment.setupFog`, so it only runs when
   none of the special environments applies. Those keep vanilla fog without any check of ours.
+  It passes the `ClientLevel`, the `Camera` and the rain level to `atmosphericFog$Tail`: the feature reads the time of
+  day (`Level.getDefaultClockTime()`, sampled twice a second because it allocates) for the night colour and the sky
+  light at the camera block (`getBrightness(LightLayer.SKY, camera.blockPosition())`) for the underground thickening.
 - `LevelRendererSkyMixin` cancels `addSkyPass` right before it adds the pass, like vanilla skips the sky in lava,
   powder snow and with blindness. Not at HEAD: the method first rebuilds the `SkyRenderer` when a resource reload
   asked for it, a request that only lasts one frame. `CustomFogFeature` only cancels for frames whose `FogData` it

@@ -28,6 +28,16 @@ public class FogAccordion {
     @Expose
     public ChromaColour colour = ChromaColour.fromStaticRGB(204, 204, 204, 255);
 
+    @ConfigOption(name = "Night Colour", desc = "Fade the fog colour to a second colour at night, following the world's time of day, with a smooth change at dusk and dawn. World Tint is applied after this")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean useNightColour = false;
+
+    @ConfigOption(name = "Night Fog Colour", desc = "Colour of the fog at night. The alpha is blended as well")
+    @ConfigEditorColour
+    @Expose
+    public ChromaColour nightColour = ChromaColour.fromStaticRGB(40, 48, 64, 255);
+
     @ConfigOption(name = "Start Distance", desc = "Distance in blocks where the fog begins")
     @ConfigEditorSlider(minValue = 0f, maxValue = 256f, minStep = 1f)
     @Expose
@@ -53,10 +63,35 @@ public class FogAccordion {
     @Expose
     public float rainDensity = 0f;
 
+    @ConfigOption(name = "Thicker Underground", desc = "Pulls the fog closer by up to this many percent where no sky light reaches, like caves, mines and indoors. It changes smoothly when you walk in or out")
+    @ConfigEditorSlider(minValue = 0f, maxValue = 100f, minStep = 1f)
+    @Expose
+    public float caveDensity = 0f;
+
     @ConfigOption(name = "Fade Time", desc = "Seconds the fog takes to fade in and out when it turns on or off, for example with the keybind or when changing island. 0 switches instantly")
     @ConfigEditorSlider(minValue = 0f, maxValue = 3f, minStep = 0.1f)
     @Expose
     public float fadeSeconds = 1f;
+
+    @ConfigOption(name = "Moist Air", desc = "Makes the air look damp: a light haze right in front of you, fine mist hanging in the air and water dripping from blocks above. Only while the custom fog is shown")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean moistAir = false;
+
+    @ConfigOption(name = "Moist Air: Haze", desc = "How much of the fog already covers things right next to you, in percent. While Moist Air is on and this is above 0, it replaces Start Distance")
+    @ConfigEditorSlider(minValue = 0f, maxValue = 60f, minStep = 1f)
+    @Expose
+    public float moistHaze = 20f;
+
+    @ConfigOption(name = "Moist Air: Mist", desc = "How many fine mist droplets float around you")
+    @ConfigEditorSlider(minValue = 0f, maxValue = 100f, minStep = 1f)
+    @Expose
+    public float moistMist = 40f;
+
+    @ConfigOption(name = "Moist Air: Drips", desc = "How often water drips from the underside of blocks above open air near you")
+    @ConfigEditorSlider(minValue = 0f, maxValue = 100f, minStep = 1f)
+    @Expose
+    public float moistDrips = 30f;
 
     @ConfigOption(name = "Tint Sky", desc = "The sky and the clouds take the fog colour, so the horizon blends into the fog. While \"Hide Sun, Moon and Stars\" is on, the sky is the fog colour either way and this only changes the clouds")
     @ConfigEditorBoolean
@@ -91,12 +126,19 @@ public class FogAccordion {
     public void copyFrom(FogAccordion other) {
         this.enabled = other.enabled;
         this.colour = other.colour;
+        this.useNightColour = other.useNightColour;
+        this.nightColour = other.nightColour;
         this.startDistance = other.startDistance;
         this.endDistance = other.endDistance;
         this.worldTint = other.worldTint;
         this.drift = other.drift;
         this.rainDensity = other.rainDensity;
+        this.caveDensity = other.caveDensity;
         this.fadeSeconds = other.fadeSeconds;
+        this.moistAir = other.moistAir;
+        this.moistHaze = other.moistHaze;
+        this.moistMist = other.moistMist;
+        this.moistDrips = other.moistDrips;
         this.tintSky = other.tintSky;
         this.hideSky = other.hideSky;
         this.cullHidden = other.cullHidden;
@@ -110,9 +152,16 @@ public class FogAccordion {
         this.worldTint = Math.clamp(this.worldTint, 0f, 100f);
         this.drift = Math.clamp(this.drift, 0f, 30f);
         this.rainDensity = Math.clamp(this.rainDensity, 0f, 100f);
+        this.caveDensity = Math.clamp(this.caveDensity, 0f, 100f);
         this.fadeSeconds = Math.clamp(this.fadeSeconds, 0f, 3f);
+        this.moistHaze = Math.clamp(this.moistHaze, 0f, 60f);
+        this.moistMist = Math.clamp(this.moistMist, 0f, 100f);
+        this.moistDrips = Math.clamp(this.moistDrips, 0f, 100f);
         if (this.colour == null) {
             this.colour = ChromaColour.fromStaticRGB(204, 204, 204, 255);
+        }
+        if (this.nightColour == null) {
+            this.nightColour = ChromaColour.fromStaticRGB(40, 48, 64, 255);
         }
         if (this.scope == null) {
             this.scope = FogScope.SKYBLOCK;
