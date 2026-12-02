@@ -75,6 +75,23 @@ class EventValidatorTest {
     }
 
     @Test
+    void rejectsNulCharacters() {
+        String nul = "A\0B";
+        assertEquals(Optional.of(RejectReasons.INVALID_LOCATION), reason(new EventDto(ID, "drop.item", "DELTA",
+                1L, null, null, SESSION, nul, null, null, null, null, "skysens", null)));
+        assertEquals(Optional.of(RejectReasons.INVALID_LOCATION), reason(new EventDto(ID, "drop.item", "DELTA",
+                1L, null, null, SESSION, null, nul, null, null, null, "skysens", null)));
+        assertEquals(Optional.of(RejectReasons.INVALID_KEY), reason(new EventDto(ID, "drop.item", "DELTA",
+                1L, null, null, SESSION, null, null, nul, null, null, "skysens", null)));
+        assertEquals(Optional.of(RejectReasons.INVALID_SOURCE), reason(new EventDto(ID, "drop.item", "DELTA",
+                1L, null, null, SESSION, null, null, null, null, null, nul, null)));
+        for (Map<String, String> attributes : java.util.List.of(Map.of(nul, "v"), Map.of("k", nul))) {
+            assertEquals(Optional.of(RejectReasons.INVALID_ATTRIBUTES), reason(new EventDto(ID, "drop.item", "DELTA",
+                    1L, null, null, SESSION, null, null, null, null, null, "skysens", attributes)));
+        }
+    }
+
+    @Test
     void attributeLimits() {
         Map<String, String> many = new HashMap<>();
         for (int i = 0; i < EventLimits.MAX_ATTRIBUTES + 1; i++) {

@@ -4,6 +4,7 @@ import de.vantrex.skysens.backend.query.EventScope;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,9 @@ public class EventRepository {
             + ":profile_id, :session_id, :type, :kind, :occurred_at, :received_at, :duration_ms, :island, :zone, "
             + ":event_key, :amount, :coins, :source, :attributes, :schema_version, :clock_adjusted) "
             + "ON CONFLICT DO NOTHING";
+
+    /** Ids per DELETE of {@link #deleteProfilelessOf}, well below any driver's parameter limit. */
+    private static final int DELETE_CHUNK = 500;
 
     private final JdbcClient jdbc;
 
@@ -110,6 +114,54 @@ public class EventRepository {
     public int delete(EventScope scope) {
         EventScope.Sql where = scope.where("");
         return jdbc.sql("DELETE FROM event WHERE " + where.sql()).params(where.params()).update();
+    }
+
+    /**
+     * Deletes the player's events without a profile that belong to {@code profileId}: in a session, an event without
+     * a profile belongs to the profile before it, or, at the start of the session, to the first profile that follows
+     * (the attribution of {@link de.vantrex.skysens.backend.query.CoverageCalculator}; typically the
+     * {@code session.start} recorded before the profile was known). Call it before deleting the profile's own events,
+     * which it reads. Returns the count.
+     */
+    public int deleteProfilelessOf(UUID player, UUID profileId) {
+        List<UUID> doomed = new ArrayList<>();
+        // Per session, in the order of the walk below.
+        UUID[] session = new UUID[1];
+        UUID[] current = new UUID[1];
+        List<UUID> leading = new ArrayList<>();
+        jdbc.sql("SELECT session_id, event_id, profile_id FROM event WHERE player_uuid = :player AND session_id IN ("
+                        + "SELECT session_id FROM event WHERE player_uuid = :player AND profile_id = :profile) "
+                        + "ORDER BY session_id, occurred_at, event_id")
+                .param("player", player)
+                .param("profile", profileId)
+                .query(rs -> {
+                    UUID sessionId = rs.getObject("session_id", UUID.class);
+                    if (!sessionId.equals(session[0])) {
+                        session[0] = sessionId;
+                        current[0] = null;
+                        leading.clear();
+                    }
+                    UUID profile = rs.getObject("profile_id", UUID.class);
+                    if (profile != null) {
+                        if (current[0] == null && profile.equals(profileId)) {
+                            doomed.addAll(leading);
+                        }
+                        leading.clear();
+                        current[0] = profile;
+                    } else if (current[0] == null) {
+                        leading.add(rs.getObject("event_id", UUID.class));
+                    } else if (current[0].equals(profileId)) {
+                        doomed.add(rs.getObject("event_id", UUID.class));
+                    }
+                });
+        int deleted = 0;
+        for (int i = 0; i < doomed.size(); i += DELETE_CHUNK) {
+            deleted += jdbc.sql("DELETE FROM event WHERE player_uuid = :player AND event_id IN (:ids)")
+                    .param("player", player)
+                    .param("ids", doomed.subList(i, Math.min(i + DELETE_CHUNK, doomed.size())))
+                    .update();
+        }
+        return deleted;
     }
 
     static OffsetDateTime utc(Instant instant) {

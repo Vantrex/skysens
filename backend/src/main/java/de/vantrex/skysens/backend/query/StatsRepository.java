@@ -34,7 +34,7 @@ public class StatsRepository {
             + "SUM(CASE WHEN coins < 0 THEN coins END) AS coins_out";
 
     /** SQL groups series by UTC slices of this size; every zone offset and DST change is a multiple of it. */
-    private static final long SLICE_SECONDS = 15 * 60L;
+    static final long SLICE_SECONDS = 15 * 60L;
 
     private final JdbcClient jdbc;
 

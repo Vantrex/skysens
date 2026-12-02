@@ -22,15 +22,15 @@ public final class RejectReasons {
     public static final String INVALID_PROFILE_ID = "invalid_profile_id";
     /** {@code sessionId} is missing or not a canonical UUID. */
     public static final String INVALID_SESSION_ID = "invalid_session_id";
-    /** {@code island} or {@code zone} is too long. */
+    /** {@code island} or {@code zone} is too long or contains a NUL character. */
     public static final String INVALID_LOCATION = "invalid_location";
-    /** {@code key} is too long. */
+    /** {@code key} is too long or contains a NUL character. */
     public static final String INVALID_KEY = "invalid_key";
     /** {@code amount} or {@code coins} is NaN or infinite. */
     public static final String INVALID_NUMBER = "invalid_number";
-    /** {@code source} is missing, blank or too long. */
+    /** {@code source} is missing, blank, too long or contains a NUL character. */
     public static final String INVALID_SOURCE = "invalid_source";
-    /** Too many attributes, or a key/value that is null, empty (key) or too long. */
+    /** Too many attributes, or a key/value that is null, empty (key), too long or contains a NUL character. */
     public static final String INVALID_ATTRIBUTES = "invalid_attributes";
 
     private RejectReasons() {

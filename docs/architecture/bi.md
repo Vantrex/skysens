@@ -234,19 +234,19 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 | GET | `/coop/{profileId}` | | Sharing state of the co-op, see [Co-op](#co-op-sharing) |
 | PUT | `/coop/{profileId}/share` | `ShareRequest { members: [playerUuid] }` | The player's share grant for that profile (empty list = stop sharing) |
 | GET | `/stats/coverage` | `profile`, `from`, `to`, `member` | Tracked intervals `[{ from, to, member }]`, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
-| DELETE | `/me/data` | optional `profile` | Deletes the player's events (all, or one profile) and share grants |
+| DELETE | `/me/data` | optional `profile` | Deletes the player's events (all, or one profile including its sessions' events recorded before the profile was known) and share grants |
 
 - The player is always the token's subject. `member` on the stats endpoints is either the caller, `ALL` (co-op
   total) or another member's UUID, and the backend returns other members' data only within a valid
   [co-op share](#co-op-sharing).
-- Query parameters (names in `QueryParams`): `from`/`to` are epoch millis on `occurredAt`, `from` inclusive, `to`
+- Query parameters (names in `QueryParams`): `from`/`to` are epoch millis on `occurredAt` (0 up to the end of year 9999, else 400), `from` inclusive, `to`
   exclusive, both optional; a SPAN counts in the range its `occurredAt` (end) falls into. `profile` is a profile UUID,
   `unknown` (events without a profile: the legacy import bucket) or absent (all). `types` entries ending in `.` are
   prefixes, others exact types. `breakdown`, `series` and `latest` take one exact `type`. Series buckets are aligned in
-  the time zone given as `tz` (IANA id such as `Europe/Berlin`, default `UTC`, unknown id = 400): local hours, local
+  the time zone given as `tz` (IANA id such as `Europe/Berlin`, default `UTC`; an unknown id, or an offset that is not a multiple of 15 minutes such as `+01:07`, = 400): local hours, local
   midnight, weeks from Monday 00:00 local, DST included (a DAY can have 23 or 25 hours, the repeated hour of a fall-back
   is two HOUR buckets). SQL groups by 15-minute UTC slices and the backend rolls them up in Java, so no time zone
-  arithmetic has to be portable SQL (every zone offset and DST change is a multiple of 15 minutes). `totals` also returns `trackedMs`, the tracked part of the range (from coverage).
+  arithmetic has to be portable SQL (every accepted zone offset and DST change is a multiple of 15 minutes). `totals` also returns `trackedMs`, the tracked part of the range (from coverage).
 - `member` is resolved in one place (`MemberResolver`): until co-op sharing (T011) only the caller's own data is
   visible (`ALL` = the caller, another UUID = 403). T011 extends the resolver, not the endpoints.
 - Derived rates (profit/hour, XP/hour) are computed by the client from `totals` (coins or amount divided by the

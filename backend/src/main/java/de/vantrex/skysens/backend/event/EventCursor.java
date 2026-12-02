@@ -27,10 +27,13 @@ public record EventCursor(Instant occurredAt, UUID playerUuid, UUID eventId) {
             String raw = new String(Base64.getUrlDecoder().decode(value.trim()), StandardCharsets.UTF_8);
             String[] parts = raw.split("\\|", -1);
             if (parts.length == 3 && EventValidator.isUuid(parts[1]) && EventValidator.isUuid(parts[2])) {
-                return new EventCursor(Instant.ofEpochMilli(Long.parseLong(parts[0])), UUID.fromString(parts[1]),
-                        UUID.fromString(parts[2]));
+                long millis = Long.parseLong(parts[0]);
+                if (QueryParser.isStorableEpochMilli(millis)) {
+                    return new EventCursor(Instant.ofEpochMilli(millis), UUID.fromString(parts[1]),
+                            UUID.fromString(parts[2]));
+                }
             }
-        } catch (IllegalArgumentException | java.time.DateTimeException e) {
+        } catch (IllegalArgumentException e) {
             // falls through
         }
         throw QueryParser.invalid("cursor is not valid");

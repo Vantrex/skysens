@@ -48,16 +48,18 @@ public final class EventValidator {
         if (!isUuid(event.sessionId())) {
             return Optional.of(RejectReasons.INVALID_SESSION_ID);
         }
-        if (tooLong(event.island(), EventLimits.MAX_ISLAND_LENGTH) || tooLong(event.zone(), EventLimits.MAX_ZONE_LENGTH)) {
+        if (tooLong(event.island(), EventLimits.MAX_ISLAND_LENGTH) || tooLong(event.zone(), EventLimits.MAX_ZONE_LENGTH)
+                || hasNul(event.island()) || hasNul(event.zone())) {
             return Optional.of(RejectReasons.INVALID_LOCATION);
         }
-        if (tooLong(event.key(), EventLimits.MAX_KEY_LENGTH)) {
+        if (tooLong(event.key(), EventLimits.MAX_KEY_LENGTH) || hasNul(event.key())) {
             return Optional.of(RejectReasons.INVALID_KEY);
         }
         if (!isFiniteOrNull(event.amount()) || !isFiniteOrNull(event.coins())) {
             return Optional.of(RejectReasons.INVALID_NUMBER);
         }
-        if (event.source() == null || event.source().isBlank() || tooLong(event.source(), EventLimits.MAX_SOURCE_LENGTH)) {
+        if (event.source() == null || event.source().isBlank() || tooLong(event.source(), EventLimits.MAX_SOURCE_LENGTH)
+                || hasNul(event.source())) {
             return Optional.of(RejectReasons.INVALID_SOURCE);
         }
         if (!validAttributes(event.attributes())) {
@@ -84,6 +86,11 @@ public final class EventValidator {
         return value != null && value.length() > max;
     }
 
+    /** A NUL character can't be stored in a PostgreSQL text column, so it is rejected like an overlong value. */
+    private static boolean hasNul(String value) {
+        return value != null && value.indexOf('\0') >= 0;
+    }
+
     private static boolean isFiniteOrNull(Double value) {
         return value == null || Double.isFinite(value);
     }
@@ -99,7 +106,8 @@ public final class EventValidator {
             String key = entry.getKey();
             String value = entry.getValue();
             if (key == null || key.isEmpty() || key.length() > EventLimits.MAX_ATTRIBUTE_KEY_LENGTH
-                    || value == null || value.length() > EventLimits.MAX_ATTRIBUTE_VALUE_LENGTH) {
+                    || value == null || value.length() > EventLimits.MAX_ATTRIBUTE_VALUE_LENGTH
+                    || hasNul(key) || hasNul(value)) {
                 return false;
             }
         }

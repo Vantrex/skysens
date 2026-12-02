@@ -193,6 +193,12 @@ class IngestApiTest extends BiApiTestSupport {
         ingest(ev("session.start", "MARK", t + 50_000).profile(profile).attributes(Map.of("profileName", "Kiwi")).dto());
         assertProfileName(profile, "Kiwi");
 
+        // Surrounding whitespace doesn't count towards the length limit.
+        ingest(ev("session.start", "MARK", t + 60_000).profile(profile)
+                .attributes(Map.of("profileName", " " + "y".repeat(32) + "  ")).dto());
+        assertProfileName(profile, "y".repeat(32));
+        ingest(ev("session.start", "MARK", t + 70_000).profile(profile).attributes(Map.of("profileName", "Kiwi")).dto());
+
         // An older segment uploaded late doesn't overwrite the newer name.
         ingest(ev("session.start", "MARK", t + 10_000).profile(profile).attributes(Map.of("profileName", "Grape")).dto());
         assertProfileName(profile, "Kiwi");
@@ -231,6 +237,13 @@ class IngestApiTest extends BiApiTestSupport {
                 .containsExactlyInAnyOrderElementsOf(list.stream().map(EventDto::eventId).toList());
 
         mvc.perform(get(ApiPaths.EVENTS + "?cursor=garbage").header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isBadRequest());
+        // A forged cursor with a time no database can hold.
+        String forged = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(
+                (Long.MAX_VALUE + "|" + player + "|" + player).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        mvc.perform(get(ApiPaths.EVENTS + "?cursor=" + forged).header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(ApiPaths.EVENTS + "?from=" + Long.MAX_VALUE).header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isBadRequest());
         mvc.perform(get(ApiPaths.EVENTS + "?limit=0").header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isBadRequest());

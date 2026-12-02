@@ -19,6 +19,8 @@ import org.springframework.http.HttpStatus;
 public final class QueryParser {
 
     private static final ZoneId UTC = ZoneId.of("UTC");
+    /** 9999-12-31T23:59:59.999Z, the last millisecond every supported database stores. */
+    private static final long MAX_EPOCH_MILLI = 253_402_300_799_999L;
 
     private QueryParser() {
     }
@@ -52,24 +54,43 @@ public final class QueryParser {
             return null;
         }
         try {
-            return Instant.ofEpochMilli(Long.parseLong(value.trim()));
-        } catch (NumberFormatException | java.time.DateTimeException e) {
-            throw invalid(name + " must be epoch milliseconds");
+            long millis = Long.parseLong(value.trim());
+            if (isStorableEpochMilli(millis)) {
+                return Instant.ofEpochMilli(millis);
+            }
+        } catch (NumberFormatException e) {
+            // falls through
         }
+        throw invalid(name + " must be epoch milliseconds between 0 and " + MAX_EPOCH_MILLI);
     }
 
     /**
-     * A time zone id ({@code Europe/Berlin}, also {@code UTC} or {@code +02:00}); absent = UTC. Unknown ids are a 400.
+     * Whether {@code millis} is a time every supported database can hold as a timestamp (1970 to the end of year
+     * 9999). Anything else in a query parameter or cursor is a 400, not a database error.
+     */
+    public static boolean isStorableEpochMilli(long millis) {
+        return millis >= 0 && millis <= MAX_EPOCH_MILLI;
+    }
+
+    /**
+     * A time zone id ({@code Europe/Berlin}, also {@code UTC} or {@code +02:00}); absent = UTC. Unknown ids are a 400,
+     * and so are zones whose current offset is not a multiple of 15 minutes (e.g. {@code +01:07}): the series query
+     * groups by 15-minute UTC slices ({@link StatsRepository#series}) and would put events into the wrong bucket.
      */
     public static ZoneId zone(String value) {
         if (value == null || value.isBlank()) {
             return UTC;
         }
+        ZoneId zone;
         try {
-            return ZoneId.of(value.trim());
+            zone = ZoneId.of(value.trim());
         } catch (java.time.DateTimeException e) {
             throw invalid(QueryParams.TZ + " must be a time zone id such as Europe/Berlin");
         }
+        if (zone.getRules().getOffset(Instant.now()).getTotalSeconds() % StatsRepository.SLICE_SECONDS != 0) {
+            throw invalid(QueryParams.TZ + " must have an offset that is a multiple of 15 minutes");
+        }
+        return zone;
     }
 
     /** Checks {@code from < to} when both are given. */

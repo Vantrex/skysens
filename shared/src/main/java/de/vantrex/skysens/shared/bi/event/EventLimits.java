@@ -1,8 +1,9 @@
 package de.vantrex.skysens.shared.bi.event;
 
 /**
- * Validation limits of the BI API. String lengths match the backend's column widths, so an event that passes
- * {@link EventValidator} always fits the database.
+ * Validation limits of the BI API. String lengths match the backend's column widths, and
+ * {@link EventValidator} also rejects NUL characters (not storable in PostgreSQL text), so an event that passes it
+ * always fits the database.
  */
 public final class EventLimits {
 

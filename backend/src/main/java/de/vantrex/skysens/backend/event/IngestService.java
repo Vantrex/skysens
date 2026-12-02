@@ -101,16 +101,17 @@ public class IngestService {
     private record NamedAt(String name, Instant at) {
     }
 
-    /** The {@code profileName} attribute of a {@code session.start}, or {@code null} if absent, blank or too long. */
+    /** The {@code profileName} attribute of a {@code session.start}, or {@code null} if absent, blank or (trimmed) too long. */
     private static String profileName(EventDto event) {
         if (!EventTypes.SESSION_START.equals(event.type()) || event.attributes() == null) {
             return null;
         }
         String name = event.attributes().get(AttributeKeys.PROFILE_NAME);
-        if (name == null || name.isBlank() || name.length() > EventLimits.MAX_PROFILE_NAME_LENGTH) {
+        if (name == null) {
             return null;
         }
-        return name.trim();
+        name = name.trim();
+        return name.isEmpty() || name.length() > EventLimits.MAX_PROFILE_NAME_LENGTH ? null : name;
     }
 
     private EventRepository.EventRow toRow(UUID player, EventDto event, int schemaVersion, Instant now) {

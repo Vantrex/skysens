@@ -239,7 +239,8 @@ class StatsApiTest extends BiApiTestSupport {
 
     @Test
     void invalidTimeZoneIs400() throws Exception {
-        for (String tz : new String[] {"Mars/Olympus", "CEST+", "Europe/"}) {
+        // The last two are valid ids, but their offsets don't fit the 15-minute slices of the series query.
+        for (String tz : new String[] {"Mars/Olympus", "CEST+", "Europe/", "%2B01:07", "UTC%2B00:00:30"}) {
             mvc.perform(get(ApiPaths.STATS_SERIES + "?type=profit.gain&tz=" + tz)
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isBadRequest())
@@ -340,7 +341,8 @@ class StatsApiTest extends BiApiTestSupport {
 
     @Test
     void badParametersAre400() throws Exception {
-        for (String query : new String[] {"?from=abc", "?from=10&to=5", "?profile=nope", "?types=Bad"}) {
+        for (String query : new String[] {"?from=abc", "?from=10&to=5", "?profile=nope", "?types=Bad",
+                "?from=-1", "?to=" + Long.MAX_VALUE, "?to=253402300800000"}) {
             mvc.perform(get(ApiPaths.STATS_TOTALS + query).header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value(ApiErrorCodes.INVALID_REQUEST));
@@ -354,7 +356,8 @@ class StatsApiTest extends BiApiTestSupport {
     void deleteMyDataByProfileUnknownAndAll() throws Exception {
         ingest(ev("profit.gain", "DELTA", T0).coins(1).profile(P1).dto(),
                 ev("profit.gain", "DELTA", T0).coins(2).profile(P2).dto(),
-                ev("profit.gain", "DELTA", T0).coins(4).dto());
+                // In a session of its own (like the legacy import), so it belongs to no profile.
+                ev("profit.gain", "DELTA", T0).coins(4).session(UUID.randomUUID()).dto());
         UUID other = UUID.randomUUID();
         ingest(other, ev("profit.gain", "DELTA", T0).coins(100).profile(P1).dto());
 
@@ -379,6 +382,34 @@ class StatsApiTest extends BiApiTestSupport {
 
         // Events can be ingested again after a delete.
         assertThat(ingest(ev("profit.gain", "DELTA", T0).coins(1).dto()).accepted()).isEqualTo(1);
+    }
+
+    @Test
+    void deletingAProfileAlsoDeletesItsEventsRecordedBeforeTheProfileWasKnown() throws Exception {
+        UUID s1 = UUID.randomUUID();
+        UUID s2 = UUID.randomUUID();
+        UUID legacy = UUID.randomUUID();
+        ingest(// s1: starts without a profile, then P1, then switches to P2.
+                ev("session.start", "MARK", T0).session(s1).dto(),
+                ev("profit.gain", "DELTA", T0 + 1).session(s1).coins(1).profile(P1).dto(),
+                ev("profit.gain", "DELTA", T0 + 2).session(s1).coins(2).dto(),
+                ev("profit.gain", "DELTA", T0 + 3).session(s1).coins(4).profile(P2).dto(),
+                ev("profit.gain", "DELTA", T0 + 4).session(s1).coins(8).dto(),
+                // s2: only P2, with a leading event without a profile.
+                ev("session.start", "MARK", T0).session(s2).dto(),
+                ev("profit.gain", "DELTA", T0 + 1).session(s2).coins(16).profile(P2).dto(),
+                // A session that never knows its profile.
+                ev("profit.gain", "DELTA", T0).session(legacy).coins(32).dto());
+
+        // P1's own event, the session.start before it and the event without a profile after it.
+        assertThat(deleteData("?profile=" + P1).deletedEvents()).isEqualTo(3);
+        assertThat(coins(ApiPaths.STATS_TOTALS + "?types=profit.gain")).isEqualTo(60.0);
+        assertThat(getJson(ApiPaths.EVENTS + "?types=session.start", de.vantrex.skysens.shared.bi.api.EventPage.class)
+                .events()).hasSize(1);
+
+        // P2: two own events, one after it in s1, the session.start of s2. The legacy session stays.
+        assertThat(deleteData("?profile=" + P2).deletedEvents()).isEqualTo(4);
+        assertThat(coins(ApiPaths.STATS_TOTALS)).isEqualTo(32.0);
     }
 
     private DeleteResult deleteData(String query) throws Exception {

@@ -38,7 +38,10 @@ public class PlayerDataController {
 
     /**
      * Deletes the caller's events (all, one profile, or with {@code profile=unknown} those without a profile) and the
-     * matching profile rows. The player row stays (it is the login record). Co-op share grants (T011) are deleted
+     * matching profile rows. One profile includes the events without a profile that belong to it (a
+     * {@code session.start} recorded before the profile was known, see {@link EventRepository#deleteProfilelessOf}), so
+     * nothing of its sessions stays behind. {@code unknown} deletes every event without a profile, also those of
+     * sessions that later knew their profile. The player row stays (it is the login record). Co-op share grants (T011) are deleted
      * here as well once they exist.
      */
     @DeleteMapping(ApiPaths.ME_DATA)
@@ -46,7 +49,12 @@ public class PlayerDataController {
     public DeleteResult deleteMyData(AuthenticatedPlayer player,
             @RequestParam(name = QueryParams.PROFILE, required = false) String profile) {
         ProfileFilter filter = QueryParser.profile(profile);
-        int deleted = events.delete(new EventScope(List.of(player.uuid()), filter, null, null, List.of()));
+        int deleted = 0;
+        if (filter instanceof ProfileFilter.Id id) {
+            // Before the profile's own events are gone: they tell which events without a profile belong to it.
+            deleted += events.deleteProfilelessOf(player.uuid(), id.profileId());
+        }
+        deleted += events.delete(new EventScope(List.of(player.uuid()), filter, null, null, List.of()));
         switch (filter) {
             case ProfileFilter.Any any -> profiles.deleteAll(player.uuid());
             case ProfileFilter.Id id -> profiles.delete(player.uuid(), id.profileId());
