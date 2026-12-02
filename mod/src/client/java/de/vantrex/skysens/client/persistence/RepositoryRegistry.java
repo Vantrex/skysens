@@ -32,6 +32,7 @@ public final class RepositoryRegistry {
     public static BazaarOrderRepository BAZAAR_ORDER_REPOSITORY;
     public static DungeonRunRepository DUNGEON_RUN_REPOSITORY;
     public static SlayerRngRepository SLAYER_RNG_REPOSITORY;
+    public static de.vantrex.skysens.client.features.slayer.profit.SlayerProfitRepository SLAYER_PROFIT_REPOSITORY;
     public static TrophyFrogRepository TROPHY_FROG_REPOSITORY;
     public static WitchIngredientRepository WITCH_INGREDIENT_REPOSITORY;
     public static ActivePetRepository ACTIVE_PET_REPOSITORY;
@@ -52,6 +53,7 @@ public final class RepositoryRegistry {
         BAZAAR_ORDER_REPOSITORY = loadRepository(BazaarOrderRepository.class);
         DUNGEON_RUN_REPOSITORY = loadRepository(DungeonRunRepository.class);
         SLAYER_RNG_REPOSITORY = loadRepository(SlayerRngRepository.class);
+        SLAYER_PROFIT_REPOSITORY = loadRepository(de.vantrex.skysens.client.features.slayer.profit.SlayerProfitRepository.class);
         TROPHY_FROG_REPOSITORY = loadRepository(TrophyFrogRepository.class);
         WITCH_INGREDIENT_REPOSITORY = loadRepository(WitchIngredientRepository.class);
         ACTIVE_PET_REPOSITORY = loadRepository(ActivePetRepository.class);
@@ -110,6 +112,7 @@ public final class RepositoryRegistry {
         saveRepository(BAZAAR_ORDER_REPOSITORY);
         saveRepository(DUNGEON_RUN_REPOSITORY);
         saveRepository(SLAYER_RNG_REPOSITORY);
+        saveRepository(SLAYER_PROFIT_REPOSITORY);
         saveRepository(TROPHY_FROG_REPOSITORY);
         saveRepository(WITCH_INGREDIENT_REPOSITORY);
         saveRepository(ACTIVE_PET_REPOSITORY);

@@ -5,6 +5,7 @@ import de.vantrex.skysens.client.integration.skyhanni.SkyHanniTrackerReader;
 import de.vantrex.skysens.client.SkysensClient;
 import de.vantrex.skysens.client.bi.BiEvent;
 import de.vantrex.skysens.client.bi.BiRecorder;
+import de.vantrex.skysens.shared.bi.event.AttributeKeys;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
@@ -41,13 +42,14 @@ public final class ProfitService {
 
     public static final String DUNGEONS = "Dungeons";
     public static final String KUUDRA = "Kuudra";
+    public static final String SLAYER = "Slayer";
     public static final String DIANA = "Diana";
 
     /**
-     * Activities SkySens tracks itself (drops attributed by {@link #detectActivity()}, plus the coins of their
-     * trackers). With SkyHanni selected, SkyHanni's tracker of the same name is left out, so nothing counts twice.
+     * Activities SkySens tracks itself. With SkyHanni as the tracker, its trackers of the same name are left out
+     * (nothing is counted twice) and these are added to the overall instead.
      */
-    private static final Set<String> OWN_ACTIVITIES = Set.of(DIANA);
+    private static final Set<String> OWN_ACTIVITIES = Set.of(DUNGEONS, KUUDRA, SLAYER, DIANA);
 
     /** A tick gap longer than this is a lag spike or a paused game, not time played. */
     private static final long MAX_TICK_GAP_MS = 1000;
@@ -198,6 +200,11 @@ public final class ProfitService {
 
     /** Records a gain (or a loss, if negative) for an activity and the overall tracker. */
     public void record(@NotNull String activity, double amount) {
+        this.record(activity, amount, null);
+    }
+
+    /** As {@link #record(String, double)}; {@code slayerBoss} (e.g. {@code REVENANT_5}) is kept on the BI event if known. */
+    public void record(@NotNull String activity, double amount, @Nullable String slayerBoss) {
         if (!isEnabled()) {
             return;
         }
@@ -209,7 +216,8 @@ public final class ProfitService {
         this.sessionActivities.computeIfAbsent(activity, name -> new ProfitStats()).add(amount, now, afkTimeout);
         repository().activities.computeIfAbsent(activity, name -> new ProfitStats()).add(amount, now, afkTimeout);
         // additive: the local numbers above stay the source for !profit, BI only gets a copy of the gain
-        BiRecorder.getInstance().record(BiEvent.delta(EventTypes.PROFIT_GAIN).key(activity).coins(amount));
+        BiRecorder.getInstance().record(BiEvent.delta(EventTypes.PROFIT_GAIN).key(activity).coins(amount)
+                .attribute(AttributeKeys.SLAYER_BOSS, slayerBoss));
     }
 
     public @NotNull OverallProfit getOverall(boolean allTime) {
@@ -225,13 +233,11 @@ public final class ProfitService {
         // so add up SkyHanni's trackers and the reward chests SkyHanni doesn't track
         final ProfitStats overall = new ProfitStats();
         for (final SkyHanniTrackerReader.TrackerProfit tracker : trackers) {
-            if (!OWN_ACTIVITIES.contains(tracker.name())) {
+            if (!isReplacedSkyHanniTracker(tracker.name())) {
                 addTo(overall, allTime ? tracker.total() : tracker.session());
             }
         }
-        final List<String> ownActivities = new java.util.ArrayList<>(List.of(DUNGEONS, KUUDRA));
-        ownActivities.addAll(OWN_ACTIVITIES);
-        for (final String activity : ownActivities) {
+        for (final String activity : OWN_ACTIVITIES) {
             addTo(overall, (allTime ? repository().activities : this.sessionActivities).get(activity));
         }
         // all-time SkyHanni totals predate SkySens' time on SkyBlock, so use the trackers' own uptimes there
@@ -263,7 +269,7 @@ public final class ProfitService {
         final boolean useSkyHanni = this.useSkyHanni();
         if (useSkyHanni) {
             for (final SkyHanniTrackerReader.TrackerProfit tracker : this.skyHanni.read()) {
-                if (OWN_ACTIVITIES.contains(tracker.name())) {
+                if (isReplacedSkyHanniTracker(tracker.name())) {
                     continue;
                 }
                 final ProfitStats stats = allTime ? tracker.total() : tracker.session();
@@ -274,8 +280,8 @@ public final class ProfitService {
             }
         }
         for (final Map.Entry<String, ProfitStats> activity : this.sessionActivities.entrySet()) {
-            // with SkyHanni installed, only report what SkyHanni doesn't track
-            if (useSkyHanni && !isChestActivity(activity.getKey()) && !OWN_ACTIVITIES.contains(activity.getKey())) {
+            // with SkyHanni installed, only report what SkySens tracks itself
+            if (useSkyHanni && !isOwnActivity(activity.getKey())) {
                 continue;
             }
             final ProfitStats session = activity.getValue();
@@ -322,6 +328,20 @@ public final class ProfitService {
         }
         final SkyblockLocationEnum location = LocationService.getInstance().getCurrentLocation();
         return location == null ? "SkyBlock" : location.getDisplayName();
+    }
+
+    public static boolean isOwnActivity(String activity) {
+        return OWN_ACTIVITIES.contains(activity);
+    }
+
+    /** Whether a SkyHanni tracker ("Slayer", "Slayer (Zombie)") covers an activity SkySens tracks itself. */
+    public static boolean isReplacedSkyHanniTracker(String skyHanniName) {
+        for (final String activity : OWN_ACTIVITIES) {
+            if (skyHanniName.equals(activity) || skyHanniName.startsWith(activity + " (")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean isChestActivity(String activity) {

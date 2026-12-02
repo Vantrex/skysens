@@ -5,6 +5,7 @@ import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.core.event.SkysensListener;
 import de.vantrex.skysens.client.core.feature.Feature;
 import de.vantrex.skysens.client.core.feature.SkySensFeature;
+import de.vantrex.skysens.client.features.slayer.profit.SlayerProfitTracker;
 import de.vantrex.skysens.client.skyblock.drop.ItemDrop;
 import de.vantrex.skysens.client.skyblock.event.ItemDropEvent;
 import de.vantrex.skysens.client.skyblock.profit.ProfitService;
@@ -23,6 +24,10 @@ public class DropProfitFeature implements Feature, SkysensListener<ItemDropEvent
     @Override
     public void handle(ItemDropEvent event) {
         if (!this.isActive()) {
+            return;
+        }
+        // a slayer quest takes its drops and records them itself, with its cost
+        if (SlayerProfitTracker.getInstance().claims(event)) {
             return;
         }
         double total = 0;
