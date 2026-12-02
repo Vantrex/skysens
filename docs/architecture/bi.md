@@ -447,9 +447,19 @@ explicit [legacy import](#migration-of-existing-data), which also needs a login.
 - Directory `config/skysens/bi/queue/` (not a `RepositoryRegistry` repository: those are rewritten whole on save,
   the queue is append-only). One subdirectory per Minecraft account UUID (the local session's profile id, known
   before any backend login), so switching accounts never uploads one account's events with another's token:
-  `queue/<playerUuid>/<segmentStartMillis>.jsonl`. A queue is only uploaded with a token whose `sub` equals its UUID.
+  `queue/<playerUuid>/<segmentStartMillis>.jsonl` while open, `<segmentStartMillis>.jsonl.gz` once closed. A queue is
+  only uploaded with a token whose `sub` equals its UUID.
 - `BiRecorder` appends one JSON line per event to the open segment and flushes; a segment is closed at 500 events, before it
   would exceed the 1 MiB batch limit (`EventLimits.MAX_BATCH_BYTES`), or after 60 s. A crash loses at most the unflushed line.
+- Compression (T031): the open segment stays plain `.jsonl` (crash-safe appends). When it closes, the queue thread
+  gzips it to `<n>.jsonl.gz.tmp` and moves it to `<n>.jsonl.gz` atomically, then deletes the plain file, so a crash
+  leaves the plain or the complete compressed file (`*.tmp` leftovers are deleted at start). Plain closed segments
+  (queues of older builds, a crash before compression) are read as they are and compressed by a sweep at start; a
+  plain file next to its `.gz` twin is a crash leftover and is ignored. `BiQueue.readEvents` reads both; a segment
+  split by the uploader is written as `.jsonl.gz`. All disk work, including compressing (about 1 MiB at most, a few
+  ms), is on the queue thread. Measured on a heavy hour (about 1,600 events, ~350 bytes each, 61 segments of 60 s):
+  558 KB plain, 97 KB gzip (ratio about 5.8), so the 50 MB default holds about 92 h of heavy play before and about
+  530 h after; the 10,000 file limit (one segment a minute) then binds first, at about 165 h of play.
 - `BiUploader` sends closed segments oldest first, one segment per batch. On a response with `accepted + duplicates +
   rejected` covering the segment it deletes the file. Network error or 5xx: exponential backoff from 10 s up to
   10 min. 401: log in again and retry. 413: split the segment. 429: wait for `Retry-After` (also on a login call).
@@ -460,7 +470,7 @@ explicit [legacy import](#migration-of-existing-data), which also needs a login.
   moment, on `System.nanoTime()`), not by comparing `expiresAt` with the PC clock on every upload, so a wrong PC
   clock can't cause a login per segment. If the two clocks disagree so much that the lifetime is not positive, the
   token is used for 10 minutes; a 401 logs in again either way.
-- Cap: `biCategory.queueLimitMb` (default 50 MB, all accounts together) and 10,000 segment files
+- Cap: `biCategory.queueLimitMb` (default 50 MB of bytes on disk, i.e. compressed size, all accounts together) and 10,000 segment files
   (`BiQueue.MAX_SEGMENTS`, so the directory stays quick to list). Above either the oldest segments are dropped
   with one warning in chat; the lost time shows as "not tracked" on the dashboard because its session markers are
   gone too. A malformed line is skipped and logged.
@@ -664,7 +674,7 @@ These become permanent with the first release that contains them. Never rename; 
 | Attribute keys | Every string in `AttributeKeys` |
 | `EventKind` constants | `DELTA`, `SNAPSHOT`, `SPAN`, `MARK` |
 | Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb` |
-| Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl`, key-value entries `bi.migrated.<playerUuid>` |
+| Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl` (open or old) and `*.jsonl.gz` (closed; both suffixes are permanent), key-value entries `bi.migrated.<playerUuid>` |
 | Import names | `BiMigration.LegacyImport.name()` of every import (stored in `bi.migrated.<playerUuid>`); renaming one imports it again |
 | Auth | `JoinHash` prefix `skysens-bi-v1` (changing it breaks login between old mods and a new backend) |
 | API | `/api/v1/...` paths and JSON field names of the shared DTOs |

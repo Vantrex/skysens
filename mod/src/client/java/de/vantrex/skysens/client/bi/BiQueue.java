@@ -9,12 +9,18 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -24,10 +30,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 /**
- * The on-disk upload queue: {@code config/skysens/bi/queue/<playerUuid>/<segmentStartMillis>.jsonl}, one JSON event
- * per line. Append-only, so it is not a {@code RepositoryRegistry} repository. See
+ * The on-disk upload queue: {@code config/skysens/bi/queue/<playerUuid>/<segmentStartMillis>.jsonl[.gz]}, one JSON
+ * event per line. Append-only, so it is not a {@code RepositoryRegistry} repository. See
  * {@code docs/architecture/bi.md#upload-queue}.
  * <ul>
  *     <li>Lines are appended on the queue's own daemon thread ("SkySens BI Queue"), never on the client thread, and
@@ -35,6 +43,11 @@ import java.util.regex.Pattern;
  *     <li>The open segment is closed after {@link #MAX_EVENTS_PER_SEGMENT} events, before it would exceed the batch
  *     byte limit ({@code EventLimits.MAX_BATCH_BYTES}), or after {@link #MAX_SEGMENT_AGE_MS}.
  *     Only closed segments are uploaded. Segments left over from an earlier run are closed.</li>
+ *     <li>The open segment is plain {@code .jsonl} (crash-safe appends). A closed segment is gzip-compressed on the
+ *     queue thread to {@code .jsonl.gz} (written to a {@code .tmp} file and moved into place, so a crash leaves
+ *     either the plain or the complete compressed file). Plain closed segments (queues of older builds, or a crash
+ *     before compression) stay readable and are compressed by a sweep at start-up. The size cap counts bytes on
+ *     disk.</li>
  *     <li>The queue keeps the lines opaque: it only checks that a line is a JSON object, so its format is the
  *     shared {@code EventDto}'s JSON and nothing else.</li>
  * </ul>
@@ -57,7 +70,9 @@ public final class BiQueue {
     /** Room left in a segment for the batch envelope ({@code {"schemaVersion":1,"events":[...]}}). */
     private static final int BATCH_ENVELOPE_BYTES = 1024;
     private static final String SUFFIX = ".jsonl";
-    private static final Pattern SEGMENT_NAME = Pattern.compile("\\d{1,19}\\.jsonl");
+    private static final String GZ_SUFFIX = ".jsonl.gz";
+    private static final String TMP_SUFFIX = ".tmp";
+    private static final Pattern SEGMENT_NAME = Pattern.compile("\\d{1,19}\\.jsonl(\\.gz)?");
     private static final Pattern ACCOUNT_DIR = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 
     private final Path root;
@@ -84,6 +99,7 @@ public final class BiQueue {
         this.root = root;
         this.onSegmentClosed = onSegmentClosed;
         this.thread.scheduleWithFixedDelay(this::closeIfDue, 5, 5, TimeUnit.SECONDS);
+        this.thread.execute(this::compressLeftovers);
     }
 
     /** Appends a line to the account's open segment, asynchronously. Never blocks the caller. */
@@ -156,7 +172,7 @@ public final class BiQueue {
         Files.createDirectories(dir);
         long start = System.currentTimeMillis();
         Path path = dir.resolve(start + SUFFIX);
-        while (Files.exists(path)) {
+        while (Files.exists(path) || Files.exists(dir.resolve(start + GZ_SUFFIX))) {
             path = dir.resolve(++start + SUFFIX);
         }
         openWriter = Files.newBufferedWriter(path, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW,
@@ -188,6 +204,9 @@ public final class BiQueue {
                 // an empty file is skipped by the uploader anyway
             }
             return;
+        }
+        if (path != null) {
+            compress(path);
         }
         try {
             onSegmentClosed.run();
@@ -221,7 +240,9 @@ public final class BiQueue {
         }
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
             for (Path path : stream) {
-                if (SEGMENT_NAME.matcher(path.getFileName().toString()).matches() && !path.equals(openPath)) {
+                if (SEGMENT_NAME.matcher(path.getFileName().toString()).matches() && !path.equals(openPath)
+                        // a plain file next to its compressed twin is a leftover of a crash: the twin is complete
+                        && !(!isGzip(path) && Files.exists(gzOf(path)))) {
                     segments.add(path);
                 }
             }
@@ -239,7 +260,7 @@ public final class BiQueue {
     static List<String> readEvents(@NotNull Path segment) throws IOException {
         final List<String> events = new ArrayList<>();
         int malformed = 0;
-        for (String line : Files.readAllLines(segment, StandardCharsets.UTF_8)) {
+        for (String line : readLines(segment)) {
             final String trimmed = line.trim();
             if (trimmed.isEmpty()) {
                 continue;
@@ -261,6 +282,36 @@ public final class BiQueue {
         return events;
     }
 
+    /**
+     * The lines of a segment, plain or gzip. A plain segment the queue thread compressed since it was listed is read
+     * from its compressed twin.
+     */
+    private static List<String> readLines(Path segment) throws IOException {
+        try {
+            return readLinesOf(segment);
+        } catch (NoSuchFileException e) {
+            if (!isGzip(segment)) {
+                return readLinesOf(gzOf(segment));
+            }
+            throw e;
+        }
+    }
+
+    private static List<String> readLinesOf(Path file) throws IOException {
+        if (!isGzip(file)) {
+            return Files.readAllLines(file, StandardCharsets.UTF_8);
+        }
+        final List<String> lines = new ArrayList<>();
+        try (InputStream in = new GZIPInputStream(Files.newInputStream(file), 8192);
+             BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                lines.add(line);
+            }
+        }
+        return lines;
+    }
+
     /** Deletes an uploaded (or unusable) closed segment. Returns false if the file is still there. */
     synchronized boolean delete(@NotNull Path segment) {
         if (segment.equals(openPath)) {
@@ -268,6 +319,9 @@ public final class BiQueue {
         }
         try {
             Files.deleteIfExists(segment);
+            if (!isGzip(segment)) {
+                Files.deleteIfExists(gzOf(segment)); // compressed since the uploader listed it
+            }
             return true;
         } catch (IOException e) {
             LOGGER.debug("[SkySens] Could not delete BI queue segment {}", segment.getFileName(), e);
@@ -287,9 +341,9 @@ public final class BiQueue {
             for (List<String> part : parts) {
                 Path path;
                 do {
-                    path = dir.resolve(++start + SUFFIX);
-                } while (Files.exists(path));
-                Files.write(path, part, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
+                    path = dir.resolve(++start + GZ_SUFFIX);
+                } while (Files.exists(path) || Files.exists(dir.resolve(start + SUFFIX)));
+                writeGzip(path, part);
                 written.add(path);
             }
         } catch (IOException e) {
@@ -299,6 +353,77 @@ public final class BiQueue {
             throw e;
         }
         Files.deleteIfExists(segment);
+        if (!isGzip(segment)) {
+            Files.deleteIfExists(gzOf(segment));
+        }
+    }
+
+    // ------------------------------------------------------------------ compression (queue thread)
+
+    /** Compresses every closed plain segment of every account (older builds, or a crash before compression). */
+    private synchronized void compressLeftovers() {
+        if (!Files.isDirectory(root)) {
+            return;
+        }
+        try (DirectoryStream<Path> accounts = Files.newDirectoryStream(root)) {
+            for (Path dir : accounts) {
+                if (!Files.isDirectory(dir) || !ACCOUNT_DIR.matcher(dir.getFileName().toString()).matches()) {
+                    continue;
+                }
+                try (DirectoryStream<Path> files = Files.newDirectoryStream(dir)) {
+                    for (Path path : files) {
+                        final String name = path.getFileName().toString();
+                        if (name.endsWith(TMP_SUFFIX)) {
+                            Files.deleteIfExists(path); // a compression cut off by a crash
+                        } else if (SEGMENT_NAME.matcher(name).matches() && !isGzip(path) && !path.equals(openPath)) {
+                            compress(path);
+                        }
+                    }
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            LOGGER.debug("[SkySens] Could not compress the old BI queue segments", e);
+        }
+    }
+
+    /** Replaces a closed plain segment by its gzip twin. On any failure the plain file stays (it is still valid). */
+    private synchronized void compress(Path plain) {
+        final Path gz = gzOf(plain);
+        final Path tmp = plain.resolveSibling(gz.getFileName() + TMP_SUFFIX);
+        try {
+            if (!Files.exists(gz)) {
+                try (OutputStream out = new GZIPOutputStream(Files.newOutputStream(tmp), 8192)) {
+                    Files.copy(plain, out);
+                }
+                Files.move(tmp, gz, StandardCopyOption.ATOMIC_MOVE);
+            }
+            Files.deleteIfExists(plain);
+        } catch (IOException e) {
+            LOGGER.debug("[SkySens] Could not compress BI queue segment {} ({})", plain.getFileName(), e.toString());
+            try {
+                Files.deleteIfExists(tmp);
+            } catch (IOException ignored) {
+                // swept at the next start
+            }
+        }
+    }
+
+    private static void writeGzip(Path path, List<String> lines) throws IOException {
+        final StringBuilder text = new StringBuilder();
+        for (String line : lines) {
+            text.append(line).append('\n');
+        }
+        try (OutputStream out = new GZIPOutputStream(Files.newOutputStream(path, StandardOpenOption.CREATE_NEW), 8192)) {
+            out.write(text.toString().getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static boolean isGzip(Path path) {
+        return path.getFileName().toString().endsWith(".gz");
+    }
+
+    private static Path gzOf(Path plain) {
+        return plain.resolveSibling(plain.getFileName() + ".gz");
     }
 
     // ------------------------------------------------------------------ size and cap
@@ -393,7 +518,7 @@ public final class BiQueue {
     static long startMillis(Path segment) {
         final String name = segment.getFileName().toString();
         try {
-            return Long.parseLong(name.substring(0, name.length() - SUFFIX.length()));
+            return Long.parseLong(name.substring(0, name.indexOf('.')));
         } catch (NumberFormatException | IndexOutOfBoundsException e) {
             return Long.MAX_VALUE;
         }
