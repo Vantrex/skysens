@@ -2,10 +2,13 @@ package de.vantrex.skysens.client.bi;
 
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.features.dungeon.DungeonRunCompleteEvent;
+import de.vantrex.skysens.client.features.slayer.rng.SlayerTypeEnum;
 import de.vantrex.skysens.client.skyblock.dungeon.DungeonClass;
 import de.vantrex.skysens.client.skyblock.dungeon.DungeonClassTracker;
+import de.vantrex.skysens.client.skyblock.event.CoopMemberAddEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberQuitEvent;
+import de.vantrex.skysens.client.skyblock.event.CoopMemberRemoveEvent;
 import de.vantrex.skysens.client.skyblock.event.DianaTreasureEvent;
 import de.vantrex.skysens.client.skyblock.event.GardenVisitorsChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.GriffinBurrowDugEvent;
@@ -76,6 +79,8 @@ final class BiExtrasRecorder {
         registry.registerListener(event -> this.lastVisitors = -1, LocationChangeEvent.class);
         registry.registerListener(this::onCoopJoin, CoopMemberJoinEvent.class);
         registry.registerListener(this::onCoopQuit, CoopMemberQuitEvent.class);
+        registry.registerListener(this::onCoopAdd, CoopMemberAddEvent.class);
+        registry.registerListener(this::onCoopRemove, CoopMemberRemoveEvent.class);
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
     }
 
@@ -120,8 +125,10 @@ final class BiExtrasRecorder {
         final Matcher matcher = BOSS_WITH_TIER.matcher(boss);
         final boolean tiered = matcher.matches();
         final String name = tiered ? matcher.group(1) : boss;
-        final String key = tiered ? ItemIdUtil.toId(name) + "_" + ItemIdUtil.romanToInt(matcher.group(2))
-                : ItemIdUtil.toId(name);
+        // "Revenant Horror IV" -> REVENANT_4: the slayer type's short name and the tier as Hypixel shows it
+        final SlayerTypeEnum type = SlayerTypeEnum.byBoss(boss);
+        final String base = type != null ? type.name() : ItemIdUtil.toId(name);
+        final String key = tiered ? base + "_" + ItemIdUtil.romanToInt(matcher.group(2)) : base;
         final BiEvent bi = BiEvent.span(EventTypes.SLAYER_BOSS, duration).key(key).amount(1);
         if (spawnMs > 0 && now >= spawnMs) {
             bi.attribute(AttributeKeys.SPAWN_TO_KILL_MS, Long.toString(now - spawnMs));
@@ -226,10 +233,18 @@ final class BiExtrasRecorder {
     // ------------------------------------------------------------ co-op
 
     private void onCoopJoin(CoopMemberJoinEvent event) {
-        this.recorder.record(BiEvent.mark(EventTypes.COOP_MEMBER_JOINED).key(event.getMember()));
+        this.recorder.record(BiEvent.mark(EventTypes.COOP_MEMBER_ONLINE).key(event.getMember()));
     }
 
     private void onCoopQuit(CoopMemberQuitEvent event) {
-        this.recorder.record(BiEvent.mark(EventTypes.COOP_MEMBER_LEFT).key(event.getMember()));
+        this.recorder.record(BiEvent.mark(EventTypes.COOP_MEMBER_OFFLINE).key(event.getMember()));
+    }
+
+    private void onCoopAdd(CoopMemberAddEvent event) {
+        this.recorder.record(BiEvent.mark(EventTypes.COOP_MEMBER_ADDED).key(event.getMember()));
+    }
+
+    private void onCoopRemove(CoopMemberRemoveEvent event) {
+        this.recorder.record(BiEvent.mark(EventTypes.COOP_MEMBER_REMOVED).key(event.getMember()));
     }
 }

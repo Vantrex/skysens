@@ -62,7 +62,7 @@ final class BiDevCommand {
     }
 
     /** Fires one sample of every domain event the extras recorder listens to, through the real event bus. */
-    private static void fireExtras() {
+    static void fireExtras() {
         final EventListenerRegistry bus = EventListenerRegistry.REGISTRY;
         bus.fireEvent(new SlayerQuestStartEvent(true));
         bus.fireEvent(new SlayerBossSpawnEvent("Revenant Horror IV"));
@@ -79,6 +79,8 @@ final class BiDevCommand {
         bus.fireEvent(new GardenVisitorsChangeEvent(2, 5));
         bus.fireEvent(new CoopMemberJoinEvent("DevMember"));
         bus.fireEvent(new CoopMemberQuitEvent("DevMember"));
+        bus.fireEvent(new CoopMemberAddEvent("DevMember"));
+        bus.fireEvent(new CoopMemberRemoveEvent("DevMember"));
     }
 
     private static int record(BiRecorder recorder, int count) {

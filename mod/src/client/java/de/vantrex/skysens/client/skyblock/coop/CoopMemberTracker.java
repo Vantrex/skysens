@@ -6,8 +6,10 @@ import de.vantrex.skysens.client.core.feature.GameMessageListeningFeature;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
 import de.vantrex.skysens.client.skyblock.coop.CoopRepository.Coop;
 import de.vantrex.skysens.client.skyblock.coop.CoopRepository.Member;
+import de.vantrex.skysens.client.skyblock.event.CoopMemberAddEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberQuitEvent;
+import de.vantrex.skysens.client.skyblock.event.CoopMemberRemoveEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMembersUpdateEvent;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
 import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
@@ -22,7 +24,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -40,8 +44,8 @@ import java.util.stream.Collectors;
  * chat messages keep the online status up to date. The members are cached per profile (by id, by name while the id is
  * unknown) in the {@link CoopRepository}, so they are also known away from the island and after a restart, e.g. for
  * the warp menu. Always active, so the events fire regardless of which features are on. All methods run on the client
- * thread. Fires {@link CoopMemberJoinEvent}, {@link CoopMemberQuitEvent} and
- * {@link CoopMembersUpdateEvent}.
+ * thread. Fires {@link CoopMemberJoinEvent}, {@link CoopMemberQuitEvent} (presence), {@link CoopMemberAddEvent},
+ * {@link CoopMemberRemoveEvent} (membership) and {@link CoopMembersUpdateEvent}.
  */
 public final class CoopMemberTracker implements AfterTickFeature, GameMessageListeningFeature {
 
@@ -62,6 +66,9 @@ public final class CoopMemberTracker implements AfterTickFeature, GameMessageLis
     /** When the widget was last seen in this session, 0 if not yet. */
     private long liveAt;
     private int ticks;
+    /** The member names of the last tab list reading and the co-op they belong to, for the add/remove diff. */
+    private @Nullable Set<String> tabNames;
+    private @Nullable Coop tabNamesCoop;
 
     private CoopMemberTracker() {
     }
@@ -106,6 +113,7 @@ public final class CoopMemberTracker implements AfterTickFeature, GameMessageLis
         if (members != null) {
             final Coop coop = this.currentCoop();
             final boolean changed = !coop.members.equals(members);
+            this.fireMembershipChanges(coop, members);
             coop.members = members;
             coop.lastSeenAt = System.currentTimeMillis();
             this.liveAt = coop.lastSeenAt;
@@ -113,6 +121,32 @@ public final class CoopMemberTracker implements AfterTickFeature, GameMessageLis
                 EventListenerRegistry.REGISTRY.fireEvent(new CoopMembersUpdateEvent(
                         members.stream().map(member -> member.name).toList(),
                         members.stream().filter(member -> member.online).map(member -> member.name).collect(Collectors.toSet())));
+            }
+        }
+    }
+
+    /**
+     * Fires {@link CoopMemberAddEvent} / {@link CoopMemberRemoveEvent} for names that appeared in / vanished from the
+     * tab list since its last reading. The first reading for a co-op (start, rejoin, profile change) is the baseline: it
+     * restores what was already there and fires nothing.
+     */
+    private void fireMembershipChanges(@NotNull Coop coop, @NotNull List<Member> members) {
+        final Set<String> names = members.stream().map(member -> member.name).collect(Collectors.toCollection(LinkedHashSet::new));
+        final Set<String> previous = this.tabNames;
+        final boolean baseline = coop != this.tabNamesCoop || previous == null;
+        this.tabNamesCoop = coop;
+        this.tabNames = names;
+        if (baseline) {
+            return;
+        }
+        for (final String name : names) {
+            if (!previous.contains(name)) {
+                EventListenerRegistry.REGISTRY.fireEvent(new CoopMemberAddEvent(name));
+            }
+        }
+        for (final String name : previous) {
+            if (!names.contains(name)) {
+                EventListenerRegistry.REGISTRY.fireEvent(new CoopMemberRemoveEvent(name));
             }
         }
     }
