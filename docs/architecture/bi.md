@@ -122,6 +122,7 @@ same API.
 | Garden (T028) | `garden.pest` | MARK | pest id (`SLUG`) | 1 per kill | - | `activity` `Pests`, `activityGroup`. See [Grind trackers](#grind-trackers-t028) |
 | Garden (T038) | `garden.cropfever` | SPAN | crop farmed most during the fever (`MELON`, `UNKNOWN` without block data) | 1 | - | `activity` `Crop Fever`, `activityGroup`, `drops`, `dropRarities` (`UNCOMMON:3,RARE:1`), `blocksDuring`, `blocksOutside`, `complete` (only `false`). One per fever, `occurredAt` = its end. See [Grind trackers](#grind-trackers-t028) |
 | Garden (T028) | `garden.visitor.accepted` | DELTA | visitor id | 1 | item rewards - required items | `rarity`, `revenue`, `cost`, `costKnown` (only `false`), `unpriced`, `copper`, `bits` |
+| Fossil Excavator (T037) | `fossil.excavation` | DELTA | `EXCAVATION` | 1 per excavation | loot - Suspicious Scrap | `activity` `Fossil Excavator`, `activityGroup` `Mining`, `revenue`, `cost`, `costKnown` (only `false`), `unpriced`, `empty` (only `true`), `fossilDust`, `powder`, `loot`. See [Fossil Excavator](#fossil-excavator-t037) |
 | Ghosts (T028) | `ghost.kill` | DELTA | `GHOST` | 1 per kill | - | From the Bestiary tab widget; a jump of more than 50 kills is one event with amount = kills |
 | Extras (T010) | `mayor.change` | MARK | mayor | - | - | `perks` |
 | Extras (T010) | `coop.member.online` / `coop.member.offline` | MARK | member name | - | - | Presence: "X joined/left SkyBlock." |
@@ -652,10 +653,30 @@ it was a few items smaller in 12 of 95 (non-sack items like eggs); after a Cryst
   key-value entries `hint.powdersWidget` and `hint.bestiaryWidget`).
 - **Pest formats**: the pest lines in the user's logs are from June 2026 or older; the parser follows them and
   SkyHanni's current regex.
-- Not covered (follow-ups): Fossil Excavator, Crop Fever, the Diamond Goblin's essence ("You received rewards for
+- Not covered (follow-ups): Crop Fever, the Diamond Goblin's essence ("You received rewards for
   killing a DIAMOND GOBLIN:"), fossil donations, group totals in `!profit`, and the SkyHanni trackers without an own
   replacement (Gifts, Hunting, Experiments, Inferno Minion, Draconic Sacrifice, Shiny Orbs, Timite, Dragons, Foraging,
   Dark Monolith), so `SkyHanniTrackerReader` stays.
+
+### Fossil Excavator (T037)
+
+`features/mining/fossil/` replaces SkyHanni's "Fossil Excavator" tracker (activity `Fossil Excavator`, `activityGroup`
+`Mining`, in `ProfitService.OWN_ACTIVITIES`). One `fossil.excavation` (DELTA, key `EXCAVATION`, coins = loot value minus
+the scrap) per run, only in the Fossil Research Center (Dwarven Mines island):
+
+- **Formats follow SkyHanni's regexes and are NOT captured in the user's logs yet** (the logs hold no excavation):
+  the reward block "  EXCAVATION COMPLETE" (`RewardBlockParser`, kind `EXCAVATION`; loot lines indented by four spaces
+  like the other reward blocks, closed by the green bar) and the standalone "You didn't find anything. Maybe next
+  time!" (an excavation with no loot, `empty`). To verify with a real capture: the block's start line and spacing,
+  how amounts are written (`Name x5`), the Fossil Dust and Glacite Powder lines, and the empty line.
+- **Value** (`FossilExcavationValue`, as SkyHanni): loot at market price, essence by its bazaar id, Fossil Dust at a
+  500th of a `SUSPICIOUS_SCRAP` each (a scrap costs 500 dust), minus one `SUSPICIOUS_SCRAP` per excavation, also an empty
+  one (Fandom wiki, 2026-11: scrap is consumed, the chisel is not). The chisel is not costed. No scrap price gives
+  `costKnown=false`. Glacite Powder is listed (`powder`) but never booked as `powder.gain` (the Powders widget does that).
+- **Sacks**: unknown whether the loot goes into sacks. As for the other reward blocks the items are registered
+  window-bound (`expectInSacksInWindow`), so only a "[Sacks]" summary covering the block uses them up.
+- The "EXCAVATOR! You found a Suspicious Scrap!" line is the Mineshaft scrap drop while mining, not an excavation.
+- Fossil donations (Dr. Stone) are not tracked.
 
 ### Bazaar and AH trades (T008)
 
@@ -880,7 +901,7 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   the title, never a negative slice) and top drops; Drops: top drops and chest profit; Coins: coins in and out by
   reason.
 - **Trackers tab** (`TrackersTab`): chips pick the tracker (Slayer `slayer.boss`, Dungeons `dungeon.run`, Diana
-  `diana.mob`, Fishing `fishing.catch`, Ghosts `ghost.kill`, Pests `garden.pest`, Visitors `garden.visitor.accepted`, Reward chests `drop.chest`, which includes the mining chests, nucleus bundles and corpses of T028) and the key (boss, floor, mob, catch, chest; the top key first). Per key: KPIs,
+  `diana.mob`, Fishing `fishing.catch`, Ghosts `ghost.kill`, Pests `garden.pest`, Visitors `garden.visitor.accepted`, Fossil Excavator `fossil.excavation`, Reward chests `drop.chest`, which includes the mining chests, nucleus bundles and corpses of T028) and the key (boss, floor, mob, catch, chest; the top key first). Per key: KPIs,
   runs per bucket, profit per run, average time, drops per 100 runs, drop value per bucket, a drop table (count,
   value, rate "1 in N", runs since the last one) and the drop value breakdown. Slayer profit and drops are filtered
   per boss with `attr=slayerBoss:<key>`; Diana and Fishing use their activity's profit and drops

@@ -124,4 +124,20 @@ class RewardBlockParserTest {
         assertEquals(95_700, RewardLine.number("95.7k"));
     }
 
+
+    /** SkyHanni's format (start "  EXCAVATION COMPLETE", items indented by four spaces, green bar), not captured. */
+    @Test
+    void excavationFromSkyHanniFormat() {
+        final List<RewardBlock> blocks = feed(
+                "  EXCAVATION COMPLETE ",
+                "    Tusk Fossil",
+                "    Flawed Peridot Gemstone x40",
+                "    Fossil Dust x20",
+                "    Glacite Powder x3,500",
+                BAR);
+        assertEquals(1, blocks.size());
+        assertEquals(RewardBlock.Kind.EXCAVATION, blocks.get(0).kind());
+        assertEquals(List.of("Tusk Fossil", "Flawed Peridot Gemstone x40", "Fossil Dust x20", "Glacite Powder x3,500"),
+                blocks.get(0).lines());
+    }
 }

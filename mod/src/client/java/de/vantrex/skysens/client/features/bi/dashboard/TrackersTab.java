@@ -72,6 +72,7 @@ final class TrackersTab {
         PESTS("Pests", EventTypes.GARDEN_PEST, "Pest", "kills", null, "Pests"),
         CROP_FEVER("Crop Fever", EventTypes.GARDEN_CROP_FEVER, "Crop", "fevers", null, "Crop Fever"),
         VISITORS("Visitors", EventTypes.GARDEN_VISITOR_ACCEPTED, "Visitor", "offers", null, null),
+        FOSSIL_EXCAVATOR("Fossil Excavator", EventTypes.FOSSIL_EXCAVATION, "Run", "excavations", null, "Fossil Excavator"),
         CHESTS("Reward chests", EventTypes.DROP_CHEST, "Chest", "chests", null, null);
 
         final String title;

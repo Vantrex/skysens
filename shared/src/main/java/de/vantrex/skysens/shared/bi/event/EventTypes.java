@@ -18,6 +18,12 @@ public final class EventTypes {
     public static final String DROP_ITEM = "drop.item";
     /** DELTA, key = chest kind ({@code DUNGEON_F7}), amount = 1, coins = revenue - cost. */
     public static final String DROP_CHEST = "drop.chest";
+    /**
+     * DELTA, key = {@code EXCAVATION}, amount = 1 per excavation at the Fossil Excavator, coins = loot value minus the
+     * Suspicious Scrap used (T037). Attributes revenue, cost, costKnown, unpriced, empty, fossilDust, powder, loot,
+     * activity, activityGroup.
+     */
+    public static final String FOSSIL_EXCAVATION = "fossil.excavation";
 
     // Fishing (T024)
     /**

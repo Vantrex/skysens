@@ -39,6 +39,12 @@ public final class AttributeKeys {
     /** On {@code garden.visitor.accepted}: the Copper and Bits rewarded, as amounts (not valued, T028). */
     public static final String COPPER = "copper";
     public static final String BITS = "bits";
+    /** On {@code fossil.excavation}: {@code true} for "You didn't find anything. Maybe next time!" (T037). */
+    public static final String EMPTY = "empty";
+    /** On {@code fossil.excavation}: the Fossil Dust gained (valued as a 500th of a Suspicious Scrap, T037). */
+    public static final String FOSSIL_DUST = "fossilDust";
+    /** On {@code fossil.excavation}: the loot as {@code Name:amount} pairs, comma-separated, cut at the attribute length limit (T037). */
+    public static final String LOOT = "loot";
     public static final String REVENUE = "revenue";
     public static final String COST = "cost";
     public static final String CHEST = "chest";
