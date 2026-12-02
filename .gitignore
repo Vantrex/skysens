@@ -33,3 +33,6 @@ fabric_meta_*.json
 
 # Backend local H2 database (profile "local")
 backend/data/
+
+# Mod test-run logs
+mod/logs/
