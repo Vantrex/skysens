@@ -86,6 +86,9 @@ and creates a tagged GitHub release. `master` gets releases promoted from `beta`
   `1.0.4-alpha.12`:
   - Every push to `development` publishes a dev build to the rolling GitHub prerelease `dev-latest` (jar plus
     `version.json`). The opt-in in-game dev auto-updater (`update/DevUpdateService`) reads it. Nothing goes to Modrinth.
+    `version.json` also has a `changes` list (development's recent first-parent history, from
+    `.github/scripts/dev-changes.sh`); the update prompt (`update/DevUpdateScreen`) shows the entries newer than the
+    installed build as "What's new since your build", grouped by PR branch prefix like the release changelog.
   - Pushing a tag `alpha-*` on a development commit publishes that commit to Modrinth as an alpha
     (`git tag alpha-<name> origin/development && git push origin alpha-<name>`).
   - Neither creates a `v*` tag or a regular GitHub release, so they don't affect release numbering. Never name

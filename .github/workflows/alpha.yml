@@ -5,6 +5,8 @@ name: Alpha
 #
 # - Every push to development builds a dev build and publishes it as the rolling GitHub prerelease
 #   `dev-latest` (the jar plus version.json). The in-game dev auto-updater reads it. Nothing goes to Modrinth.
+#   version.json also carries `changes`, development's recent history from .github/scripts/dev-changes.sh, which
+#   the updater shows as "What's new since your build".
 # - Pushing a tag `alpha-*` that points at a development commit publishes that commit to Modrinth as an alpha:
 #     git tag alpha-<anything> origin/development && git push origin alpha-<anything>
 #
@@ -63,9 +65,12 @@ jobs:
           test -f "mod/build/libs/$JAR"
           MC=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
           SHA256=$(sha256sum "mod/build/libs/$JAR" | cut -d' ' -f1)
+          # recent development history for the updater's "What's new since your build", see dev-changes.sh
+          bash .github/scripts/dev-changes.sh "$GITHUB_SHA" 50 > changes.json
           jq -n --arg version "$VERSION" --arg file "$JAR" --arg sha256 "$SHA256" \
-                --arg minecraft "$MC" --arg commit "$GITHUB_SHA" \
-                '{version: $version, file: $file, sha256: $sha256, minecraft: $minecraft, commit: $commit}' > version.json
+                --arg minecraft "$MC" --arg commit "$GITHUB_SHA" --slurpfile changes changes.json \
+                '{version: $version, file: $file, sha256: $sha256, minecraft: $minecraft, commit: $commit,
+                  changes: $changes[0]}' > version.json
           cat version.json
           echo "JAR=$JAR" >> "$GITHUB_ENV"
 
