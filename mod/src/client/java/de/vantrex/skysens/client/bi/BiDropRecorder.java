@@ -5,6 +5,7 @@ import de.vantrex.skysens.client.features.slayer.profit.SlayerProfitTracker;
 import de.vantrex.skysens.client.skyblock.drop.DropSignal;
 import de.vantrex.skysens.client.skyblock.drop.ItemDrop;
 import de.vantrex.skysens.client.skyblock.event.ItemDropEvent;
+import de.vantrex.skysens.client.skyblock.profit.ProfitService;
 import de.vantrex.skysens.shared.bi.event.AttributeKeys;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
 
@@ -35,6 +36,7 @@ final class BiDropRecorder {
                     .attribute(AttributeKeys.RARITY, rarity(drop))
                     .attribute(AttributeKeys.MAGIC_FIND, drop.magicFind())
                     .attribute(AttributeKeys.ACTIVITY, activity)
+                    .attribute(AttributeKeys.ACTIVITY_GROUP, ProfitService.activityGroup(activity))
                     .attribute(AttributeKeys.SLAYER_BOSS, slayerBoss)
                     .attribute(AttributeKeys.SIGNAL, drop.signal().name());
             if (drop.coins() != null) {

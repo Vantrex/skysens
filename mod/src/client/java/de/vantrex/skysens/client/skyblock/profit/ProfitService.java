@@ -11,6 +11,7 @@ import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.skyblock.fishing.FishingActivity;
 import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
+import de.vantrex.skysens.client.skyblock.location.zone.DwarvenMinesZoneEnum;
 import de.vantrex.skysens.client.util.ScoreboardUtil;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
 import de.vantrex.skysens.client.skyblock.diana.DianaTracker;
@@ -47,12 +48,33 @@ public final class ProfitService {
     public static final String DIANA = "Diana";
     /** SkySens' own fishing tracker (T024): sea creatures, treasure, trophy fish and the drops while fishing. */
     public static final String FISHING = "Fishing";
+    /** Garden pests (T028): their kill loot and pest rare drops. Named like SkyHanni's tracker it replaces. */
+    public static final String PESTS = "Pests";
+    /** Everything else on the Garden (T028): crops (sack drops) and visitor offers. */
+    public static final String GARDEN = "Garden";
+    /** Ghosts in The Mist (T028): their drops and coins. Named like SkyHanni's tracker it replaces. */
+    public static final String GHOSTS = "Ghosts";
+    /** Glacite Mineshaft corpse loot minus the keys (T028). Named like SkyHanni's tracker it replaces. */
+    public static final String CORPSES = "Corpses";
+    /** Crystal Nucleus loot bundles minus the run's costs (T028). Named like SkyHanni's tracker it replaces. */
+    public static final String CRYSTAL_NUCLEUS = "Crystal Nucleus";
+    /** Everything else on the mining islands (T028): mined drops, Pristine gems, treasure chests. */
+    public static final String MINING = "Mining";
 
     /**
      * Activities SkySens tracks itself. With SkyHanni as the tracker, its trackers of the same name are left out
      * (nothing is counted twice) and these are added to the overall instead.
      */
-    private static final Set<String> OWN_ACTIVITIES = Set.of(DUNGEONS, KUUDRA, SLAYER, DIANA, FISHING);
+    private static final Set<String> OWN_ACTIVITIES = Set.of(DUNGEONS, KUUDRA, SLAYER, DIANA, FISHING,
+            PESTS, GARDEN, GHOSTS, CORPSES, CRYSTAL_NUCLEUS, MINING);
+    /**
+     * The broad group of a fine activity (BI attribute {@code activityGroup}, T028): Mining = Corpses + Crystal
+     * Nucleus + Mining, Garden = Pests + Garden, Ghosts = Ghosts. The values are persisted names.
+     */
+    private static final Map<String, String> ACTIVITY_GROUPS = Map.of(
+            CORPSES, MINING, CRYSTAL_NUCLEUS, MINING, MINING, MINING,
+            PESTS, GARDEN, GARDEN, GARDEN,
+            GHOSTS, GHOSTS);
 
     /** A tick gap longer than this is a lag spike or a paused game, not time played. */
     private static final long MAX_TICK_GAP_MS = 1000;
@@ -220,7 +242,8 @@ public final class ProfitService {
         repository().activities.computeIfAbsent(activity, name -> new ProfitStats()).add(amount, now, afkTimeout);
         // additive: the local numbers above stay the source for !profit, BI only gets a copy of the gain
         BiRecorder.getInstance().record(BiEvent.delta(EventTypes.PROFIT_GAIN).key(activity).coins(amount)
-                .attribute(AttributeKeys.SLAYER_BOSS, slayerBoss));
+                .attribute(AttributeKeys.SLAYER_BOSS, slayerBoss)
+                .attribute(AttributeKeys.ACTIVITY_GROUP, activityGroup(activity)));
     }
 
     public @NotNull OverallProfit getOverall(boolean allTime) {
@@ -321,7 +344,11 @@ public final class ProfitService {
         this.rebaseDay();
     }
 
-    /** What the player is doing right now, for drops: "Diana" during the ritual, "Slayer" during a slayer quest, else the island. */
+    /**
+     * What the player is doing right now, for drops: "Diana" during the ritual, "Slayer" during a slayer quest,
+     * "Fishing" while fishing, "Ghosts" in The Mist, "Mining" on the mining islands, "Garden" on the Garden, else the
+     * island.
+     */
     public static @NotNull String detectActivity() {
         if (DianaTracker.getInstance().isDoingDiana()) {
             return DIANA;
@@ -332,8 +359,23 @@ public final class ProfitService {
         if (FishingActivity.isActive()) {
             return FISHING;
         }
-        final SkyblockLocationEnum location = LocationService.getInstance().getCurrentLocation();
-        return location == null ? "SkyBlock" : location.getDisplayName();
+        final LocationService locations = LocationService.getInstance();
+        final SkyblockLocationEnum location = locations.getCurrentLocation();
+        if (location == null) {
+            return "SkyBlock";
+        }
+        return switch (location) {
+            case DWARVEN_MINES -> locations.getCurrentZone() != null
+                    && locations.getCurrentZone().getZoneEnum() == DwarvenMinesZoneEnum.THE_MIST ? GHOSTS : MINING;
+            case CRYSTAL_HOLLOWS, MINESHAFT -> MINING;
+            case THE_GARDEN -> GARDEN;
+            default -> location.getDisplayName();
+        };
+    }
+
+    /** The broad group of an activity ("Mining" for "Corpses"), null if it has none. */
+    public static @Nullable String activityGroup(@Nullable String activity) {
+        return activity == null ? null : ACTIVITY_GROUPS.get(activity);
     }
 
     public static boolean isOwnActivity(String activity) {

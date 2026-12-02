@@ -74,7 +74,20 @@ public final class EventTypes {
     public static final String PET_LEVELUP = "pet.levelup";
     public static final String MINING_EVENT = "mining.event";
     public static final String GARDEN_VISITOR = "garden.visitor";
+    /** MARK, key = pest id ({@code SLUG}), amount = 1 per kill (T028; from the kill loot line). */
     public static final String GARDEN_PEST = "garden.pest";
+    /**
+     * DELTA, key = visitor id ({@code MADAME_ELEANOR_Q_GOLDSWORTH_III}), amount = 1, coins = value of the item rewards
+     * minus the required items (T028). Attributes rarity, revenue, cost, costKnown, copper, bits.
+     */
+    public static final String GARDEN_VISITOR_ACCEPTED = "garden.visitor.accepted";
+    /**
+     * DELTA, key = {@code GHOST}, one per kill (amount 1), from the Bestiary tab widget (T028). A jump of more than 50
+     * kills between two readings is one event with amount = kills.
+     */
+    public static final String GHOST_KILL = "ghost.kill";
+    /** DELTA, key = {@code MITHRIL}, {@code GEMSTONE} or {@code GLACITE}, amount = powder gained (T015/T028). */
+    public static final String POWDER_GAIN = "powder.gain";
     public static final String MAYOR_CHANGE = "mayor.change";
     /** MARK, key = member name. Presence: a co-op member joined SkyBlock ("X joined SkyBlock."). */
     public static final String COOP_MEMBER_ONLINE = "coop.member.online";

@@ -68,6 +68,9 @@ final class TrackersTab {
         DUNGEONS("Dungeons", EventTypes.DUNGEON_RUN, "Floor", "runs", null, null),
         DIANA("Diana", EventTypes.DIANA_MOB, "Mob", "mobs", null, "Diana"),
         FISHING("Fishing", EventTypes.FISHING_CATCH, "Catch", "catches", null, "Fishing"),
+        GHOSTS("Ghosts", EventTypes.GHOST_KILL, "Mob", "kills", null, "Ghosts"),
+        PESTS("Pests", EventTypes.GARDEN_PEST, "Pest", "kills", null, "Pests"),
+        VISITORS("Visitors", EventTypes.GARDEN_VISITOR_ACCEPTED, "Visitor", "offers", null, null),
         CHESTS("Reward chests", EventTypes.DROP_CHEST, "Chest", "chests", null, null);
 
         final String title;

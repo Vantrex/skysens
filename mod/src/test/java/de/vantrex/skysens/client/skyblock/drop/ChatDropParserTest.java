@@ -162,4 +162,59 @@ class ChatDropParserTest {
         assertTrue(ChatDropParser.parse("Party > [MVP++] Vantrex: GOOD CATCH! You caught a Raw Cod x16!").isEmpty());
     }
 
+
+    /** Garden pest drops (user's logs: 1.21.10 profile April 2026 and 26.1.2 June 2026) carry a farming bonus, not Magic Find. */
+    @Test
+    void pestDropFarmingBonus() {
+        final ChatDrop vinyl = parse("RARE DROP! Slow and Groovy Vinyl (+2,070☘)");
+        assertEquals("SLOW_AND_GROOVY_VINYL", vinyl.id());
+        assertEquals("Slow and Groovy Vinyl", vinyl.item());
+        assertNull(vinyl.magicFind());
+        assertTrue(ChatDropParser.hasFarmingBonus(vinyl.text()));
+        final ChatDrop blocks = parse("RARE DROP! Enchanted Brown Mushroom Block x3 (+2,070☘)");
+        assertEquals("ENCHANTED_BROWN_MUSHROOM_BLOCK", blocks.id());
+        assertEquals(3, blocks.amount());
+        assertEquals("SLOW_AND_GROOVY_VINYL", parse("RARE DROP! Slow and Groovy Vinyl (+130☀)").id());
+        assertEquals("MUTANT_NETHER_WART", parse("RARE DROP! Mutant Nether Wart x9 (+2,455☘)").id());
+        assertEquals(9, parse("RARE DROP! Mutant Nether Wart x9 (+2,455☘)").amount());
+        assertEquals("EPIC_SLUG", parse("PET DROP! EPIC Slug (+2,458☘)").id());
+        // SkyHanni's pest drop regex test (not in the user's logs)
+        assertEquals("NOT_JUST_A_PEST_VINYL", parse("RARE DROP! Not Just a Pest Vinyl (Cocoaleech)").id());
+    }
+
+    @Test
+    void pristineGem() {
+        // the log loses the gem glyph and keeps its space
+        final ChatDrop drop = parse("PRISTINE! You found  Flawed Peridot Gemstone x21!");
+        assertEquals(DropSignal.PRISTINE, drop.signal());
+        assertEquals("FLAWED_PERIDOT_GEMSTONE", drop.id());
+        assertEquals(21, drop.amount());
+        assertEquals("FLAWED_ONYX_GEMSTONE", parse("PRISTINE! You found ☠ Flawed Onyx Gemstone x16!").id());
+        assertEquals(16, parse("PRISTINE! You found ☠ Flawed Onyx Gemstone x16!").amount());
+    }
+
+    @Test
+    void pestLoot() {
+        final ChatDrop drop = parse("You received 39x Enchanted Red Mushroom for killing a Slug!");
+        assertEquals(DropSignal.PEST, drop.signal());
+        assertEquals("ENCHANTED_RED_MUSHROOM", drop.id());
+        assertEquals(39, drop.amount());
+        assertEquals("Slug", drop.text());
+        assertEquals("Earthworm", parse("You received 244x Enchanted Melon Slice for killing an Earthworm!").text());
+        assertEquals("Praying Mantis", parse("You received 96x Enchanted Wild Rose for killing a Praying Mantis!").text());
+        assertEquals("OVERCLOCKER_3000", parse("You received 1x Overclocker 3000 for killing a Slug!").id());
+        // the Golden Goblin's powder is no item drop
+        assertTrue(ChatDropParser.parse("You received 750 ᠅ Mithril Powder from killing a Golden Goblin!").isEmpty());
+        assertTrue(ChatDropParser.parse("You received rewards for killing a DIAMOND GOBLIN:").isEmpty());
+    }
+
+    @Test
+    void magicFindIsNoFarmingBonus() {
+        final ChatDrop sorrow = parse("RARE DROP! Sorrow (+273  Magic Find)");
+        assertEquals("SORROW", sorrow.id());
+        assertEquals("273", sorrow.magicFind());
+        assertTrue(!ChatDropParser.hasFarmingBonus(sorrow.text()));
+        assertEquals("TARANTULA_SILK", parse("RARE DROP! (Tarantula Silk)").id());
+    }
+
 }

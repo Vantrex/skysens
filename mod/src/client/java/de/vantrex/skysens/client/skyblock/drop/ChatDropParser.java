@@ -32,6 +32,16 @@ public final class ChatDropParser {
      */
     private static final Pattern TREASURE_PATTERN = Pattern.compile(
             "^[^A-Za-z]*((?:GOOD|GREAT|OUTSTANDING)(?: JUNK)?) CATCH! You caught (.+?)!(?: \\(\\d+\\))?$");
+    /** A Pristine gemstone while mining: "PRISTINE! You found  Flawed Peridot Gemstone x21!" (a gem glyph before the name). */
+    private static final Pattern PRISTINE_PATTERN = Pattern.compile("^(PRISTINE!) You found (.+?)!(?: \\(\\d+\\))?$");
+    /**
+     * A pest's loot: "You received 39x Enchanted Red Mushroom for killing a Slug!" (user's logs up to June 2026, same as
+     * SkyHanni's current regex). Group 3 is the pest.
+     */
+    private static final Pattern PEST_PATTERN = Pattern.compile(
+            "^You received (\\d+)x (.+?) for killing an? (.+?)!(?: \\(\\d+\\))?$");
+    /** The prefix of a pest loot {@link ChatDrop}; its {@code text} is the pest's name. */
+    public static final String PEST_PREFIX = "PEST";
     /** A pet as a treasure: "[Lvl 1] COMMON Squid". */
     private static final Pattern PET_TREASURE_PATTERN = Pattern.compile(
             "^\\[Lvl \\d+\\] (COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC) (.+)$");
@@ -40,6 +50,11 @@ public final class ChatDropParser {
     private static final Pattern MAGIC_FIND_PATTERN = Pattern.compile("\\s*\\(\\+[\\d,.]+%?[^)]*Magic Find\\)", Pattern.CASE_INSENSITIVE);
     /** The number in "(+323% ✯ Magic Find)". */
     private static final Pattern MAGIC_FIND_VALUE_PATTERN = Pattern.compile("\\(\\+([\\d,.]+)%?[^)]*Magic Find\\)", Pattern.CASE_INSENSITIVE);
+    /**
+     * The farming bonus Hypixel appends to Garden drops instead of Magic Find: "(+2,070☘)", "(+130☀)" (older), or
+     * "(Cocoaleech)" (SkyHanni's pest drop regex). Pest drops carry it, so it also marks a drop as a pest drop.
+     */
+    private static final Pattern FARMING_BONUS_PATTERN = Pattern.compile("\\s*\\((?:\\+[\\d,.]+%?[^)A-Za-z]*|Cocoaleech)\\)\\s*$");
     /** "RARE DROP! You dug out a Griffin Feather!" (Diana), "RARE DROP! You dropped 48x Enchanted Melon Slice!" (Garden). */
     private static final Pattern YOU_PATTERN = Pattern.compile("^You (?:dug out|dropped|found) (?:an? )?(.+?)!?$");
     /** Dug-out coins ("10,000 coins") are not an item drop; Diana coin accounting is T025/T009's. */
@@ -59,6 +74,19 @@ public final class ChatDropParser {
             return Optional.of(new ChatDrop(DropSignal.COMPACT, compact.group(1), null, compact.group(2), item, null,
                     count.id(), count.amount()));
         }
+        final Matcher pristine = PRISTINE_PATTERN.matcher(text);
+        if (pristine.matches()) {
+            final String item = asciiOnly(pristine.group(2));
+            final DropItemIds.ItemCount count = DropItemIds.parse(item);
+            return Optional.of(new ChatDrop(DropSignal.PRISTINE, pristine.group(1), null, pristine.group(2), item, null,
+                    count.id(), count.amount()));
+        }
+        final Matcher pest = PEST_PATTERN.matcher(text);
+        if (pest.matches()) {
+            final String item = asciiOnly(pest.group(2));
+            return Optional.of(new ChatDrop(DropSignal.PEST, PEST_PREFIX, null, pest.group(3), pest.group(1) + "x " + item,
+                    null, DropItemIds.id(item), Integer.parseInt(pest.group(1))));
+        }
         final Matcher treasure = TREASURE_PATTERN.matcher(text);
         if (treasure.matches()) {
             return parseTreasure(treasure.group(1) + " CATCH!", asciiOnly(treasure.group(2)));
@@ -69,7 +97,7 @@ public final class ChatDropParser {
         }
         final String prefix = matcher.group(1);
         final String dropText = matcher.group(2);
-        final String item = itemName(MAGIC_FIND_PATTERN.matcher(dropText).replaceAll("").trim());
+        final String item = itemName(withoutBonus(dropText));
         if (COINS_PATTERN.matcher(item).matches()) {
             return Optional.empty();
         }
@@ -95,6 +123,16 @@ public final class ChatDropParser {
         }
         final DropItemIds.ItemCount count = DropItemIds.parse(item);
         return Optional.of(new ChatDrop(DropSignal.TREASURE, prefix, null, caught, item, null, count.id(), count.amount()));
+    }
+
+    /** Whether a drop text ends with a farming bonus ("(+2,070☘)", "(Cocoaleech)"), as pest drops do. */
+    public static boolean hasFarmingBonus(@NotNull String dropText) {
+        return FARMING_BONUS_PATTERN.matcher(dropText).find();
+    }
+
+    /** The drop text without Magic Find and farming bonus. */
+    private static String withoutBonus(String dropText) {
+        return FARMING_BONUS_PATTERN.matcher(MAGIC_FIND_PATTERN.matcher(dropText).replaceAll("")).replaceAll("").trim();
     }
 
     /** The drop text without the Magic Find part, e.g. "(◆ Lavatears Rune I)". */

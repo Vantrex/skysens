@@ -118,14 +118,17 @@ same API.
 | Extras (T010) | `dungeon.run` | SPAN | floor (`F7`, `M3`) | 1 | - | `score`, `rank`, `deaths`, `class` |
 | Extras (T010) | `diana.burrow`, `diana.mob`, `diana.treasure` | DELTA | burrow type / mob / item | 1 / count | value | |
 | Extras (T010) | `pet.change`, `pet.levelup` | MARK | pet type | level | - | `rarity` |
-| Extras (T010) | `mining.event`, `garden.visitor`, `garden.pest` | MARK | event / visitor / pest | count | - | |
+| Extras (T010) | `mining.event`, `garden.visitor` | MARK | event / visitor | count | - | |
+| Garden (T028) | `garden.pest` | MARK | pest id (`SLUG`) | 1 per kill | - | `activity` `Pests`, `activityGroup`. See [Grind trackers](#grind-trackers-t028) |
+| Garden (T028) | `garden.visitor.accepted` | DELTA | visitor id | 1 | item rewards - required items | `rarity`, `revenue`, `cost`, `costKnown` (only `false`), `unpriced`, `copper`, `bits` |
+| Ghosts (T028) | `ghost.kill` | DELTA | `GHOST` | 1 per kill | - | From the Bestiary tab widget; a jump of more than 50 kills is one event with amount = kills |
 | Extras (T010) | `mayor.change` | MARK | mayor | - | - | `perks` |
 | Extras (T010) | `coop.member.online` / `coop.member.offline` | MARK | member name | - | - | Presence: "X joined/left SkyBlock." |
 | Extras (T010) | `coop.member.added` / `coop.member.removed` | MARK | member name | - | - | Membership: added to / removed or kicked from the co-op |
 | Extras (T010) | `player.death` | MARK | cause (as parsed) | 1 | - | `island` from the envelope |
 | Extras (T010) | `bits.balance`, `motes.balance` | SNAPSHOT | - | balance | - | |
 
-Extras as recorded by `bi/BiExtrasRecorder` (listeners on the existing domain events, registered from `BiRecorder.init()`): `slayer.boss` on a completed quest (key = `SlayerTypeEnum` name + tier as Hypixel shows it: `REVENANT_5`, `TARANTULA_4`, `SVEN_4`, `VOIDGLOOM_4`, `INFERNO_4`, `RIFTSTALKER_5`; duration = quest start to kill, or boss spawn to kill when the start message was not seen; no `rngMeter` yet, the meter is read after the quest ends); `dungeon.run` with `class` = the selected class; `diana.treasure` key `COINS` only (with `coins`, recorded by the Diana tracker, see [Diana tracker](#diana-tracker-t025)); `pet.change` skips despawns and the first tab list reading; `garden.visitor` is recorded when the sidebar visitor count rises (amount = how many; no name, the sidebar has none); `mayor.change` when the election data shows a different mayor than the last reading since start; `coop.member.online`/`offline` are the "X joined/left SkyBlock." presence messages of co-op members; `coop.member.added`/`removed` are real membership changes, diffed from the tab list widget by `CoopMemberTracker` (the first reading after start, rejoin or profile change is a baseline and fires nothing). Not recorded because the mod has no event for them: `garden.pest`, Kuudra tier. Dev check: `/bidev extras` fires one sample of each.
+Extras as recorded by `bi/BiExtrasRecorder` (listeners on the existing domain events, registered from `BiRecorder.init()`): `slayer.boss` on a completed quest (key = `SlayerTypeEnum` name + tier as Hypixel shows it: `REVENANT_5`, `TARANTULA_4`, `SVEN_4`, `VOIDGLOOM_4`, `INFERNO_4`, `RIFTSTALKER_5`; duration = quest start to kill, or boss spawn to kill when the start message was not seen; no `rngMeter` yet, the meter is read after the quest ends); `dungeon.run` with `class` = the selected class; `diana.treasure` key `COINS` only (with `coins`, recorded by the Diana tracker, see [Diana tracker](#diana-tracker-t025)); `pet.change` skips despawns and the first tab list reading; `garden.visitor` is recorded when the sidebar visitor count rises (amount = how many; no name, the sidebar has none); `mayor.change` when the election data shows a different mayor than the last reading since start; `coop.member.online`/`offline` are the "X joined/left SkyBlock." presence messages of co-op members; `coop.member.added`/`removed` are real membership changes, diffed from the tab list widget by `CoopMemberTracker` (the first reading after start, rejoin or profile change is a baseline and fires nothing). Not recorded because the mod has no event for them: Kuudra tier. (`garden.pest` is recorded since T028.) Dev check: `/bidev extras` fires one sample of each.
 
 ### v2 categories in the same envelope
 
@@ -135,7 +138,7 @@ This is the check that v2 needs no schema change. Every v2 category maps onto ex
 |---|---|---|---|---|---|---|
 | Skill XP (T014) | `skill.xp` | DELTA | skill (`FARMING`, `MINING`, ...) | XP gained | - | |
 | Skill level (T014) | `skill.levelup` | MARK | skill | new level | - | |
-| Powder (T015) | `powder.gain` | DELTA | `MITHRIL`, `GEMSTONE`, `GLACITE` | powder | - | |
+| Powder (T015, T028) | `powder.gain` | DELTA | `MITHRIL`, `GEMSTONE`, `GLACITE` | powder | - | `activity`, `activityGroup`; from the Powders tab widget only, see [Grind trackers](#grind-trackers-t028) |
 | Essence (T015) | `essence.gain` | DELTA | `WITHER`, `UNDEAD`, `CRIMSON`, ... | essence | value | |
 | Fishing (T024, covers T015's fishing part) | `fishing.catch` | DELTA | sea creature id, treasure item id or `COINS` | count (a double hook is 2) | only `COINS` | `kind` (`SEA_CREATURE`/`TREASURE`), `double`, `rarity`, `item`, see [Fishing](#fishing-t024) |
 | Trophy fish (T024) | `fishing.trophy` | DELTA | fish id | 1 | - | `tier` (`BRONZE`..`DIAMOND`), `item` |
@@ -468,7 +471,7 @@ Activity attribution (for the own trackers T023-T026, T028): `ItemDropEvent.acti
 somewhere in the last `windowMs` (up to 30 s); a tracker that knows its own activity span (slayer quest, Diana chain,
 fishing) attributes a drop to itself when its span overlaps that window, and otherwise ignores it.
 
-Persisted: attribute key `signal` with the values `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`, `TREASURE` (`DropSignal` constant
+Persisted: attribute key `signal` with the values `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`, `TREASURE`, `PRISTINE`, `PEST` (`DropSignal` constant
 names); `rarity` stays the `DropTierEnum` name or `PET`.
 
 ### Slayer profit (T023)
@@ -559,6 +562,81 @@ How a gain is counted once:
 - `fishing.catch` `rarity` on treasure is the line's rank: `GOOD`, `GREAT`, `OUTSTANDING`, `GOOD JUNK`, ...
 - Not captured yet: see the PR description (OUTSTANDING coin form, plain single-catch lines of the lava creatures, the
   Reindrake own-catch line, the sack hovers of treasure and trophy fish, where the fillet's Magmafish go).
+
+### Grind trackers (T028)
+
+Mining, the Garden and ghosts. Own activities named like the SkyHanni trackers they replace, all in
+`ProfitService.OWN_ACTIVITIES`, plus a broad group on the events (attribute `activityGroup`, from
+`ProfitService.activityGroup`, on `profit.gain`, `drop.item`, `drop.chest` and the events below):
+
+| Activity | Group | What | Replaces SkyHanni's |
+|---|---|---|---|
+| `Mining` | `Mining` | Drops on the Dwarven Mines (outside The Mist), Crystal Hollows and Mineshafts; Crystal Hollows treasure chests | - |
+| `Crystal Nucleus` | `Mining` | Crystal Nucleus loot bundles minus the run's cost | Crystal Nucleus |
+| `Corpses` | `Mining` | Mineshaft corpse loot minus the key | Corpses |
+| `Garden` | `Garden` | Crops (sack drops on the Garden) and accepted visitor offers | - |
+| `Pests` | `Garden` | Pest loot lines and pest rare drops | Pests |
+| `Ghosts` | `Ghosts` | Drops in The Mist, ghost kill coins, Bag of Cash | Ghosts |
+
+`ProfitService.detectActivity()` returns `Ghosts` in The Mist, `Mining` on the mining islands and `Garden` on the Garden
+(after Diana, Slayer and Fishing). This changes the `activity` of `drop.item` recorded there: it was the island name
+("Dwarven Mines", "The Garden") before.
+
+**Reward blocks** (`skyblock/reward/`): `RewardBlockService` reads the blocks Hypixel sends line by line from the raw
+hook (`RewardBlockParser`: header, "REWARDS", reward lines indented by four spaces, closing bar or the next unindented
+line, 2 s timeout) and fires a `RewardBlockEvent`. Headers: "CHEST LOCKPICKED", "CRYSTAL NUCLEUS LOOT BUNDLE",
+"<TYPE> CORPSE LOOT!", "OFFER ACCEPTED with <visitor> (<rarity>)" (all captured in the user's logs). `RewardLine` parses
+the lines: items (gem glyph stripped), powder, essence, Copper, Bits, experience. Reward blocks are no drops (as dungeon
+chests, T026); their items are registered window-bound with `DropService.expectInSacksInWindow`. Whether these items go into
+the sacks is not certain (no hover captured). The logs (2026-06 to 2026-12) suggest: after a
+treasure chest the covering summary's "+N items" was never smaller than the reward items (147 blocks); after a corpse
+it was a few items smaller in 12 of 95 (non-sack items like eggs); after a Crystal Nucleus bundle it was smaller in
+488 of 590, so bundle rewards don't (all) go to the sacks. The window-bound matching stays.
+
+- **Mining loot** (`features/mining/loot/`): each chest, bundle or corpse is a `drop.chest` (key `CHEST_LOCKPICKED`,
+  `CRYSTAL_NUCLEUS`, `LAPIS_CORPSE`, `TUNGSTEN_CORPSE`, `UMBER_CORPSE`, `VANGUARD_CORPSE`; coins = revenue - cost) with
+  `revenue`, `cost`, `costKnown`, `unpriced`, `essence`/`essenceValue` (bazaar `ESSENCE_<TYPE>`), `powder` (display
+  only, e.g. `GLACITE:12867`), `keySaved`, and a profit entry for its activity. Costs (from SkyHanni's `CorpseType` and
+  `CrystalNucleusApi`), always at market price, also for self-farmed keys: Lapis corpse free, Tungsten `TUNGSTEN_KEY`,
+  Umber `UMBER_KEY`, Vanguard `SKELETON_KEY`, nothing after "LUCKY! Your Resourceful perk saved your key from being
+  consumed!" (within 10 s before the loot); a nucleus run costs a `JUNGLE_KEY` plus the cheaper of a
+  `PRECURSOR_APPARATUS` and the six robot parts (`CONTROL_SWITCH`, `ELECTRON_TRANSMITTER`, `FTX_3070`,
+  `ROBOTRON_REFLECTOR`, `SUPERLITE_MOTOR`, `SYNTHETIC_HEART`) for the Sapphire Crystal; treasure chests cost nothing.
+  A cost item without a price gives `costKnown=false`.
+- **Pests** (`features/garden/`): `garden.pest` per kill from the pest loot chat drops, with SkyHanni's rules (a Field
+  Mouse counts on its Dung line, a Lunar Moth on its Enchanted Sunflower line, an Overclocker 3000 line never). The
+  loot's value is a `drop.item` booked under `Pests`. No purse coins for pests (user decision).
+- **Visitors**: while the player has a visitor's menu open on the Garden, the "Accept Offer" button (slot 29) lore's
+  "Items Required:" section is remembered by the menu title (format captured by the user in 2026-12: "Enchanted Sunflower x246" lines up to a blank line; lines other mods add,
+  such as SkyHanni's "- 39.360x Sunflower (in 1m 5s)", start with "-" and are skipped, as is a " (...)" after the count).
+  At "OFFER ACCEPTED with <name>" one `garden.visitor.accepted` and a `Garden` profit entry: item rewards minus the
+  required items, both at market price; `costKnown=false` if the menu wasn't seen. Copper and Bits are amounts only.
+  The existing `garden.visitor` (sidebar count increase) is unchanged.
+- **Ghosts** (`features/ghost/`): `ghost.kill` from the increase of the Ghost line of the tab list's Bestiary widget
+  ("Ghost 13: 71,893/100,000", SkyHanni's format, **not captured**; a maxed "Ghost 25: MAX" counts nothing). Coins as
+  SkyHanni: purse gains of 200 to 15,000 that `CoinsTracker` left as `OTHER` while in The Mist (from the new
+  `PurseChangeEvent`), and "The ghost's death materialized 1,000,000 coins from the mists!" (not captured), both
+  `Ghosts` profit.
+- **Powder** (`skyblock/mining/PowderTracker`): the only source of `powder.gain` is the increase of a balance in the tab
+  list's Powders widget ("Powders:", then "Mithril: 1,234", ...), or the sidebar's "᠅ Mithril: 1,234" if the widget is
+  off (widget captured by the user in 2026-12: " Mithril: 8,427,674"; the sidebar format is from SkyHanni and
+  Skyblocker, **not captured**). Read on the mining islands; the first reading after
+  joining or a profile change is a baseline, a decrease is spending. Chat lines naming powder (chests, goblins,
+  "BYE!", Metal Detector) are never added. Powder gained elsewhere (a visitor reward) shows at the next reading on a
+  mining island.
+- **Drops**: "PRISTINE! You found ..." (`signal` `PRISTINE`) and "You received 39x Enchanted Red Mushroom for killing a
+  Slug!" (`signal` `PEST`, activity `Pests`) are chat drops. Whether they go into a sack is not verified, so they are
+  remembered **window-bound**: they only use up the entry of a sack summary whose window (plus 3 s) contains the line.
+  A rare drop with a farming bonus instead of Magic Find ("(+2,070☘)", "(+130☀)", "(Cocoaleech)") is a pest drop; the
+  bonus is stripped from the item name. `LootShareFeature` does not share `PRISTINE` and `PEST` drops (as `COMPACT` and `TREASURE`).
+- **Hints**: a widget the trackers need that stays missing gets a one-time chat hint (`skyblock/TabWidgetHints`,
+  key-value entries `hint.powdersWidget` and `hint.bestiaryWidget`).
+- **Pest formats**: the pest lines in the user's logs are from June 2026 or older; the parser follows them and
+  SkyHanni's current regex.
+- Not covered (follow-ups): Fossil Excavator, Crop Fever, the Diamond Goblin's essence ("You received rewards for
+  killing a DIAMOND GOBLIN:"), fossil donations, group totals in `!profit`, and the SkyHanni trackers without an own
+  replacement (Gifts, Hunting, Experiments, Inferno Minion, Draconic Sacrifice, Shiny Orbs, Timite, Dragons, Foraging,
+  Dark Monolith), so `SkyHanniTrackerReader` stays.
 
 ### Bazaar and AH trades (T008)
 
@@ -783,7 +861,7 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   the title, never a negative slice) and top drops; Drops: top drops and chest profit; Coins: coins in and out by
   reason.
 - **Trackers tab** (`TrackersTab`): chips pick the tracker (Slayer `slayer.boss`, Dungeons `dungeon.run`, Diana
-  `diana.mob`, Fishing `fishing.catch`, Reward chests `drop.chest`) and the key (boss, floor, mob, catch, chest; the top key first). Per key: KPIs,
+  `diana.mob`, Fishing `fishing.catch`, Ghosts `ghost.kill`, Pests `garden.pest`, Visitors `garden.visitor.accepted`, Reward chests `drop.chest`, which includes the mining chests, nucleus bundles and corpses of T028) and the key (boss, floor, mob, catch, chest; the top key first). Per key: KPIs,
   runs per bucket, profit per run, average time, drops per 100 runs, drop value per bucket, a drop table (count,
   value, rate "1 in N", runs since the last one) and the drop value breakdown. Slayer profit and drops are filtered
   per boss with `attr=slayerBoss:<key>`; Diana and Fishing use their activity's profit and drops
@@ -975,10 +1053,10 @@ These become permanent with the first release that contains them. Never rename; 
 | What | Names |
 |---|---|
 | Event types | Every string in `EventTypes`, see the tables above |
-| Attribute keys | Every string in `AttributeKeys` and their enumerated values (`signal`: `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`) |
+| Attribute keys | Every string in `AttributeKeys` and their enumerated values (`signal`: `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`, `TREASURE`, `PRISTINE`, `PEST`; `activityGroup`: `Mining`, `Garden`, `Ghosts`) |
 | `EventKind` constants | `DELTA`, `SNAPSHOT`, `SPAN`, `MARK` |
 | Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb`, `biCategory.sessionGraph` (`enabled`, `showPurse`, `moved`, `x`, `y`, `scale`) |
-| Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl` (open or old) and `*.jsonl.gz` (closed; both suffixes are permanent), key-value entries `bi.migrated.<playerUuid>` and `bi.coopShared.<playerUuid>` |
+| Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl` (open or old) and `*.jsonl.gz` (closed; both suffixes are permanent), key-value entries `bi.migrated.<playerUuid>`, `bi.coopShared.<playerUuid>`, `hint.powdersWidget` and `hint.bestiaryWidget` |
 | Import names | `BiMigration.LegacyImport.name()` of every import (stored in `bi.migrated.<playerUuid>`); renaming one imports it again |
 | Auth | `JoinHash` prefix `skysens-bi-v1` (changing it breaks login between old mods and a new backend) |
 | API | `/api/v1/...` paths, query parameter names (`QueryParams`, e.g. `last`, `attr`) and JSON field names of the shared DTOs |

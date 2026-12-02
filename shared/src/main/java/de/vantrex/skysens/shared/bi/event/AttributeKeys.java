@@ -21,6 +21,18 @@ public final class AttributeKeys {
     public static final String RARITY = "rarity";
     public static final String MAGIC_FIND = "magicFind";
     public static final String ACTIVITY = "activity";
+    /**
+     * The broad group of {@code activity} (T028): {@code Mining} (Corpses, Crystal Nucleus, Mining), {@code Garden}
+     * (Pests, Garden) or {@code Ghosts}. On {@code profit.gain}, {@code drop.item}, {@code drop.chest} and the grind events.
+     */
+    public static final String ACTIVITY_GROUP = "activityGroup";
+    /** On a mining {@code drop.chest}: the powder of the reward block, e.g. {@code GEMSTONE:122} (display only, T028). */
+    public static final String POWDER = "powder";
+    /** On a corpse {@code drop.chest}: {@code true} when "LUCKY! Your Resourceful perk saved your key" came with it (T028). */
+    public static final String KEY_SAVED = "keySaved";
+    /** On {@code garden.visitor.accepted}: the Copper and Bits rewarded, as amounts (not valued, T028). */
+    public static final String COPPER = "copper";
+    public static final String BITS = "bits";
     public static final String REVENUE = "revenue";
     public static final String COST = "cost";
     public static final String CHEST = "chest";

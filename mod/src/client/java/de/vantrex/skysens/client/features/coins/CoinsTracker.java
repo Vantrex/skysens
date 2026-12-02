@@ -9,6 +9,7 @@ import de.vantrex.skysens.client.core.feature.RawGameMessageListeningFeature;
 import de.vantrex.skysens.client.core.feature.SkySensFeature;
 import de.vantrex.skysens.client.skyblock.event.LocationChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.ProfileChangeEvent;
+import de.vantrex.skysens.client.skyblock.event.PurseChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
 import de.vantrex.skysens.client.skyblock.player.PurseParser;
@@ -127,6 +128,7 @@ public final class CoinsTracker implements RawGameMessageListeningFeature, After
     private void emit(List<CoinsAttributor.Change> changes) {
         for (final CoinsAttributor.Change change : changes) {
             BiRecorder.getInstance().record(BiEvent.delta(EventTypes.COINS_CHANGE).key(change.reason()).coins(change.coins()));
+            EventListenerRegistry.REGISTRY.fireEvent(new PurseChangeEvent(change.reason(), change.coins()));
         }
     }
 
