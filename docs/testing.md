@@ -22,6 +22,35 @@ sh ./gradlew :backend:bootRun
 Starts on port 8080 with the `local` profile (H2 file database in `backend/data/`). Check `http://localhost:8080/api/status`.
 Stopping Gradle may leave the backend JVM running; stop the process that listens on port 8080.
 
+Local config and logins:
+
+- Without `skysens.auth.jwt-secret`, the `local` profile generates a secret once and saves it to `backend/data/jwt-secret`
+  (next to the database, gitignored), so tokens stay valid across restarts. Deleting `backend/data/` resets both.
+  The `prod` profile never generates one; it still requires `SKYSENS_JWT_SECRET`.
+- Spring Boot loads `config/application*.yml` from the working directory (`backend/` for `bootRun`).
+  `backend/config/` is gitignored; copy `backend/config.example/application-local.yml` there to override
+  `server.port`, `spring.datasource.url` or `skysens.auth.jwt-secret` (change `skysens.auth.public-origin` with the port).
+
+### Local backend that follows development
+
+`scripts/local-backend.sh` (Git Bash, `JAVA_HOME` = JDK 25) keeps a backend running that always matches
+`origin/development`:
+
+```bash
+sh scripts/local-backend.sh          # foreground; Ctrl+C stops the backend it started
+sh scripts/local-backend.sh stop     # from another terminal
+```
+
+- Everything lives in the gitignored `local-backend/` at the repo root: `worktree/` (its own detached worktree of
+  `origin/development`; your checkout and branches are never touched, only `git fetch` runs), `config/` (put
+  `application-local.yml` there, see `backend/config.example/`), `data/` (H2 database and `jwt-secret`, persistent),
+  `backend.jar`, and the logs `runner.log`, `backend.log`, `build.log`.
+- Every 2 minutes it fetches; on a new commit it builds `:backend:bootJar` in its worktree and restarts the backend
+  (Flyway migrates the kept database). If the build fails it logs why (`runner.log`, `build.log`), keeps the old
+  backend running and waits for the next commit.
+- Port 8080 by default. Environment variables: `SKYSENS_LOCAL_PORT`, `SKYSENS_LOCAL_POLL_SECONDS`,
+  `SKYSENS_LOCAL_DIR`, `SKYSENS_LOCAL_REF`. Don't run it together with `bootRun` on the same port.
+
 Try the login endpoints (bash/Git Bash):
 
 ```bash
