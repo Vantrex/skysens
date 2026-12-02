@@ -1,0 +1,197 @@
+package de.vantrex.skysens.client.bi;
+
+import com.google.gson.Gson;
+import de.vantrex.skysens.client.config.SkysensConfig;
+import de.vantrex.skysens.client.skyblock.location.LocationService;
+import de.vantrex.skysens.client.skyblock.player.ProfileService;
+import de.vantrex.skysens.client.util.ClientUtil;
+import de.vantrex.skysens.shared.bi.api.EventDto;
+import de.vantrex.skysens.shared.bi.event.EventValidator;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The BI API for features: {@code BiRecorder.getInstance().record(BiEvent...)}. Also wires the BI services together
+ * at startup ({@link #init()}). See {@code docs/architecture/bi.md#mod-side}.
+ * <ul>
+ *     <li>{@link #record(BiEvent)} fills in the envelope (event id, time, session, profile, island, zone), always
+ *     feeds {@link BiSessionCache}, and hands the event to the upload queue only while a tracked session is running
+ *     (BI on and on SkyBlock, logged in or not). It never blocks: the queue writes on its own thread and all
+ *     network work happens on the uploader thread.</li>
+ *     <li>BI off: nothing is written to the queue and nothing is sent. Turning it off keeps the queue on disk.</li>
+ * </ul>
+ * Call it on the client thread.
+ */
+public final class BiRecorder {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("skysens");
+    private static final BiRecorder INSTANCE = new BiRecorder();
+    /** How long the game's shutdown may wait for the queue to write its last lines (disk only, no network). */
+    private static final long SHUTDOWN_FLUSH_MS = 500L;
+
+    private final Gson gson = new Gson();
+    private final BiStatus status = new BiStatus();
+    private final BiSessionCache cache = new BiSessionCache();
+    private final BiSessionTracker tracker = new BiSessionTracker(this);
+    private final Set<String> invalidTypesLogged = new HashSet<>();
+    private @Nullable BiQueue queue;
+    private @Nullable BiUploader uploader;
+    private volatile boolean capWarned;
+    private volatile boolean capLogged;
+    private volatile boolean capWarningPending;
+
+    private BiRecorder() {
+    }
+
+    public static BiRecorder getInstance() {
+        return INSTANCE;
+    }
+
+    /** Called once from {@code SkysensClient.onInitializeClient()}, after the config was loaded. */
+    public void init() {
+        final Path root = FabricLoader.getInstance().getConfigDir().resolve("skysens").resolve("bi").resolve("queue");
+        final BiQueue queue = new BiQueue(root, this::onSegmentClosed);
+        final BiBackendClient client = new BiBackendClient();
+        final BiAuthService auth = new BiAuthService(client);
+        this.queue = queue;
+        this.uploader = new BiUploader(queue, client, auth, status, new BiMigration(), BiRecorder::account);
+        tracker.register();
+        // runs before the shutdown hooks; only local disk work, the upload on quit is best effort
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client1 -> shutdown());
+        ClientTickEvents.END_CLIENT_TICK.register(this::showCapWarning);
+        BiDevCommand.registerInDevEnvironment(this);
+        uploader.start();
+        queue.closeSoon(); // also applies the size limit to what an earlier run left
+    }
+
+    /**
+     * Records an event. Always counted in the session cache; queued for upload only while BI is on and a tracked
+     * session runs. Never blocks.
+     */
+    public void record(@NotNull BiEvent event) {
+        final UUID session = tracker.sessionId();
+        final LocationService location = LocationService.getInstance();
+        final boolean onSkyBlock = tracker.isOnSkyBlock();
+        final String profileId = ProfileService.getInstance().getCurrentProfileId();
+        final EventDto dto = new EventDto(
+                UUID.randomUUID().toString(),
+                event.type,
+                event.kind.name(),
+                event.occurredAt != null ? event.occurredAt : System.currentTimeMillis(),
+                event.durationMs,
+                EventValidator.isUuid(profileId) ? profileId.toLowerCase(java.util.Locale.ROOT) : null,
+                session == null ? null : session.toString(),
+                onSkyBlock ? location.getCurrentMode() : null,
+                onSkyBlock && location.getCurrentZone() != null ? LocationService.getZoneName(location.getCurrentZone()) : null,
+                event.key,
+                event.amount,
+                event.coins,
+                event.source,
+                event.attributes);
+        cache.add(dto.type(), event.kind, dto.key(), dto.amount(), dto.coins(), dto.durationMs());
+        final BiQueue queue = this.queue;
+        if (queue == null || !tracker.isTracking() || session == null) {
+            return;
+        }
+        final Optional<String> problem = EventValidator.validate(dto);
+        if (problem.isPresent()) {
+            if (invalidTypesLogged.add(dto.type())) {
+                LOGGER.warn("[SkySens] BI: not queueing invalid {} event: {}", dto.type(), problem.get());
+            }
+            return;
+        }
+        queue.submit(account(), gson.toJson(dto));
+    }
+
+    /** Totals of the current SkyBlock session, available whether BI is on or off. */
+    public BiSessionCache cache() {
+        return cache;
+    }
+
+    /** Upload state for the options screen. */
+    public BiStatus status() {
+        return status;
+    }
+
+    /** "Retry Now" in the options: skip the backoff. */
+    public void retryNow() {
+        if (uploader != null) {
+            uploader.retryNow();
+        }
+    }
+
+    /** BI was turned on or off (seen by the session tracker on the client tick). */
+    void onToggle(boolean enabled) {
+        if (enabled) {
+            capWarned = false;
+        }
+        if (uploader != null) {
+            uploader.retryNow();
+        }
+    }
+
+    /** On the queue thread, after a segment was closed: apply the size limit and wake the uploader. */
+    private void onSegmentClosed() {
+        final BiQueue queue = this.queue;
+        if (queue == null) {
+            return;
+        }
+        final long limit = (long) (Math.max(1f, SkysensConfig.getInstance().biCategory.queueLimitMb) * 1024 * 1024);
+        final int dropped = queue.enforceLimit(limit);
+        if (dropped > 0) {
+            if (!capLogged) {
+                capLogged = true;
+                LOGGER.warn("[SkySens] BI: upload queue over {} MB, dropped the {} oldest file(s)",
+                        Math.round(limit / (1024.0 * 1024.0)), dropped);
+            } else {
+                LOGGER.debug("[SkySens] BI: upload queue over the limit, dropped {} file(s)", dropped);
+            }
+            if (!capWarned) {
+                capWarned = true;
+                capWarningPending = true; // shown on the next client tick with a player (chat needs one)
+            }
+        }
+        if (uploader != null) {
+            uploader.wake();
+        }
+    }
+
+    private void showCapWarning(Minecraft client) {
+        if (capWarningPending && client.player != null) {
+            capWarningPending = false;
+            ClientUtil.sendPrefixed("§eBI upload queue is full (" + Math.round(SkysensConfig.getInstance().biCategory.queueLimitMb)
+                    + " MB). The oldest events were dropped; that time will show as not tracked. See the BI options.");
+        }
+    }
+
+    private void shutdown() {
+        try {
+            tracker.onShutdown();
+        } catch (RuntimeException e) {
+            LOGGER.warn("[SkySens] BI: could not end the session on shutdown", e);
+        }
+        final BiQueue queue = this.queue;
+        if (queue != null) {
+            queue.shutdown(SHUTDOWN_FLUSH_MS);
+        }
+        // the uploader was woken by the closed segment and may still send it; it is a daemon thread, so the game
+        // never waits for it. A batch cut off here is sent again next time (event ids make that safe).
+    }
+
+    /** The local Minecraft account; its queue directory. Known before any backend login. */
+    static UUID account() {
+        return Minecraft.getInstance().getUser().getProfileId();
+    }
+}

@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import de.vantrex.skysens.client.bi.BiRecorder;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.visuals.VisualsSettingsTransfer;
 import de.vantrex.skysens.client.update.DevUpdateService;
@@ -82,6 +83,7 @@ public class SkysensClient implements ClientModInitializer {
         KeyHandlers.register();
         HudHandlers.register();
         ProfitService.getInstance(); // starts counting time on SkyBlock
+        BiRecorder.getInstance().init(); // BI: session cache always, queue/upload only when enabled
         DevUpdateService.getInstance().init();
     }
 

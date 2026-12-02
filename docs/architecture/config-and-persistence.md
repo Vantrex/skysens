@@ -8,6 +8,7 @@ Everything is stored under `<minecraft>/config/skysens/`:
 | `sensitivity.json` | `SensitivityService` | Per-location/zone mouse sensitivity |
 | `repositories/<ClassName>.json` | `RepositoryRegistry` | `SimpleKeyValueRepository`, `ProfitRepository`, `CoopRepository`, `BazaarOrderRepository`, `DungeonRunRepository`, `SlayerRngRepository`, `TrophyFrogRepository`, `WitchIngredientRepository`, `ActivePetRepository`, `DungeonClassRepository`, `TransferCooldownRepository`, `MacroRepository` |
 | `repositories/ActivityTracker.json` | `ActivityTracker` | Activity timeline (saved by the tracker itself) |
+| `bi/queue/<playerUuid>/<startMillis>.jsonl` | `BiQueue` | BI upload queue, one event per line, only while BI is on. Append-only, not a repository; see [bi.md](bi.md#upload-queue) |
 
 ## Options (MoulConfig)
 

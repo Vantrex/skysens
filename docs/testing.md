@@ -102,6 +102,36 @@ sh ./gradlew runClient
 - After changing options, check that `run/config/skysens/config.json` holds them, that they survive a restart, and
   that no `config.json.broken-*` file appears.
 
+## BI (backend down and up)
+
+Design: [architecture/bi.md](architecture/bi.md). The client must work the same whether the backend is running,
+stopped, unreachable or failing. Back up `run/config/skysens/` first.
+
+- `/bidev join` / `/bidev quit` fire the SkyBlock join/quit events (there is no Hypixel Mod API offline),
+  `/bidev record [n]` records `dev.test` events, `/bidev status` prints the status line and the session cache.
+  `/mocklocation hub` sets the island for `time.active`. `/bidev` exists only in the dev client.
+- Queue files: `run/config/skysens/bi/queue/<uuid>/*.jsonl` (the dev account's UUID is its offline UUID).
+- Backend running: `sh ./gradlew :backend:bootRun` (dev login is on in the `local` profile). Another port:
+  `--args='--server.port=8085 --skysens.auth.public-origin=http://localhost:8085'` and the same URL in BI → Backend URL.
+
+Checklist:
+
+- [ ] BI off (default): `/bidev join`, `/bidev record 5`: `/bidev status` counts them in the session cache, no `bi/queue`
+  file is written, no BI line in the log, no network.
+- [ ] BI on, backend stopped (refused) and unreachable (`http://10.255.255.1:8080`, a blackhole that tests the timeouts):
+  no freeze, no chat message, one `BI: ...` warning in the log (then only at debug level, backoff 10 s up to 10 min),
+  the status line says "Backend unreachable, retry in ...", events keep going to the queue.
+- [ ] Quit the game with the blackhole URL: it closes as fast as without BI.
+- [ ] Set Queue Size Limit low and record many events: the oldest files are dropped, one chat warning.
+- [ ] Start the backend: within the backoff (or "Retry Now") the status turns "Logged in, up to date", the queue
+  directory empties, the events are in the backend (`GET /api/v1/stats/totals` with the token, or the H2 console).
+- [ ] Turn BI off and on while "on SkyBlock": `session.end` `BI_OFF` and a new `session.start` `BI_ON` with a new
+  `sessionId` in the queue file; `/bidev quit` writes `session.end` `QUIT`; quitting the game while joined writes
+  `SHUTDOWN`.
+- [ ] Stop the backend while uploading: no error spam; after a restart the rest is uploaded, nothing twice.
+- [ ] The real Mojang handshake is tested with the release jar in a real launcher (premium account): BI on,
+  Backend URL pointing at a backend whose `public-origin` is the same URL.
+
 ## On Hypixel
 
 Hypixel-only behaviour (chat commands, bazaar, dungeons, prices) is tested by the user in their own launcher instance.

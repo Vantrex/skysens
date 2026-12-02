@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client.config;
 
 import com.google.gson.annotations.Expose;
+import de.vantrex.skysens.client.bi.config.BiCategory;
 import de.vantrex.skysens.client.config.annotation.ConfigEditorDynamicZoneDropdown;
 import de.vantrex.skysens.client.config.annotation.ConfigEditorMultiSelect;
 import de.vantrex.skysens.client.config.categories.misc.MiscCategory;
@@ -86,6 +87,10 @@ public class SkysensConfig extends Config {
     @Category(name = "Macros", desc = "Hotkeys whose action depends on the game state")
     @Expose
     public MacroCategory macroCategory = new MacroCategory();
+
+    @Category(name = "BI", desc = "Record your SkyBlock economy and time for the BI dashboard (opt-in)")
+    @Expose
+    public BiCategory biCategory = new BiCategory();
 
     @Category(name = "Dev", desc = "Debugging and diagnostics")
     @Expose

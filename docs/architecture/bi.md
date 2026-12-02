@@ -10,8 +10,9 @@ This is the agreed design that the BI tickets (T003-T017) implement. Where it sa
 - **Read-only tracking.** BI only observes chat, the sidebar, the tab list, menus the player opens and the Mod API.
   It never sends input, clicks, commands or packets to Hypixel. No automation of any kind. The hard rules are in
   [Hypixel rules](#hypixel-rules).
-- **Opt-in, off by default.** Nothing is uploaded and nothing is written to the upload queue until the player turns
-  BI on *and* logs in. See [Opt-in boundary](#opt-in-boundary).
+- **Opt-in, off by default.** Nothing is written to the upload queue until the player turns BI on, and nothing is
+  uploaded until they are also logged in (decided: while BI is on but the login fails, events are queued for the
+  account and sent after the next login). See [Opt-in boundary](#opt-in-boundary).
 - **The Minecraft access token never reaches SkySens.** Login uses Mojang's `joinServer`/`hasJoined` handshake; the
   token only travels from the client to Mojang, as it does when joining any server.
 - **Offline first.** Live displays (`!profit`, the bazaar overlay, session totals) run from local state and work
@@ -198,8 +199,14 @@ never leaves the client except to Mojang.
 - **No Minecraft token is ever accepted**: the backend API has no field for one, and request logging must not log the
   `Authorization` header.
 - The mod calls `joinServer` through Minecraft's session service (authlib's `MinecraftSessionService`), the same path
-  vanilla uses to join a server. The exact authlib API in Minecraft 26.2 is verified in T005; this doc doesn't pin a
-  method signature.
+  vanilla uses to join a server. Verified for Minecraft 26.2 (authlib 9.0.75) in T005:
+  `Minecraft.getInstance().services().sessionService().joinServer(UUID profileId, String accessToken, String serverId)`
+  with `profileId`/`accessToken` from `Minecraft.getUser()`, exactly as `ClientHandshakePacketListenerImpl.authenticateServer`
+  does it. It throws `AuthenticationUnavailableException` when Mojang can't be reached (the mod retries with backoff) and
+  other `AuthenticationException`s (`InvalidCredentials`, `InsufficientPrivileges`, `UserBanned`,
+  `ForcedUsernameChange`) when Mojang refuses (the mod shows "Login failed" and waits 10 minutes). authlib's own HTTP
+  timeouts are 5 s connect / 5 s read. The mod requests the challenge first, so a backend that is down never costs a
+  Mojang call. The dev client's offline UUID (`UUIDUtil.createOfflinePlayerUUID`) is the one the dev login returns.
 - Calls run off the render thread (a dedicated BI worker thread, not `SkysensClient.SCHEDULER`, which is for short
   delayed tasks).
 
@@ -358,11 +365,15 @@ record into it). The dashboard screen and `/skysens bi` commands are T012 and li
 
 | Class (package `bi/`) | Responsibility |
 |---|---|
-| `BiRecorder` | The API features call: `record(EventDto-like builder)`. Fills `eventId`, `occurredAt`, `sessionId`, `profileId`, `island`, `zone` from `ProfileService`/`LocationService`. Always feeds `BiSessionCache`; appends to `BiQueue` only when [enabled and logged in](#opt-in-boundary). Called on the client thread, never blocks |
+| `BiRecorder` | The API features call: `record(BiEvent)` (`BiEvent.delta/snapshot/span/mark(type).key(..).amount(..).coins(..).attribute(..)`). Fills `eventId`, `occurredAt`, `sessionId`, `profileId`, `island`, `zone` from `BiSessionTracker`/`ProfileService`/`LocationService`. Always feeds `BiSessionCache`; hands the event to `BiQueue` only while a tracked session runs (BI on and on SkyBlock, [logged in or not](#opt-in-boundary)). Called on the client thread, never blocks. Also wires the BI services at startup (`init()`, called from `SkysensClient`) |
+| `BiEvent` | Builder for what a feature records (type, kind, key, amount, coins, attributes); the recorder adds the envelope |
+| `BiSessionTracker` | `session.start`/`session.end` markers and `time.active` spans, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
+| `BiStatus` | Upload state for the options (off / logging in / backend unreachable / login failed / uploading / up to date, queue size, last upload, last error) |
 | `BiSessionCache` | In-memory totals of the current session, by type and key (coins, amount, count, duration). Generic over types, so `!profit`, the HUD and the dashboard's "this session" view read it without the backend |
 | `BiQueue` | On-disk upload queue, see below |
-| `BiUploader` | Single daemon thread: reads the queue, uploads batches, handles retry and backoff |
+| `BiUploader` | The single BI network thread ("SkySens BI Uploader", daemon): logs in, uploads closed segments, handles retry and backoff, runs `BiMigration` |
 | `BiAuthService` | Handshake, keeps the backend token in memory, dev login in the dev environment |
+| `BiDevCommand` | `/bidev join`, `quit`, `record [n]`, `status`, only in the dev environment: fires the SkyBlock join/quit events and records `dev.test` events, so markers and uploads can be tested offline |
 | `BiBackendClient` | `java.net.http.HttpClient` calls (as `DevUpdateService`/`MayorService` do), Gson mapping of the shared DTOs |
 | `BiMigration` | One-time legacy import after the first login, see [Migration](#migration-of-existing-data) |
 | `config/BiCategory` | Options, see below |
@@ -379,10 +390,10 @@ persisted names:
 | Option | Key | Default | Notes |
 |---|---|---|---|
 | Enable BI | `biCategory.enabled` | off | `@ConfirmEnable` with a short text of what is uploaded and where. Off: nothing is queued or sent |
-| Backend URL | `biCategory.backendUrl` | `http://localhost:8080` (decided; changes when the production server is set up) | Origin used for `JoinHash` |
-| Share with co-op | `biCategory.shareWithCoop` | off | Per player; see [Co-op](#co-op-sharing). Hidden until T011 is done |
-| Queue size limit (MB) | `biCategory.queueLimitMb` | 50 | Slider. When the queue is larger, the oldest segments are dropped (one warning in chat) |
-| Upload status | (button, not saved) | | Shows logged in / queue size / last upload / last error |
+| Backend URL | `biCategory.backendUrl` | `http://localhost:8080` (decided; changes when the production server is set up) | Origin used for `JoinHash` and for every request (`JoinHash.normaliseOrigin`: a path is dropped). A changed URL is used once it stayed unchanged for 2 s (the text field saves on every key) and drops the token |
+| Share with co-op | `biCategory.shareWithCoop` | off | Per player; see [Co-op](#co-op-sharing). Hidden until T011 is done (`@Expose` without `@ConfigOption`) |
+| Queue size limit (MB) | `biCategory.queueLimitMb` | 50 | Slider 5-500. When the queue is larger, the oldest segments are dropped (one warning in chat) |
+| Upload status | `uploadStatus` (button, not saved) | | The description is a live status line: off / logging in / backend unreachable (retry in ...) / login failed / uploading / up to date, queue size, last upload, last error. The button ("Retry Now") skips the current backoff. Drawn through `LiveDescription` (`config/annotation/`), which `ButtonWidget` shows instead of the static description |
 
 ### Opt-in boundary
 
@@ -412,6 +423,16 @@ explicit [legacy import](#migration-of-existing-data), which also needs a login.
   with one warning in chat; the lost time shows as "not tracked" on the dashboard because its session markers are
   gone too. A malformed line is skipped and logged.
 - Upload cadence: when a segment closes, and once on quit (best effort, never delays shutdown).
+- Threads (T005): lines are appended on the queue's own daemon thread ("SkySens BI Queue", local disk only) and flushed
+  after each line; every network call (login, Mojang `joinServer`, uploads) runs on the one uploader thread. The client
+  thread never waits on either. Calls have a 5 s connect timeout and a 10 s (auth) / 20 s (upload) request timeout. On
+  quit (`CLIENT_STOPPING`) the tracker writes `session.end`, the queue closes its segment (waiting at most 500 ms for the
+  disk) and the uploader is woken; it is a daemon, so the game never waits for the upload. A batch cut off there is
+  sent again next time.
+- Backend down: no chat message. A failure is logged once when it starts (or its text changes), further failures only
+  at debug level, recovery once. The state is shown in the BI options' status line.
+- Whether an event is queued is decided when it is recorded (`BiSessionTracker.isTracking()`), not when the line is
+  written, so the `session.end` written when BI is turned off is still queued.
 
 ### Session cache vs existing local stores
 
@@ -450,6 +471,13 @@ The dashboard must show periods in which BI was off (or nothing was recorded) as
   `session.end` whose start was lost covers the session from its first event (only as the session's first interval).
   For a profile filter, intervals are cut to the parts of the session in which that profile's events occur (an event
   without a profile belongs to the profile before it, at the session start to the first profile after it).
+- The mod writes the simplest case (T005): each `sessionId` has at most one `session.start` and one `session.end`; a new id starts on joining SkyBlock
+  (`JOIN`) and on turning BI on while on SkyBlock (`BI_ON`). So the tracked interval of a `sessionId` is
+  `[session.start, session.end]` (or its last event). `BiSessionCache` is scoped to the SkyBlock join..quit and is
+  not reset by `BI_ON`.
+- `time.active` (`SPAN`, `key` = island mode): time on SkyBlock while not AFK (`AfkTracker`; it needs a minute without
+  movement, so that minute still counts), tick gaps over 1 s skipped. Emitted every 5 minutes, on an island change,
+  and before `session.end`; active time before `BI_ON` stays in the session cache only.
 - The backend derives tracked intervals per player and profile from these markers and returns them from
   `GET /stats/coverage`. Charts shade everything outside them as "not tracked"; totals for a range say how much of
   the range was tracked.
@@ -504,6 +532,11 @@ what was tracked before BI. The files themselves are not changed, renamed or del
 
 - Runs once per player UUID after the first successful login with BI on. A done flag is stored per player in
   `RepositoryRegistry.KEY_VALUE_REPOSITORY` (`bi.migrated.<playerUuid>`), set only after the backend accepted the batch.
+  Its value is the comma-separated names of the imports already done (`LegacyImport.name()`, e.g. `profit,bazaar`), so
+  an import added in a later version (T007-T009 land separately and every `development` push ships a dev build) still
+  runs once. Imports are registered explicitly in `BiMigration.IMPORTS`; `collect` runs on the client thread, the
+  upload on the uploader thread. `BiMigration.importEventId(playerUuid, what)` and `importSessionId(playerUuid)` give
+  the deterministic ids.
 - Event ids are deterministic: name-based UUID (v3) of `"skysens-import|" + playerUuid + "|" + what`, so a retry or a
   second install can't import twice.
 - `source = import`, `occurredAt` = the import time (the files have no per-event times; `ActivityTracker.json`
@@ -549,7 +582,7 @@ These become permanent with the first release that contains them. Never rename; 
 | Attribute keys | Every string in `AttributeKeys` |
 | `EventKind` constants | `DELTA`, `SNAPSHOT`, `SPAN`, `MARK` |
 | Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb` |
-| Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl`, key-value entries `bi.migrated.<playerUuid>` |
+| Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl`, key-value entries `bi.migrated.<playerUuid>` and the import names stored in them |
 | Auth | `JoinHash` prefix `skysens-bi-v1` (changing it breaks login between old mods and a new backend) |
 | API | `/api/v1/...` paths and JSON field names of the shared DTOs |
 | Database | Table and column names (changed only through Flyway migrations) |

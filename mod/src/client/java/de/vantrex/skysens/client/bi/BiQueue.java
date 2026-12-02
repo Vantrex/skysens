@@ -1,0 +1,379 @@
+package de.vantrex.skysens.client.bi;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import de.vantrex.skysens.shared.bi.event.EventLimits;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
+
+/**
+ * The on-disk upload queue: {@code config/skysens/bi/queue/<playerUuid>/<segmentStartMillis>.jsonl}, one JSON event
+ * per line. Append-only, so it is not a {@code RepositoryRegistry} repository. See
+ * {@code docs/architecture/bi.md#upload-queue}.
+ * <ul>
+ *     <li>Lines are appended on the queue's own daemon thread ("SkySens BI Queue"), never on the client thread, and
+ *     flushed after every line, so a crash loses at most the line being written.</li>
+ *     <li>The open segment is closed after {@link #MAX_EVENTS_PER_SEGMENT} events or {@link #MAX_SEGMENT_AGE_MS}.
+ *     Only closed segments are uploaded. Segments left over from an earlier run are closed.</li>
+ *     <li>The queue keeps the lines opaque: it only checks that a line is a JSON object, so its format is the
+ *     shared {@code EventDto}'s JSON and nothing else.</li>
+ * </ul>
+ * File operations are synchronized on this object; they are short (one line, one directory listing).
+ */
+public final class BiQueue {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("skysens");
+
+    /** A segment is closed after this many events (one segment is one upload batch). */
+    static final int MAX_EVENTS_PER_SEGMENT = EventLimits.MAX_BATCH_EVENTS;
+    /** ... or when it is this old. */
+    static final long MAX_SEGMENT_AGE_MS = 60_000L;
+    private static final String SUFFIX = ".jsonl";
+    private static final Pattern SEGMENT_NAME = Pattern.compile("\\d{1,19}\\.jsonl");
+    private static final Pattern ACCOUNT_DIR = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+
+    private final Path root;
+    private final Runnable onSegmentClosed;
+    private final ScheduledExecutorService thread = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread t = new Thread(runnable, "SkySens BI Queue");
+        t.setDaemon(true);
+        return t;
+    });
+
+    // guarded by this
+    private @Nullable UUID openAccount;
+    private @Nullable Path openPath;
+    private @Nullable BufferedWriter openWriter;
+    private int openCount;
+    private long openedAt;
+
+    /**
+     * @param root            the queue directory ({@code config/skysens/bi/queue})
+     * @param onSegmentClosed called (on the queue thread) whenever a segment was closed, to wake the uploader
+     */
+    BiQueue(@NotNull Path root, @NotNull Runnable onSegmentClosed) {
+        this.root = root;
+        this.onSegmentClosed = onSegmentClosed;
+        this.thread.scheduleWithFixedDelay(this::closeIfDue, 5, 5, TimeUnit.SECONDS);
+    }
+
+    /** Appends a line to the account's open segment, asynchronously. Never blocks the caller. */
+    void submit(@NotNull UUID account, @NotNull String jsonLine) {
+        try {
+            thread.execute(() -> append(account, jsonLine));
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            // shutting down: the line is lost, like a crash at that moment
+        }
+    }
+
+    /** Closes the open segment soon (on the queue thread), e.g. before an upload on quit. */
+    void closeSoon() {
+        try {
+            thread.execute(this::closeOpen);
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // already shut down
+        }
+    }
+
+    /**
+     * Writes the pending lines, closes the open segment and stops the queue thread, waiting at most
+     * {@code timeoutMs}. Called on game shutdown; only local disk work, so it is quick.
+     */
+    void shutdown(long timeoutMs) {
+        try {
+            thread.execute(this::closeOpen);
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            return;
+        }
+        thread.shutdown();
+        try {
+            if (!thread.awaitTermination(timeoutMs, TimeUnit.MILLISECONDS)) {
+                LOGGER.warn("[SkySens] BI queue did not finish writing within {} ms", timeoutMs);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private synchronized void append(UUID account, String line) {
+        try {
+            if (openWriter != null && !account.equals(openAccount)) {
+                closeOpen();
+            }
+            if (openWriter == null) {
+                open(account);
+            }
+            openWriter.write(line);
+            openWriter.write('\n');
+            openWriter.flush();
+            openCount++;
+            if (openCount >= MAX_EVENTS_PER_SEGMENT) {
+                closeOpen();
+            }
+        } catch (IOException e) {
+            LOGGER.warn("[SkySens] Could not write to the BI queue ({}), event dropped", e.toString());
+            closeQuietly();
+        }
+    }
+
+    private void open(UUID account) throws IOException {
+        final Path dir = accountDir(account);
+        Files.createDirectories(dir);
+        long start = System.currentTimeMillis();
+        Path path = dir.resolve(start + SUFFIX);
+        while (Files.exists(path)) {
+            path = dir.resolve(++start + SUFFIX);
+        }
+        openWriter = Files.newBufferedWriter(path, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW,
+                StandardOpenOption.WRITE);
+        openPath = path;
+        openAccount = account;
+        openCount = 0;
+        openedAt = System.currentTimeMillis();
+    }
+
+    private synchronized void closeIfDue() {
+        if (openWriter != null && System.currentTimeMillis() - openedAt >= MAX_SEGMENT_AGE_MS) {
+            closeOpen();
+        }
+    }
+
+    private synchronized void closeOpen() {
+        if (openWriter == null) {
+            return;
+        }
+        final boolean empty = openCount == 0;
+        final Path path = openPath;
+        closeQuietly();
+        if (empty && path != null) {
+            try {
+                Files.deleteIfExists(path);
+            } catch (IOException ignored) {
+                // an empty file is skipped by the uploader anyway
+            }
+            return;
+        }
+        try {
+            onSegmentClosed.run();
+        } catch (RuntimeException e) {
+            LOGGER.warn("[SkySens] BI segment listener failed", e);
+        }
+    }
+
+    private void closeQuietly() {
+        try {
+            if (openWriter != null) {
+                openWriter.close();
+            }
+        } catch (IOException e) {
+            LOGGER.warn("[SkySens] Could not close a BI queue segment ({})", e.toString());
+        }
+        openWriter = null;
+        openPath = null;
+        openAccount = null;
+        openCount = 0;
+    }
+
+    // ------------------------------------------------------------------ reading (uploader thread)
+
+    /** Closed segments of one account, oldest first. */
+    synchronized List<Path> closedSegments(@NotNull UUID account) {
+        final List<Path> segments = new ArrayList<>();
+        final Path dir = accountDir(account);
+        if (!Files.isDirectory(dir)) {
+            return segments;
+        }
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
+            for (Path path : stream) {
+                if (SEGMENT_NAME.matcher(path.getFileName().toString()).matches() && !path.equals(openPath)) {
+                    segments.add(path);
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.debug("[SkySens] Could not list the BI queue {}", dir, e);
+        }
+        segments.sort(Comparator.comparingLong(BiQueue::startMillis));
+        return segments;
+    }
+
+    /**
+     * The JSON object lines of a segment. Blank lines are ignored; a line that is not a JSON object (e.g. cut off by
+     * a crash) is skipped and logged.
+     */
+    static List<String> readEvents(@NotNull Path segment) throws IOException {
+        final List<String> events = new ArrayList<>();
+        int malformed = 0;
+        for (String line : Files.readAllLines(segment, StandardCharsets.UTF_8)) {
+            final String trimmed = line.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            try {
+                final JsonElement element = JsonParser.parseString(trimmed);
+                if (element.isJsonObject()) {
+                    events.add(trimmed);
+                    continue;
+                }
+            } catch (JsonParseException ignored) {
+                // counted below
+            }
+            malformed++;
+        }
+        if (malformed > 0) {
+            LOGGER.warn("[SkySens] Skipped {} malformed line(s) in BI queue segment {}", malformed, segment.getFileName());
+        }
+        return events;
+    }
+
+    /** Deletes an uploaded (or unusable) closed segment. */
+    synchronized void delete(@NotNull Path segment) {
+        if (segment.equals(openPath)) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(segment);
+        } catch (IOException e) {
+            LOGGER.warn("[SkySens] Could not delete BI queue segment {} ({})", segment.getFileName(), e.toString());
+        }
+    }
+
+    /**
+     * Writes {@code lines} as new closed segments right after {@code segment} (used to split a segment the backend
+     * found too large) and deletes the original.
+     */
+    synchronized void split(@NotNull Path segment, @NotNull List<List<String>> parts) throws IOException {
+        long start = startMillis(segment);
+        final Path dir = segment.getParent();
+        final List<Path> written = new ArrayList<>();
+        try {
+            for (List<String> part : parts) {
+                Path path;
+                do {
+                    path = dir.resolve(++start + SUFFIX);
+                } while (Files.exists(path));
+                Files.write(path, part, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
+                written.add(path);
+            }
+        } catch (IOException e) {
+            for (Path path : written) {
+                Files.deleteIfExists(path);
+            }
+            throw e;
+        }
+        Files.deleteIfExists(segment);
+    }
+
+    // ------------------------------------------------------------------ size and cap
+
+    /** Bytes and segment count of one account's queue (including the open segment). */
+    synchronized long[] size(@NotNull UUID account) {
+        long bytes = 0;
+        int count = 0;
+        final Path dir = accountDir(account);
+        if (Files.isDirectory(dir)) {
+            try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
+                for (Path path : stream) {
+                    if (SEGMENT_NAME.matcher(path.getFileName().toString()).matches()) {
+                        bytes += sizeOf(path);
+                        count++;
+                    }
+                }
+            } catch (IOException e) {
+                LOGGER.debug("[SkySens] Could not list the BI queue {}", dir, e);
+            }
+        }
+        return new long[]{bytes, count};
+    }
+
+    /**
+     * Drops the oldest closed segments of all accounts until the whole queue is at most {@code limitBytes}.
+     *
+     * @return how many segments were dropped
+     */
+    synchronized int enforceLimit(long limitBytes) {
+        if (!Files.isDirectory(root)) {
+            return 0;
+        }
+        final List<Path> all = new ArrayList<>();
+        long total = 0;
+        try (DirectoryStream<Path> accounts = Files.newDirectoryStream(root)) {
+            for (Path dir : accounts) {
+                if (!Files.isDirectory(dir) || !ACCOUNT_DIR.matcher(dir.getFileName().toString()).matches()) {
+                    continue;
+                }
+                try (DirectoryStream<Path> segments = Files.newDirectoryStream(dir)) {
+                    for (Path path : segments) {
+                        if (SEGMENT_NAME.matcher(path.getFileName().toString()).matches()) {
+                            total += sizeOf(path);
+                            if (!path.equals(openPath)) {
+                                all.add(path);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.debug("[SkySens] Could not list the BI queue", e);
+            return 0;
+        }
+        if (total <= limitBytes) {
+            return 0;
+        }
+        all.sort(Comparator.comparingLong(BiQueue::startMillis));
+        int dropped = 0;
+        for (Path path : all) {
+            if (total <= limitBytes) {
+                break;
+            }
+            final long size = sizeOf(path);
+            try {
+                Files.deleteIfExists(path);
+                total -= size;
+                dropped++;
+            } catch (IOException e) {
+                LOGGER.warn("[SkySens] Could not drop BI queue segment {} ({})", path.getFileName(), e.toString());
+            }
+        }
+        return dropped;
+    }
+
+    private Path accountDir(UUID account) {
+        return root.resolve(account.toString());
+    }
+
+    private static long sizeOf(Path path) {
+        try {
+            return Files.size(path);
+        } catch (IOException e) {
+            return 0;
+        }
+    }
+
+    static long startMillis(Path segment) {
+        final String name = segment.getFileName().toString();
+        try {
+            return Long.parseLong(name.substring(0, name.length() - SUFFIX.length()));
+        } catch (NumberFormatException | IndexOutOfBoundsException e) {
+            return Long.MAX_VALUE;
+        }
+    }
+}

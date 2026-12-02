@@ -28,6 +28,8 @@ public class LocationService {
 
     private SkyblockLocationEnum currentLocation;
     private Zone<?> currentZone;
+    /** Hypixel Mod API {@code mode} of the current server ("dynamic", "mining_3", ...), null when unknown. */
+    private @Nullable String currentMode;
     private final SkysensClient skysens;
     private int zoneCheckTicksDown = 1;
     private String lastUnknownArea;
@@ -115,6 +117,7 @@ public class LocationService {
     }
 
     public void handleLocationUpdate(@Nullable String map, @Nullable String mode) {
+        this.currentMode = mode;
         if (map == null && mode == null) {
             this.currentLocation = null;
             return;

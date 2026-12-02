@@ -1,5 +1,6 @@
 package de.vantrex.skysens.client.ui.widget;
 
+import de.vantrex.skysens.client.config.annotation.LiveDescription;
 import de.vantrex.skysens.client.ui.model.OptionNode;
 import de.vantrex.skysens.client.ui.render.RenderUtil;
 import de.vantrex.skysens.client.ui.render.Theme;
@@ -7,7 +8,10 @@ import de.vantrex.skysens.client.ui.render.UiText;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorButton;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-/** {@link ConfigEditorButton} on a {@link Runnable} field: a button that runs it. Has no value to reset. */
+/**
+ * {@link ConfigEditorButton} on a {@link Runnable} field: a button that runs it. Has no value to reset. If the
+ * Runnable also implements {@link LiveDescription}, its text replaces the static description (e.g. a status line).
+ */
 public class ButtonWidget extends CardWidget {
 
     private static final int PADDING_X = 8;
@@ -15,6 +19,15 @@ public class ButtonWidget extends CardWidget {
 
     public ButtonWidget(OptionNode node) {
         super(node);
+    }
+
+    @Override
+    protected String description() {
+        if (node.get() instanceof LiveDescription live) {
+            final String text = live.liveDescription();
+            return text == null ? "" : text;
+        }
+        return super.description();
     }
 
     private String label() {
