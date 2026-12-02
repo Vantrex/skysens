@@ -33,10 +33,10 @@ class CrimsonBonusesTest {
 
     @Test
     void keyCostIsRecipePlusDiscountedCoins() {
-        // Fiery: 1.5M coins, 60 Enchanted Red Sand or Mycelium (the cheaper), 2 Nether Stars
-        assertEquals(1_500_000 + 60 * 1000 + 2 * 50_000,
+        // Fiery: 1.5M coins, 40 Enchanted Red Sand or Mycelium (the cheaper), 2 Nether Stars
+        assertEquals(1_500_000 + 40 * 1000 + 2 * 50_000,
                 CrimsonBonuses.keyCost(KuudraTier.FIERY, 0, 1000, 1500, 50_000), 0.001);
-        assertEquals(1_500_000 * 0.8 + 60 * 1000 + 2 * 50_000,
+        assertEquals(1_500_000 * 0.8 + 40 * 1000 + 2 * 50_000,
                 CrimsonBonuses.keyCost(KuudraTier.FIERY, 19130, 1000, 1500, 50_000), 0.001);
         assertEquals(200_000 + 2 * 100 + 2 * 50_000, CrimsonBonuses.keyCost(KuudraTier.BASIC, 0, 100, 100, 50_000), 0.001);
     }

@@ -2,6 +2,7 @@ package de.vantrex.skysens.client.features.dungeon;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -15,10 +16,10 @@ import java.util.regex.Pattern;
 public enum KuudraTier {
 
     BASIC(1, "Basic", 200_000, 2),
-    HOT(2, "Hot", 400_000, 6),
-    BURNING(3, "Burning", 750_000, 20),
-    FIERY(4, "Fiery", 1_500_000, 60),
-    INFERNAL(5, "Infernal", 3_000_000, 120);
+    HOT(2, "Hot", 400_000, 4),
+    BURNING(3, "Burning", 750_000, 16),
+    FIERY(4, "Fiery", 1_500_000, 40),
+    INFERNAL(5, "Infernal", 3_000_000, 80);
 
     private static final Pattern ENTERED = Pattern.compile("^(?:\\[[^\\]]+\\] )?(\\w+) entered Kuudra's Hollow, (\\w+) Tier!$");
     private static final Pattern KEY = Pattern.compile("^(\\w+) Kuudra Key$");
@@ -35,7 +36,7 @@ public enum KuudraTier {
         this.keyMaterials = keyMaterials;
     }
 
-    /** Coins the Emissary asks for this tier's key before the reputation discount (wiki "Kuudra Keys"). */
+    /** Coins the Emissary asks for this tier's key before the reputation discount (NEU repo, Emissary npc_shop recipes). */
     public long keyCoins() {
         return this.keyCoins;
     }
@@ -72,6 +73,25 @@ public enum KuudraTier {
     public static @Nullable KuudraTier ofKey(String keyName) {
         final Matcher matcher = KEY.matcher(keyName.trim());
         return matcher.matches() ? byName(matcher.group(1)) : null;
+    }
+
+    /**
+     * The tier named by the lore of a Kuudra chest's info item (slot 49): a line with "kuudra" and the tier name,
+     * e.g. "Fiery Tier Kuudra" or "Infernal Kuudra Key". Other lines (and lines other mods add) don't count. Null if none.
+     */
+    public static @Nullable KuudraTier ofInfoLore(List<String> lore) {
+        for (final String line : lore) {
+            final String lower = line.toLowerCase(Locale.ROOT);
+            if (!lower.contains("kuudra")) {
+                continue;
+            }
+            for (final KuudraTier tier : values()) {
+                if (lower.contains(tier.displayName.toLowerCase(Locale.ROOT))) {
+                    return tier;
+                }
+            }
+        }
+        return null;
     }
 
     /**

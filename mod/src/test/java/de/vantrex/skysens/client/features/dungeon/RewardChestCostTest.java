@@ -31,4 +31,16 @@ class RewardChestCostTest {
     void loreWithoutCostIsNotACost() {
         assertNull(RewardChestFeature.readCost(List.of("Contents", "Crimson Essence x100", "Click to open!")));
     }
+
+    @Test
+    void freeChestCostIsCaseInsensitive() {
+        assertEquals(List.of(), RewardChestFeature.readCost(List.of("Cost", "Free", "Click to open!")).keys());
+    }
+
+    @Test
+    void tierFromInfoItemLore() {
+        assertEquals(KuudraTier.INFERNAL, KuudraTier.ofInfoLore(List.of("Bazaar Buy Price: 5 Coins", "Infernal Tier Kuudra")));
+        assertEquals(KuudraTier.HOT, KuudraTier.ofInfoLore(List.of("Hot Kuudra Key")));
+        assertNull(KuudraTier.ofInfoLore(List.of("Fiery Sword", "Click to open!")));
+    }
 }
