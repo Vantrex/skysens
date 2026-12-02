@@ -1,0 +1,865 @@
+package de.vantrex.skysens.client.features.bi.dashboard;
+
+import de.vantrex.skysens.client.bi.BiQueryService;
+import de.vantrex.skysens.client.bi.BiQueryService.Problem;
+import de.vantrex.skysens.client.bi.BiQueryService.QueryException;
+import de.vantrex.skysens.client.bi.BiRecorder;
+import de.vantrex.skysens.client.bi.BiStatus;
+import de.vantrex.skysens.client.config.SkysensConfig;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Block;
+import de.vantrex.skysens.client.skyblock.player.ProfileService;
+import de.vantrex.skysens.client.ui.SkysensConfigScreen;
+import de.vantrex.skysens.client.ui.render.RenderUtil;
+import de.vantrex.skysens.client.ui.render.Theme;
+import de.vantrex.skysens.client.ui.render.UiScale;
+import de.vantrex.skysens.client.ui.render.UiText;
+import de.vantrex.skysens.client.ui.widget.ConfirmButtons;
+import de.vantrex.skysens.client.ui.widget.OptionWidget;
+import de.vantrex.skysens.shared.bi.api.ProfileDto;
+import de.vantrex.skysens.shared.bi.api.QueryParams;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * The in-game BI dashboard ({@code /skysens bi}). Same window, sidebar and theme as the config screen: the tabs in
+ * the sidebar, the upload status and "Delete my data..." in its footer, range and profile above the content.
+ * <p>
+ * Every number comes from the backend through {@link BiQueryService} (requests run off the client thread; this
+ * screen only polls futures), except the "Session" range, which reads the local {@code BiSessionCache} and says so.
+ * The screen never blocks: with BI off, the backend down or no login it shows that state instead of data.
+ * It only displays: nothing here sends anything to Hypixel.
+ */
+public final class BiDashboardScreen extends Screen {
+
+    private static final int NAV_ITEM_H = 20;
+    private static final int NAV_TOP_OFFSET = 46;
+    private static final int FOOTER_H = 56;
+    private static final int TOOLBAR_H = 18;
+    private static final int PROFILE_W = 140;
+    private static final int SCROLLBAR_W = 3;
+    private static final int DIALOG_W = 280;
+    private static final int DIALOG_PAD = 12;
+    private static final int DIALOG_BTN_H = 18;
+    private static final long DELETE_DELAY_MS = 5_000L;
+    /** How often the session view re-reads the local cache. */
+    private static final long LOCAL_REFRESH_MS = 1_000L;
+    /** How often a state that needs no network (BI off, no login, bad URL) is checked again. */
+    private static final long CHEAP_RETRY_MS = 2_000L;
+    /** How often an unreachable backend is asked again on its own (Retry asks at once). */
+    private static final long UNREACHABLE_RETRY_MS = 30_000L;
+
+    // remembered across openings
+    private static DashboardTabs lastTab = DashboardTabs.OVERVIEW;
+    private static DashboardRange lastRange = DashboardRange.WEEK;
+    /** Selected profile: a profile UUID, {@code "unknown"}, or null = all profiles. */
+    private static @Nullable String lastProfile;
+    private static boolean profileChosen;
+
+    private final @Nullable Screen parent;
+    private final BlockRenderer.Tooltip tooltip = new BlockRenderer.Tooltip();
+    private final List<Hit> hits = new ArrayList<>();
+
+    private DashboardTabs tab = lastTab;
+    private DashboardRange range = lastRange;
+    private @Nullable String profile = lastProfile;
+
+    private @Nullable CompletableFuture<List<ProfileDto>> profiles;
+    private @Nullable DashboardData.Load load;
+    private long loadStartedAt;
+    private @Nullable List<Block> blocks;
+    private long blocksBuiltAt;
+    private @Nullable QueryException problem;
+
+    private boolean profileMenuOpen;
+    private boolean deleteOpen;
+    private long deleteOpenedAt;
+    private @Nullable CompletableFuture<Long> deleting;
+    private @Nullable String deleteResult;
+    private boolean deleteFailed;
+
+    // geometry (virtual units, see UiScale)
+    private int sw, sh;
+    private int winX, winY, winW, winH;
+    private int sidebarW;
+    private int vx, vy, vw, vh;
+    private int toolbarY;
+
+    private float scroll;
+    private float scrollTarget;
+    private float maxScroll;
+    private long lastFrame = -1;
+
+    /** A clickable rectangle of the last frame. */
+    private record Hit(int x, int y, int w, int h, Runnable action) {
+        boolean contains(double mx, double my) {
+            return RenderUtil.inside(mx, my, x, y, w, h);
+        }
+    }
+
+    private BiDashboardScreen(@Nullable Screen parent, boolean confirmDelete) {
+        super(Component.literal("SkySens BI"));
+        this.parent = parent;
+        Theme.loadFromConfig();
+        UiText.loadFromConfig();
+        if (confirmDelete) {
+            openDelete();
+        }
+    }
+
+    /** Opens the dashboard on the client thread; {@code confirmDelete} opens the delete confirmation right away. */
+    public static void open(boolean confirmDelete) {
+        final Minecraft client = Minecraft.getInstance();
+        client.schedule(() -> {
+            final Screen current = client.gui.screen();
+            if (current instanceof BiDashboardScreen dashboard) {
+                if (confirmDelete) {
+                    dashboard.openDelete();
+                }
+                return;
+            }
+            final Screen parent = current instanceof ChatScreen ? null : current;
+            client.gui.setScreen(new BiDashboardScreen(parent, confirmDelete));
+        });
+    }
+
+    // ------------------------------------------------------------------ lifecycle
+
+    @Override
+    protected void init() {
+        UiScale.begin();
+        sw = UiScale.width();
+        sh = UiScale.height();
+        winW = Math.min(sw - 32, 820);
+        winH = Math.min(sh - 32, 460);
+        winX = (sw - winW) / 2;
+        winY = (sh - winH) / 2;
+        sidebarW = Mth.clamp(winW / 4, 100, Theme.SIDEBAR_WIDTH);
+        vx = winX + 2 + sidebarW;
+        toolbarY = winY + Theme.HEADER_HEIGHT + 9;
+        vy = toolbarY + TOOLBAR_H + 8;
+        vw = winX + winW - 1 - vx;
+        vh = winY + winH - 1 - vy;
+        // also runs when coming back from the BI options: BI or the backend URL may have changed (results are
+        // cached, so this costs no request when nothing changed)
+        load = null;
+        blocks = null;
+        profiles = null;
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public boolean shouldCloseOnEsc() {
+        return false;
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
+
+    @Override
+    public void removed() {
+        lastTab = tab;
+        lastRange = range;
+        lastProfile = profile;
+        UiScale.end();
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        Theme.update();
+        super.extractBackground(g, mouseX, mouseY, partialTick);
+        g.fill(0, 0, width, height, Theme.BACKDROP);
+    }
+
+    // ------------------------------------------------------------------ data
+
+    private @Nullable BiQueryService queries() {
+        return BiRecorder.getInstance().queries();
+    }
+
+    /** Starts (or keeps) the requests for the current tab, range and profile; never waits. */
+    private void updateData() {
+        final long now = System.currentTimeMillis();
+        if (tab == DashboardTabs.COOP) {
+            if (blocks == null) {
+                final List<Block> out = new ArrayList<>();
+                tab.build(new DashboardData.LocalView(BiRecorder.getInstance().cache()), range, out);
+                blocks = out;
+                problem = null;
+            }
+            return;
+        }
+        if (range.local()) {
+            if (blocks == null || now - blocksBuiltAt > LOCAL_REFRESH_MS) {
+                blocks = tab.blocks(new DashboardData.LocalView(BiRecorder.getInstance().cache()), range);
+                blocksBuiltAt = now;
+                problem = null;
+            }
+            return;
+        }
+        final BiQueryService queries = queries();
+        if (queries == null) {
+            return;
+        }
+        if (profiles == null || (profiles.isCompletedExceptionally() && now - loadStartedAt > CHEAP_RETRY_MS)) {
+            profiles = queries.profiles();
+        }
+        if (load == null) {
+            load = new DashboardData.Load(queries, range, profile, tab.needs(), now);
+            loadStartedAt = now;
+        }
+        final DashboardData.State state = load.poll();
+        if (state.loading()) {
+            return;
+        }
+        if (state.problem() != null) {
+            problem = state.problem();
+            blocks = null;
+            final long wait = problem.problem() == Problem.UNREACHABLE || problem.problem() == Problem.REFUSED
+                    ? UNREACHABLE_RETRY_MS : CHEAP_RETRY_MS;
+            if (now - loadStartedAt > wait) {
+                load = null; // failures are not cached: the next frame asks again
+            }
+            return;
+        }
+        if (blocks == null || problem != null) {
+            problem = null;
+            blocks = tab.blocks(Objects.requireNonNull(state.view()), range);
+        }
+    }
+
+    /** Forget the shown data and load again (tab, range or profile changed, or Refresh). */
+    private void reload() {
+        load = null;
+        blocks = null;
+        problem = null;
+        scroll = scrollTarget = 0;
+    }
+
+    private void refresh() {
+        final BiQueryService queries = queries();
+        if (queries != null) {
+            queries.refresh();
+            queries.retryLogin();
+        }
+        profiles = null;
+        reload();
+    }
+
+    private List<ProfileDto> profileList() {
+        final CompletableFuture<List<ProfileDto>> future = profiles;
+        if (future == null || !future.isDone() || future.isCompletedExceptionally()) {
+            return List.of();
+        }
+        final List<ProfileDto> list = future.join();
+        if (!profileChosen && list != null) {
+            // first time: show the profile the player is on, if the backend knows it
+            final String current = ProfileService.getInstance().getCurrentProfileId();
+            profileChosen = true;
+            if (current != null) {
+                for (ProfileDto dto : list) {
+                    if (current.equalsIgnoreCase(dto.profileId())) {
+                        profile = dto.profileId();
+                        reload();
+                        break;
+                    }
+                }
+            }
+        }
+        return list == null ? List.of() : list;
+    }
+
+    private String profileLabel(@Nullable String id) {
+        if (id == null) {
+            return "All profiles";
+        }
+        if (QueryParams.PROFILE_UNKNOWN.equals(id)) {
+            return "Unknown profile";
+        }
+        for (ProfileDto dto : profileList()) {
+            if (id.equals(dto.profileId())) {
+                return dto.name() != null ? dto.name() : id.substring(0, 8);
+            }
+        }
+        return id.substring(0, Math.min(8, id.length()));
+    }
+
+    // ------------------------------------------------------------------ rendering
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int rawMouseX, int rawMouseY, float partialTick) {
+        final float f = UiScale.factor();
+        final int realX = (int) (rawMouseX / f);
+        final int realY = (int) (rawMouseY / f);
+        final boolean modal = deleteOpen || profileMenuOpen;
+        final int mouseX = modal ? -10000 : realX;
+        final int mouseY = modal ? -10000 : realY;
+        Theme.update();
+        updateData();
+        updateScroll();
+        hits.clear();
+        tooltip.clear();
+
+        g.pose().pushMatrix();
+        g.pose().scale(f, f);
+        RenderUtil.shadow(g, winX, winY, winW, winH, Theme.WINDOW_RADIUS);
+        RenderUtil.roundedRectWithBorder(g, winX, winY, winW, winH, Theme.WINDOW_RADIUS, Theme.PANEL, Theme.BORDER);
+        renderSidebar(g, mouseX, mouseY);
+        renderHeader(g, mouseX, mouseY);
+        renderToolbar(g, mouseX, mouseY);
+        renderContent(g, mouseX, mouseY);
+        g.pose().popMatrix();
+
+        g.nextStratum();
+        g.pose().pushMatrix();
+        g.pose().scale(f, f);
+        if (!tooltip.lines.isEmpty()) {
+            renderTooltip(g);
+        }
+        if (profileMenuOpen) {
+            hits.clear(); // only the menu reacts
+            renderProfileMenu(g, realX, realY);
+        }
+        if (deleteOpen) {
+            hits.clear();
+            renderDeleteDialog(g, realX, realY);
+        }
+        g.pose().popMatrix();
+    }
+
+    private void updateScroll() {
+        final long now = Util.getMillis();
+        final float dt = lastFrame < 0 ? 16f : Math.min(100f, now - lastFrame);
+        lastFrame = now;
+        final int contentH = blocks == null ? 0
+                : BlockRenderer.heightOf(blocks, vw - 2 * Theme.CONTENT_PADDING) + 2 * Theme.CONTENT_PADDING;
+        maxScroll = Math.max(0, contentH - vh);
+        scrollTarget = Mth.clamp(scrollTarget, 0, maxScroll);
+        final float k = 1f - (float) Math.pow(0.001, dt / 250f);
+        scroll += (scrollTarget - scroll) * k;
+        if (Math.abs(scrollTarget - scroll) < 0.5f) {
+            scroll = scrollTarget;
+        }
+    }
+
+    private void renderSidebar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        final int sx = winX + 1;
+        if (Theme.style().sidebarBlock()) {
+            RenderUtil.roundedRect(g, sx, winY + 1, sidebarW, winH - 2, Math.max(0, Theme.WINDOW_RADIUS - 1),
+                    Theme.SIDEBAR, true, false, true, false);
+        }
+        RenderUtil.rect(g, sx + sidebarW, winY + 1, 1, winH - 2, lineColour());
+        UiText.drawBrand(g, "SkySens", sx + 12, winY + 11, UiText.Weight.DISPLAY);
+        UiText.draw(g, "BI Dashboard", sx + 12, winY + 28, Theme.TEXT_FAINT);
+
+        final int navX = sx + 6;
+        final int navW = sidebarW - 12;
+        int iy = winY + NAV_TOP_OFFSET;
+        for (DashboardTabs t : DashboardTabs.values()) {
+            final boolean active = t == tab;
+            final boolean hover = RenderUtil.inside(mouseX, mouseY, navX, iy, navW, NAV_ITEM_H);
+            if (active) {
+                RenderUtil.roundedRect(g, navX, iy, navW, NAV_ITEM_H, 4, Theme.ACCENT_SOFT);
+                RenderUtil.roundedRect(g, navX, iy + 3, 2, NAV_ITEM_H - 6, 1, Theme.ACCENT);
+            } else if (hover) {
+                RenderUtil.roundedRect(g, navX, iy, navW, NAV_ITEM_H, 4, Theme.HOVER_OVERLAY);
+            }
+            final UiText.Weight weight = active ? UiText.Weight.SEMIBOLD : UiText.Weight.REGULAR;
+            UiText.draw(g, UiText.ellipsize(t.title(), navW - 14, weight), navX + 8,
+                    iy + (NAV_ITEM_H - UiText.lineHeight()) / 2 + 1, active || hover ? Theme.TEXT : Theme.TEXT_MUTED,
+                    weight);
+            hits.add(new Hit(navX, iy, navW, NAV_ITEM_H, () -> selectTab(t)));
+            iy += NAV_ITEM_H + 2;
+        }
+
+        // footer: upload status, then "Delete my data..."
+        final int fy = winY + winH - 1 - FOOTER_H;
+        RenderUtil.rect(g, sx + 8, fy, sidebarW - 16, 1, lineColour());
+        final BiStatus status = BiRecorder.getInstance().status();
+        final BiStatus.State state = status.state();
+        RenderUtil.circle(g, sx + 15, fy + 11, 3, statusColour(state));
+        UiText.draw(g, UiText.ellipsize(state.label(), sidebarW - 34), sx + 22, fy + 7, Theme.TEXT_MUTED);
+        String detail = "Queue " + BiStatus.bytes(status.queueBytes());
+        if (state == BiStatus.State.UNREACHABLE || state == BiStatus.State.LOGIN_FAILED) {
+            final long retry = status.nextRetryAt() - System.currentTimeMillis();
+            if (retry > 0) {
+                detail += ", retry " + Format.duration(retry + 999);
+            }
+        } else if (status.lastUploadAt() > 0) {
+            detail += ", sent " + Format.duration(System.currentTimeMillis() - status.lastUploadAt()) + " ago";
+        }
+        UiText.draw(g, UiText.ellipsize(detail, sidebarW - 26), sx + 12, fy + 20, Theme.TEXT_FAINT);
+        final String delete = "Delete my data...";
+        final int dw = UiText.width(delete);
+        final int dx = sx + (sidebarW - dw) / 2;
+        final int dy = fy + 38;
+        final boolean hover = RenderUtil.inside(mouseX, mouseY, dx - 4, dy - 3, dw + 8, 14);
+        UiText.draw(g, delete, dx, dy, hover ? Theme.DANGER : Theme.TEXT_FAINT);
+        hits.add(new Hit(dx - 4, dy - 3, dw + 8, 14, this::openDelete));
+    }
+
+    private static int statusColour(BiStatus.State state) {
+        return switch (state) {
+            case UP_TO_DATE, UPLOADING -> 0xFF4CC38A;
+            case UNREACHABLE, LOGIN_FAILED, INVALID_URL -> Theme.DANGER;
+            case OFF -> Theme.TEXT_FAINT;
+            case STARTING, LOGGING_IN -> 0xFFE0B04A;
+        };
+    }
+
+    private void renderHeader(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        final int hx = vx + Theme.CONTENT_PADDING;
+        final String refresh = "Refresh";
+        final int bw = UiText.width(refresh) + 16;
+        final int bx = winX + winW - 12 - bw;
+        final int by = winY + (Theme.HEADER_HEIGHT - 18) / 2;
+        final int maxText = Math.max(40, bx - 12 - hx);
+        UiText.draw(g, UiText.ellipsize(tab.title(), maxText, UiText.Weight.DISPLAY), hx, winY + 8, Theme.TEXT,
+                UiText.Weight.DISPLAY);
+        UiText.draw(g, UiText.ellipsize(tab.description(), maxText), hx, winY + 26, Theme.TEXT_MUTED);
+        if (!range.local() && tab != DashboardTabs.COOP) {
+            button(g, bx, by, bw, 18, refresh, false, mouseX, mouseY, this::refresh);
+        }
+        RenderUtil.rect(g, vx, winY + Theme.HEADER_HEIGHT, vw, 1, lineColour());
+    }
+
+    /** Range segments on the left, the profile dropdown on the right. */
+    private void renderToolbar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        int x = vx + Theme.CONTENT_PADDING;
+        final DashboardRange[] ranges = DashboardRange.values();
+        int total = 0;
+        for (DashboardRange r : ranges) {
+            total += UiText.width(r.label()) + 14;
+        }
+        RenderUtil.roundedRect(g, x, toolbarY, total + 4, TOOLBAR_H, 5, Theme.INPUT);
+        int sx = x + 2;
+        for (DashboardRange r : ranges) {
+            final int w = UiText.width(r.label()) + 14;
+            final boolean active = r == range;
+            final boolean hover = RenderUtil.inside(mouseX, mouseY, sx, toolbarY + 2, w, TOOLBAR_H - 4);
+            if (active) {
+                RenderUtil.roundedRect(g, sx, toolbarY + 2, w, TOOLBAR_H - 4, 4, Theme.ACCENT_SOFT);
+            } else if (hover) {
+                RenderUtil.roundedRect(g, sx, toolbarY + 2, w, TOOLBAR_H - 4, 4, Theme.HOVER_OVERLAY);
+            }
+            UiText.drawCentered(g, r.label(), sx + w / 2, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1,
+                    active ? Theme.ACCENT : hover ? Theme.TEXT : Theme.TEXT_MUTED,
+                    active ? UiText.Weight.SEMIBOLD : UiText.Weight.REGULAR);
+            hits.add(new Hit(sx, toolbarY, w, TOOLBAR_H, () -> selectRange(r)));
+            sx += w;
+        }
+        if (range.local() || tab == DashboardTabs.COOP) {
+            final String label = range.local() ? "Local, this session" : "Only your own data";
+            UiText.drawRight(g, label, vx + vw - Theme.CONTENT_PADDING,
+                    toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, Theme.TEXT_FAINT);
+            return;
+        }
+        final int pw = Math.min(PROFILE_W, vw - 2 * Theme.CONTENT_PADDING - total - 12);
+        if (pw < 50) {
+            return;
+        }
+        final int px = vx + vw - Theme.CONTENT_PADDING - pw;
+        final boolean hover = RenderUtil.inside(mouseX, mouseY, px, toolbarY, pw, TOOLBAR_H);
+        RenderUtil.inputBox(g, px, toolbarY, pw, TOOLBAR_H, 5, profileMenuOpen || hover, Theme.ACCENT, Theme.BORDER);
+        UiText.draw(g, UiText.ellipsize(profileLabel(profile), pw - 22), px + 7,
+                toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, Theme.TEXT);
+        UiText.drawRight(g, "v", px + pw - 7, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2, Theme.TEXT_MUTED);
+        hits.add(new Hit(px, toolbarY, pw, TOOLBAR_H, () -> profileMenuOpen = true));
+    }
+
+    private void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        final boolean inside = RenderUtil.inside(mouseX, mouseY, vx, vy, vw, vh);
+        final int mx = inside ? mouseX : -10000;
+        final int my = inside ? mouseY : -10000;
+        RenderUtil.scissor(g, vx, vy, vw, vh);
+        final int cx = vx + Theme.CONTENT_PADDING;
+        final int cw = vw - 2 * Theme.CONTENT_PADDING;
+        if (blocks != null && isEmpty() && !range.local()) {
+            renderState(g, mx, my, "No data in this range", "Nothing was tracked for "
+                    + profileLabel(profile).toLowerCase(java.util.Locale.ROOT) + " in "
+                    + range.label().toLowerCase(java.util.Locale.ROOT) + ". Play with BI on, or pick a longer "
+                    + "range. Events are uploaded about once a minute.", false, "Refresh");
+        } else if (blocks != null) {
+            int y = vy + Theme.CONTENT_PADDING - Math.round(scroll);
+            for (Block block : blocks) {
+                final int h = BlockRenderer.height(block, cw);
+                if (y + h >= vy && y <= vy + vh) {
+                    BlockRenderer.render(g, block, cx, y, cw, mx, my, tooltip);
+                }
+                y += h + BlockRenderer.GAP;
+            }
+        } else if (problem != null) {
+            renderProblem(g, mx, my, problem);
+        } else {
+            renderLoading(g, cx, cw);
+        }
+        RenderUtil.unscissor(g);
+        if (maxScroll > 0) {
+            final int th = Math.max(20, (int) ((float) vh * vh / (vh + maxScroll)));
+            final int ty = vy + (int) ((vh - th) * (scroll / maxScroll));
+            RenderUtil.roundedRect(g, vx + vw - SCROLLBAR_W - 2, ty, SCROLLBAR_W, th, 1, Theme.TRACK);
+        }
+    }
+
+    /** Loaded, but the range holds nothing at all (no events, nothing tracked). */
+    private boolean isEmpty() {
+        final DashboardData.Load current = load;
+        if (current == null || tab == DashboardTabs.COOP) {
+            return false;
+        }
+        final DashboardData.State state = current.poll();
+        final DataView view = state.view();
+        return view != null && view.totalsByType().isEmpty() && view.trackedMs() <= 0 && view.beforeBi() == null;
+    }
+
+    private void renderLoading(GuiGraphicsExtractor g, int x, int w) {
+        final float pulse = 0.5f + 0.5f * (float) Math.sin(Util.getMillis() / 260.0);
+        final int colour = RenderUtil.withAlpha(Theme.CARD, 0.55f + 0.45f * pulse);
+        int y = vy + Theme.CONTENT_PADDING;
+        final int kw = (w - 3 * BlockRenderer.GAP) / 4;
+        for (int i = 0; i < 4; i++) {
+            RenderUtil.roundedRect(g, x + i * (kw + BlockRenderer.GAP), y, kw, 50, Theme.CARD_RADIUS, colour);
+        }
+        y += 50 + BlockRenderer.GAP;
+        RenderUtil.roundedRect(g, x, y, w, 140, Theme.CARD_RADIUS, colour);
+        UiText.drawCentered(g, "Loading from the backend...", x + w / 2, y + 66, Theme.TEXT_MUTED);
+    }
+
+    private void renderProblem(GuiGraphicsExtractor g, int mx, int my, QueryException problem) {
+        final BiStatus status = BiRecorder.getInstance().status();
+        switch (problem.problem()) {
+            case BI_OFF -> renderState(g, mx, my, "BI is off",
+                    "Turn on BI in the options to record your SkyBlock economy and time and see the history here. "
+                            + "While BI is off nothing is uploaded. The Session range still shows this session's "
+                            + "totals, counted locally.", true);
+            case INVALID_URL -> renderState(g, mx, my, "Backend URL not valid",
+                    "The Backend URL in the BI options is not a valid http(s) URL.", true);
+            case NOT_LOGGED_IN -> {
+                final String text = switch (status.state()) {
+                    case LOGIN_FAILED -> "The login failed: " + Objects.requireNonNullElse(status.lastError(),
+                            "unknown reason") + ". It is tried again later, or now with Retry.";
+                    case UNREACHABLE -> "The backend can't be reached ("
+                            + Objects.requireNonNullElse(status.lastError(), "no answer")
+                            + "). Your events stay queued on this PC and are uploaded once it is back.";
+                    default -> "Logging in to the backend. This takes a few seconds.";
+                };
+                renderState(g, mx, my, status.state() == BiStatus.State.UNREACHABLE ? "Backend unreachable"
+                        : status.state() == BiStatus.State.LOGIN_FAILED ? "Not logged in" : "Logging in...",
+                        text, false);
+            }
+            case UNREACHABLE -> renderState(g, mx, my, "Backend unreachable",
+                    "The dashboard could not load (" + problem.getMessage() + "). Recording goes on: events stay "
+                            + "queued on this PC and are uploaded once the backend is back.", false);
+            case REFUSED -> renderState(g, mx, my, "The backend refused the request",
+                    problem.getMessage() + ". The backend may be older or newer than this mod.", false);
+        }
+    }
+
+    /** A centred card with a title, a text and buttons (Retry / BI options / Session view). */
+    private void renderState(GuiGraphicsExtractor g, int mx, int my, String title, String text, boolean options) {
+        renderState(g, mx, my, title, text, options, "Retry");
+    }
+
+    private void renderState(GuiGraphicsExtractor g, int mx, int my, String title, String text, boolean options,
+                             String retryLabel) {
+        final int w = Math.min(vw - 40, 320);
+        final List<FormattedCharSequence> lines = UiText.wrap(text, w - 2 * DIALOG_PAD);
+        final int h = DIALOG_PAD + 14 + lines.size() * 10 + 10 + DIALOG_BTN_H + DIALOG_PAD;
+        final int x = vx + (vw - w) / 2;
+        final int y = vy + Math.max(Theme.CONTENT_PADDING, (vh - h) / 3);
+        BlockRenderer.card(g, x, y, w, h);
+        UiText.draw(g, title, x + DIALOG_PAD, y + DIALOG_PAD, Theme.TEXT, UiText.Weight.SEMIBOLD);
+        int ly = y + DIALOG_PAD + 14;
+        for (FormattedCharSequence line : lines) {
+            UiText.drawLine(g, line, x + DIALOG_PAD, ly, Theme.TEXT_MUTED);
+            ly += 10;
+        }
+        final int by = y + h - DIALOG_PAD - DIALOG_BTN_H;
+        int bx = x + DIALOG_PAD;
+        if (options) {
+            bx += button(g, bx, by, -1, DIALOG_BTN_H, "Open BI options", true, mx, my, this::openOptions) + 6;
+        } else {
+            bx += button(g, bx, by, -1, DIALOG_BTN_H, retryLabel, true, mx, my, this::refresh) + 6;
+        }
+        button(g, bx, by, -1, DIALOG_BTN_H, "Show this session (local)", false, mx, my,
+                () -> selectRange(DashboardRange.SESSION));
+    }
+
+    private void renderTooltip(GuiGraphicsExtractor g) {
+        int w = 0;
+        for (String line : tooltip.lines) {
+            w = Math.max(w, UiText.width(line));
+        }
+        w += 12;
+        final int h = tooltip.lines.size() * 10 + 8;
+        int x = tooltip.x + 10;
+        int y = tooltip.y - h - 4;
+        if (x + w > sw - 4) {
+            x = tooltip.x - w - 10;
+        }
+        if (y < 4) {
+            y = tooltip.y + 14;
+        }
+        RenderUtil.roundedRectWithBorder(g, x, y, w, h, 4, Theme.POPOVER, Theme.POPOVER_BORDER);
+        int ly = y + 5;
+        for (int i = 0; i < tooltip.lines.size(); i++) {
+            UiText.draw(g, tooltip.lines.get(i), x + 6, ly, i == 0 ? Theme.TEXT : Theme.TEXT_MUTED,
+                    i == 0 ? UiText.Weight.SEMIBOLD : UiText.Weight.REGULAR);
+            ly += 10;
+        }
+    }
+
+    private void renderProfileMenu(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        final List<String> ids = new ArrayList<>();
+        ids.add(null);
+        for (ProfileDto dto : profileList()) {
+            ids.add(dto.profileId());
+        }
+        ids.add(QueryParams.PROFILE_UNKNOWN);
+        final int itemH = 16;
+        final int w = PROFILE_W + 60;
+        final int x = vx + vw - Theme.CONTENT_PADDING - w;
+        final int y = toolbarY + TOOLBAR_H + 3;
+        final int h = ids.size() * itemH + 6;
+        RenderUtil.shadow(g, x, y, w, h, 5);
+        RenderUtil.roundedRectWithBorder(g, x, y, w, h, 5, Theme.POPOVER, Theme.POPOVER_BORDER);
+        int iy = y + 3;
+        for (String id : ids) {
+            final boolean hover = RenderUtil.inside(mouseX, mouseY, x + 3, iy, w - 6, itemH);
+            final boolean selected = Objects.equals(id, profile);
+            if (hover) {
+                RenderUtil.roundedRect(g, x + 3, iy, w - 6, itemH, 3, Theme.HOVER_OVERLAY);
+            }
+            String label = profileLabel(id);
+            if (QueryParams.PROFILE_UNKNOWN.equals(id)) {
+                label += " (imported, no profile)";
+            }
+            UiText.draw(g, UiText.ellipsize(label, w - 16), x + 9, iy + (itemH - UiText.lineHeight()) / 2 + 1,
+                    selected ? Theme.ACCENT : Theme.TEXT, selected ? UiText.Weight.SEMIBOLD : UiText.Weight.REGULAR);
+            hits.add(new Hit(x + 3, iy, w - 6, itemH, () -> selectProfile(id)));
+            iy += itemH;
+        }
+        if (profiles != null && !profiles.isDone()) {
+            UiText.drawRight(g, "loading...", x + w - 8, y + 3 + (itemH - UiText.lineHeight()) / 2 + 1,
+                    Theme.TEXT_FAINT);
+        }
+    }
+
+    private void renderDeleteDialog(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        g.fill(0, 0, sw, sh, 0x66000000);
+        final String origin = Objects.requireNonNullElse(SkysensConfig.getInstance().biCategory.backendUrl, "");
+        final String text;
+        if (deleting != null && !deleting.isDone()) {
+            text = "Deleting your data on " + origin + "...";
+        } else if (deleteResult != null) {
+            text = deleteResult;
+        } else {
+            text = "This deletes all your BI data on " + origin + ": every profile, all history. Events still "
+                    + "waiting in the upload queue on this PC are deleted too, so they are not uploaded later. "
+                    + "This can't be undone.\n\n!profit, the bazaar overlay and other local stats are not affected. "
+                    + (SkysensConfig.getInstance().biCategory.enabled
+                    ? "BI stays on and records from now on."
+                    : "BI is off: SkySens logs in once to send the delete request.");
+        }
+        final int w = Math.min(DIALOG_W, sw - 40);
+        final List<FormattedCharSequence> lines = new ArrayList<>();
+        for (String paragraph : text.split("\n", -1)) {
+            lines.addAll(paragraph.isEmpty() ? List.of(FormattedCharSequence.EMPTY)
+                    : UiText.wrap(paragraph, w - 2 * DIALOG_PAD));
+        }
+        final int h = DIALOG_PAD + 16 + lines.size() * 10 + 12 + DIALOG_BTN_H + DIALOG_PAD;
+        final int x = (sw - w) / 2;
+        final int y = (sh - h) / 2;
+        final int[] panel = {x, y, w, h};
+        RenderUtil.shadow(g, x, y, w, h, Theme.WINDOW_RADIUS);
+        RenderUtil.roundedRectWithBorder(g, x, y, w, h, Theme.WINDOW_RADIUS, Theme.POPOVER, Theme.POPOVER_BORDER);
+        UiText.draw(g, "Delete my BI data?", x + DIALOG_PAD, y + DIALOG_PAD, Theme.TEXT, UiText.Weight.SEMIBOLD);
+        int ly = y + DIALOG_PAD + 16;
+        for (FormattedCharSequence line : lines) {
+            UiText.drawLine(g, line, x + DIALOG_PAD, ly, deleteFailed ? Theme.DANGER : Theme.TEXT_MUTED);
+            ly += 10;
+        }
+        final int[] cancel = ConfirmButtons.button(panel, 0, DIALOG_PAD, DIALOG_BTN_H, 8);
+        final int[] confirm = ConfirmButtons.button(panel, 1, DIALOG_PAD, DIALOG_BTN_H, 8);
+        if (deleting != null && !deleting.isDone()) {
+            ConfirmButtons.draw(g, new int[]{x + DIALOG_PAD, cancel[1], w - 2 * DIALOG_PAD, DIALOG_BTN_H},
+                    "Deleting...", Theme.TRACK, Theme.TRACK, Theme.TEXT_MUTED, -1, -1);
+            return;
+        }
+        if (deleteResult != null) {
+            final int[] close = {x + DIALOG_PAD, cancel[1], w - 2 * DIALOG_PAD, DIALOG_BTN_H};
+            ConfirmButtons.draw(g, close, "Close", Theme.TRACK, Theme.CARD_HOVER, Theme.TEXT, mouseX, mouseY);
+            hits.add(new Hit(close[0], close[1], close[2], close[3], this::closeDelete));
+            return;
+        }
+        final long remaining = ConfirmButtons.remainingMs(deleteOpenedAt, DELETE_DELAY_MS);
+        ConfirmButtons.drawCancel(g, cancel, mouseX, mouseY);
+        ConfirmButtons.drawDanger(g, confirm, "Delete", remaining, mouseX, mouseY);
+        hits.add(new Hit(cancel[0], cancel[1], cancel[2], cancel[3], this::closeDelete));
+        if (remaining == 0) {
+            hits.add(new Hit(confirm[0], confirm[1], confirm[2], confirm[3], this::runDelete));
+        }
+    }
+
+    /** Draws a button and registers it; {@code w = -1} fits the label. Returns the width. */
+    private int button(GuiGraphicsExtractor g, int x, int y, int w, int h, String label, boolean primary,
+                       int mouseX, int mouseY, Runnable action) {
+        final int width = w < 0 ? UiText.width(label) + 16 : w;
+        final boolean hover = RenderUtil.inside(mouseX, mouseY, x, y, width, h);
+        final int fill = primary ? (hover ? Theme.ACCENT_HOVER : Theme.ACCENT) : (hover ? Theme.CARD_HOVER : Theme.TRACK);
+        RenderUtil.roundedRect(g, x, y, width, h, 4, fill);
+        UiText.drawCentered(g, label, x + width / 2, y + (h - UiText.lineHeight()) / 2 + 1,
+                primary ? 0xFFFFFFFF : Theme.TEXT, UiText.Weight.SEMIBOLD);
+        hits.add(new Hit(x, y, width, h, action));
+        return width;
+    }
+
+    private static int lineColour() {
+        return Theme.style().cards() ? Theme.BORDER : Theme.DIVIDER;
+    }
+
+    // ------------------------------------------------------------------ actions
+
+    private void selectTab(DashboardTabs t) {
+        if (t != tab) {
+            tab = t;
+            reload();
+        }
+    }
+
+    private void selectRange(DashboardRange r) {
+        if (r != range) {
+            range = r;
+            reload();
+        }
+    }
+
+    private void selectProfile(@Nullable String id) {
+        profileMenuOpen = false;
+        profileChosen = true;
+        if (!Objects.equals(id, profile)) {
+            profile = id;
+            reload();
+        }
+    }
+
+    private void openOptions() {
+        SkysensConfigScreen.openOnCategory("biCategory");
+        minecraft.gui.setScreen(new SkysensConfigScreen(this));
+    }
+
+    private void openDelete() {
+        if (deleting != null && !deleting.isDone()) {
+            deleteOpen = true;
+            return;
+        }
+        deleteOpen = true;
+        deleteOpenedAt = Util.getMillis();
+        deleteResult = null;
+        deleteFailed = false;
+        profileMenuOpen = false;
+    }
+
+    private void closeDelete() {
+        deleteOpen = false;
+        if (deleteResult != null && !deleteFailed) {
+            refresh();
+        }
+        deleteResult = null;
+    }
+
+    private void runDelete() {
+        final BiQueryService queries = queries();
+        if (queries == null) {
+            return;
+        }
+        final CompletableFuture<Long> future = queries.deleteMyData();
+        deleting = future;
+        future.whenComplete((count, error) -> minecraft.execute(() -> {
+            if (error == null) {
+                deleteFailed = false;
+                deleteResult = "Deleted " + Format.count(count) + " event" + (count == 1 ? "" : "s")
+                        + " on the backend and the local upload queue.";
+            } else {
+                deleteFailed = true;
+                final Throwable cause = error.getCause() != null ? error.getCause() : error;
+                deleteResult = "Deleting failed: " + Objects.requireNonNullElse(cause.getMessage(),
+                        cause.getClass().getSimpleName()) + ". Nothing was deleted. Try again later.";
+            }
+        }));
+    }
+
+    // ------------------------------------------------------------------ input
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
+        final double mx = e.x() / UiScale.factor();
+        final double my = e.y() / UiScale.factor();
+        if (e.button() != 0) {
+            return true;
+        }
+        for (Hit hit : List.copyOf(hits)) {
+            if (hit.contains(mx, my)) {
+                hit.action().run();
+                OptionWidget.playClick();
+                return true;
+            }
+        }
+        if (profileMenuOpen) {
+            profileMenuOpen = false;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double rawX, double rawY, double scrollX, double scrollY) {
+        if (deleteOpen || profileMenuOpen) {
+            return true;
+        }
+        final double mx = rawX / UiScale.factor();
+        final double my = rawY / UiScale.factor();
+        if (RenderUtil.inside(mx, my, vx, vy, vw, vh)) {
+            scrollTarget = Mth.clamp(scrollTarget - (float) scrollY * 24f, 0f, maxScroll);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent e) {
+        if (e.isEscape()) {
+            if (deleteOpen) {
+                if (deleting == null || deleting.isDone()) {
+                    closeDelete();
+                }
+                return true;
+            }
+            if (profileMenuOpen) {
+                profileMenuOpen = false;
+                return true;
+            }
+            onClose();
+            return true;
+        }
+        return super.keyPressed(e);
+    }
+}

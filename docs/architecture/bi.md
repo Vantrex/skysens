@@ -380,6 +380,7 @@ record into it). The dashboard screen and `/skysens bi` commands are T012 and li
 | `BiAuthService` | Handshake, keeps the backend token in memory, dev login in the dev environment |
 | `BiDevCommand` | `/bidev join`, `quit`, `record [n]`, `status`, only in the dev environment: fires the SkyBlock join/quit events and records `dev.test` events, so markers and uploads can be tested offline |
 | `BiBackendClient` | `java.net.http.HttpClient` calls (as `DevUpdateService`/`MayorService` do), Gson mapping of the shared DTOs |
+| `BiQueryService` | The dashboard's read API (`BiRecorder.queries()`): `profiles`, `totals`, `breakdown`, `series`, `latest`, `coverage`, `events`, `legacyImportEvents`, `deleteMyData`. Returns `CompletableFuture`s; requests run on two "SkySens BI Query" daemon threads, results are cached for 60 s per backend, account and request. Never logs in itself, see [Dashboard](#dashboard-t012) |
 | `BiMigration` | One-time legacy import after the first login, see [Migration](#migration-of-existing-data) |
 | `config/BiCategory` | Options, see below |
 
@@ -427,6 +428,8 @@ persisted names:
 | Backend URL | `biCategory.backendUrl` | `http://localhost:8080` (decided; changes when the production server is set up) | Origin used for `JoinHash` and for every request (`JoinHash.normaliseOrigin`: a path is dropped). A changed URL is used once it stayed unchanged for 2 s (the text field saves on every key) and drops the token |
 | Share with co-op | `biCategory.shareWithCoop` | off | Per player; see [Co-op](#co-op-sharing). Hidden until T011 is done (`@Expose` without `@ConfigOption`) |
 | Queue size limit (MB) | `biCategory.queueLimitMb` | 50 | Slider 5-500. When the queue is larger, the oldest segments are dropped (one warning in chat) |
+| Dashboard | `openDashboard` (button, not saved) | | Opens the dashboard, like `/skysens bi` |
+| Delete my data | `deleteData` (button, not saved) | | Opens the dashboard's delete confirmation, see [Dashboard](#dashboard-t012) |
 | Upload status | `uploadStatus` (button, not saved) | | The description is a live status line: off / logging in / backend unreachable (retry in ...) / login failed / uploading / up to date, queue size, last upload, last error. The button ("Retry Now") skips the current backoff. Drawn through `LiveDescription` (`config/annotation/`), which `ButtonWidget` shows instead of the static description |
 
 ### Opt-in boundary
@@ -568,6 +571,51 @@ with `key` = a `CoinReasons` value and `coins` = the signed diff.
 `durationMs`, `label`) and for island visits of at least a minute, also when `!activity` is off (then the local
 timeline is not kept or saved). The `activity` legacy import (`ActivityLegacyImport`, name `activity`) sends the saved
 timeline once, see below. Time per island and sessions come from `time.active` and `session.*` (T005).
+
+## Dashboard (T012)
+
+The in-game dashboard is `features/bi/dashboard/BiDashboardScreen`, opened with `/skysens bi` or the "Dashboard"
+button in the BI options (`BiRecorder.openDashboard`; `features/bi/BiCommands.init()` hands the screen to `bi/`, which
+can't depend on features). It uses the config screen's window, sidebar, `Theme` colours and `UiText` fonts.
+
+- **Layout**: the tabs in the sidebar (Overview, Drops & Profit, Trading, Coins, Time, Extras, Co-op), the upload
+  status (`BiStatus`) and "Delete my data..." in the sidebar footer. Above the content: the range (Session, Today,
+  7 days, 30 days, All time) and the profile (all profiles, each profile from `/profiles`, "Unknown profile"). The
+  first time, the profile the player is on is selected if the backend knows it.
+- **Tabs are data, not code paths**: `DashboardTabs` says per tab which breakdowns, series and snapshots it needs
+  (`DashboardData.Needs`) and builds a list of `Blocks` (KPI row, chart, table, note, pair) from a `DataView`;
+  `BlockRenderer` draws them. Totals (all types) and coverage are loaded for every tab. Unknown event types appear in
+  Extras under "Other events".
+- **Data only from the backend**, through `BiQueryService`. The screen only polls futures (`DashboardData.Load.poll`),
+  so it never waits on the network. The one local view is the **Session** range: `BiSessionCache`, labelled "This
+  session, local", without charts.
+- **Charts**: series in the client's time zone (`tz` = `ZoneId.systemDefault()`; if the backend refuses the id, UTC,
+  and the chart says so). The client builds the full bucket grid itself (hours of today, days of 7/30 days, weeks
+  of all time, at most 104), because `/stats/series` returns only buckets with events. Everything outside the
+  `/stats/coverage` intervals is drawn **hatched as "not tracked"**, never as zero; a tracked bucket without events
+  is zero. Diverging charts (coins in/out) draw in above and out below the axis. Hovering a bar shows its values and
+  how much of it was tracked.
+- **Per hour** = coins (or count) of the range divided by the `time.active` duration of the same range.
+- **Legacy import** (`source = import`, no profile): the screen fetches it with `legacyImportEvents` (`GET /events`,
+  profile `unknown`, filtered on the client) and takes those events out of every ranged total, breakdown and chart
+  bucket, because their `occurredAt` is only the import time and `overall` already contains the activities. On All
+  time they are shown once as **"Before BI"** (KPI note, a row in "Profit by activity" and a note), counted in the
+  all-time profit but not in charts or per-hour rates. A specific profile's view never contains them.
+- **States**: BI off (no network at all; buttons to the BI options and the session view), backend URL invalid, not
+  logged in / logging in / login failed (the uploader's `BiStatus`), backend unreachable, loading, and "no data in
+  this range". `BiQueryService` never logs in: without a valid token a query fails with `NOT_LOGGED_IN` and the
+  uploader's login (one login path) is waited for; a 401 drops the token and wakes the uploader. Cheap states are
+  checked again every 2 s, an unreachable backend every 30 s or on Retry. The game works with the backend down.
+- **Delete my data**: the sidebar link, the "Delete My Data" option button and `/skysens bi delete` (then
+  `/skysens bi delete confirm` within 30 s). The screen's confirmation keeps its button disabled for 5 s.
+  `BiUploader.requestDelete()` runs it on the uploader thread between two uploads (so no batch is in flight):
+  `DELETE /me/data` for all profiles, then **this account's local upload queue is deleted** (`BiQueue.purge`, after
+  the lines already submitted), so events recorded before the delete are not uploaded again afterwards. With BI off
+  it logs in once for the request and forgets the token. The `bi.migrated.<uuid>` flag stays, so the legacy import
+  is not imported again.
+- **Per member**: until co-op sharing (T011) every query is the caller's own data (no `member` parameter); the Co-op
+  tab is a placeholder that says so. T011 adds a member selector (`member` = `ALL` or a UUID) to the toolbar.
+- The dashboard only displays. It never sends anything to Hypixel ([Hypixel rules](#hypixel-rules)).
 
 ## Co-op sharing
 

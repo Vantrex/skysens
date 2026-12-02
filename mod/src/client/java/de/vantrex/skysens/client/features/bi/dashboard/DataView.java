@@ -1,0 +1,60 @@
+package de.vantrex.skysens.client.features.bi.dashboard;
+
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Bar;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.ValueFormat;
+import de.vantrex.skysens.shared.bi.api.SnapshotDto;
+import de.vantrex.skysens.shared.bi.api.StatRow;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The data a tab is built from: either loaded from the backend ({@link DashboardData.BackendView}) or read from the
+ * local session cache ({@link DashboardData.LocalView}). Tabs are written once against this interface.
+ */
+interface DataView {
+
+    StatRow ZERO = new StatRow(null, 0L, 0.0, 0.0, 0L, 0.0, 0.0);
+
+    /** True for the local "this session" view: no charts, no coverage, no history. */
+    boolean local();
+
+    /** Totals of one exact type over the range ({@link #ZERO} if none). Legacy import events are taken out. */
+    @NotNull StatRow total(@NotNull String type);
+
+    /** Totals of every type in the range, by type. */
+    @NotNull Map<String, StatRow> totalsByType();
+
+    /** Rows per {@code key} of one type, largest coins first (then count). Only types the tab asked for. */
+    @NotNull List<StatRow> breakdown(@NotNull String type);
+
+    /**
+     * Chart buckets of the summed series of {@code types} over the range, with "not tracked" spans, or null when
+     * there is no chart (local view, or no time axis because nothing was ever tracked).
+     */
+    @Nullable List<Bar> chart(@NotNull List<String> types, @NotNull ValueFormat format, boolean diverging);
+
+    /** Tracked time in the range (from coverage), or -1 if unknown (local view). */
+    long trackedMs();
+
+    /** Length of the past part of the range, or -1 for all time / the local view. */
+    long rangeMs();
+
+    /** The newest snapshot of one type (any key), or null. */
+    @Nullable SnapshotDto latest(@NotNull String type);
+
+    /** The "before BI" import bucket, or null if it doesn't belong into this view. */
+    @Nullable BeforeBi beforeBi();
+
+    /** Small text under a chart of {@code types}: the time zone and what was adjusted, or null. */
+    @Nullable String chartNote(@NotNull List<String> types);
+
+    /** The legacy import: all-time profit and chest totals without a time distribution. */
+    record BeforeBi(double profit, @NotNull Map<String, Double> activities, double chestCoins, long chests) {
+        boolean isEmpty() {
+            return profit == 0 && chests == 0 && activities.isEmpty();
+        }
+    }
+}

@@ -81,6 +81,36 @@ public final class BiStatus {
         this.queueSegments = segments;
     }
 
+    /** Bytes waiting in this account's upload queue. */
+    public long queueBytes() {
+        return queueBytes;
+    }
+
+    /** Files in this account's upload queue. */
+    public int queueSegments() {
+        return queueSegments;
+    }
+
+    /** When the last batch was uploaded (epoch millis), 0 = never. */
+    public long lastUploadAt() {
+        return lastUploadAt;
+    }
+
+    /** When the next login/upload is tried after a failure (epoch millis), 0 = no retry pending. */
+    public long nextRetryAt() {
+        return nextRetryAt;
+    }
+
+    /** The last error text, or null. */
+    public String lastError() {
+        return lastError;
+    }
+
+    /** {@code 12.3 KB}. */
+    public static String bytes(long bytes) {
+        return formatBytes(bytes);
+    }
+
     /** One status sentence for the options screen. */
     public String describe() {
         final StringBuilder text = new StringBuilder("Status: ").append(state.label());

@@ -51,6 +51,16 @@ public class BiCategory {
     @ConfigEditorButton(buttonText = "Retry Now")
     public Runnable uploadStatus = new StatusButton();
 
+    @ConfigOption(name = "Dashboard", desc = "Your BI history: profit, drops, trading, coins, time and more. "
+            + "Also /skysens bi")
+    @ConfigEditorButton(buttonText = "Open")
+    public Runnable openDashboard = () -> BiRecorder.getInstance().openDashboard(false);
+
+    @ConfigOption(name = "Delete My Data", desc = "Deletes all your BI data on the backend and the local upload "
+            + "queue, after a confirmation. Also /skysens bi delete")
+    @ConfigEditorButton(buttonText = "Delete...")
+    public Runnable deleteData = () -> BiRecorder.getInstance().openDashboard(true);
+
     /** The status line is the button's description; clicking it retries at once instead of waiting for the backoff. */
     private static final class StatusButton implements Runnable, LiveDescription {
         @Override

@@ -193,6 +193,15 @@ public class SkysensConfigScreen extends Screen {
         rebuildNav();
     }
 
+    /**
+     * Makes the next config screen open on the category with this id (the name of its field in
+     * {@link SkysensConfig}, e.g. {@code biCategory}), scrolled to the top.
+     */
+    public static void openOnCategory(String categoryId) {
+        lastCategoryId = categoryId;
+        lastScroll = 0f;
+    }
+
     /** MoulConfig identifier of the Dev category: the name of its field in {@link SkysensConfig}. */
     private static final String DEV_CATEGORY_ID = "devCategory";
 

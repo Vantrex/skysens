@@ -426,6 +426,58 @@ public final class BiQueue {
         return plain.resolveSibling(plain.getFileName() + ".gz");
     }
 
+    /**
+     * Deletes every segment of one account, the open one included, after the lines already submitted were written
+     * (it runs on the queue thread behind them). Used after the player deleted their data on the backend, so nothing
+     * recorded before the delete is uploaded afterwards. Blocks the caller (the uploader thread) for at most
+     * {@code timeoutMs}.
+     *
+     * @return how many segment files were deleted, or -1 if the queue thread did not finish in time
+     */
+    int purge(@NotNull UUID account, long timeoutMs) {
+        final java.util.concurrent.CompletableFuture<Integer> done;
+        try {
+            done = java.util.concurrent.CompletableFuture.supplyAsync(() -> purgeNow(account), thread);
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            return -1;
+        }
+        try {
+            return done.get(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return -1;
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            return -1;
+        }
+    }
+
+    private synchronized int purgeNow(UUID account) {
+        if (account.equals(openAccount)) {
+            closeQuietly();
+        }
+        int deleted = 0;
+        final Path dir = accountDir(account);
+        if (!Files.isDirectory(dir)) {
+            return 0;
+        }
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
+            for (Path path : stream) {
+                if (SEGMENT_NAME.matcher(path.getFileName().toString()).matches()) {
+                    try {
+                        Files.deleteIfExists(path);
+                        deleted++;
+                    } catch (IOException e) {
+                        LOGGER.warn("[SkySens] Could not delete BI queue segment {} ({})", path.getFileName(),
+                                e.toString());
+                    }
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.warn("[SkySens] Could not list the BI queue {} ({})", dir, e.toString());
+        }
+        return deleted;
+    }
+
     // ------------------------------------------------------------------ size and cap
 
     /** Bytes and segment count of one account's queue (including the open segment). */
