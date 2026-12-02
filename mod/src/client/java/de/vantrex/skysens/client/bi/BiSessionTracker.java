@@ -2,6 +2,7 @@ package de.vantrex.skysens.client.bi;
 
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
+import de.vantrex.skysens.client.skyblock.event.ProfileChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
@@ -38,6 +39,8 @@ import java.util.UUID;
  */
 final class BiSessionTracker {
 
+    /** {@code reason} of the markers around a profile switch. TODO: SessionReasons.PROFILE once it is in shared. */
+    static final String REASON_PROFILE = "PROFILE";
     /** A {@code time.active} span is emitted at least this often. */
     static final long ACTIVE_FLUSH_MS = 5 * 60_000L;
     /** A tick gap longer than this is a lag spike or a paused game, not play time. */
@@ -72,6 +75,8 @@ final class BiSessionTracker {
         // the join/quit events can come from the Mod API's packet handler: always handle them on the client thread
         EventListenerRegistry.REGISTRY.registerListener(event -> onClientThread(this::onJoin), SkyblockJoinEvent.class);
         EventListenerRegistry.REGISTRY.registerListener(event -> onClientThread(this::onQuit), SkyblockQuitEvent.class);
+        EventListenerRegistry.REGISTRY.registerListener(event -> onClientThread(
+                () -> onProfileChange(event.getOldProfile(), event.getNewProfile())), ProfileChangeEvent.class);
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
     }
 
@@ -115,6 +120,26 @@ final class BiSessionTracker {
         sessionId = null;
     }
 
+    /**
+     * The SkyBlock profile changed without leaving SkyBlock ({@code /profile}): the tracked session of the old profile
+     * ends ({@code PROFILE}) and a new one starts ({@code PROFILE}) with a new id, so every {@code session.start}
+     * names the profile of its session. The first profile seen after joining (unknown to known) is not a change.
+     */
+    void onProfileChange(@Nullable String oldProfile, @Nullable String newProfile) {
+        if (!onSkyBlock || oldProfile == null || newProfile == null || oldProfile.equals(newProfile)) {
+            return;
+        }
+        flushActive();
+        if (tracking) {
+            writeStart(true, oldProfile);
+            end(REASON_PROFILE);
+            sessionId = UUID.randomUUID();
+            start(REASON_PROFILE);
+        } else {
+            sessionId = UUID.randomUUID();
+        }
+    }
+
     /** Game is closing: ends the tracked session. The queue is closed right after. */
     void onShutdown() {
         if (onSkyBlock) {
@@ -134,7 +159,7 @@ final class BiSessionTracker {
             lastTickMs = now;
             return;
         }
-        writeStart(false);
+        writeStart(false, null);
         final String island = island();
         if (!Objects.equals(island, activeIsland)) {
             flushActive();
@@ -175,16 +200,21 @@ final class BiSessionTracker {
         tracking = true;
         pendingStartReason = reason;
         pendingStartAt = System.currentTimeMillis();
-        writeStart(false);
+        writeStart(false, null);
     }
 
-    private void writeStart(boolean force) {
+    /**
+     * Writes the pending {@code session.start} once the profile is known, or now if {@code force}.
+     *
+     * @param profileName the session's profile name if it is no longer the current one (profile just changed)
+     */
+    private void writeStart(boolean force, @Nullable String profileName) {
         final String reason = pendingStartReason;
         if (reason == null) {
             return;
         }
         final ProfileService profiles = ProfileService.getInstance();
-        final String name = profiles.getCurrentProfile();
+        final String name = profileName != null ? profileName : profiles.getCurrentProfile();
         final boolean known = name != null && profiles.getCurrentProfileId() != null;
         if (!force && !known && System.currentTimeMillis() - pendingStartAt < PROFILE_WAIT_MS) {
             return;
@@ -202,7 +232,7 @@ final class BiSessionTracker {
         if (!tracking) {
             return;
         }
-        writeStart(true);
+        writeStart(true, null);
         recorder.record(BiEvent.mark(EventTypes.SESSION_END)
                 .attribute(AttributeKeys.MOD_VERSION, modVersion)
                 .attribute(AttributeKeys.REASON, reason));

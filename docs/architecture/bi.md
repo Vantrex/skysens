@@ -93,7 +93,7 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 
 | Area (ticket) | `type` | kind | `key` | `amount` | `coins` | notes / attributes |
 |---|---|---|---|---|---|---|
-| Session (T005) | `session.start` / `session.end` | MARK | - | - | - | `modVersion`, `reason` (`JOIN`/`QUIT`/`BI_ON`/`BI_OFF`/`SHUTDOWN`); `session.start` also `profileName` (decided: the backend stores the newest one on the profile, max 32 chars). Mark the start and end of *tracked* time, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
+| Session (T005) | `session.start` / `session.end` | MARK | - | - | - | `modVersion`, `reason` (`JOIN`/`QUIT`/`BI_ON`/`BI_OFF`/`SHUTDOWN`/`PROFILE`); `session.start` also `profileName` (decided: the backend stores the newest one on the profile, max 32 chars). Mark the start and end of *tracked* time, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | Session (T005) | `time.active` | SPAN | island mode | - | - | Active (non-AFK) time on SkyBlock, emitted every few minutes and on quit. Basis for "per hour" rates |
 | Drops (T007) | `drop.item` | DELTA | item id | count | value at drop time | `rarity`, `magicFind`, `activity` |
 | Drops (T007) | `drop.chest` | DELTA | `DUNGEON_F7`, `KUUDRA_T5`, ... | 1 | profit (revenue - cost) | `revenue`, `cost`, `chest` |
@@ -472,14 +472,17 @@ The dashboard must show periods in which BI was off (or nothing was recorded) as
   For a profile filter, intervals are cut to the parts of the session in which that profile's events occur (an event
   without a profile belongs to the profile before it, at the session start to the first profile after it).
 - The mod writes the simplest case (T005): each `sessionId` has at most one `session.start` and one `session.end`; a new id starts on joining SkyBlock
-  (`JOIN`) and on turning BI on while on SkyBlock (`BI_ON`). So the tracked interval of a `sessionId` is
+  (`JOIN`), on turning BI on while on SkyBlock (`BI_ON`) and on a profile switch (`PROFILE`). So the tracked interval of a `sessionId` is
   `[session.start, session.end]` (or its last event). `BiSessionCache` is scoped to the SkyBlock join..quit and is
   not reset by `BI_ON`.
 - `session.start` carries `profileId` and the profile name (`profileName`, the backend keeps the newest one per
   profile). Hypixel tells the profile only a moment after joining, so the mod writes the marker once name and id are
   known (at the latest after 60 s, or right before the session's `session.end`), with the start time as
-  `occurredAt`. Events recorded in between are queued as usual. A profile switch inside one SkyBlock session (no
-  quit) does not start a new `sessionId`; its events carry the new `profileId`.
+  `occurredAt`. Events recorded in between are queued as usual. On a profile switch inside one SkyBlock
+  session (`/profile`, no quit; `ProfileChangeEvent` from one known profile to another) the old tracked session ends
+  with `session.end` `PROFILE` and a new `sessionId` starts with `session.start` `PROFILE`, which names the new
+  profile once its id is known. So every `session.start` names the profile of its session. The first profile seen
+  after joining is not a switch.
 - `time.active` (`SPAN`, `key` = island mode): time on SkyBlock while not AFK (`AfkTracker`; it needs a minute without
   movement, so that minute still counts), tick gaps over 1 s skipped. Emitted every 5 minutes, on an island change,
   and before `session.end`; active time before `BI_ON` stays in the session cache only.
