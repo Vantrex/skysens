@@ -30,7 +30,7 @@ import java.util.UUID;
  *     {@code session.end}. Each tracked session has its own {@code sessionId} with at most one start and one end:
  *     a new id starts on joining SkyBlock (reason {@code JOIN}) and on turning BI on while on SkyBlock
  *     ({@code BI_ON}); it ends on leaving SkyBlock ({@code QUIT}), turning BI off ({@code BI_OFF}) or closing the game
- *     ({@code SHUTDOWN}).</li>
+ *     ({@code SHUTDOWN}); a profile switch ends one and starts the next ({@code PROFILE}).</li>
  *     <li>{@code time.active} spans (key = island mode) hold the time on SkyBlock without being AFK. They are
  *     emitted every {@link #ACTIVE_FLUSH_MS}, on an island change and before the session ends.</li>
  * </ul>
@@ -39,8 +39,6 @@ import java.util.UUID;
  */
 final class BiSessionTracker {
 
-    /** {@code reason} of the markers around a profile switch. TODO: SessionReasons.PROFILE once it is in shared. */
-    static final String REASON_PROFILE = "PROFILE";
     /** A {@code time.active} span is emitted at least this often. */
     static final long ACTIVE_FLUSH_MS = 5 * 60_000L;
     /** A tick gap longer than this is a lag spike or a paused game, not play time. */
@@ -132,9 +130,9 @@ final class BiSessionTracker {
         flushActive();
         if (tracking) {
             writeStart(true, oldProfile);
-            end(REASON_PROFILE);
+            end(SessionReasons.PROFILE);
             sessionId = UUID.randomUUID();
-            start(REASON_PROFILE);
+            start(SessionReasons.PROFILE);
         } else {
             sessionId = UUID.randomUUID();
         }
