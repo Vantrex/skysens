@@ -63,6 +63,11 @@ final class BiSessionTracker {
     /** Reason of a started tracked session whose {@code session.start} is not written yet (waiting for the profile). */
     private @Nullable String pendingStartReason;
     private long pendingStartAt;
+    /**
+     * The profile id of the running session, once Hypixel sent it. {@code ProfileService} forgets its id before the
+     * quit and profile change listeners here run, so the events that end a session are stamped with this one.
+     */
+    private @Nullable String sessionProfileId;
 
     BiSessionTracker(@NotNull BiRecorder recorder) {
         this.recorder = recorder;
@@ -99,6 +104,7 @@ final class BiSessionTracker {
         onSkyBlock = true;
         recorder.cache().reset();
         sessionId = UUID.randomUUID();
+        sessionProfileId = null;
         activeMs = 0;
         activeIsland = island();
         lastTickMs = System.currentTimeMillis();
@@ -116,6 +122,7 @@ final class BiSessionTracker {
         end(SessionReasons.QUIT);
         onSkyBlock = false;
         sessionId = null;
+        sessionProfileId = null;
     }
 
     /**
@@ -132,9 +139,11 @@ final class BiSessionTracker {
             writeStart(true, oldProfile);
             end(SessionReasons.PROFILE);
             sessionId = UUID.randomUUID();
+            sessionProfileId = null; // the new profile's id follows in chat
             start(SessionReasons.PROFILE);
         } else {
             sessionId = UUID.randomUUID();
+            sessionProfileId = null;
         }
     }
 
@@ -156,6 +165,10 @@ final class BiSessionTracker {
         if (!onSkyBlock) {
             lastTickMs = now;
             return;
+        }
+        final String profileId = ProfileService.getInstance().getCurrentProfileId();
+        if (profileId != null) {
+            sessionProfileId = profileId;
         }
         writeStart(false, null);
         final String island = island();
@@ -213,12 +226,13 @@ final class BiSessionTracker {
         }
         final ProfileService profiles = ProfileService.getInstance();
         final String name = profileName != null ? profileName : profiles.getCurrentProfile();
-        final boolean known = name != null && profiles.getCurrentProfileId() != null;
+        final boolean known = name != null && (profiles.getCurrentProfileId() != null || sessionProfileId != null);
         if (!force && !known && System.currentTimeMillis() - pendingStartAt < PROFILE_WAIT_MS) {
             return;
         }
         pendingStartReason = null;
         recorder.record(BiEvent.mark(EventTypes.SESSION_START)
+                .profileId(sessionProfileId)
                 .occurredAt(pendingStartAt)
                 .attribute(AttributeKeys.MOD_VERSION, modVersion)
                 .attribute(AttributeKeys.REASON, reason)
@@ -232,6 +246,7 @@ final class BiSessionTracker {
         }
         writeStart(true, null);
         recorder.record(BiEvent.mark(EventTypes.SESSION_END)
+                .profileId(sessionProfileId)
                 .attribute(AttributeKeys.MOD_VERSION, modVersion)
                 .attribute(AttributeKeys.REASON, reason));
         tracking = false;
@@ -240,7 +255,9 @@ final class BiSessionTracker {
     private void flushActive() {
         lastFlushMs = System.currentTimeMillis();
         if (activeMs >= MIN_ACTIVE_MS) {
-            recorder.record(BiEvent.span(EventTypes.TIME_ACTIVE, activeMs).key(activeIsland));
+            // the span is about the island and profile it was spent on, which may no longer be the current ones
+            recorder.record(BiEvent.span(EventTypes.TIME_ACTIVE, activeMs).key(activeIsland).island(activeIsland)
+                    .profileId(sessionProfileId));
         }
         activeMs = 0;
     }

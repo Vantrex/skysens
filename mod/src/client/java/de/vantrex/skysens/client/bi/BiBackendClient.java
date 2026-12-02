@@ -17,19 +17,27 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * HTTP calls to the SkySens backend ({@code java.net.http}, Gson for the shared DTOs). Blocking: only ever called on
- * the BI uploader thread. Every call has a connect timeout and a request timeout, so a backend that accepts the
- * connection but never answers can't hang the uploader either.
+ * the BI uploader thread. Every call has a connect timeout, a request timeout (until the response headers) and a
+ * deadline for the whole exchange, so a backend that accepts the connection but never answers, or stops in the middle
+ * of the response body, can't hang the uploader either.
  */
 final class BiBackendClient {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration AUTH_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration UPLOAD_TIMEOUT = Duration.ofSeconds(20);
+    /** Time for the response body on top of the request timeout, which only runs until the headers arrived. */
+    private static final Duration BODY_TIMEOUT = Duration.ofSeconds(10);
     private static final Gson GSON = new Gson();
 
     private final HttpClient http = HttpClient.newBuilder()
@@ -69,11 +77,23 @@ final class BiBackendClient {
             request.header("Authorization", "Bearer " + token);
         }
         final HttpResponse<String> response;
+        final CompletableFuture<HttpResponse<String>> exchange =
+                http.sendAsync(request.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         try {
-            response = http.send(request.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            response = exchange.get(timeout.plus(BODY_TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
+            exchange.cancel(true);
             Thread.currentThread().interrupt();
             throw new IOException("interrupted", e);
+        } catch (TimeoutException e) {
+            exchange.cancel(true);
+            throw new HttpTimeoutException("response timed out");
+        } catch (ExecutionException e) {
+            // keep the original type (ConnectException, HttpTimeoutException, ...): the status line tells them apart
+            if (e.getCause() instanceof IOException io) {
+                throw io;
+            }
+            throw new IOException(String.valueOf(e.getCause()), e.getCause());
         }
         final int status = response.statusCode();
         if (status / 100 != 2) {

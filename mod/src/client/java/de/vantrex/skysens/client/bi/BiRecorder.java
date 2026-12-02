@@ -87,7 +87,13 @@ public final class BiRecorder {
         final UUID session = tracker.sessionId();
         final LocationService location = LocationService.getInstance();
         final boolean onSkyBlock = tracker.isOnSkyBlock();
-        final String profileId = ProfileService.getInstance().getCurrentProfileId();
+        final String profileId = event.profileId != null ? event.profileId
+                : ProfileService.getInstance().getCurrentProfileId();
+        final String mode = onSkyBlock ? location.getCurrentMode() : null;
+        final String island = event.islandSet ? event.island : mode;
+        // the zone is the live one: it only describes the event if the event is about the island the player is on
+        final String zone = onSkyBlock && location.getCurrentZone() != null && java.util.Objects.equals(island, mode)
+                ? LocationService.getZoneName(location.getCurrentZone()) : null;
         final EventDto dto = new EventDto(
                 UUID.randomUUID().toString(),
                 event.type,
@@ -96,8 +102,8 @@ public final class BiRecorder {
                 event.durationMs,
                 EventValidator.isUuid(profileId) ? profileId.toLowerCase(java.util.Locale.ROOT) : null,
                 session == null ? null : session.toString(),
-                onSkyBlock ? location.getCurrentMode() : null,
-                onSkyBlock && location.getCurrentZone() != null ? LocationService.getZoneName(location.getCurrentZone()) : null,
+                island,
+                zone,
                 event.key,
                 event.amount,
                 event.coins,
@@ -115,7 +121,11 @@ public final class BiRecorder {
             }
             return;
         }
-        queue.submit(account(), gson.toJson(dto));
+        final UUID account = account();
+        if (account == null) {
+            return;
+        }
+        queue.submit(account, gson.toJson(dto));
     }
 
     /** Totals of the current SkyBlock session, available whether BI is on or off. */
@@ -207,8 +217,14 @@ public final class BiRecorder {
         // never waits for it. A batch cut off here is sent again next time (event ids make that safe).
     }
 
-    /** The local Minecraft account; its queue directory. Known before any backend login. */
-    static UUID account() {
-        return Minecraft.getInstance().getUser().getProfileId();
+    /**
+     * The local Minecraft account; its queue directory. Known before any backend login. Null only while the game is
+     * still starting: mod initialisation runs inside the {@code Minecraft} constructor, and the uploader thread
+     * started there can ask before the user is set.
+     */
+    static @Nullable UUID account() {
+        final Minecraft minecraft = Minecraft.getInstance();
+        final net.minecraft.client.User user = minecraft == null ? null : minecraft.getUser();
+        return user == null ? null : user.getProfileId();
     }
 }

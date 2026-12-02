@@ -48,6 +48,12 @@ public final class BiQueue {
     static final int MAX_EVENTS_PER_SEGMENT = EventLimits.MAX_BATCH_EVENTS;
     /** ... or when it is this old. */
     static final long MAX_SEGMENT_AGE_MS = 60_000L;
+    /**
+     * The queue holds at most this many segment files, whatever their size. Quiet play writes one tiny segment a
+     * minute, so without it a backend that is away for weeks leaves a directory that is slow to list (every 30 s on
+     * the queue thread, and on every uploader step). About a week of play time.
+     */
+    static final int MAX_SEGMENTS = 10_000;
     /** Room left in a segment for the batch envelope ({@code {"schemaVersion":1,"events":[...]}}). */
     private static final int BATCH_ENVELOPE_BYTES = 1024;
     private static final String SUFFIX = ".jsonl";
@@ -318,7 +324,8 @@ public final class BiQueue {
     }
 
     /**
-     * Drops the oldest closed segments of all accounts until the whole queue is at most {@code limitBytes}.
+     * Drops the oldest closed segments of all accounts until the whole queue is at most {@code limitBytes} and
+     * {@link #MAX_SEGMENTS} files.
      *
      * @return how many segments were dropped
      */
@@ -348,19 +355,21 @@ public final class BiQueue {
             LOGGER.debug("[SkySens] Could not list the BI queue", e);
             return 0;
         }
-        if (total <= limitBytes) {
+        int count = all.size();
+        if (total <= limitBytes && count <= MAX_SEGMENTS) {
             return 0;
         }
         all.sort(Comparator.comparingLong(BiQueue::startMillis));
         int dropped = 0;
         for (Path path : all) {
-            if (total <= limitBytes) {
+            if (total <= limitBytes && count <= MAX_SEGMENTS) {
                 break;
             }
             final long size = sizeOf(path);
             try {
                 Files.deleteIfExists(path);
                 total -= size;
+                count--;
                 dropped++;
             } catch (IOException e) {
                 LOGGER.warn("[SkySens] Could not drop BI queue segment {} ({})", path.getFileName(), e.toString());

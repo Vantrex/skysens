@@ -28,6 +28,10 @@ public final class BiEvent {
     String source = EventSources.SKYSENS;
     @Nullable Long occurredAt;
     @Nullable Map<String, String> attributes;
+    /** Envelope overrides for events that describe a moment the live state no longer shows. Package only. */
+    @Nullable String profileId;
+    boolean islandSet;
+    @Nullable String island;
 
     private BiEvent(@NotNull String type, @NotNull EventKind kind) {
         this.type = type;
@@ -80,6 +84,22 @@ public final class BiEvent {
     /** Client time it happened (or the span ended), epoch millis. Default: when it is recorded. */
     public BiEvent occurredAt(long epochMillis) {
         this.occurredAt = epochMillis;
+        return this;
+    }
+
+    /**
+     * The profile the event belongs to, when it is no longer the current one (a session that is just ending).
+     * Null: the current profile.
+     */
+    BiEvent profileId(@Nullable String profileId) {
+        this.profileId = profileId;
+        return this;
+    }
+
+    /** The island the event belongs to (null = unknown), instead of the one the player is on when it is recorded. */
+    BiEvent island(@Nullable String island) {
+        this.islandSet = true;
+        this.island = island;
         return this;
     }
 

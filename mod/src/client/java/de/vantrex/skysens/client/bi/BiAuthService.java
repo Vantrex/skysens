@@ -33,6 +33,11 @@ final class BiAuthService {
 
     /** Log in again when the token expires within this time. */
     private static final long EXPIRY_MARGIN_MS = 60_000L;
+    /**
+     * Used when the backend's {@code expiresAt} is (almost) in the past by the local clock, which means the two
+     * clocks disagree: the token is then used for this long, and a 401 logs in again earlier if it has to.
+     */
+    private static final long UNKNOWN_LIFETIME_MS = 10 * 60_000L;
 
     /** A backend token and whom and where it is for. */
     record Session(@NotNull String token, long expiresAt, @NotNull UUID playerUuid, @NotNull String playerName,
@@ -55,6 +60,11 @@ final class BiAuthService {
 
     private final BiBackendClient client;
     private volatile @Nullable Session session;
+    /**
+     * {@code System.nanoTime()} until which {@link #session} is used. The lifetime is measured locally from the
+     * login on, so a wrong or changing PC clock can't make a fresh token look expired (a login per upload).
+     */
+    private volatile long validUntilNanos;
 
     BiAuthService(@NotNull BiBackendClient client) {
         this.client = client;
@@ -64,7 +74,7 @@ final class BiAuthService {
     @Nullable Session valid(@NotNull String origin, @NotNull UUID account) {
         final Session current = session;
         if (current == null || !current.origin().equals(origin) || !current.playerUuid().equals(account)
-                || current.expiresAt() - EXPIRY_MARGIN_MS <= System.currentTimeMillis()) {
+                || System.nanoTime() - validUntilNanos >= 0) {
             return null;
         }
         return current;
@@ -123,6 +133,11 @@ final class BiAuthService {
         }
         final Session fresh = new Session(token.token(), token.expiresAt(), tokenAccount,
                 token.playerName() == null ? username : token.playerName(), origin);
+        long lifetimeMs = fresh.expiresAt() - System.currentTimeMillis() - EXPIRY_MARGIN_MS;
+        if (lifetimeMs <= 0) {
+            lifetimeMs = UNKNOWN_LIFETIME_MS;
+        }
+        validUntilNanos = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(lifetimeMs);
         session = fresh;
         return fresh;
     }

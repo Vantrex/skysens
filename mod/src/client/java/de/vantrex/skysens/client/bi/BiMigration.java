@@ -23,6 +23,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 
 /**
  * One-time import of the history in the old local stores into the backend, after a successful login with BI on.
@@ -36,8 +37,8 @@ import java.util.concurrent.TimeoutException;
  *     twice.</li>
  *     <li>Imports are registered explicitly in {@link #IMPORTS}; the per-file mappings come with T007-T009.</li>
  * </ul>
- * Runs on the uploader thread; {@link LegacyImport#collect} runs on the client thread, because the repositories are
- * not thread-safe.
+ * Runs on the uploader thread; {@link LegacyImport#collect} and every access to the key-value repository run on the
+ * client thread, because the repositories are not thread-safe.
  */
 public final class BiMigration {
 
@@ -85,12 +86,14 @@ public final class BiMigration {
         }
         final UUID player = session.playerUuid();
         final String key = DONE_KEY_PREFIX + player;
-        final Set<String> done = parseDone(RepositoryRegistry.KEY_VALUE_REPOSITORY.get(key));
+        final Set<String> done = onClientThread("reading the import state",
+                () -> parseDone(RepositoryRegistry.KEY_VALUE_REPOSITORY.get(key)));
         for (LegacyImport legacyImport : IMPORTS) {
             if (done.contains(legacyImport.name()) || doneThisRun.contains(player + "|" + legacyImport.name())) {
                 continue;
             }
-            final List<EventDto> events = collect(legacyImport, player);
+            final List<EventDto> events = onClientThread("import " + legacyImport.name(),
+                    () -> legacyImport.collect(player));
             for (int from = 0; from < events.size(); from += BATCH_SIZE) {
                 final List<String> lines = new ArrayList<>();
                 for (EventDto event : events.subList(from, Math.min(events.size(), from + BATCH_SIZE))) {
@@ -117,16 +120,16 @@ public final class BiMigration {
         }
     }
 
-    private static List<EventDto> collect(LegacyImport legacyImport, UUID player) throws IOException {
-        final CompletableFuture<List<EventDto>> future =
-                CompletableFuture.supplyAsync(() -> legacyImport.collect(player), Minecraft.getInstance());
+    /** Runs {@code work} on the client thread (the repositories are not thread-safe) and waits for its result. */
+    private static <T> T onClientThread(String what, Supplier<T> work) throws IOException {
+        final CompletableFuture<T> future = CompletableFuture.supplyAsync(work, Minecraft.getInstance());
         try {
             return future.get(COLLECT_TIMEOUT_S, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("interrupted", e);
         } catch (ExecutionException | TimeoutException e) {
-            throw new IOException("import " + legacyImport.name() + " failed: " + e, e);
+            throw new IOException(what + " failed: " + e, e);
         }
     }
 

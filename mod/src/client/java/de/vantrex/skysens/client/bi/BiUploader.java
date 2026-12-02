@@ -29,7 +29,10 @@ import java.util.function.Supplier;
  *     <li>Network error, timeout or 5xx: exponential backoff from {@link #MIN_BACKOFF_MS} to {@link #MAX_BACKOFF_MS}.
  *     A failure is logged once when it starts (or its text changes), then only at debug level; recovering is
  *     logged once. Nothing goes to chat; the state is shown in the BI options.</li>
- *     <li>401: log in again. 413: split the segment. 429: wait for {@code Retry-After}.</li>
+ *     <li>401: log in again. 413: split the segment. 429: wait for {@code Retry-After} (login calls too).</li>
+ *     <li>400 or 422: the backend can't read the batch and never will. The segment is split to find the unreadable
+ *     event, which is dropped, so one bad line can't block the segments behind it. Other 4xx (403, 404: likely a
+ *     wrong URL or a proxy) are retried and never drop anything.</li>
  *     <li>A login that Mojang refuses (not a transient error) waits {@link #MAX_BACKOFF_MS} before the next try.</li>
  *     <li>A segment is deleted once the result covers it ({@code accepted + duplicates + rejected}). Rejected
  *     events are dropped: retrying won't fix them.</li>
@@ -45,6 +48,8 @@ final class BiUploader {
     private static final long URL_SETTLE_MS = 2_000L;
     /** Idle wake-up, to refresh the queue size in the status line. */
     private static final long IDLE_MS = 15_000L;
+    /** How long to wait for the Minecraft account while the game is still starting. */
+    private static final long ACCOUNT_WAIT_MS = 1_000L;
 
     private final BiQueue queue;
     private final BiBackendClient client;
@@ -129,6 +134,9 @@ final class BiUploader {
     /** One unit of work. Returns how long to sleep before the next one (0 = continue at once). */
     private long step() {
         final UUID player = account.get();
+        if (player == null) {
+            return ACCOUNT_WAIT_MS;
+        }
         refreshQueueSize(player);
         final BiCategory config = SkysensConfig.getInstance().biCategory;
         if (!config.enabled) {
@@ -179,6 +187,8 @@ final class BiUploader {
             status.state(BiStatus.State.LOGGING_IN);
             try {
                 session = auth.login(origin);
+            } catch (BiHttpException e) {
+                return failed(true, "login: " + e.shortText(), null, retryAfterWait(e));
             } catch (IOException e) {
                 return failed(true, "login: " + describe(e), e);
             } catch (LoginException e) {
@@ -243,6 +253,17 @@ final class BiUploader {
                 }
                 return;
             }
+            if (e.status() == 400 || e.status() == 422) {
+                if (events.size() > 1) {
+                    LOGGER.warn("[SkySens] BI: the backend can't read {} ({}), splitting it to find the bad event",
+                            segment.getFileName(), e.shortText());
+                    split(segment, events);
+                } else {
+                    LOGGER.warn("[SkySens] BI: the backend can't read an event ({}), dropping it", e.shortText());
+                    deleteOrFail(segment);
+                }
+                return;
+            }
             throw e;
         }
         final int accepted = result.accepted() == null ? 0 : result.accepted();
@@ -287,13 +308,14 @@ final class BiUploader {
                 }
                 return failed(true, http.shortText(), null);
             }
-            if (http.status() == 429) {
-                final long wait = http.retryAfterMs() >= 0 ? Math.max(1_000L, http.retryAfterMs()) : -1;
-                return failed(true, http.shortText(), null, wait);
-            }
-            return failed(true, http.shortText(), null);
+            return failed(true, http.shortText(), null, retryAfterWait(http));
         }
         return failed(true, describe(e), e);
+    }
+
+    /** The wait a 429 asks for with {@code Retry-After}, or -1 for the normal backoff. */
+    private static long retryAfterWait(BiHttpException http) {
+        return http.status() == 429 && http.retryAfterMs() >= 0 ? Math.max(1_000L, http.retryAfterMs()) : -1;
     }
 
     private long failed(boolean transientFailure, String problem, @Nullable Throwable cause) {

@@ -67,6 +67,7 @@ public class IngestService {
         Map<UUID, Instant[]> profileSpans = new LinkedHashMap<>();
         Map<UUID, NamedAt> profileNames = new LinkedHashMap<>();
         List<EventDto> list = batch.events();
+        long skewMs = futureSkewMs(list, now);
         for (int i = 0; i < list.size(); i++) {
             EventDto event = list.get(i);
             Optional<String> problem = EventValidator.validate(event);
@@ -74,7 +75,7 @@ public class IngestService {
                 rejected.add(new RejectedEvent(event == null ? null : event.eventId(), i, problem.get()));
                 continue;
             }
-            EventRepository.EventRow row = toRow(player.uuid(), event, batch.schemaVersion(), now);
+            EventRepository.EventRow row = toRow(player.uuid(), event, batch.schemaVersion(), now, skewMs);
             if (!events.insertIfAbsent(row)) {
                 duplicates++;
                 continue;
@@ -114,11 +115,26 @@ public class IngestService {
         return name.isEmpty() || name.length() > EventLimits.MAX_PROFILE_NAME_LENGTH ? null : name;
     }
 
-    private EventRepository.EventRow toRow(UUID player, EventDto event, int schemaVersion, Instant now) {
+    /**
+     * How far the batch's newest event lies in the future, in millis. Events beyond the allowed skew are moved back
+     * by this much: the newest lands on the receive time and the others keep their distance to it, so a session
+     * recorded with a clock that runs ahead keeps its order and its length.
+     */
+    private static long futureSkewMs(List<EventDto> list, Instant now) {
+        long newest = Long.MIN_VALUE;
+        for (EventDto event : list) {
+            if (event != null && event.occurredAt() != null) {
+                newest = Math.max(newest, event.occurredAt());
+            }
+        }
+        return newest == Long.MIN_VALUE ? 0 : Math.max(0, newest - now.toEpochMilli());
+    }
+
+    private EventRepository.EventRow toRow(UUID player, EventDto event, int schemaVersion, Instant now, long skewMs) {
         Instant occurredAt = Instant.ofEpochMilli(event.occurredAt());
         boolean clockAdjusted = occurredAt.isAfter(now.plusMillis(EventLimits.MAX_FUTURE_SKEW_MS));
         if (clockAdjusted) {
-            occurredAt = now;
+            occurredAt = occurredAt.minusMillis(skewMs);
         }
         return new EventRepository.EventRow(
                 player,

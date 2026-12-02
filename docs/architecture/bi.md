@@ -278,8 +278,10 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
   listed in `rejected` with its batch `index` and a reason code (`RejectReasons`) and the rest of the batch is
   stored. The client drops rejected events (logged once; retrying won't fix them). A batch over 500 events or 1 MiB is
   answered with 413 `payload_too_large` as a whole (the body is read with a size bound, also when chunked).
-- Clock skew: `occurredAt` more than 10 minutes in the future is clamped to `received_at` and flagged
-  (`clock_adjusted`); older events are accepted as they are (the offline queue can hold days).
+- Clock skew: `occurredAt` more than 10 minutes in the future is moved back and flagged (`clock_adjusted`): by as
+  much as the batch's newest event lies in the future, so that one lands on `received_at` and the others keep their
+  distance to it (a session recorded with a clock that runs ahead keeps its order and length). Older events are
+  accepted as they are (the offline queue can hold days).
 - A legacy import uses deterministic ids (see [Migration](#migration-of-existing-data)), so it is idempotent too.
 
 ## Database
@@ -418,8 +420,16 @@ explicit [legacy import](#migration-of-existing-data), which also needs a login.
   would exceed the 1 MiB batch limit (`EventLimits.MAX_BATCH_BYTES`), or after 60 s. A crash loses at most the unflushed line.
 - `BiUploader` sends closed segments oldest first, one segment per batch. On a response with `accepted + duplicates +
   rejected` covering the segment it deletes the file. Network error or 5xx: exponential backoff from 10 s up to
-  10 min. 401: log in again and retry. 413: split the segment. 429: wait for `Retry-After`.
-- Cap: `biCategory.queueLimitMb` (default 50 MB, all accounts together). Above it the oldest segments are dropped
+  10 min. 401: log in again and retry. 413: split the segment. 429: wait for `Retry-After` (also on a login call).
+  400/422 (the backend can't read the batch): split the segment until the unreadable event is alone, then drop that
+  event, so it can't block the segments behind it. Other 4xx (403, 404) are retried like a network error and drop
+  nothing: they usually mean a wrong URL.
+- The backend token is used for its lifetime measured locally from the login (`expiresAt` minus the PC clock at that
+  moment, on `System.nanoTime()`), not by comparing `expiresAt` with the PC clock on every upload, so a wrong PC
+  clock can't cause a login per segment. If the two clocks disagree so much that the lifetime is not positive, the
+  token is used for 10 minutes; a 401 logs in again either way.
+- Cap: `biCategory.queueLimitMb` (default 50 MB, all accounts together) and 10,000 segment files
+  (`BiQueue.MAX_SEGMENTS`, so the directory stays quick to list). Above either the oldest segments are dropped
   with one warning in chat; the lost time shows as "not tracked" on the dashboard because its session markers are
   gone too. A malformed line is skipped and logged.
 - Upload cadence: when a segment closes, and once on quit (best effort, never delays shutdown).
