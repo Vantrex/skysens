@@ -69,6 +69,11 @@ final class BlockRenderer {
         final List<Click> clicks = new ArrayList<>();
         int x;
         int y;
+        /** The area the tooltip should stay inside (the plot it belongs to), or width 0 for the whole screen. */
+        int areaX;
+        int areaY;
+        int areaW;
+        int areaH;
 
         void clear() {
             lines.clear();
@@ -76,8 +81,17 @@ final class BlockRenderer {
         }
 
         void set(int x, int y, List<String> lines) {
+            set(x, y, lines, 0, 0, 0, 0);
+        }
+
+        /** As above, kept inside the given area so it never covers the card's title or legend. */
+        void set(int x, int y, List<String> lines, int areaX, int areaY, int areaW, int areaH) {
             this.x = x;
             this.y = y;
+            this.areaX = areaX;
+            this.areaY = areaY;
+            this.areaW = areaW;
+            this.areaH = areaH;
             this.lines.clear();
             this.lines.addAll(lines);
         }
@@ -361,7 +375,7 @@ final class BlockRenderer {
             }
         }
         if (hovered >= 0) {
-            tooltip.set(mouseX, mouseY, tooltipLines(bars.get(hovered), chart));
+            tooltip.set(mouseX, mouseY, tooltipLines(bars.get(hovered), chart), px, py, pw, ph);
         }
     }
 
@@ -468,7 +482,7 @@ final class BlockRenderer {
             }
         }
         if (hovered >= 0) {
-            tooltip.set(mouseX, mouseY, lineTooltip(chart, hovered));
+            tooltip.set(mouseX, mouseY, lineTooltip(chart, hovered), px, py, pw, ph);
         }
     }
 
@@ -643,7 +657,8 @@ final class BlockRenderer {
             if (!slice.detail().isEmpty()) {
                 lines.add(slice.detail());
             }
-            tooltip.set(mouseX, mouseY, lines);
+            // below the title: the bar and the legend rows
+            tooltip.set(mouseX, mouseY, lines, x, by, w, y + h - by);
         }
     }
 
