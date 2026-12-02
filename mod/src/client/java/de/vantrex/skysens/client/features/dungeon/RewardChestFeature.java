@@ -76,7 +76,6 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
 
     private static final Pattern RARE_REWARD = Pattern.compile("^RARE REWARD! ");
     private static final Pattern COINS = Pattern.compile("^([\\d,]+) Coins$");
-    private static final Pattern ESSENCE = Pattern.compile("^(\\w+) Essence x([\\d,]+)$");
     private static final Pattern BOOK = Pattern.compile("^Enchanted Book \\((.+) ([IVXLC]+)\\)$");
     private static final Pattern SHARD = Pattern.compile("^(.+) Shard(?: x([\\d,]+))?$");
     private static final Pattern AMOUNT = Pattern.compile("^(.+?) x([\\d,]+)$");
@@ -266,7 +265,7 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
             for (final String key : seen.keys()) {
                 final KeyPrice price = keyPrice(key);
                 if (price == null) {
-                    // a key is never worth 0: the chest's profit is unknown, not inflated
+                    // no price for the key: counts as 0 in the totals, but the chest is marked costKnown=false
                     costKnown = false;
                 } else {
                     cost += price.price();
@@ -299,7 +298,7 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
         if (config.chestProfit.enabled) {
             final SeenFloor floor = this.floorByChest.remove(chest);
             final String key = chestKey(chest, floor, tier);
-            if (costKnown) {
+            {
                 this.session.add(revenue, cost);
                 RepositoryRegistry.PROFIT_REPOSITORY.dungeonChests.add(revenue, cost);
                 this.session.addTo(key, revenue, cost);
@@ -311,7 +310,11 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
                     DungeonRunStats.getInstance().recordChest(floor.floor(), profit);
                 }
             }
-            this.recordBi(key, chestName, revenue, cost, profit, costKnown, unpriced, sources);
+            final List<String> names = rewards.stream().map(Reward::name).toList();
+            final double essenceValue = rewards.stream().filter(r -> ChestEssence.parse(r.name()) != null)
+                    .mapToDouble(Reward::value).sum();
+            this.recordBi(key, chestName, revenue, cost, profit, costKnown, unpriced, sources,
+                    ChestEssence.summarise(names), essenceValue);
             if (config.chestProfit.chatSummary) {
                 ClientUtil.sendPrefixed("§7" + chestName + ": " + (costKnown ? coins(profit) : "§7?")
                         + " §8(" + NumberUtil.formatCoins(revenue) + " - " + (costKnown ? NumberUtil.formatCoins(cost) : "? cost") + ")"
@@ -359,10 +362,10 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
         if (coins.matches()) {
             return new Reward(reward, NumberUtil.parseNumber(coins.group(1)), null, true);
         }
-        final Matcher essence = ESSENCE.matcher(reward);
-        if (essence.matches()) {
-            final OptionalDouble price = prices.getPriceById("ESSENCE_" + essence.group(1).toUpperCase(Locale.ROOT));
-            return new Reward(reward, price.orElse(0) * NumberUtil.parseNumber(essence.group(2)), idSource, price.isPresent());
+        final ChestEssence essence = ChestEssence.parse(reward);
+        if (essence != null) {
+            final OptionalDouble price = prices.getPriceById(essence.priceId());
+            return new Reward(reward, price.orElse(0) * essence.amount(), idSource, price.isPresent());
         }
         final Matcher book = BOOK.matcher(reward);
         if (book.matches()) {
@@ -429,20 +432,23 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
     }
 
     /**
-     * One {@code drop.chest} per opened chest. {@code coins} = profit only if the cost is known (no key priced 0);
-     * else {@code costKnown=false} and the revenue stays available as an attribute.
+     * One {@code drop.chest} per opened chest. {@code coins} = revenue - cost. If a key had no price (or the cost was
+     * not seen) the cost only holds what is known and {@code costKnown=false} marks the chest "cost unknown".
      */
     private void recordBi(String key, String chestName, double revenue, double cost, double profit, boolean costKnown,
-                          int unpriced, Set<String> sources) {
+                          int unpriced, Set<String> sources, @Nullable String essence, double essenceValue) {
         final BiEvent event = BiEvent.delta(EventTypes.DROP_CHEST).key(key).amount(1)
                 .attribute(AttributeKeys.REVENUE, String.valueOf(Math.round(revenue)))
                 .attribute(AttributeKeys.COST, String.valueOf(Math.round(cost)))
                 .attribute(AttributeKeys.CHEST, chestName)
                 .attribute(AttributeKeys.UNPRICED, String.valueOf(unpriced));
-        if (costKnown) {
-            event.coins(profit);
-        } else {
+        event.coins(profit);
+        if (!costKnown) {
             event.attribute(AttributeKeys.COST_KNOWN, "false");
+        }
+        if (essence != null) {
+            event.attribute(AttributeKeys.ESSENCE, essence);
+            event.attribute(AttributeKeys.ESSENCE_VALUE, String.valueOf(Math.round(essenceValue)));
         }
         if (!sources.isEmpty()) {
             event.attribute(AttributeKeys.PRICE_SOURCE, String.join(",", sources));

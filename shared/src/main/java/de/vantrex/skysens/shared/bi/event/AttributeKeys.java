@@ -26,10 +26,14 @@ public final class AttributeKeys {
     public static final String CHEST = "chest";
     /** On {@code drop.chest}: where the prices came from, e.g. {@code SkyHanni}, {@code SkySens} or both comma-separated. */
     public static final String PRICE_SOURCE = "priceSource";
-    /** On {@code drop.chest}: {@code false} if the chest's cost or a key price was unknown (then {@code coins} is left out). */
+    /** On {@code drop.chest}: {@code false} if the chest's cost or a key price was unknown (the cost then counts what is known, keys as 0). */
     public static final String COST_KNOWN = "costKnown";
     /** On {@code drop.chest}: how many reward lines had no price (valued 0). */
     public static final String UNPRICED = "unpriced";
+    /** On {@code drop.chest}: the essence in the chest as Hypixel shows it, {@code WITHER:91,UNDEAD:120}. */
+    public static final String ESSENCE = "essence";
+    /** On {@code drop.chest}: the coin value of that essence. */
+    public static final String ESSENCE_VALUE = "essenceValue";
     /**
      * On {@code drop.item}: which message reported the drop, one of {@code RARE_DROP}, {@code PET_DROP},
      * {@code COMPACT} (the Compact enchantment) or {@code SACK} (a "[Sacks]" summary), see bi.md#drops-t027.
