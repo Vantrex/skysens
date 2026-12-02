@@ -36,6 +36,9 @@ public class ProfitRepository {
         public double revenue;
         @Expose
         public double cost;
+        /** The same totals per BI key ({@code DUNGEON_M7}, {@code KUUDRA_T5}); only chests since this was added. */
+        @Expose
+        public Map<String, DungeonChestStats> byKey = new HashMap<>();
 
         public double profit() {
             return this.revenue - this.cost;
@@ -47,7 +50,16 @@ public class ProfitRepository {
             this.cost += cost;
         }
 
+        /** Adds a chest to the totals of {@code key} (not to these totals, call {@link #add} for that). */
+        public void addTo(String key, double revenue, double cost) {
+            if (this.byKey == null) {
+                this.byKey = new HashMap<>();
+            }
+            this.byKey.computeIfAbsent(key, k -> new DungeonChestStats()).add(revenue, cost);
+        }
+
         public void reset() {
+            this.byKey = new HashMap<>();
             this.chests = 0;
             this.revenue = 0;
             this.cost = 0;

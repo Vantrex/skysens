@@ -96,7 +96,7 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 | Session (T005) | `session.start` / `session.end` | MARK | - | - | - | `modVersion`, `reason` (`JOIN`/`QUIT`/`BI_ON`/`BI_OFF`/`SHUTDOWN`/`PROFILE`); `session.start` also `profileName` (decided: the backend stores the newest one on the profile, max 32 chars). Mark the start and end of *tracked* time, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | Session (T005) | `time.active` | SPAN | island mode | - | - | Active (non-AFK) time on SkyBlock, emitted every few minutes and on quit. Basis for "per hour" rates |
 | Drops (T007, T027) | `drop.item` | DELTA | item id | count | value at drop time | `rarity`, `magicFind`, `activity`, `signal`. One per physical drop, see [Drops](#drops-t027) |
-| Drops (T007) | `drop.chest` | DELTA | `DUNGEON_F7`, `KUUDRA_T5`, ... | 1 | profit (revenue - cost) | `revenue`, `cost`, `chest` |
+| Drops (T007) | `drop.chest` | DELTA | `DUNGEON_F7`, `DUNGEON_M7`, `KUUDRA_T5`, ... | 1 | profit (revenue - cost) | `revenue`, `cost`, `chest`, `priceSource`, `unpriced`, `essence`, `essenceValue`, `costKnown` (only `false`) |
 | Profit (T007) | `profit.gain` | DELTA | activity (`Dungeons`, `Slayer`, ...) | - | amount | What `ProfitService.record` receives today. `source` = `skysens` or `skyhanni` |
 | Bazaar (T008) | `bazaar.order.placed` | DELTA | item | units | `-total` for buy orders, `0` for sell offers | `side` (`BUY`/`SELL`), `pricePerUnit` |
 | Bazaar (T008) | `bazaar.order.filled` | MARK | item | units | - | `side` |
@@ -965,3 +965,35 @@ The open questions of the first draft, answered by the user on 2026-12-02. The s
 8. **Queue size cap**: a config option (`biCategory.queueLimitMb`), default 50 MB, oldest dropped.
 9. **"Absorb"**: the old local files stay the source for `!profit` and the overlay (also with BI off); the backend is
    the only source for the dashboard; periods with BI off show as "not tracked".
+
+### Chest profit (T026)
+
+`RewardChestFeature` values a chest as rewards at market price minus the cost read from the "Open Reward Chest" button
+(coins + keys). A key is priced by name, for Kuudra keys also by bazaar id `KUUDRA_<TIER>_TIER_KEY`. If a key has no
+price (Kuudra keys are an NPC purchase and are in no price feed) or the button was never seen, the chest still counts
+with the cost it knows (the missing part as 0, revenue only as before) but is marked `costKnown=false`, so the
+dashboard can show "cost unknown". Kuudra chests use the key `KUUDRA_T<n>`, the tier from the key name ("Fiery Kuudra
+Key" = T4) or, for free chests, the player's last "entered Kuudra's Hollow, <Tier> Tier!" line; `KUUDRA` if unknown.
+`priceSource` lists the providers used. Essence (`ChestEssence`, bazaar `ESSENCE_<TYPE>`: Wither, Undead, Crimson, ...)
+is in `revenue` and also listed in the attributes `essence` (`WITHER:91,UNDEAD:120`, amounts as the chest message shows
+them) and `essenceValue`. The in-run "X found a Wither Essence! Everyone gains an extra essence!" lines and
+essence RARE DROPs are not chest rewards; they never appear in a chest message, so they are not counted twice.
+Essence shop perks: unverified whether the chest message shows the final or the base amount; the mod uses the message
+amount and adds nothing. Totals per key are in `ProfitRepository.dungeonChests.byKey` (`/skysens dungeon profit`).
+Chest rewards never become `ItemDropEvent`s: their lines are not drop messages (`KuudraTierTest.chestRewardLinesAreNotDrops`)
+and chests don't produce sack summaries.
+
+Kuudra keys are an Emissary purchase and in no price feed, so a key without a price is priced from its recipe
+(`CrimsonBonuses.keyCost`, wiki "Kuudra Keys": coins, the cheaper of Enchanted Red Sand / Mycelium, 2 Nether Stars at
+the live bazaar price; Nether Stars are untradeable and count as 0), minus the Emissary discount on the coins from the
+reputation (above 1,000: 5%, 3,000: 10%, 7,000: 15%, 12,000: 20%, SkyHanni's `ItemDiscounts.json`). The attribute
+`keyCost` = `recipe` (reputation known) or `estimate` (not known, no discount). `CrimsonTracker` reads the reputation
+from the Crimson Isle tab list widget ("Barbarian Reputation:" then the number, as SkyHanni does; the widget must be
+enabled in `/tab`) and the levels of Essence of Crimson, Echo of Essence and Echo of Echoes from the syphon chat lines
+and the Attribute Menu (`/am`), per profile in `CrimsonRepository.json`. Each missing piece triggers a one-time chat
+note telling the user what to open. Crimson Essence is credited with a bonus on top of the shown amount: the active
+Kuudra pet (Rare 0.15% per level, Epic and up 0.2%) plus the attributes (Essence of Crimson 1% per level, strengthened by
+Echo of Essence 2% per level and Echo of Echoes 5% per level, 13% at most); `essenceBonus` records `pet=<percent>,shard=<percent|unknown>`.
+Unverified: the Kuudra open button's lore (assumed to list coins and the tier key like dungeon chests), the Attribute
+Menu's unlocked items (a locked one is captured: name without level, "Source: <Shard> (<id>)", "Syphon 1 shard to unlock!" = level 0; unlocked ones are assumed to carry a roman level in the name and, in advanced mode, "Enabled: Yes/No"), and whether the bonuses add up as
+described. The syphon chat lines and the tab list widget format come from the user's logs and SkyHanni.
