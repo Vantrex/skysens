@@ -21,10 +21,12 @@ public final class TabWidgetHints {
     /** Shows {@code message} once ever for {@code name}. */
     public static void showOnce(@NotNull String name, @NotNull String message) {
         final String key = "hint." + name;
-        if (Boolean.TRUE.equals(RepositoryRegistry.KEY_VALUE_REPOSITORY.get(key))) {
+        // stored as a String like the other key-value entries, so it reads back the same after a reload
+        if ("true".equals(String.valueOf((Object) RepositoryRegistry.KEY_VALUE_REPOSITORY.get(key)))) {
             return;
         }
-        RepositoryRegistry.KEY_VALUE_REPOSITORY.put(key, Boolean.TRUE);
+        RepositoryRegistry.KEY_VALUE_REPOSITORY.put(key, "true");
+        RepositoryRegistry.saveRepository(RepositoryRegistry.KEY_VALUE_REPOSITORY);
         ClientUtil.sendPrefixed(message);
     }
 

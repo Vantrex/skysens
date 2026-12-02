@@ -124,7 +124,7 @@ public class GardenTrackerFeature implements AfterTickFeature {
         final VisitorOffer offer = VisitorOffer.parse(ItemUtil.strippedLore(button));
         if (offer != null) {
             // the menu's title is the visitor's name, as in "OFFER ACCEPTED with <name> (<rarity>)"
-            this.offers.put(screen.getTitle().getString().trim(), new SeenOffer(offer, System.currentTimeMillis()));
+            this.offers.put(de.vantrex.skysens.client.util.ChatUtil.strip(screen.getTitle().getString()).trim(),new SeenOffer(offer, System.currentTimeMillis()));
         }
     }
 

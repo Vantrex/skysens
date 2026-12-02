@@ -623,7 +623,7 @@ these items go into the sacks at all (no hover captured).
   Slug!" (`signal` `PEST`, activity `Pests`) are chat drops. Whether they go into a sack is not verified, so they are
   remembered **window-bound**: they only use up the entry of a sack summary whose window (plus 3 s) contains the line.
   A rare drop with a farming bonus instead of Magic Find ("(+2,070☘)", "(+130☀)", "(Cocoaleech)") is a pest drop; the
-  bonus is stripped from the item name. `LootShareFeature` shares only `RARE_DROP` and `PET_DROP` drops.
+  bonus is stripped from the item name. `LootShareFeature` does not share `PRISTINE` and `PEST` drops (as `COMPACT` and `TREASURE`).
 - **Hints**: a widget the trackers need that stays missing gets a one-time chat hint (`skyblock/TabWidgetHints`,
   key-value entries `hint.powdersWidget` and `hint.bestiaryWidget`).
 - **Pest formats**: the pest lines in the user's logs are from June 2026 or older; the parser follows them and
