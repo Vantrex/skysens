@@ -167,6 +167,21 @@ class BiQueueCompressionTest {
         assertFalse(Files.exists(dir().resolve("1.jsonl.gz")));
     }
 
+    @Test
+    void fileLimitDropsTheOldestBeyondMaxSegments() throws IOException {
+        final BiQueue queue = new BiQueue(root, () -> { });
+        Files.createDirectories(dir());
+        final byte[] tiny = {1};
+        for (int i = 1; i <= BiQueue.MAX_SEGMENTS + 2; i++) {
+            Files.write(dir().resolve(i + ".jsonl.gz"), tiny);
+        }
+        assertEquals(2, queue.enforceLimit(Long.MAX_VALUE));
+        assertEquals(BiQueue.MAX_SEGMENTS, queue.size(ACCOUNT)[1]);
+        assertFalse(Files.exists(dir().resolve("2.jsonl.gz")));
+        assertTrue(Files.exists(dir().resolve("3.jsonl.gz")));
+        queue.shutdown(5000);
+    }
+
     /** Not an assertion of exact numbers: measures a realistic event mix and prints the result (see the PR). */
     @Test
     void measureRealisticMix() throws IOException {

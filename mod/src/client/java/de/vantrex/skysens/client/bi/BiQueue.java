@@ -64,9 +64,9 @@ public final class BiQueue {
     /**
      * The queue holds at most this many segment files, whatever their size. Quiet play writes one tiny segment a
      * minute, so without it a backend that is away for weeks leaves a directory that is slow to list (every 30 s on
-     * the queue thread, and on every uploader step). About a week of play time.
+     * the queue thread, and on every uploader step). About 660 hours of play time at one segment a minute, so with compressed segments it is about equal to the default size cap.
      */
-    static final int MAX_SEGMENTS = 10_000;
+    static final int MAX_SEGMENTS = 40_000;
     /** Room left in a segment for the batch envelope ({@code {"schemaVersion":1,"events":[...]}}). */
     private static final int BATCH_ENVELOPE_BYTES = 1024;
     private static final String SUFFIX = ".jsonl";
@@ -486,12 +486,10 @@ public final class BiQueue {
         int count = 0;
         final Path dir = accountDir(account);
         if (Files.isDirectory(dir)) {
-            try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
-                for (Path path : stream) {
-                    if (SEGMENT_NAME.matcher(path.getFileName().toString()).matches()) {
-                        bytes += sizeOf(path);
-                        count++;
-                    }
+            try {
+                for (long size : segmentSizes(dir).values()) {
+                    bytes += size;
+                    count++;
                 }
             } catch (IOException e) {
                 LOGGER.debug("[SkySens] Could not list the BI queue {}", dir, e);
@@ -511,20 +509,18 @@ public final class BiQueue {
             return 0;
         }
         final List<Path> all = new ArrayList<>();
+        final java.util.Map<Path, Long> sizes = new java.util.HashMap<>();
         long total = 0;
         try (DirectoryStream<Path> accounts = Files.newDirectoryStream(root)) {
             for (Path dir : accounts) {
                 if (!Files.isDirectory(dir) || !ACCOUNT_DIR.matcher(dir.getFileName().toString()).matches()) {
                     continue;
                 }
-                try (DirectoryStream<Path> segments = Files.newDirectoryStream(dir)) {
-                    for (Path path : segments) {
-                        if (SEGMENT_NAME.matcher(path.getFileName().toString()).matches()) {
-                            total += sizeOf(path);
-                            if (!path.equals(openPath)) {
-                                all.add(path);
-                            }
-                        }
+                for (java.util.Map.Entry<Path, Long> entry : segmentSizes(dir).entrySet()) {
+                    total += entry.getValue();
+                    if (!entry.getKey().equals(openPath)) {
+                        all.add(entry.getKey());
+                        sizes.put(entry.getKey(), entry.getValue());
                     }
                 }
             }
@@ -542,7 +538,7 @@ public final class BiQueue {
             if (total <= limitBytes && count <= MAX_SEGMENTS) {
                 break;
             }
-            final long size = sizeOf(path);
+            final long size = sizes.getOrDefault(path, 0L);
             try {
                 Files.deleteIfExists(path);
                 total -= size;
@@ -559,12 +555,29 @@ public final class BiQueue {
         return root.resolve(account.toString());
     }
 
-    private static long sizeOf(Path path) {
-        try {
-            return Files.size(path);
-        } catch (IOException e) {
-            return 0;
-        }
+    /**
+     * Segment files of one account directory with their sizes. Walks the directory so the sizes come with the listing
+     * (on Windows without one stat call per file: 40,000 files take about 0.1 s instead of 1.3 s).
+     */
+    private static java.util.Map<Path, Long> segmentSizes(Path dir) throws IOException {
+        final java.util.Map<Path, Long> sizes = new java.util.HashMap<>();
+        Files.walkFileTree(dir, java.util.EnumSet.noneOf(java.nio.file.FileVisitOption.class), 1,
+                new java.nio.file.SimpleFileVisitor<>() {
+                    @Override
+                    public java.nio.file.FileVisitResult visitFile(Path file,
+                            java.nio.file.attribute.BasicFileAttributes attrs) {
+                        if (SEGMENT_NAME.matcher(file.getFileName().toString()).matches()) {
+                            sizes.put(file, attrs.size());
+                        }
+                        return java.nio.file.FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public java.nio.file.FileVisitResult visitFileFailed(Path file, IOException e) {
+                        return java.nio.file.FileVisitResult.CONTINUE;
+                    }
+                });
+        return sizes;
     }
 
     static long startMillis(Path segment) {

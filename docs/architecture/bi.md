@@ -462,7 +462,7 @@ explicit [legacy import](#migration-of-existing-data), which also needs a login.
   split by the uploader is written as `.jsonl.gz`. All disk work, including compressing (about 1 MiB at most, a few
   ms), is on the queue thread. Measured on a heavy hour (about 1,600 events, ~350 bytes each, 61 segments of 60 s):
   558 KB plain, 97 KB gzip (ratio about 5.8), so the 50 MB default holds about 92 h of heavy play before and about
-  530 h after; the 10,000 file limit (one segment a minute) then binds first, at about 165 h of play.
+  530 h after; the 40,000 file limit (one segment a minute, about 660 h of play) is then about equal to the size cap.
 - `BiUploader` sends closed segments oldest first, one segment per batch. On a response with `accepted + duplicates +
   rejected` covering the segment it deletes the file. Network error or 5xx: exponential backoff from 10 s up to
   10 min. 401: log in again and retry. 413: split the segment. 429: wait for `Retry-After` (also on a login call).
@@ -473,8 +473,8 @@ explicit [legacy import](#migration-of-existing-data), which also needs a login.
   moment, on `System.nanoTime()`), not by comparing `expiresAt` with the PC clock on every upload, so a wrong PC
   clock can't cause a login per segment. If the two clocks disagree so much that the lifetime is not positive, the
   token is used for 10 minutes; a 401 logs in again either way.
-- Cap: `biCategory.queueLimitMb` (default 50 MB of bytes on disk, i.e. compressed size, all accounts together) and 10,000 segment files
-  (`BiQueue.MAX_SEGMENTS`, so the directory stays quick to list). Above either the oldest segments are dropped
+- Cap: `biCategory.queueLimitMb` (default 50 MB of bytes on disk, i.e. compressed size, all accounts together) and 40,000 segment files
+  (`BiQueue.MAX_SEGMENTS`, so the directory stays quick to list: listing, sizing and sorting 40,000 files takes about 0.1 s on the queue/uploader thread, never the render thread). Above either the oldest segments are dropped
   with one warning in chat; the lost time shows as "not tracked" on the dashboard because its session markers are
   gone too. A malformed line is skipped and logged.
 - Upload cadence: when a segment closes, and once on quit (best effort, never delays shutdown).
