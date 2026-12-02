@@ -61,6 +61,7 @@ final class BiUploader {
     private final BiAuthService auth;
     private final BiStatus status;
     private final BiMigration migration;
+    private final BiCoopShare coopShare;
     private final Supplier<UUID> account;
     private final Object signal = new Object();
 
@@ -79,12 +80,14 @@ final class BiUploader {
     private @Nullable CompletableFuture<Long> pendingDelete;
 
     BiUploader(@NotNull BiQueue queue, @NotNull BiBackendClient client, @NotNull BiAuthService auth,
-               @NotNull BiStatus status, @NotNull BiMigration migration, @NotNull Supplier<UUID> account) {
+               @NotNull BiStatus status, @NotNull BiMigration migration, @NotNull BiCoopShare coopShare,
+               @NotNull Supplier<UUID> account) {
         this.queue = queue;
         this.client = client;
         this.auth = auth;
         this.status = status;
         this.migration = migration;
+        this.coopShare = coopShare;
         this.account = account;
     }
 
@@ -238,6 +241,8 @@ final class BiUploader {
         } catch (IOException e) {
             return handleUploadError(e);
         }
+        // co-op share grants: never throws, retries on its own; an upload error never stops a withdrawal
+        coopShare.sync(session, client, auth);
 
         final List<Path> segments = queue.closedSegments(player);
         if (segments.isEmpty()) {
@@ -275,6 +280,7 @@ final class BiUploader {
                 session = auth.login(origin);
                 deleted = client.delete(origin, ApiPaths.ME_DATA, session.token(), DeleteResult.class);
             }
+            coopShare.onDataDeleted(player); // the backend dropped this account's share grants too
             final int purged = queue.purge(player, QUEUE_PURGE_TIMEOUT_MS);
             if (purged < 0) {
                 LOGGER.warn("[SkySens] BI: the local upload queue could not be cleared in time; events recorded "

@@ -37,7 +37,7 @@ final class BiBackendClient {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration AUTH_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration UPLOAD_TIMEOUT = Duration.ofSeconds(20);
-    /** Dashboard reads and the delete request. */
+    /** Dashboard reads, co-op share updates and the delete request. */
     private static final Duration QUERY_TIMEOUT = Duration.ofSeconds(10);
     /** Time for the response body on top of the request timeout, which only runs until the headers arrived. */
     private static final Duration BODY_TIMEOUT = Duration.ofSeconds(10);
@@ -73,6 +73,12 @@ final class BiBackendClient {
     <T> T get(@NotNull String origin, @NotNull String pathAndQuery, @NotNull String token, @NotNull Type type)
             throws IOException {
         return send(origin, pathAndQuery, token, "GET", null, QUERY_TIMEOUT, type);
+    }
+
+    /** {@code PUT path} with a JSON body, parsed as {@code type}. */
+    <T> T put(@NotNull String origin, @NotNull String path, @NotNull String token, @NotNull String bodyJson,
+              @NotNull Type type) throws IOException {
+        return send(origin, path, token, "PUT", bodyJson, QUERY_TIMEOUT, type);
     }
 
     /** {@code DELETE path?query}, parsed as {@code type}. */

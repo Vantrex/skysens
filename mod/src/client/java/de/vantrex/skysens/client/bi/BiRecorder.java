@@ -54,6 +54,12 @@ public final class BiRecorder {
     private @Nullable BiQueue queue;
     private @Nullable BiUploader uploader;
     private @Nullable BiQueryService queries;
+    private final BiCoopShare coopShare = new BiCoopShare(() -> {
+        final BiUploader current = uploader;
+        if (current != null) {
+            current.wake();
+        }
+    });
     private volatile boolean capWarned;
     private volatile boolean capLogged;
     private volatile boolean capWarningPending;
@@ -76,7 +82,8 @@ public final class BiRecorder {
         final BiBackendClient client = new BiBackendClient();
         final BiAuthService auth = new BiAuthService(client);
         this.queue = queue;
-        this.uploader = new BiUploader(queue, client, auth, status, new BiMigration(), BiRecorder::account);
+        this.uploader = new BiUploader(queue, client, auth, status, new BiMigration(), coopShare,
+                BiRecorder::account);
         this.queries = new BiQueryService(client, auth, uploader, BiRecorder::account);
         tracker.register();
         new BiExtrasRecorder(this).register();
@@ -169,6 +176,11 @@ public final class BiRecorder {
         }
     }
 
+    /** Co-op share grants ({@code /bidev coop} sets the wanted grant directly). */
+    BiCoopShare coopShare() {
+        return coopShare;
+    }
+
     /** Upload state for the options screen. */
     public BiStatus status() {
         return status;
@@ -223,6 +235,7 @@ public final class BiRecorder {
     }
 
     private void onTick(Minecraft client) {
+        coopShare.onClientTick();
         // a new backend URL must not wait for the old URL's backoff; the uploader debounces typing itself
         final String url = SkysensConfig.getInstance().biCategory.backendUrl;
         if (!java.util.Objects.equals(url, lastBackendUrl)) {

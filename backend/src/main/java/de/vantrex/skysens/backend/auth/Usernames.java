@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 
 /** Minecraft username rules. */
-final class Usernames {
+public final class Usernames {
 
     private static final Pattern VALID = Pattern.compile("[A-Za-z0-9_]{1,16}");
 
@@ -16,7 +16,7 @@ final class Usernames {
     }
 
     /** Returns the username unchanged, or throws 400 if it can't be a Minecraft username. */
-    static String requireValid(String username) {
+    public static String requireValid(String username) {
         if (username == null || !VALID.matcher(username).matches()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ApiErrorCodes.INVALID_REQUEST,
                     "username must be 1-16 characters of A-Z, a-z, 0-9 and _");
@@ -25,7 +25,7 @@ final class Usernames {
     }
 
     /** The UUID Minecraft gives an offline-mode player with this name (what the dev client uses). */
-    static UUID offlineUuid(String username) {
+    public static UUID offlineUuid(String username) {
         return UUID.nameUUIDFromBytes(("OfflinePlayer:" + username).getBytes(StandardCharsets.UTF_8));
     }
 }

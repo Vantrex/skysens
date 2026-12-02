@@ -77,6 +77,8 @@ a normal launcher; the dev client's offline account uses `/auth/dev`.
 | `skysens.auth.require-https-origin` | (set in `prod`) | Startup fails unless the public origin is `https` |
 | `skysens.auth.dev-login` | (never) | Enables `POST /api/v1/auth/dev`. Only `application-local.yml` sets it |
 | `skysens.auth.rate-limit.per-ip` / `window` | | Requests per client IP and auth endpoint (IPv6 per /64), default 20 per minute. Deliberately no per-username limit (it would let anyone lock a player out), see [bi.md](architecture/bi.md#auth) |
+| `skysens.coop.name-lookup` | | How co-op member names become UUIDs: `mojang` (default, Mojang's public profile API, no key) or `offline` (only the `local` profile, for dev-login players). `skysens.coop.mojang-api-url`, `lookup-timeout` (5 s) and `lookup-cache-ttl` (1 h) tune the Mojang lookup |
+| `skysens.coop.share-rate-limit` / `share-rate-window` | | Share grants per player, default 30 per 10 minutes (each can cost Mojang lookups); stopping to share is never limited |
 
 Profiles: `local` (bootRun default: H2 file database, dev login, generated secret), none (in-memory H2, tests) and
 `prod` (`-Dspring.profiles.active=prod` or `SPRING_PROFILES_ACTIVE=prod`; PostgreSQL, every value above from the
@@ -152,6 +154,22 @@ events, `drop.chest` key `LEGACY`).
 - [ ] Delete my data (sidebar link, BI options button, `/skysens bi delete` + `confirm`): 5 s disabled button, then
   "Deleted N events", the dashboard is empty, the queue directory is empty. Backend down: a readable error, nothing
   deleted. With BI off it still works (one login).
+
+### Co-op sharing
+
+The backend's `local` profile resolves names to offline UUIDs (`skysens.coop.name-lookup=offline`), so dev-login
+players can share with each other. One player is the dev client (`--username BiDev`), the other is played with curl
+(dev login as e.g. `BiMate`, `POST /events` with the same `profileId`, `PUT /api/v1/coop/<profileId>/share` with
+`{"members":["BiDev"]}`). In the dev client, `/bidev coop <profileId> BiMate` stands in for the co-op widget.
+
+- [ ] "Share with Co-op" asks for confirmation; turned on, the log says "sharing profile ... with 1 co-op member(s)" and
+  `GET /coop/<profileId>` as BiMate lists BiDev in `sharedWithMe`; BiMate's `member=<BiDev uuid>` totals have BiDev's
+  events of that profile and nothing of other profiles.
+- [ ] Turned off: within a second the log says "stopped sharing", BiMate gets 403 for BiDev; BiDev's data is still there.
+  Off while the backend is down, then restart the game and the backend: the withdrawal is sent after login.
+- [ ] Dashboard on that profile: the member selector shows "Only me", "Co-op total", "BiMate"; every tab follows it;
+  "All profiles" has no selector. Co-op tab: "Members sharing", "You share", co-op profit and a row per member.
+- [ ] On Hypixel (user): with a real co-op, both members turn sharing on and see each other in the Co-op tab.
 
 ## On Hypixel
 

@@ -65,7 +65,7 @@ final class DashboardData {
 
     // ------------------------------------------------------------------ backend load
 
-    /** All requests of one tab, range and profile. */
+    /** All requests of one tab, range, profile and member ({@link Scope#member()}). */
     static final class Load {
         private final DashboardRange range;
         private final Scope scope;
@@ -80,12 +80,13 @@ final class DashboardData {
         private final List<CompletableFuture<?>> all = new ArrayList<>();
         private @Nullable State state;
 
-        Load(BiQueryService queries, DashboardRange range, @Nullable String profile, Needs needs, long now) {
+        Load(BiQueryService queries, DashboardRange range, @Nullable String profile, @Nullable String member,
+             Needs needs, long now) {
             this.range = range;
             this.now = now;
             this.zone = ZoneId.systemDefault();
-            this.scope = new Scope(profile, range.from(now, zone), null);
-            final Scope latestScope = new Scope(profile, null, null);
+            this.scope = new Scope(profile, range.from(now, zone), null, member);
+            final Scope latestScope = new Scope(profile, null, null, member);
             totals = add(queries.totals(scope, null));
             coverage = add(queries.coverage(scope));
             for (String type : needs.breakdowns()) {

@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client.bi;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.features.dungeon.DungeonRunCompleteEvent;
 import de.vantrex.skysens.client.skyblock.diana.MythologicalMob;
@@ -10,6 +11,7 @@ import de.vantrex.skysens.client.skyblock.pet.PetChangeSource;
 import de.vantrex.skysens.client.skyblock.pet.PetRarity;
 import de.vantrex.skysens.client.util.ClientUtil;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
+import de.vantrex.skysens.shared.bi.event.EventValidator;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.loader.api.FabricLoader;
@@ -17,7 +19,9 @@ import net.fabricmc.loader.api.FabricLoader;
 /**
  * {@code /bidev} for testing BI in the offline dev client, where there is no Hypixel Mod API and so no SkyBlock join:
  * {@code join} / {@code quit} fire the SkyBlock join/quit events, {@code record [n]} records test events
- * ({@code dev.test}), {@code status} prints the upload status, {@code extras} fires sample domain events (slayer, dungeon, Diana, pets, ...). Registered only in the development environment.
+ * ({@code dev.test}), {@code status} prints the upload status, {@code extras} fires sample domain events (slayer, dungeon, Diana, pets, ...),
+ * {@code coop <profileId> [names]} sets the co-op members the share sync grants (the dev client never sees the co-op
+ * tab list widget). Registered only in the development environment.
  */
 final class BiDevCommand {
 
@@ -52,6 +56,14 @@ final class BiDevCommand {
                             ClientUtil.sendPrefixed("§7BI dev: fired sample domain events (T010).");
                             return 1;
                         }))
+                        .then(ClientCommands.literal("coop")
+                                .then(ClientCommands.argument("profileId", StringArgumentType.word())
+                                        .executes(context -> coop(recorder,
+                                                StringArgumentType.getString(context, "profileId"), ""))
+                                        .then(ClientCommands.argument("names", StringArgumentType.greedyString())
+                                                .executes(context -> coop(recorder,
+                                                        StringArgumentType.getString(context, "profileId"),
+                                                        StringArgumentType.getString(context, "names"))))))
                         .then(ClientCommands.literal("status").executes(context -> {
                             ClientUtil.sendPrefixed("§7" + recorder.status().describe());
                             ClientUtil.sendPrefixed("§7Session cache " + TEST_TYPE + ": "
@@ -81,6 +93,19 @@ final class BiDevCommand {
         bus.fireEvent(new CoopMemberQuitEvent("DevMember"));
         bus.fireEvent(new CoopMemberAddEvent("DevMember"));
         bus.fireEvent(new CoopMemberRemoveEvent("DevMember"));
+    }
+
+    private static int coop(BiRecorder recorder, String profileId, String names) {
+        if (!EventValidator.isUuid(profileId)) {
+            ClientUtil.sendPrefixed("§cBI dev: the profile id must be a UUID.");
+            return 0;
+        }
+        final java.util.List<String> members = java.util.Arrays.stream(names.trim().split("\\s+"))
+                .filter(name -> !name.isEmpty()).toList();
+        recorder.coopShare().setWanted(profileId, members);
+        ClientUtil.sendPrefixed("§7BI dev: co-op of " + profileId + " = " + members + " (shared while "
+                + "\"Share with Co-op\" is on).");
+        return 1;
     }
 
     private static int record(BiRecorder recorder, int count) {

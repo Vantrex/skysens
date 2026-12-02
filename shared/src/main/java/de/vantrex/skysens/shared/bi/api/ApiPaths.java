@@ -37,6 +37,24 @@ public final class ApiPaths {
     /** {@code DELETE}: delete the caller's data ({@link DeleteResult}); optional {@link QueryParams#PROFILE}. */
     public static final String ME_DATA = V1 + "/me/data";
 
+    /** {@code GET /coop/{profileId}}: the caller's sharing state of that profile ({@link CoopStateDto}). */
+    public static final String COOP_PROFILE = V1 + "/coop/{profileId}";
+    /**
+     * {@code PUT /coop/{profileId}/share}: replaces the caller's share grant for that profile ({@link ShareRequest},
+     * answers {@link ShareResult}).
+     */
+    public static final String COOP_SHARE = COOP_PROFILE + "/share";
+
+    /** {@link #COOP_PROFILE} for one profile. */
+    public static String coop(String profileId) {
+        return V1 + "/coop/" + profileId;
+    }
+
+    /** {@link #COOP_SHARE} for one profile. */
+    public static String coopShare(String profileId) {
+        return coop(profileId) + "/share";
+    }
+
     private ApiPaths() {
     }
 }

@@ -36,3 +36,6 @@ skysens:
     jwt-secret: ""
     generate-dev-secret: false
     dev-login: false
+  coop:
+    # How co-op member names become account UUIDs: mojang (public profile API, no key) or offline (dev only).
+    name-lookup: mojang
