@@ -74,6 +74,9 @@ reference mixins; mixins mostly loop over the feature lists in `FeatureRegistry`
 - Start every feature or fix on its own branch created from the latest `origin/development`
   (e.g. `feature/<name>`, `fix/<name>`), never from `master`.
 - Open pull requests for feature branches against `development`, not `master`.
+- If GitHub created no `PR build` run for a PR, start it by hand: `gh workflow run pr.yml --ref <branch>`
+  (`workflow_dispatch`). The run is a check on the branch head commit, so it shows in `gh pr checks <n>`;
+  `gh run list --workflow pr.yml --branch <branch>` lists it.
 - Don't promote branches or open promotion PRs unless the user asks. Don't open or merge a
   `development` → `master` PR on your own initiative.
 
