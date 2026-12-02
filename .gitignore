@@ -36,3 +36,7 @@ backend/data/
 
 # Mod test-run logs
 mod/logs/
+
+# Local backend config (Spring Boot loads backend/config/application*.yml) and the local backend runner dir
+backend/config/
+/local-backend/

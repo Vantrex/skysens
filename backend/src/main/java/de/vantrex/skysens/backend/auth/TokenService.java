@@ -9,11 +9,16 @@ import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import de.vantrex.skysens.shared.bi.auth.JoinHash;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.SecureRandom;
 import java.text.ParseException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
@@ -63,16 +68,46 @@ public class TokenService {
                 throw new IllegalStateException(
                         "skysens.auth.jwt-secret is not set (in prod: environment variable SKYSENS_JWT_SECRET)");
             }
-            LOG.warn("No skysens.auth.jwt-secret set, generated a random one. Tokens become invalid on restart.");
-            byte[] generated = new byte[MIN_SECRET_BYTES];
-            new SecureRandom().nextBytes(generated);
-            return generated;
+            return devSecret(Path.of(properties.devSecretFile()));
         }
         byte[] bytes = configured.getBytes(StandardCharsets.UTF_8);
         if (bytes.length < MIN_SECRET_BYTES) {
             throw new IllegalStateException("skysens.auth.jwt-secret must be at least " + MIN_SECRET_BYTES + " bytes");
         }
         return bytes;
+    }
+
+    /**
+     * Local profile only: the secret is generated once and kept in {@code file} (next to the H2 database), so
+     * tokens survive a restart. Deleting the data directory resets both.
+     */
+    static byte[] devSecret(Path file) {
+        try {
+            if (Files.isRegularFile(file)) {
+                String saved = Files.readString(file, StandardCharsets.UTF_8).strip();
+                if (saved.getBytes(StandardCharsets.UTF_8).length >= MIN_SECRET_BYTES) {
+                    return saved.getBytes(StandardCharsets.UTF_8);
+                }
+                LOG.warn("Dev JWT secret file {} is too short, generating a new one.", file);
+            }
+            byte[] random = new byte[MIN_SECRET_BYTES];
+            new SecureRandom().nextBytes(random);
+            String generated = Base64.getEncoder().withoutPadding().encodeToString(random);
+            Path parent = file.toAbsolutePath().getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            Files.writeString(file, generated + System.lineSeparator(), StandardCharsets.UTF_8);
+            try {
+                Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
+            } catch (UnsupportedOperationException | IOException e) {
+                // Best effort (Windows has no POSIX permissions).
+            }
+            LOG.warn("No skysens.auth.jwt-secret set, generated one and saved it to {}.", file);
+            return generated.getBytes(StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not read or write the dev JWT secret file " + file, e);
+        }
     }
 
     /** A signed token and when it expires. */

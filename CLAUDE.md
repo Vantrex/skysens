@@ -11,6 +11,9 @@ Fabric client mod for Hypixel SkyBlock (Minecraft 26.2, Java 25, Gradle Kotlin D
 - `sh ./gradlew runClient` starts a dev client using `run/` at the repo root (config in `run/config/skysens/`, log in
   `run/logs/latest.log`).
 - `sh ./gradlew :backend:bootRun` starts the backend on port 8080 (profile `local`, H2 file database in `backend/data/`).
+  Logins survive restarts (the generated JWT secret is kept in `backend/data/jwt-secret`); overrides go in the
+  gitignored `backend/config/application-local.yml`. `scripts/local-backend.sh` runs a backend that follows
+  `origin/development`, see [docs/testing.md](docs/testing.md#local-backend-that-follows-development).
 - The release jar is `mod/build/libs/skysens-<version>.jar` (not `-dev`). MoulConfig is shaded and relocated into it.
 - The mod has no unit tests. Verify changes in the dev client, see [docs/testing.md](docs/testing.md).
 
