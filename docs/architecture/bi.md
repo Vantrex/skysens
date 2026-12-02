@@ -114,9 +114,12 @@ functions differ between H2 and PostgreSQL; they are stored as text and returned
 | Extras (T010) | `pet.change`, `pet.levelup` | MARK | pet type | level | - | `rarity` |
 | Extras (T010) | `mining.event`, `garden.visitor`, `garden.pest` | MARK | event / visitor / pest | count | - | |
 | Extras (T010) | `mayor.change` | MARK | mayor | - | - | `perks` |
-| Extras (T010) | `coop.member.joined` / `coop.member.left` | MARK | member name | - | - | |
+| Extras (T010) | `coop.member.online` / `coop.member.offline` | MARK | member name | - | - | Presence: "X joined/left SkyBlock." |
+| Extras (T010) | `coop.member.added` / `coop.member.removed` | MARK | member name | - | - | Membership: added to / removed or kicked from the co-op |
 | Extras (T010) | `player.death` | MARK | cause (as parsed) | 1 | - | `island` from the envelope |
 | Extras (T010) | `bits.balance`, `motes.balance` | SNAPSHOT | - | balance | - | |
+
+Extras as recorded by `bi/BiExtrasRecorder` (listeners on the existing domain events, registered from `BiRecorder.init()`): `slayer.boss` on a completed quest (key = `SlayerTypeEnum` name + tier as Hypixel shows it: `REVENANT_5`, `TARANTULA_4`, `SVEN_4`, `VOIDGLOOM_4`, `INFERNO_4`, `RIFTSTALKER_5`; duration = quest start to kill, or boss spawn to kill when the start message was not seen; no `rngMeter` yet, the meter is read after the quest ends); `dungeon.run` with `class` = the selected class; `diana.treasure` key `COINS` (with `coins`) or the item id; `pet.change` skips despawns and the first tab list reading; `garden.visitor` is recorded when the sidebar visitor count rises (amount = how many; no name, the sidebar has none); `mayor.change` when the election data shows a different mayor than the last reading since start; `coop.member.online`/`offline` are the "X joined/left SkyBlock." presence messages of co-op members; `coop.member.added`/`removed` are real membership changes, diffed from the tab list widget by `CoopMemberTracker` (the first reading after start, rejoin or profile change is a baseline and fires nothing). Not recorded because the mod has no event for them: `garden.pest`, Kuudra tier. Dev check: `/bidev extras` fires one sample of each.
 
 ### v2 categories in the same envelope
 
@@ -384,6 +387,35 @@ Features don't talk to the backend. They call `BiRecorder` from the places that 
 (`ProfitService.record`, `BazaarOrderService`, the trackers' events in `skyblock/`). The recorder depends only on
 `skyblock/` and `shared`; features depend on the recorder, never the other way round.
 
+### Bazaar and AH trades (T008)
+
+`features/trading/TradeTrackingFeature` reads the raw chat lines (`RawGameMessageListeningFeature`, so other mods' lines
+and chat-stacking never reach it) and `TradeLineParser` (pure, unit tested in `mod/src/test`) maps them to events.
+It is independent of `BazaarOrderService` and the order alert options: the overlay works with BI off or the backend down.
+Bazaar `key` is the item id guessed from the display name (`TradeItemIds`: `ESSENCE_X`, `ENCHANTMENT_X_n`, else the upper-snake name; ultimate enchantments and odd names can be wrong), AH `key` is the cleaned display name (reforges and stars make an id impossible offline); the display name is also in attribute `item`. `bazaar.order.cancelled`
+for a buy order has no item (the line names only the refund). `ah.sold` is recorded from "You collected ..." (coins
+received); the broadcast lines and the "[Auction] X bought ..." notice are ignored. `ah.cancelled` with `expired=true`
+is an auction claimed back unsold. `Order Flipped!` is ignored.
+
+#### Auction bids (placeholders, `AuctionBidLines`)
+
+The non-BIN chat lines are not captured yet. `AuctionBidLines` holds one disabled (`null`) pattern per expected message
+(bid placed, own bid raised, outbid notice, lost-bid refund collected, auction won, won item claimed, seller: bid
+received / auction ended / collected / ended without bids), each marked `TODO(bid-lines)` with a disabled test stub.
+Nothing fires until a real line is filled in. The model (decided by the user) is cash flow, so
+coins are booked when they move:
+
+- A bid takes coins: `ah.bid`, `coins` = -(coins taken), the bid in attribute `price`. Raising an own bid books the extra
+  coins taken; `price` is the new total.
+- Being outbid books nothing. Collecting the refund of a lost bid is `ah.bid.refunded` (new type), `coins` = +refund.
+- Winning is `ah.bought` with `bin=false`, `coins` 0 (already paid by the bids), the final price in `price`. Claiming
+  the item is `ah.claimed` (coins 0).
+- The seller books `ah.sold` from the collect line, like a BIN sale.
+
+Open until real lines exist: whether a raise line gives the new total or the extra coins (decides -(extra) vs -(new total - previous)); whether the win line shows the
+final price; whether the collect line for non-BIN sales equals the BIN one; whether an unsold ending needs its own event;
+how to pair several bids on the same item (only the item name is expected, so the dashboard orders by time).
+
 ### Options
 
 New category "BI" (`bi/config/BiCategory`, a `@Category` field `biCategory` in `SkysensConfig`). JSON keys are
@@ -597,6 +629,14 @@ It only holds aggregates (no per-event history), so it is imported as aggregates
 | `dungeonChests` | `drop.chest` DELTA, `key` = `LEGACY`, `amount` = chests, `coins` = revenue - cost, attributes `revenue`, `cost` |
 | `day` / `dayStats` | Not imported (already part of `overall`) |
 
+Implemented by `bi/ProfitLegacyImport`, import name `profit` (permanent). Event ids are `importEventId(player, what)` with
+`what` = `profit.overall`, `profit.activity|<activity name>` and `profit.chests`. Empty entries (no events, no profit, no
+uptime) are skipped. The live side records `profit.gain` (`key` = activity, `coins` = amount) from every
+`ProfitService.record` call, `drop.item` (key = item id, `amount` = count, `coins` = value when the price is known,
+attributes `rarity`, `magicFind`, `activity`) from the rare drop chat messages in `LootShareFeature`, and `drop.chest`
+(key `DUNGEON_<floor>`, `DUNGEON` or `KUUDRA`; `coins` = revenue - cost) from `RewardChestFeature`. Sack-only gains
+are only a `profit.gain`; SkyHanni's trackers are read for `!profit` as before and are not recorded as events.
+
 The dashboard shows imported totals as one "before BI" bucket: they count in all-time totals but have no time
 distribution. Note `overall` already contains the activities, so the import events are tagged
 (`attributes.legacyScope` = `overall` / `activity`) and the dashboard must not add them up twice.
@@ -606,7 +646,7 @@ distribution. Note `overall` already contains the activities, so the import even
 It holds the currently open orders, not a trade history, so there are no past trades to import. At migration the mod
 emits one `bazaar.order.snapshot` per open order (`key` = item id, `amount` = `amount - filled`, attributes `side`,
 `pricePerUnit`, `filled`, `complete`), so the backend can match later `filled`/`claimed` events to orders it never saw
-placed. The file keeps driving the overlay.
+placed. The file keeps driving the overlay. Implemented by `BazaarSnapshotImport` (import name `bazaar`, permanent).
 
 ### `ActivityTracker.json`
 

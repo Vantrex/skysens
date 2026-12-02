@@ -2,8 +2,12 @@ package de.vantrex.skysens.client.bi;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
-import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
-import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
+import de.vantrex.skysens.client.features.dungeon.DungeonRunCompleteEvent;
+import de.vantrex.skysens.client.skyblock.diana.MythologicalMob;
+import de.vantrex.skysens.client.skyblock.event.*;
+import de.vantrex.skysens.client.skyblock.pet.Pet;
+import de.vantrex.skysens.client.skyblock.pet.PetChangeSource;
+import de.vantrex.skysens.client.skyblock.pet.PetRarity;
 import de.vantrex.skysens.client.util.ClientUtil;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -13,7 +17,7 @@ import net.fabricmc.loader.api.FabricLoader;
 /**
  * {@code /bidev} for testing BI in the offline dev client, where there is no Hypixel Mod API and so no SkyBlock join:
  * {@code join} / {@code quit} fire the SkyBlock join/quit events, {@code record [n]} records test events
- * ({@code dev.test}), {@code status} prints the upload status. Registered only in the development environment.
+ * ({@code dev.test}), {@code status} prints the upload status, {@code extras} fires sample domain events (slayer, dungeon, Diana, pets, ...). Registered only in the development environment.
  */
 final class BiDevCommand {
 
@@ -43,6 +47,11 @@ final class BiDevCommand {
                                 .then(ClientCommands.argument("count", IntegerArgumentType.integer(1, 100_000))
                                         .executes(context -> record(recorder,
                                                 IntegerArgumentType.getInteger(context, "count")))))
+                        .then(ClientCommands.literal("extras").executes(context -> {
+                            fireExtras();
+                            ClientUtil.sendPrefixed("§7BI dev: fired sample domain events (T010).");
+                            return 1;
+                        }))
                         .then(ClientCommands.literal("status").executes(context -> {
                             ClientUtil.sendPrefixed("§7" + recorder.status().describe());
                             ClientUtil.sendPrefixed("§7Session cache " + TEST_TYPE + ": "
@@ -50,6 +59,28 @@ final class BiDevCommand {
                                     + recorder.cache().total(EventTypes.TIME_ACTIVE));
                             return 1;
                         }))));
+    }
+
+    /** Fires one sample of every domain event the extras recorder listens to, through the real event bus. */
+    static void fireExtras() {
+        final EventListenerRegistry bus = EventListenerRegistry.REGISTRY;
+        bus.fireEvent(new SlayerQuestStartEvent(true));
+        bus.fireEvent(new SlayerBossSpawnEvent("Revenant Horror IV"));
+        bus.fireEvent(new SlayerQuestEndEvent(SlayerQuestEndEvent.Reason.COMPLETED));
+        bus.fireEvent(new DungeonRunCompleteEvent("F7", 540, 310, "S+", 1));
+        bus.fireEvent(new GriffinBurrowDugEvent(1, 4, false));
+        bus.fireEvent(new MythologicalMobSpawnEvent(MythologicalMob.MINOTAUR, false));
+        bus.fireEvent(new DianaTreasureEvent("12,345 coins", 12_345L));
+        final Pet pet = Pet.ofName("Golden Dragon", PetRarity.LEGENDARY, 100);
+        bus.fireEvent(new PetChangeEvent(null, pet, PetChangeSource.CHAT));
+        bus.fireEvent(new PetLevelUpEvent(pet.withLevel(101), 100, 101));
+        bus.fireEvent(new MiningEventChangeEvent(null, "Gone with the Wind"));
+        bus.fireEvent(new GardenVisitorsChangeEvent(1, 5));
+        bus.fireEvent(new GardenVisitorsChangeEvent(2, 5));
+        bus.fireEvent(new CoopMemberJoinEvent("DevMember"));
+        bus.fireEvent(new CoopMemberQuitEvent("DevMember"));
+        bus.fireEvent(new CoopMemberAddEvent("DevMember"));
+        bus.fireEvent(new CoopMemberRemoveEvent("DevMember"));
     }
 
     private static int record(BiRecorder recorder, int count) {

@@ -74,6 +74,7 @@ public class FeatureService {
         this.featureRegistry.register(this.rewardChestFeature);
         this.featureRegistry.register(new ActivityTrackingFeature());
         this.featureRegistry.register(new BazaarOrderTrackingFeature());
+        this.featureRegistry.register(new de.vantrex.skysens.client.features.trading.TradeTrackingFeature());
         this.featureRegistry.register(DungeonRunDetector.getInstance());
         this.featureRegistry.register(new DungeonRunStatsFeature());
         this.featureRegistry.register(new SlayerTrackingFeature());

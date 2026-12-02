@@ -37,7 +37,10 @@ public final class EventTypes {
     public static final String AH_LISTED = "ah.listed";
     public static final String AH_SOLD = "ah.sold";
     public static final String AH_BOUGHT = "ah.bought";
+    /** A bid commitment, never a spend: {@code coins} stays 0 and the bid is in the {@code price} attribute. */
     public static final String AH_BID = "ah.bid";
+    /** DELTA: the coins of a lost bid came back, {@code coins} = +refund. */
+    public static final String AH_BID_REFUNDED = "ah.bid.refunded";
     public static final String AH_CLAIMED = "ah.claimed";
     public static final String AH_CANCELLED = "ah.cancelled";
 
@@ -61,8 +64,14 @@ public final class EventTypes {
     public static final String GARDEN_VISITOR = "garden.visitor";
     public static final String GARDEN_PEST = "garden.pest";
     public static final String MAYOR_CHANGE = "mayor.change";
-    public static final String COOP_MEMBER_JOINED = "coop.member.joined";
-    public static final String COOP_MEMBER_LEFT = "coop.member.left";
+    /** MARK, key = member name. Presence: a co-op member joined SkyBlock ("X joined SkyBlock."). */
+    public static final String COOP_MEMBER_ONLINE = "coop.member.online";
+    /** MARK, key = member name. Presence: a co-op member left SkyBlock. */
+    public static final String COOP_MEMBER_OFFLINE = "coop.member.offline";
+    /** MARK, key = member name. Membership: added to the co-op. */
+    public static final String COOP_MEMBER_ADDED = "coop.member.added";
+    /** MARK, key = member name. Membership: removed or kicked from the co-op. */
+    public static final String COOP_MEMBER_REMOVED = "coop.member.removed";
     public static final String PLAYER_DEATH = "player.death";
     public static final String BITS_BALANCE = "bits.balance";
     public static final String MOTES_BALANCE = "motes.balance";

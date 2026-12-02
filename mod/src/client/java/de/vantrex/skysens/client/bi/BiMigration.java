@@ -62,7 +62,8 @@ public final class BiMigration {
     }
 
     /** Registered imports, in order. T007 (profit), T008 (bazaar) and T009 (activity) add theirs here. */
-    private static final List<LegacyImport> IMPORTS = List.of(new ActivityLegacyImport());
+    private static final List<LegacyImport> IMPORTS = List.of(new ProfitLegacyImport(),
+            new de.vantrex.skysens.client.features.bazaar.BazaarSnapshotImport(), new ActivityLegacyImport());
 
     private static final Gson GSON = new Gson();
 
