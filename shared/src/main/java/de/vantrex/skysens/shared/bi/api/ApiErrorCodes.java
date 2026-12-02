@@ -15,6 +15,8 @@ public final class ApiErrorCodes {
     public static final String FORBIDDEN = "forbidden";
     /** 404: no such endpoint or resource. */
     public static final String NOT_FOUND = "not_found";
+    /** 413: the event batch has more than 500 events or more than 1 MiB; split it. */
+    public static final String PAYLOAD_TOO_LARGE = "payload_too_large";
     /** 429: too many requests; see the {@code Retry-After} header. */
     public static final String RATE_LIMITED = "rate_limited";
     /** 502: Mojang's session server could not be reached or answered unexpectedly. */
