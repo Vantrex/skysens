@@ -91,7 +91,7 @@ public class RewardChestFeature implements GameMessageListeningFeature, AfterTic
     private final ProfitRepository.DungeonChestStats session = new ProfitRepository.DungeonChestStats();
 
     /** Cost parts seen on the open button: coins, and keys that are priced once the chest is opened. */
-    private record SeenCost(double coins, List<String> keys, long seenAt) {
+    record SeenCost(double coins, List<String> keys, long seenAt) {
     }
 
     /** The floor ("M7") a chest belongs to. */
