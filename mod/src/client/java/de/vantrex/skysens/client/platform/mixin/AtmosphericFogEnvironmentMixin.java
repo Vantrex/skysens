@@ -25,7 +25,7 @@ public abstract class AtmosphericFogEnvironmentMixin {
                                        DeltaTracker deltaTracker, CallbackInfo ci) {
         for (FogFeature feature : FeatureService.getInstance().getFeatureRegistry().getFogFeature()) {
             if (feature.isActive()) {
-                feature.atmosphericFog$Tail(data);
+                feature.atmosphericFog$Tail(data, level.getRainLevel(deltaTracker.getGameTimeDeltaPartialTick(false)));
             }
         }
     }

@@ -26,6 +26,9 @@ injection point and delegates to them.
 | `WindowMixin` | `Window` | Skips the close-button callback (shutdown watchdog) while the dev update question will show |
 | `HudMixin` | `Hud` | `CameraFeature`: forced crosshair |
 | `AtmosphericFogEnvironmentMixin` | `AtmosphericFogEnvironment` | `FogFeature`: `setupFog` TAIL, changes the frame's `FogData` (distances, colour, sky/cloud end). See [Fog hooks](#fog-hooks) |
+| `FogRendererMixin` | `FogRenderer` | `FogFeature`: `setupFog` RETURN, `fogComputed(FogData)` for every fog feature, active or not. See [Fog hooks](#fog-hooks) |
+| `BlockEntityRenderDispatcherMixin` | `BlockEntityRenderDispatcher` | `FogFeature`: `tryExtractRenderState` HEAD, returns no render state for block entities beyond the cull distance |
+| `SectionOcclusionGraphMixin` | `SectionOcclusionGraph` | `FogFeature`: `@ModifyExpressionValue` on `ViewArea.getViewDistance()` in `isInViewDistance`, shrinks the terrain view distance to the cull distance |
 | `LevelRendererSkyMixin` | `LevelRenderer` | `FogFeature`: `addSkyPass` before `addPass`, skips the sky pass like vanilla does with blindness |
 | `MouseMixin` | `MouseHandler` | `MouseFeature`: sensitivity (`turnPlayer` redirect); `RawInputFeature`: `onButton` HEAD inject, see [Raw input hooks](#raw-input-hooks) |
 | `KeyboardHandlerMixin` | `KeyboardHandler` | `RawInputFeature`: `keyPress` HEAD inject, see [Raw input hooks](#raw-input-hooks) |
@@ -88,6 +91,14 @@ its colour is the clear colour of the frame.
   powder snow and with blindness. Not at HEAD: the method first rebuilds the `SkyRenderer` when a resource reload
   asked for it, a request that only lasts one frame. `CustomFogFeature` only cancels for frames whose `FogData` it
   changed itself.
+- `FogRendererMixin` injects at RETURN of `FogRenderer.setupFog` and calls `fogComputed(FogData)` on every fog
+  feature, active or not. `CustomFogFeature` compares the object with the one it overrode to know the frame is its own
+  (not water, lava, blindness...) and then publishes `cullDistance()`.
+- Culling (`FogFeature.cullDistance()`, only with an opaque fog colour once fully faded in): `EntityRenderDispatcherMixin`
+  (`shouldRender` HEAD, never the camera entity, its vehicle or glowing entities), `BlockEntityRenderDispatcherMixin`
+  and `SectionOcclusionGraphMixin` ask `FogCulling` (core), which takes the largest cull distance of all fog features.
+  The occlusion graph is cached, so the feature calls `LevelRenderer.sectionOcclusionGraph().invalidate()` when the
+  chunk radius changes (never `allChanged()`, which rebuilds meshes).
 - The fog uniform is shared by terrain, entities, beacon beams, lines and normal world text, so a short fog also covers
   far beacon beams and outline boxes. See-through text (`IS_SEE_THROUGH` in `text.fsh`) and GUI are not fogged.
 - These hooks only change values the renderer computed for the current frame. They never touch `Options` (changing
