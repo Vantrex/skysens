@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  * Sources: wiki "Crimson Essence" (pet +15% to 20%, shards +1% to 13%), "Kuudra Keys" (recipes), SkyHanni
  * {@code InstanceChestProfit} (pet 0.15% per level for Rare, 0.2% for Epic and above) and {@code ItemDiscounts.json}
  * (Emissary discount by reputation). Chat and tab list formats are from the user's logs and SkyHanni's patterns;
- * the Attribute Menu item format is NOT verified, see {@link #parseMenuItem(String)}.
+ * the Attribute Menu format is only verified for a locked attribute, see {@link #parseMenuItem(String, List)}.
  */
 public final class CrimsonBonuses {
 
@@ -32,6 +32,8 @@ public final class CrimsonBonuses {
     private static final Pattern SYPHON = Pattern.compile(
             "^\\+(\\d+) (.+) Attribute \\(Level (\\d+)\\)(?: - (\\d+) more to upgrade!| MAXED)$");
     private static final Pattern TOGGLE = Pattern.compile("^(.+) is now (enabled|disabled)!$");
+    /** "Source: Lava Leech Shard (R26)". */
+    private static final Pattern SOURCE = Pattern.compile("^Source: (.+?) \\([A-Z]\\d+\\)$");
     private static final Pattern MENU_ITEM = Pattern.compile("^(.+?)(?: ([IVXL]+))?$");
 
     private CrimsonBonuses() {
@@ -91,28 +93,35 @@ public final class CrimsonBonuses {
     }
 
     /**
-     * An Attribute Menu item by its stripped name and lore. UNVERIFIED format: assumes the name is the attribute or
-     * shard name with the level as a roman numeral ("Essence of Crimson V"), and an "Enabled: Yes" or "Enabled: No" lore line
-     * (SkyHanni reads that line). Returns null for anything else.
+     * An Attribute Menu item by its stripped name and lore. Format from the user's capture of a locked attribute: the name is
+     * the attribute's ability name without a level ("Crop Speed"), the lore has "Source: Locust Shard (C28)" and
+     * "Syphon 1 shard to unlock!". Unlocked attributes carry the level as a roman numeral after the name ("Essence of Crimson V",
+     * as SkyHanni reads it) and, in advanced mode, "Enabled: Yes/No". A name without a level counts as level 0. The attribute is
+     * found by its name or by the shard in the "Source:" line. Returns null for other items.
      */
     public static @Nullable AttributeLevel parseMenuItem(String name, List<String> lore) {
+        String key = null;
+        int level = 0;
         final Matcher matcher = MENU_ITEM.matcher(name.trim());
-        if (!matcher.matches() || matcher.group(2) == null) {
-            return null;
-        }
-        final String key = attributeKey(matcher.group(1));
-        if (key == null) {
-            return null;
+        if (matcher.matches()) {
+            key = attributeKey(matcher.group(1));
+            if (key != null && matcher.group(2) != null) {
+                level = ItemIdUtil.romanToInt(matcher.group(2));
+            }
         }
         Boolean enabled = null;
         for (final String line : lore) {
-            if (line.trim().equals("Enabled: Yes")) {
+            final String text = line.trim();
+            final Matcher source = SOURCE.matcher(text);
+            if (key == null && source.matches()) {
+                key = attributeKey(source.group(1));
+            } else if (text.equals("Enabled: Yes")) {
                 enabled = true;
-            } else if (line.trim().equals("Enabled: No")) {
+            } else if (text.equals("Enabled: No")) {
                 enabled = false;
             }
         }
-        return new AttributeLevel(key, ItemIdUtil.romanToInt(matcher.group(2)), enabled);
+        return key == null ? null : new AttributeLevel(key, level, enabled);
     }
 
     /** Extra Crimson Essence from the active Kuudra pet, as a fraction: 0.15% per level (Rare), 0.2% (Epic and above). */

@@ -74,6 +74,12 @@ class CrimsonBonusesTest {
         assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ESSENCE, 10, false),
                 CrimsonBonuses.parseMenuItem("Komodo Dragon X", List.of("Enabled: No")));
         assertNull(CrimsonBonuses.parseMenuItem("Echo of Boxes I", List.of()));
-        assertNull(CrimsonBonuses.parseMenuItem("Essence of Crimson", List.of()));
+        // a locked attribute: the user's capture of "Crop Speed" (not ours), and the same layout for Essence of Crimson
+        assertNull(CrimsonBonuses.parseMenuItem("Crop Speed", List.of("Farming", "Grants 0➜+1 Crop Growth while in The Garden.",
+                "Source: Locust Shard (C28)", "Rarity: COMMON", "Syphon 1 shard to unlock!", "Syphon 96 more to max!")));
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ESSENCE_OF_CRIMSON, 0, null),
+                CrimsonBonuses.parseMenuItem("Essence of Crimson", List.of("Source: Lava Leech Shard (R26)", "Syphon 1 shard to unlock!")));
+        assertEquals(new CrimsonBonuses.AttributeLevel(CrimsonBonuses.ECHO_OF_ESSENCE, 0, null),
+                CrimsonBonuses.parseMenuItem("Some Name", List.of("Source: Komodo Dragon Shard (E12)")));
     }
 }

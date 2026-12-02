@@ -892,5 +892,5 @@ note telling the user what to open. Crimson Essence is credited with a bonus on 
 Kuudra pet (Rare 0.15% per level, Epic and up 0.2%) plus the attributes (Essence of Crimson 1% per level, strengthened by
 Echo of Essence 2% per level and Echo of Echoes 5% per level, 13% at most); `essenceBonus` records `pet=<percent>,shard=<percent|unknown>`.
 Unverified: the Kuudra open button's lore (assumed to list coins and the tier key like dungeon chests), the Attribute
-Menu's item names and lore (assumed "<Attribute> <roman level>" and "Enabled: Yes/No"), and whether the bonuses add up as
+Menu's unlocked items (a locked one is captured: name without level, "Source: <Shard> (<id>)", "Syphon 1 shard to unlock!" = level 0; unlocked ones are assumed to carry a roman level in the name and, in advanced mode, "Enabled: Yes/No"), and whether the bonuses add up as
 described. The syphon chat lines and the tab list widget format come from the user's logs and SkyHanni.

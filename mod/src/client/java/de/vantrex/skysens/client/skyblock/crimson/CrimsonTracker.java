@@ -97,7 +97,7 @@ public final class CrimsonTracker implements AfterTickFeature, GameMessageListen
         if (!this.attributesKnown() && !RepositoryRegistry.CRIMSON_REPOSITORY.attributeHintShown) {
             RepositoryRegistry.CRIMSON_REPOSITORY.attributeHintShown = true;
             this.save();
-            ClientUtil.sendPrefixed("§7Crimson Essence bonus from your attributes is not known yet. Open §f/am§7 and scroll through "
+            ClientUtil.sendPrefixed("§7Crimson Essence bonus from your attributes is not known yet. Open §f/am§7, switch on advanced mode and scroll through "
                     + "all the pages once so SkySens can read your Essence of Crimson, Echo of Essence and Echo of Echoes levels.");
         }
     }
