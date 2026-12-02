@@ -772,11 +772,12 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   the title, never a negative slice) and top drops; Drops: top drops and chest profit; Coins: coins in and out by
   reason.
 - **Trackers tab** (`TrackersTab`): chips pick the tracker (Slayer `slayer.boss`, Dungeons `dungeon.run`, Diana
-  `diana.mob`, Reward chests `drop.chest`) and the key (boss, floor, mob, chest; the top key first). Per key: KPIs,
+  `diana.mob`, Fishing `fishing.catch`, Reward chests `drop.chest`) and the key (boss, floor, mob, catch, chest; the top key first). Per key: KPIs,
   runs per bucket, profit per run, average time, drops per 100 runs, drop value per bucket, a drop table (count,
   value, rate "1 in N", runs since the last one) and the drop value breakdown. Slayer profit and drops are filtered
-  per boss with `attr=slayerBoss:<key>`; the others use the activity's totals and say so in the title. Fishing
-  (T024) adds an entry to the `Tracker` enum once it records events. "Since" counts the selected range's run events
+  per boss with `attr=slayerBoss:<key>`; Diana and Fishing use their activity's profit and drops
+  (`attr=activity:<name>`) and say so in the title; Dungeons and chests have no per-key drops. A new tracker is one
+  `Tracker` enum entry. "Since" counts the selected range's run events
   newer than the last drop (`GET /events`, at most 500; the table says when that limit cut it).
 - **Legacy import** (`source = import`, no profile): the screen fetches it with `legacyImportEvents` (`GET /events`,
   profile `unknown`, filtered on the client) and takes those events out of every ranged total, breakdown and chart

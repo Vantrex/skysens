@@ -36,9 +36,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The Trackers tab: graphs per tracker and key (slayer boss, dungeon floor, Diana mob, reward chest). Generic: a
- * {@link Tracker} names the run event type and how its profit and drops are found, the tab builds the same graphs for
- * each. Which tracker and key is shown is chosen with chips; the choice lives here (like the screen's last tab) and a
+ * The Trackers tab: graphs per tracker and key (slayer boss, dungeon floor, Diana mob, fishing catch, reward
+ * chest). Generic: a {@link Tracker} names the run event type and how its profit and drops are found, the tab
+ * builds the same graphs for each. Which tracker and key is shown is chosen with chips; the choice lives here (like the screen's last tab) and a
  * change bumps {@link #version()}, so the screen loads again.
  */
 final class TrackersTab {
@@ -66,6 +66,7 @@ final class TrackersTab {
         SLAYER("Slayer", EventTypes.SLAYER_BOSS, "Boss", "bosses", AttributeKeys.SLAYER_BOSS, null),
         DUNGEONS("Dungeons", EventTypes.DUNGEON_RUN, "Floor", "runs", null, null),
         DIANA("Diana", EventTypes.DIANA_MOB, "Mob", "mobs", null, "Diana"),
+        FISHING("Fishing", EventTypes.FISHING_CATCH, "Catch", "catches", null, "Fishing"),
         CHESTS("Reward chests", EventTypes.DROP_CHEST, "Chest", "chests", null, null);
 
         final String title;
@@ -247,7 +248,8 @@ final class TrackersTab {
         }
         if (dropSeries != null) {
             final String scope = t.keyAttr == null ? " (all " + t.activity + " drops)" : "";
-            lines.add(new LineChart("Drops per 100 " + t.runWord + scope, runSeries.grid(), List.of(new Line("Drops / 100", BlockRenderer.PALETTE[1],
+            lines.add(new LineChart("Drops per 100 " + t.runWord + scope, runSeries.grid(),
+                    List.of(new Line("Drops / 100", BlockRenderer.PALETTE[1],
                     ratio(dropSeries.count(), runSeries.count(), 100, runSeries))), ValueFormat.DECIMAL, true,
                     "No " + t.runWord, null));
             lines.add(barChart("Drop value per " + bucket, dropSeries, dropSeries.coins(), ValueFormat.COINS, null));
@@ -287,8 +289,12 @@ final class TrackersTab {
                     count > 0 && runs > 0 && t.keyAttr != null ? "1 in " + Format.compact(runs / (double) count) : "-",
                     since(newest(drops, item.group()), runEvents, runsCut)), -1f));
         }
-        return new Table("Drops (" + DashboardTabs.pretty(key) + ")", List.of("Item", "Count", "Value",
-                "Rate", capital(t.runWord) + " since"), rows, "No drops");
+        // drops found by activity belong to the whole tracker; "since" still counts the selected key's runs
+        final String title = t.keyAttr != null ? DashboardTabs.pretty(key) : "all " + t.activity;
+        final String sinceHeader = t.keyAttr != null ? capital(t.runWord) + " since"
+                : DashboardTabs.pretty(key) + " since";
+        return new Table("Drops (" + title + ")", List.of("Item", "Count", "Value", "Rate", sinceHeader), rows,
+                "No drops");
     }
 
     /** For trackers without attributed drops: per key, the runs of any key since its newest run (Diana: mobs since). */

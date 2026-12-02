@@ -256,7 +256,7 @@ enum DashboardTabs {
         }
     },
 
-    TRACKERS("Trackers", "Graphs per slayer boss, dungeon floor, Diana mob and reward chest") {
+    TRACKERS("Trackers", "Graphs per slayer boss, dungeon floor, Diana mob, fishing catch and reward chest") {
         @Override
         Needs needs() {
             return TrackersTab.needs();
