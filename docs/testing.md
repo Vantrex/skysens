@@ -123,9 +123,9 @@ Profiles: `local` (bootRun default: H2 file database, dev login, generated secre
 `prod` (`-Dspring.profiles.active=prod` or `SPRING_PROFILES_ACTIVE=prod`; PostgreSQL, every value above from the
 environment, startup fails if one is missing). All H2 URLs use `MODE=PostgreSQL`; Flyway creates the schema.
 
-The client IP for rate limits and the dev-login loopback check is the TCP peer; forwarded headers are never trusted.
-Behind a reverse proxy every client would share the proxy's IP, so the per-IP limit needs revisiting when hosting is
-set up.
+The client IP for rate limits and the dev-login loopback check is the TCP peer; no profile trusts forwarded headers.
+Behind a reverse proxy every client would share the proxy's IP, so the production stack (and only it) sets
+`SERVER_FORWARD_HEADERS_STRATEGY=native`; see [hosting.md](hosting.md#client-ip-behind-the-proxy) for when that is safe.
 
 ## Dev client (offline, singleplayer)
 

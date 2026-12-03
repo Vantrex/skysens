@@ -1,0 +1,51 @@
+name: Backend image
+
+# Builds the backend jar, wraps it in the runtime image (backend/Dockerfile) and pushes it to GHCR as
+# ghcr.io/vantrex/skysens-backend:latest and :<commit sha>. The production server pulls :latest (deploy/update.sh),
+# so a push to backend-prod is a production deploy. See docs/hosting.md.
+#
+# backend-prod only receives promotions from development (fast-forward), never direct work.
+
+on:
+  push:
+    branches: [backend-prod]
+  # Manual start: gh workflow run backend-image.yml --ref backend-prod
+  workflow_dispatch:
+
+concurrency:
+  group: backend-image
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/vantrex/skysens-backend
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and build the jar
+        run: |
+          chmod +x gradlew
+          ./gradlew :backend:test :backend:bootJar
+
+      - name: Build the image
+        run: docker build -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest" backend/
+
+      - name: Push to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
