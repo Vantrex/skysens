@@ -1,5 +1,6 @@
 package de.vantrex.skysens.client.features.slayer.profit;
 
+import de.vantrex.skysens.client.skyblock.profit.ProfitService;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -46,6 +47,20 @@ final class QuestAttribution {
             return Pick.NONE;
         }
         return currentWins ? Pick.CURRENT : Pick.PREVIOUS;
+    }
+
+    /**
+     * Whether the picked quest takes a drop. The quest that ended a moment ago always does (its boss drop). The running
+     * quest only does while the player is slaying, i.e. the drop's activity ({@code ProfitService.detectActivity()} when
+     * it arrived) is {@code Slayer}: a quest that only sits on the sidebar while the player digs Diana or mines doesn't
+     * take their drops.
+     */
+    static boolean claims(Pick pick, @Nullable String dropActivity) {
+        return switch (pick) {
+            case PREVIOUS -> true;
+            case CURRENT -> ProfitService.SLAYER.equals(dropActivity);
+            case NONE -> false;
+        };
     }
 
     private static long overlap(@Nullable Span span, long nowMs, long windowMs) {

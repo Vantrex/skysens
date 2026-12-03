@@ -96,4 +96,44 @@ class DianaTrackerTest {
         assertFalse(CrownOfAvarice.isConsuming(false, java.util.OptionalLong.of(0)));
     }
 
+
+    // T040: Diana from chat, lines from the user's logs (2026-12-01/02)
+
+    @Test
+    void dianaActivityLines() {
+        assertTrue(DianaLineParser.isActivityLine("RARE DROP! You dug out a Griffin Feather!"));
+        assertTrue(DianaLineParser.isActivityLine("RARE DROP! You dug out a Mythos Fragment!"));
+        assertTrue(DianaLineParser.isActivityLine("Wow! You dug out 10,000 coins!"));
+        assertTrue(DianaLineParser.isActivityLine("Couldn't find an appropriate burrow, try again!"));
+        assertTrue(DianaLineParser.isActivityLine("Defeat all the burrow defenders in order to dig it!"));
+        assertTrue(DianaLineParser.isActivityLine("Defeat all the burrow defenders in order to dig it! (2)"));
+        assertTrue(DianaLineParser.isActivityLine("CAUGHT! You cocooned a Empyrean Cretan Bull!"));
+        assertTrue(DianaLineParser.isActivityLine("CHARM! You charmed the Empyrean Sphinx and received 3 Sphinx Shards!"));
+        assertTrue(DianaLineParser.isActivityLine("Right answer! The Sphinx is intrigued by your superior intellect."));
+        assertTrue(DianaLineParser.isActivityLine(
+                "Your Empyrean Siamese Lynx strayed too far from it's burrow and has returned..."));
+        assertTrue(DianaLineParser.isActivityLine("LOOT SHARE! You received 2 King Minos Shards for assisting Fxbs_!"));
+        assertTrue(DianaLineParser.isActivityLine("You dug out a Griffin Burrow! (2/4)"));
+    }
+
+    @Test
+    void otherLinesAreNotDiana() {
+        assertFalse(DianaLineParser.isActivityLine("CAUGHT! You cocooned a Graveyard Zombie!"));
+        assertFalse(DianaLineParser.isActivityLine("CAUGHT! You cocooned a Wolf!"));
+        assertFalse(DianaLineParser.isActivityLine("CHARM! You charmed the Kindleheart Demon and received 1 Kindleheart Shard!"));
+        assertFalse(DianaLineParser.isActivityLine("LOOT SHARE You received loot for assisting Fxbs_!"));
+        assertFalse(DianaLineParser.isActivityLine("RARE DROP! Crochet Tiger Plushie (+257 Magic Find)"));
+        assertFalse(DianaLineParser.isActivityLine("Party > [MVP++] Vantrex: RARE DROP! You dug out a Griffin Feather!"));
+        assertFalse(DianaLineParser.isActivityLine("SLAYER QUEST STARTED!"));
+    }
+
+    @Test
+    void chatWindowOnlyOnTheHub() {
+        final long line = 1_000_000L;
+        assertTrue(DianaChatWindow.isActive(true, line, line + DianaChatWindow.WINDOW_MS));
+        assertFalse(DianaChatWindow.isActive(true, line, line + DianaChatWindow.WINDOW_MS + 1));
+        assertFalse(DianaChatWindow.isActive(false, line, line + 1_000)); // other island or unknown location
+        assertFalse(DianaChatWindow.isActive(true, 0, line)); // no line since joining
+    }
+
 }

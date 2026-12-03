@@ -26,13 +26,13 @@ public class DropProfitFeature implements Feature, SkysensListener<ItemDropEvent
         if (!this.isActive()) {
             return;
         }
-        // a slayer quest takes its drops and records them itself, with its cost
-        if (SlayerProfitTracker.getInstance().claims(event)) {
-            return;
-        }
         double total = 0;
         boolean any = false;
         for (final ItemDrop drop : event.getDrops()) {
+            // a slayer quest takes its drops and records them itself, with its cost
+            if (SlayerProfitTracker.getInstance().claims(event, drop)) {
+                continue;
+            }
             if (drop.coins() != null) {
                 total += drop.coins();
                 any = true;

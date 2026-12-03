@@ -49,6 +49,9 @@ import java.util.regex.Pattern;
  *       ritual isn't active!" until the next successful mayor refresh.</li>
  *   <li>Spade: a Hypixel item id of {@link #SPADES} in the hotbar (or the main hand).</li>
  *   <li>Burrow chain progress and mob/treasure drops: chat only, so unknown until the first line since joining.</li>
+ *   <li>Doing Diana: the three checks above, or on the Hub a Diana chat line
+ *       ({@link DianaLineParser#isActivityLine}) within {@link DianaChatWindow#WINDOW_MS}, so a failing
+ *       spade or ritual check doesn't lose the activity.</li>
  * </ul>
  * Always active, independent of any feature. Chat and tick run on the client thread; the read API is safe from any thread.
  */
@@ -90,6 +93,8 @@ public final class DianaTracker implements RawGameMessageListeningFeature, After
     private volatile long lastMobAtMs;
     private volatile long lastRareMobAtMs;
     private volatile long lastLootShareAtMs;
+    /** When the last Diana chat line came, epoch milliseconds; 0 if none since joining or changing islands. */
+    private volatile long lastActivityLineAtMs;
     /** Whether {@link #lastMob} came from an old spawn line and no cocoon line has used it up yet. */
     private volatile boolean lastMobFromLine;
 
@@ -142,8 +147,10 @@ public final class DianaTracker implements RawGameMessageListeningFeature, After
     }
 
     /**
-     * Hub, ritual active and a spade in the hotbar. Empty if that can't be told yet; it is false as soon as one part is
-     * known to be false (e.g. not on the hub) even if another is unknown.
+     * Hub, ritual active and a spade in the hotbar, or on the Hub with a Diana chat line within
+     * {@link DianaChatWindow#WINDOW_MS}.
+     * Empty if that can't be told yet; it is false as soon as one part is known to be false (e.g. not on the hub) even if
+     * another is unknown.
      */
     public Optional<Boolean> getDoingDiana() {
         if (!SkysensClient.getInstance().isOnSkyBlock()) {
@@ -152,6 +159,10 @@ public final class DianaTracker implements RawGameMessageListeningFeature, After
         final SkyblockLocationEnum location = LocationService.getInstance().getCurrentLocation();
         if (location != null && location != SkyblockLocationEnum.HUB) {
             return Optional.of(false);
+        }
+        final boolean onHub = location == SkyblockLocationEnum.HUB;
+        if (DianaChatWindow.isActive(onHub, this.lastActivityLineAtMs, System.currentTimeMillis())) {
+            return Optional.of(true);
         }
         final Optional<Boolean> spade = this.getSpadeInHotbar();
         final Optional<Boolean> ritual = this.getRitualActive();
@@ -219,6 +230,9 @@ public final class DianaTracker implements RawGameMessageListeningFeature, After
             return;
         }
         final String text = line.trim();
+        if (DianaLineParser.isActivityLine(text)) {
+            this.lastActivityLineAtMs = System.currentTimeMillis();
+        }
 
         if (text.equals(RITUAL_INACTIVE)) {
             this.inactiveOverrideAtVersion = MayorService.getInstance().getDataVersion();
@@ -369,6 +383,7 @@ public final class DianaTracker implements RawGameMessageListeningFeature, After
         this.lastRareMobAtMs = 0;
         this.lastMobFromLine = false;
         this.lastLootShareAtMs = 0;
+        this.lastActivityLineAtMs = 0;
     }
 
     private void reset() {

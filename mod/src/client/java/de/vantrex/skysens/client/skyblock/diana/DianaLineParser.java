@@ -28,7 +28,47 @@ public final class DianaLineParser {
     private static final Pattern LOOT_SHARE_SHARDS = Pattern.compile(
             "^LOOT SHARE!? You received (\\d+) (.+?) Shards? for assisting (\\S+?)!(?: \\(\\d+\\))?$");
 
+    /**
+     * Lines only the player's own digging and fighting at the ritual print (a trailing chat stacking counter " (3)" is
+     * allowed): treasure, a spade use without a burrow, burrow defenders, the Sphinx question, a mob running back.
+     */
+    private static final Pattern ACTIVITY = Pattern.compile("^(?:"
+            + "(?:RARE DROP!|Wow!) You dug out .+!"
+            + "|Couldn't find an appropriate burrow, try again!"
+            + "|Defeat all the burrow defenders in order to dig it!"
+            + "|Right answer! The Sphinx is intrigued by your superior intellect\\."
+            + "|Your .+ strayed too far from it's burrow and has returned\\.\\.\\."
+            + "|You (?:finished the Griffin burrow chain!|dug out a Griffin Burrow!) \\(\\d+/\\d+\\)"
+            + "|(?:Oh|Uh oh|Yikes|Oi|Good Grief|Danger|Woah)! You dug out .+!"
+            + ")(?: \\(\\d+\\))?$");
+    /** "CHARM! You charmed the Empyrean Sphinx and received 3 Sphinx Shards!". */
+    private static final Pattern CHARM = Pattern.compile("^CHARM! You charmed the (.+?) and received \\d+ .+?!(?: \\(\\d+\\))?$");
+
     private DianaLineParser() {
+    }
+
+    /**
+     * Whether a colourless line shows that the player is doing Diana right now: a treasure or burrow line, a cocooned or
+     * charmed mythological mob, a loot share of one. Hunting cocoons and charms and the generic loot share line don't
+     * count.
+     */
+    public static boolean isActivityLine(@NotNull String line) {
+        final String text = line.trim();
+        if (ACTIVITY.matcher(text).matches() || parseCocoon(text).isPresent() || parseLootShareShards(text).isPresent()) {
+            return true;
+        }
+        final Matcher charm = CHARM.matcher(text);
+        return charm.matches() && isMythologicalMobName(charm.group(1).trim());
+    }
+
+    /** "Empyrean Cretan Bull" (a ritual tier and a mob) or a rare mob without a tier ("Minos Inquisitor"). */
+    private static boolean isMythologicalMobName(String name) {
+        final int space = name.indexOf(' ');
+        if (space > 0 && TIER_PREFIXES.contains(name.substring(0, space))) {
+            return MythologicalMob.fromName(name.substring(space + 1)) != null;
+        }
+        final MythologicalMob rare = MythologicalMob.fromName(name);
+        return rare != null && rare.isRare();
     }
 
     /** A mythological mob that was cocooned. */

@@ -230,6 +230,10 @@ public final class SlayerService {
         if (sidebarLines != null) {
             this.updateProgress(sidebarLines, now);
         }
+        // a quest that only sits on the sidebar (started and forgotten) is no slayer time
+        if (!SlayerTracker.getInstance().isQuestProgressing()) {
+            return;
+        }
         final long idleMs = now - this.lastInputMs;
         if (idleMs <= config().profitIdlePauseMinutes * 60_000) {
             SlayerProfitTracker.getInstance().addActiveTime(delta);

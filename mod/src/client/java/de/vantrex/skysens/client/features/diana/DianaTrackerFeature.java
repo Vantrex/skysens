@@ -88,12 +88,12 @@ public final class DianaTrackerFeature implements de.vantrex.skysens.client.core
         if (!ProfitService.DIANA.equals(event.getActivity())) {
             return;
         }
-        // a running slayer quest takes the drops (and their profit) itself
-        if (de.vantrex.skysens.client.features.slayer.profit.SlayerProfitTracker.getInstance().claims(event)) {
-            return;
-        }
         final boolean lootShare = DianaTracker.getInstance().hadLootShareWithin(LOOT_SHARE_WINDOW_MS);
         for (final ItemDrop drop : event.getDrops()) {
+            // a slayer quest takes its drops (and their profit) itself
+            if (de.vantrex.skysens.client.features.slayer.profit.SlayerProfitTracker.getInstance().claims(event, drop)) {
+                continue;
+            }
             // a sack summary also lists whatever else went into the sacks; only the Diana stackables are ours
             if (drop.signal() == DropSignal.SACK) {
                 final DianaDropCatalog.Entry entry = DianaDropCatalog.find(drop.id());
