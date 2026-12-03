@@ -34,7 +34,11 @@ import java.util.function.Function;
  *     {@value #MIN_COMPACTION_RATIO} units, and when prices are known at most {@value #VALUE_TOLERANCE} x the removed
  *     value. Anything above that cap is a drop.</li>
  * </ul>
- * Chat drops are subtracted from the added items before this runs (see {@code DropService}).
+ * Only what the summary lists is used: the added and the removed amounts. How full the sack is and the player's
+ * compactor settings (the 25% threshold can be switched off per compactor, compaction can be off altogether) play no
+ * role: they decide when and how much is compacted, and that amount is the removal.
+ *
+ * <p>Chat drops are subtracted from the added items before this runs (see {@code DropService}).
  */
 public final class SackDropResolver {
 

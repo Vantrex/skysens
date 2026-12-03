@@ -459,7 +459,8 @@ Signals and which one wins:
   are compaction output: "+5 Enchanted Ancient Claw" with "-160 Ancient Claw" is 4 dropped and 1 compacted (T042;
   before, the value cap took 2 and Enchanted Ancient Claw drops were undercounted). Without a fitting ratio or
   without prices: removed / 4 units, and at most 2x the removed value when prices are known. Anything above that cap
-  is a drop.
+  is a drop. Only the summary counts (added and removed amounts): the compactor settings (the 25 % threshold is a
+  player toggle per compactor, compaction can be off) only decide when and how much is removed.
 - **SBO shows less.** SBO (0.8.0) reads only summaries of the form "[Sacks] +N items. (Last Ns.)"; its pattern skips
   every summary with a removal ("+N items, -M items."), which since 0.27.3 is every summary with a compaction. In
   the user's Diana logs (2026-12-02) that left out 55 % of the Ancient Claws and Enchanted Gold and about 75 % of

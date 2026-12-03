@@ -204,6 +204,28 @@ class SackDropResolverTest {
                 new SackDrop("Enchanted Gold Ingot", 64)), drops);
     }
 
+    /**
+     * The compactor settings don't matter, only the summary does. The 25% threshold is a player setting: with it the
+     * sack's backlog is compacted (more removed than added), without it only what just came in, and with the compactor
+     * off nothing is removed. Constructed summaries, the same drop each time: 200 claws and 2 Enchanted Ancient Claws.
+     */
+    @Test
+    void anyCompactorSettingGivesTheSameDrops() {
+        final List<SackDrop> expected = List.of(new SackDrop("Ancient Claw", 200), new SackDrop("Enchanted Ancient Claw", 2));
+        // compactor off: no removal
+        assertEquals(expected, SackDropResolver.resolve(
+                List.of(item(200, "Ancient Claw", "Events Sack"), item(2, "Enchanted Ancient Claw", "Events Sack")),
+                List.of(), DIANA_PRICES));
+        // no threshold: 160 of the 200 new claws compacted at once, 40 stay in the sack
+        assertEquals(expected, SackDropResolver.resolve(
+                List.of(item(200, "Ancient Claw", "Events Sack"), item(3, "Enchanted Ancient Claw", "Events Sack")),
+                List.of(item(160, "Ancient Claw", "Events Sack")), DIANA_PRICES));
+        // threshold just crossed with a backlog: more removed than added
+        assertEquals(expected, SackDropResolver.resolve(
+                List.of(item(200, "Ancient Claw", "Events Sack"), item(6, "Enchanted Ancient Claw", "Events Sack")),
+                List.of(item(640, "Ancient Claw", "Events Sack")), DIANA_PRICES));
+    }
+
     /** "-480 items": three compactions of claws. */
     @Test
     void severalClawCompactions() {
