@@ -50,17 +50,34 @@ final class QuestAttribution {
     }
 
     /**
-     * Whether the picked quest takes a drop. The quest that ended a moment ago always does (its boss drop). The running
-     * quest only does while the player is slaying, i.e. the drop's activity ({@code ProfitService.detectActivity()} when
-     * it arrived) is {@code Slayer}: a quest that only sits on the sidebar while the player digs Diana or mines doesn't
-     * take their drops.
+     * Whether the picked quest takes a drop.
+     * <ul>
+     *   <li>While the player does Diana ({@code dropActivity} {@code Diana}) a Diana item (catalog or dug out) is always
+     *       Diana's.</li>
+     *   <li>The quest that ended a moment ago takes the drop (its boss drop).</li>
+     *   <li>The running quest takes it while the player is slaying ({@code dropActivity} {@code Slayer}). While the player
+     *       does Diana and the quest is being worked on at the same time (Revenant on the Hub), it takes the drop if the
+     *       boss is up or the item is slayer-only loot of the quest ({@link SlayerQuestItems}); generic mob drops stay
+     *       Diana's.</li>
+     *   <li>A quest that only sits on the sidebar while the player digs Diana or mines doesn't take anything.</li>
+     * </ul>
+     *
+     * @param dropActivity     {@code ProfitService.detectActivity()} when the drop arrived
+     * @param questProgressing {@code SlayerTracker.isQuestProgressing()}
+     * @param bossUp           {@code SlayerTracker.isBossSpawned()}
+     * @param dianaItem        the item is in {@code DianaDropCatalog} or came from a "You dug out" line
+     * @param slayerItem       the item is slayer-only loot of the quest's type
      */
-    static boolean claims(Pick pick, @Nullable String dropActivity) {
-        return switch (pick) {
-            case PREVIOUS -> true;
-            case CURRENT -> ProfitService.SLAYER.equals(dropActivity);
-            case NONE -> false;
-        };
+    static boolean claims(Pick pick, @Nullable String dropActivity, boolean questProgressing, boolean bossUp,
+                          boolean dianaItem, boolean slayerItem) {
+        final boolean diana = ProfitService.DIANA.equals(dropActivity);
+        if (pick == Pick.NONE || diana && dianaItem) {
+            return false;
+        }
+        if (pick == Pick.PREVIOUS || ProfitService.SLAYER.equals(dropActivity)) {
+            return true;
+        }
+        return diana && questProgressing && (bossUp || slayerItem);
     }
 
     private static long overlap(@Nullable Span span, long nowMs, long windowMs) {

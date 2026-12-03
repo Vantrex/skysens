@@ -494,7 +494,13 @@ SkySens tracks slayer profit itself (`features/slayer/profit/`), `!profit` no lo
   drop line comes right before "SLAYER QUEST COMPLETE!", the next auto-slayer quest starts in the same second); a sack
   summary belongs to the quest covering most of its window, if that is at least half of it. The running quest only
   takes a drop whose activity is `Slayer` (the quest is being worked on, see above); the quest that ended up to 3 s ago
-  always takes it (`QuestAttribution.claims`). Claims are decided per drop (`claims(event, drop)`). A claimed drop is
+  always takes it (`QuestAttribution.claims`). Claims are decided per drop (`claims(event, drop)`). Diana and a quest
+  at the same time (activity `Diana` while the quest is being worked on, e.g. Revenant from the Graveyard zombies while
+  digging): a Diana item (`DianaDropCatalog`, or a "You dug out" line) is Diana's, then a drop while the boss is up or
+  up to 3 s after the quest ended is the quest's, then slayer-only loot of the quest's type (`SlayerQuestItems`: its RNG
+  meter drops and its token, `REVENANT_FLESH`, `TARANTULA_WEB`, `WOLF_TOOTH`, `NULL_SPHERE`, `DERELICT_ASHES`,
+  `COVEN_SEAL`) is the quest's; everything else (Rotten Flesh, Bone, ...) stays Diana's. The slayer timer runs while the
+  quest is being worked on, also during Diana; each activity's `!profit` uptime comes from its own records. A claimed drop is
   recorded as activity `Slayer` with attribute `slayerBoss` (also on `profit.gain`), and `DropProfitFeature` and the
   Diana tracker skip it.
 - **Cost** from `QuestCostDetector` (pure): the auto-slayer line "Took 96k coins from your bank for auto-slayer..."

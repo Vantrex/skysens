@@ -6,6 +6,9 @@ import de.vantrex.skysens.client.core.feature.AfterTickFeature;
 import de.vantrex.skysens.client.core.feature.RawGameMessageListeningFeature;
 import de.vantrex.skysens.client.skyblock.player.PurseParser;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
+import de.vantrex.skysens.client.features.slayer.rng.SlayerTypeEnum;
+import de.vantrex.skysens.client.skyblock.diana.DianaDropCatalog;
+import de.vantrex.skysens.client.skyblock.drop.ChatDrop;
 import de.vantrex.skysens.client.skyblock.drop.ItemDrop;
 import de.vantrex.skysens.client.skyblock.event.ItemDropEvent;
 import de.vantrex.skysens.client.skyblock.event.LocationChangeEvent;
@@ -262,7 +265,25 @@ public final class SlayerProfitTracker implements RawGameMessageListeningFeature
     /** The quest that takes {@code drop} of {@code event}, null if none does ({@link QuestAttribution#claims}). */
     private @Nullable Quest claimingQuest(ItemDropEvent event, ItemDrop drop) {
         final Quest quest = this.pick(event);
-        return quest != null && QuestAttribution.claims(this.pickedKind, event.getActivity()) ? quest : null;
+        if (quest == null) {
+            return null;
+        }
+        final SlayerTracker tracker = SlayerTracker.getInstance();
+        final String boss = quest.boss != null ? quest.boss : tracker.getBoss();
+        final SlayerTypeEnum type = boss == null ? null : SlayerTypeEnum.byBoss(boss);
+        final boolean claimed = QuestAttribution.claims(this.pickedKind, event.getActivity(),
+                tracker.isQuestProgressing(), tracker.isBossSpawned(), isDianaItem(event, drop),
+                SlayerQuestItems.isSlayerItem(type, drop.id(), drop.name()));
+        return claimed ? quest : null;
+    }
+
+    /** A Diana catalog item, or one dug out of a burrow ("RARE DROP! You dug out a Griffin Feather!"). */
+    private static boolean isDianaItem(ItemDropEvent event, ItemDrop drop) {
+        if (DianaDropCatalog.find(drop.id()) != null || DianaDropCatalog.find(drop.name()) != null) {
+            return true;
+        }
+        final ChatDrop chat = event.getChat();
+        return chat != null && chat.text().startsWith("You dug out");
     }
 
     /**
