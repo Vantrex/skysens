@@ -454,8 +454,17 @@ Signals and which one wins:
   is compaction output, not a drop, when a removed item is related by name (shared family word, e.g. "Hard Stone" /
   "Enchanted Hard Stone", "Rough Ruby Gemstone" / "Flawed Ruby Gemstone", plus a few renamed steps such as "Wheat" /
   "Hay Bale"), it is the higher tier (higher unit price; without prices at least as many tier words, e.g. "Enchanted"), and only up to what the
-  removed amount can make (removed / 4 units, and at most 2x the removed value when prices are known). Anything above
-  that cap is a drop.
+  removed amount can make. With both prices known the price ratio is snapped to the nearest known compaction ratio
+  (4, 9, 16, 20, 32, 80, 160, 576; at most 2x off) that divides the removed amount, and exactly removed / ratio units
+  are compaction output: "+5 Enchanted Ancient Claw" with "-160 Ancient Claw" is 4 dropped and 1 compacted (T042;
+  before, the value cap took 2 and Enchanted Ancient Claw drops were undercounted). Without a fitting ratio or
+  without prices: removed / 4 units, and at most 2x the removed value when prices are known. Anything above that cap
+  is a drop.
+- **SBO shows less.** SBO (0.8.0) reads only summaries of the form "[Sacks] +N items. (Last Ns.)"; its pattern skips
+  every summary with a removal ("+N items, -M items."), which since 0.27.3 is every summary with a compaction. In
+  the user's Diana logs (2026-12-02) that left out 55 % of the Ancient Claws and Enchanted Gold and about 75 % of
+  the Enchanted Ancient Claws, so SkySens shows about 2.2x (4x) SBO's numbers. SkySens' are the ones Hypixel lists:
+  the removals (multiples of 160) match the added claws and gold (979 compactions seen, 974 expected).
 - **Deposits are not drops.** A summary whose window (plus 3 s) contains an open sack menu (screen title containing
   "Sack") or "You have successfully transferred your items from this stash to your sacks!" adds no drops (also not to
   `!profit`; decided by the user, 2026-12-03). One constant (`DropService.DEPOSITS_ARE_DROPS`) flips this.

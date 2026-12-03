@@ -27,8 +27,12 @@ import java.util.function.Function;
  *     <li>Removed items are never negative drops: they are compaction or crafting inputs or withdrawals.</li>
  *     <li>Except: an added item that is a <em>compaction output</em> of a removed item is not a drop. It is one when it
  *     is related by name to the removed item ({@link #related}), a higher tier ({@link #isHigherTier}), and only up to
- *     what the removed amount can make: at most removed / {@value #MIN_COMPACTION_RATIO} units, and when prices are
- *     known at most {@value #VALUE_TOLERANCE} x the removed value. Anything above that cap is a drop.</li>
+ *     what the removed amount can make. With both prices known the price ratio is snapped to the nearest known
+ *     compaction ratio ({@link #COMPACTION_RATIOS}) that divides the removed amount, and exactly removed / ratio units
+ *     are compaction output (160 Ancient Claws make 1 Enchanted Ancient Claw, so of "+5 Enchanted Ancient Claw" with
+ *     "-160 Ancient Claw" 4 are drops). When no ratio fits or a price is unknown: at most removed /
+ *     {@value #MIN_COMPACTION_RATIO} units, and when prices are known at most {@value #VALUE_TOLERANCE} x the removed
+ *     value. Anything above that cap is a drop.</li>
  * </ul>
  * Chat drops are subtracted from the added items before this runs (see {@code DropService}).
  */
@@ -38,6 +42,8 @@ public final class SackDropResolver {
     static final int MIN_COMPACTION_RATIO = 4;
     /** How far bazaar prices of the compacted item may be off from the value of its inputs. */
     static final double VALUE_TOLERANCE = 2.0;
+    /** How many inputs make one compacted item, the ratios Hypixel uses. */
+    static final int[] COMPACTION_RATIOS = {4, 9, 16, 20, 32, 80, 160, 576};
 
     /** Words that only say which tier or form an item is, never which item family. */
     private static final Set<String> TIER_WORDS = Set.of("enchanted", "block", "of", "the", "refined", "rough", "flawed",
@@ -89,6 +95,11 @@ public final class SackDropResolver {
     /** How many of the added {@code amount} x {@code output} are compaction output of the removed items. */
     private static int compactionOutput(String output, int amount, Map<String, Integer> losses,
                                         Function<String, OptionalDouble> unitPrice) {
+        final OptionalDouble outputPrice = unitPrice.apply(output);
+        final boolean outputPriced = outputPrice.isPresent() && outputPrice.getAsDouble() > 0;
+        // what the removed items make exactly, where the compaction ratio is known
+        int exactOutput = 0;
+        // the rest: only an upper limit
         int inputUnits = 0;
         double inputValue = 0;
         boolean valueKnown = true;
@@ -97,23 +108,48 @@ public final class SackDropResolver {
             if (input.equals(output) || !related(input, output) || !isHigherTier(output, input, unitPrice)) {
                 continue;
             }
-            inputUnits += loss.getValue();
             final OptionalDouble price = unitPrice.apply(input);
-            if (price.isPresent() && price.getAsDouble() > 0) {
+            final boolean inputPriced = price.isPresent() && price.getAsDouble() > 0;
+            if (inputPriced && outputPriced) {
+                final int ratio = compactionRatio(loss.getValue(), outputPrice.getAsDouble() / price.getAsDouble());
+                if (ratio > 0) {
+                    exactOutput += loss.getValue() / ratio;
+                    continue;
+                }
+            }
+            inputUnits += loss.getValue();
+            if (inputPriced) {
                 inputValue += price.getAsDouble() * loss.getValue();
             } else {
                 valueKnown = false;
             }
         }
-        if (inputUnits == 0) {
-            return 0;
-        }
         int cap = inputUnits / MIN_COMPACTION_RATIO;
-        final OptionalDouble outputPrice = unitPrice.apply(output);
-        if (valueKnown && outputPrice.isPresent() && outputPrice.getAsDouble() > 0) {
+        if (inputUnits > 0 && valueKnown && outputPriced) {
             cap = Math.min(cap, (int) Math.ceil(VALUE_TOLERANCE * inputValue / outputPrice.getAsDouble()));
         }
-        return Math.min(amount, cap);
+        return Math.min(amount, exactOutput + cap);
+    }
+
+    /**
+     * The compaction ratio for {@code removed} inputs whose output is worth {@code priceRatio} inputs: the known ratio
+     * nearest to the price ratio (by factor) that divides the removed amount, if the prices are at most
+     * {@value #VALUE_TOLERANCE} x off it. 0 if none fits.
+     */
+    static int compactionRatio(int removed, double priceRatio) {
+        int best = 0;
+        double bestOff = VALUE_TOLERANCE;
+        for (final int ratio : COMPACTION_RATIOS) {
+            if (removed % ratio != 0) {
+                continue;
+            }
+            final double off = Math.max(priceRatio / ratio, ratio / priceRatio);
+            if (off <= bestOff) {
+                best = ratio;
+                bestOff = off;
+            }
+        }
+        return best;
     }
 
     /**

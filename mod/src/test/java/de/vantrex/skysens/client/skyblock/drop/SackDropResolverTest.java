@@ -134,13 +134,95 @@ class SackDropResolverTest {
     }
 
     @Test
-    void moreThanTheRemovedValueCanMakeIsADrop() {
-        // 20 pearls make 1 Enchanted Ender Pearl; with 2x tolerance at most 2 of the 5 are compaction output
+    void moreThanTheRemovedAmountCanMakeIsADrop() {
+        // 20 pearls make exactly 1 Enchanted Ender Pearl, the other 4 are drops
         final List<SackDrop> drops = SackDropResolver.resolve(
                 List.of(item(5, "Enchanted Ender Pearl", "Combat Sack")),
                 List.of(item(20, "Ender Pearl", "Combat Sack")),
                 prices(Map.of("Ender Pearl", 10.0, "Enchanted Ender Pearl", 200.0)));
-        assertEquals(List.of(new SackDrop("Enchanted Ender Pearl", 3)), drops);
+        assertEquals(List.of(new SackDrop("Enchanted Ender Pearl", 4)), drops);
+    }
+
+    @Test
+    void withoutAFittingRatioTheValueCapApplies() {
+        // 30 removed is no multiple of 20 (price ratio 20): at most 2x the removed value, ceil(2 * 300 / 200) = 3
+        final List<SackDrop> drops = SackDropResolver.resolve(
+                List.of(item(5, "Enchanted Ender Pearl", "Combat Sack")),
+                List.of(item(30, "Ender Pearl", "Combat Sack")),
+                prices(Map.of("Ender Pearl", 10.0, "Enchanted Ender Pearl", 200.0)));
+        assertEquals(List.of(new SackDrop("Enchanted Ender Pearl", 2)), drops);
+    }
+
+    // T042. Real "[Sacks]" lines of the user's log (2026-12-02, Diana) and the prices of that day. The logs don't hold
+    // the hovers, so the per-item split is RECONSTRUCTED from the recorded drop.item events of the same summary and
+    // the drop sizes seen in summaries without removal (Enchanted Ancient Claws drop as 1, 2 or 4).
+    private static final Function<String, OptionalDouble> DIANA_PRICES = prices(Map.of("Ancient Claw", 174.7,
+            "Enchanted Ancient Claw", 30_700.0, "Enchanted Gold Ingot", 470.0, "Enchanted Gold Block", 75_000.0));
+
+    /** "[Sacks] +133 items, -160 items. (Last 5s.)": 4 Enchanted Ancient Claws dropped, 1 more came from 160 claws. */
+    @Test
+    void enchantedClawDropNextToOneCompaction() {
+        final List<SackDrop> drops = SackDropResolver.resolve(
+                List.of(item(96, "Ancient Claw", "Events Sack"), item(5, "Enchanted Ancient Claw", "Events Sack"),
+                        item(32, "Enchanted Gold Ingot", "Enchanted Mining Sack")),
+                List.of(item(160, "Ancient Claw", "Events Sack")), DIANA_PRICES);
+        assertEquals(List.of(new SackDrop("Ancient Claw", 96), new SackDrop("Enchanted Ancient Claw", 4),
+                new SackDrop("Enchanted Gold Ingot", 32)), drops);
+    }
+
+    /** "[Sacks] +41 items, -160 items. (Last 5s.)": no drop, only the compaction. */
+    @Test
+    void enchantedClawFromCompactionOnly() {
+        final List<SackDrop> drops = SackDropResolver.resolve(
+                List.of(item(24, "Ancient Claw", "Events Sack"), item(1, "Enchanted Ancient Claw", "Events Sack"),
+                        item(16, "Enchanted Gold Ingot", "Enchanted Mining Sack")),
+                List.of(item(160, "Ancient Claw", "Events Sack")), DIANA_PRICES);
+        assertEquals(List.of(new SackDrop("Ancient Claw", 24), new SackDrop("Enchanted Gold Ingot", 16)), drops);
+    }
+
+    /** A "-160 items" summary with one dropped Enchanted Ancient Claw: it is no longer lost. */
+    @Test
+    void singleEnchantedClawDropNextToOneCompaction() {
+        final List<SackDrop> drops = SackDropResolver.resolve(
+                List.of(item(24, "Ancient Claw", "Events Sack"), item(2, "Enchanted Ancient Claw", "Events Sack"),
+                        item(16, "Enchanted Gold Ingot", "Enchanted Mining Sack")),
+                List.of(item(160, "Ancient Claw", "Events Sack")), DIANA_PRICES);
+        assertEquals(List.of(new SackDrop("Ancient Claw", 24), new SackDrop("Enchanted Ancient Claw", 1),
+                new SackDrop("Enchanted Gold Ingot", 16)), drops);
+    }
+
+    /** "[Sacks] +198 items, -320 items. (Last 5s.)": claws and gold compacted once each, 4 claws dropped. */
+    @Test
+    void clawAndGoldCompactedInOneSummary() {
+        final List<SackDrop> drops = SackDropResolver.resolve(
+                List.of(item(128, "Ancient Claw", "Events Sack"), item(5, "Enchanted Ancient Claw", "Events Sack"),
+                        item(64, "Enchanted Gold Ingot", "Enchanted Mining Sack"),
+                        item(1, "Enchanted Gold Block", "Enchanted Mining Sack")),
+                List.of(item(160, "Ancient Claw", "Events Sack"), item(160, "Enchanted Gold Ingot", "Enchanted Mining Sack")),
+                DIANA_PRICES);
+        assertEquals(List.of(new SackDrop("Ancient Claw", 128), new SackDrop("Enchanted Ancient Claw", 4),
+                new SackDrop("Enchanted Gold Ingot", 64)), drops);
+    }
+
+    /** "-480 items": three compactions of claws. */
+    @Test
+    void severalClawCompactions() {
+        final List<SackDrop> drops = SackDropResolver.resolve(
+                List.of(item(7, "Enchanted Ancient Claw", "Events Sack")),
+                List.of(item(480, "Ancient Claw", "Events Sack")), DIANA_PRICES);
+        assertEquals(List.of(new SackDrop("Enchanted Ancient Claw", 4)), drops);
+    }
+
+    @Test
+    void compactionRatios() {
+        assertEquals(160, SackDropResolver.compactionRatio(160, 30_700.0 / 174.7));
+        assertEquals(160, SackDropResolver.compactionRatio(320, 250.0));
+        assertEquals(20, SackDropResolver.compactionRatio(540, 21.0));
+        assertEquals(576, SackDropResolver.compactionRatio(19_584, 575.0));
+        // not a multiple of the ratio the prices point at
+        assertEquals(0, SackDropResolver.compactionRatio(100, 176.0));
+        // prices too far from every ratio that divides the amount
+        assertEquals(0, SackDropResolver.compactionRatio(160, 2_000.0));
     }
 
     @Test
