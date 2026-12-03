@@ -1,5 +1,6 @@
 package de.vantrex.skysens.client.skyblock.drop;
 
+import de.vantrex.skysens.client.skyblock.recipe.CompactionRecipes;
 import de.vantrex.skysens.client.skyblock.sack.SackItem;
 import org.jetbrains.annotations.NotNull;
 
@@ -27,10 +28,18 @@ import java.util.function.Function;
  *     <li>Removed items are never negative drops: they are compaction or crafting inputs or withdrawals.</li>
  *     <li>Except: an added item that is a <em>compaction output</em> of a removed item is not a drop. It is one when it
  *     is related by name to the removed item ({@link #related}), a higher tier ({@link #isHigherTier}), and only up to
- *     what the removed amount can make. With both prices known the price ratio is snapped to the nearest known
- *     compaction ratio ({@link #COMPACTION_RATIOS}) that divides the removed amount, and exactly removed / ratio units
- *     are compaction output (160 Ancient Claws make 1 Enchanted Ancient Claw, so of "+5 Enchanted Ancient Claw" with
- *     "-160 Ancient Claw" 4 are drops). When no ratio fits or a price is unknown: at most removed /
+ *     what the removed amount can make.
+ *     <ol>
+ *         <li>The item's recipe is known ({@link CompactionRecipes}, from the NEU item repo): only its recipe input
+ *         counts, and removed / n units are compaction output when the removed amount is a multiple of n (160 Ancient
+ *         Claws make 1 Enchanted Ancient Claw, so of "+5 Enchanted Ancient Claw" with "-160 Ancient Claw" 4 are
+ *         drops). Name and price play no role then.</li>
+ *         <li>No recipe known for the item (repo not loaded, new item), or the removed amount is no multiple of n (a
+ *         withdrawal mixed in): the name and price rules above, and with both prices known the price ratio is
+ *         snapped to the nearest usual compaction ratio ({@link #COMPACTION_RATIOS}) that divides the removed amount;
+ *         exactly removed / ratio units are compaction output.</li>
+ *     </ol>
+ *     When no ratio fits or a price is unknown: at most removed /
  *     {@value #MIN_COMPACTION_RATIO} units, and when prices are known at most {@value #VALUE_TOLERANCE} x the removed
  *     value. Anything above that cap is a drop.</li>
  * </ul>
@@ -76,19 +85,29 @@ public final class SackDropResolver {
     }
 
     /**
+     * The new drops of a summary, without recipes ({@link CompactionRecipes#EMPTY}).
+     */
+    public static @NotNull List<SackDrop> resolve(@NotNull List<SackItem> added, @NotNull List<SackItem> removed,
+                                                  @NotNull Function<String, OptionalDouble> unitPrice) {
+        return resolve(added, removed, unitPrice, CompactionRecipes.EMPTY);
+    }
+
+    /**
      * The new drops of a summary.
      *
      * @param added     the added items, chat drops already subtracted
      * @param removed   the removed items
      * @param unitPrice the price of one item by display name, empty if unknown
+     * @param recipes   the known compaction recipes, {@link CompactionRecipes#EMPTY} if not loaded
      */
     public static @NotNull List<SackDrop> resolve(@NotNull List<SackItem> added, @NotNull List<SackItem> removed,
-                                                  @NotNull Function<String, OptionalDouble> unitPrice) {
+                                                  @NotNull Function<String, OptionalDouble> unitPrice,
+                                                  @NotNull CompactionRecipes recipes) {
         final Map<String, Integer> gains = sumByName(added);
         final Map<String, Integer> losses = sumByName(removed);
         final List<SackDrop> drops = new ArrayList<>();
         for (final Map.Entry<String, Integer> gain : gains.entrySet()) {
-            final int left = gain.getValue() - compactionOutput(gain.getKey(), gain.getValue(), losses, unitPrice);
+            final int left = gain.getValue() - compactionOutput(gain.getKey(), gain.getValue(), losses, unitPrice, recipes);
             if (left > 0) {
                 drops.add(new SackDrop(gain.getKey(), left));
             }
@@ -98,7 +117,8 @@ public final class SackDropResolver {
 
     /** How many of the added {@code amount} x {@code output} are compaction output of the removed items. */
     private static int compactionOutput(String output, int amount, Map<String, Integer> losses,
-                                        Function<String, OptionalDouble> unitPrice) {
+                                        Function<String, OptionalDouble> unitPrice, CompactionRecipes recipes) {
+        final boolean recipeKnown = !recipes.of(output).isEmpty();
         final OptionalDouble outputPrice = unitPrice.apply(output);
         final boolean outputPriced = outputPrice.isPresent() && outputPrice.getAsDouble() > 0;
         // what the removed items make exactly, where the compaction ratio is known
@@ -109,7 +129,21 @@ public final class SackDropResolver {
         boolean valueKnown = true;
         for (final Map.Entry<String, Integer> loss : losses.entrySet()) {
             final String input = loss.getKey();
-            if (input.equals(output) || !related(input, output) || !isHigherTier(output, input, unitPrice)) {
+            if (input.equals(output)) {
+                continue;
+            }
+            if (recipeKnown) {
+                // the recipe says what the item is made of; other removed items are not its input, whatever their name
+                final int perOutput = recipes.amount(output, input);
+                if (perOutput <= 0) {
+                    continue;
+                }
+                if (loss.getValue() % perOutput == 0) {
+                    exactOutput += loss.getValue() / perOutput;
+                    continue;
+                }
+                // not whole recipes: something else was taken out as well, only an upper limit is known
+            } else if (!related(input, output) || !isHigherTier(output, input, unitPrice)) {
                 continue;
             }
             final OptionalDouble price = unitPrice.apply(input);

@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client.skyblock.drop;
 
 import de.vantrex.skysens.client.skyblock.drop.SackDropResolver.SackDrop;
+import de.vantrex.skysens.client.skyblock.recipe.CompactionRecipes;
 import de.vantrex.skysens.client.skyblock.sack.SackItem;
 import org.junit.jupiter.api.Test;
 
@@ -233,6 +234,63 @@ class SackDropResolverTest {
                 List.of(item(7, "Enchanted Ancient Claw", "Events Sack")),
                 List.of(item(480, "Ancient Claw", "Events Sack")), DIANA_PRICES);
         assertEquals(List.of(new SackDrop("Enchanted Ancient Claw", 4)), drops);
+    }
+
+    // Recipes as CompactionRecipes reads them from the NEU item repo.
+    private static final CompactionRecipes RECIPES = CompactionRecipes.of(List.of(
+            new CompactionRecipes.Recipe("Enchanted Ancient Claw", "Ancient Claw", 160),
+            new CompactionRecipes.Recipe("Enchanted Gold Ingot", "Gold Ingot", 160),
+            new CompactionRecipes.Recipe("Enchanted Gold Block", "Enchanted Gold Ingot", 160),
+            new CompactionRecipes.Recipe("Enchanted Ender Pearl", "Ender Pearl", 20)));
+
+    /** The reconstructed "[Sacks] +198 items, -320 items." again: with recipes no prices are needed. */
+    @Test
+    void recipesMakeItExactWithoutPrices() {
+        final List<SackItem> added = List.of(item(128, "Ancient Claw", "Events Sack"), item(5, "Enchanted Ancient Claw", "Events Sack"),
+                item(64, "Enchanted Gold Ingot", "Enchanted Mining Sack"), item(1, "Enchanted Gold Block", "Enchanted Mining Sack"));
+        final List<SackItem> removed = List.of(item(160, "Ancient Claw", "Events Sack"),
+                item(160, "Enchanted Gold Ingot", "Enchanted Mining Sack"));
+        final List<SackDrop> expected = List.of(new SackDrop("Ancient Claw", 128), new SackDrop("Enchanted Ancient Claw", 4),
+                new SackDrop("Enchanted Gold Ingot", 64));
+        assertEquals(expected, SackDropResolver.resolve(added, removed, NO_PRICES, RECIPES));
+        assertEquals(expected, SackDropResolver.resolve(added, removed, DIANA_PRICES, RECIPES));
+    }
+
+    /** Bazaar prices far off the recipe (here 3x): the price snap alone would miss, the recipe doesn't care. */
+    @Test
+    void recipesDoNotDependOnPrices() {
+        final Function<String, OptionalDouble> odd = prices(Map.of("Ancient Claw", 60.0, "Enchanted Ancient Claw", 30_700.0));
+        final List<SackItem> added = List.of(item(5, "Enchanted Ancient Claw", "Events Sack"));
+        final List<SackItem> removed = List.of(item(320, "Ancient Claw", "Events Sack"));
+        assertEquals(List.of(new SackDrop("Enchanted Ancient Claw", 3)), SackDropResolver.resolve(added, removed, odd, RECIPES));
+    }
+
+    /** With a recipe only its input counts: Gold Ingots taken out don't explain an Enchanted Gold Block. */
+    @Test
+    void onlyTheRecipeInputCounts() {
+        final List<SackDrop> drops = SackDropResolver.resolve(
+                List.of(item(1, "Enchanted Gold Block", "Enchanted Mining Sack")),
+                List.of(item(640, "Gold Ingot", "Mining Sack")), NO_PRICES, RECIPES);
+        assertEquals(List.of(new SackDrop("Enchanted Gold Block", 1)), drops);
+    }
+
+    /** "-165": 160 compacted and 5 taken out. No whole recipes, so the previous rules decide (price snap fails, cap 2). */
+    @Test
+    void removedAmountThatIsNoMultipleFallsBack() {
+        final List<SackDrop> drops = SackDropResolver.resolve(
+                List.of(item(5, "Enchanted Ancient Claw", "Events Sack")),
+                List.of(item(165, "Ancient Claw", "Events Sack")), DIANA_PRICES, RECIPES);
+        assertEquals(List.of(new SackDrop("Enchanted Ancient Claw", 3)), drops);
+    }
+
+    /** An item the recipes don't know (repo not loaded, new item) is handled as without recipes. */
+    @Test
+    void itemWithoutRecipeFallsBack() {
+        final List<SackItem> added = List.of(item(34, "Enchanted Hard Stone", "Mining Sack"));
+        final List<SackItem> removed = List.of(item(19_584, "Hard Stone", "Mining Sack"));
+        final Function<String, OptionalDouble> prices = prices(Map.of("Hard Stone", 2.0, "Enchanted Hard Stone", 1_150.0));
+        assertTrue(SackDropResolver.resolve(added, removed, prices, RECIPES).isEmpty());
+        assertTrue(SackDropResolver.resolve(added, removed, prices, CompactionRecipes.EMPTY).isEmpty());
     }
 
     @Test
