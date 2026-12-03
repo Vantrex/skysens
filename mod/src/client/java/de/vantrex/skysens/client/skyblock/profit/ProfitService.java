@@ -12,9 +12,9 @@ import de.vantrex.skysens.client.skyblock.fishing.FishingActivity;
 import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
 import de.vantrex.skysens.client.skyblock.location.zone.DwarvenMinesZoneEnum;
-import de.vantrex.skysens.client.util.ScoreboardUtil;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
 import de.vantrex.skysens.client.skyblock.diana.DianaTracker;
+import de.vantrex.skysens.client.skyblock.slayer.SlayerTracker;
 import lombok.Getter;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -349,19 +349,16 @@ public final class ProfitService {
     }
 
     /**
-     * What the player is doing right now, for drops: "Diana" during the ritual, "Slayer" during a slayer quest,
+     * What the player is doing right now, for drops: "Diana" during the ritual, "Slayer" during a slayer quest that is
+     * being worked on ({@code SlayerTracker.isQuestProgressing()}, not one forgotten on the sidebar),
      * "Fishing" while fishing, "Ghosts" in The Mist, "Mining" on the mining islands, "Garden" on the Garden, else the
      * island.
      */
     public static @NotNull String detectActivity() {
-        if (DianaTracker.getInstance().isDoingDiana()) {
-            return DIANA;
-        }
-        if (ScoreboardUtil.getSidebarLines().stream().anyMatch(line -> line.startsWith("Slayer Quest"))) {
-            return "Slayer";
-        }
-        if (FishingActivity.isActive()) {
-            return FISHING;
+        final String signalled = ActivityDecision.activity(DianaTracker.getInstance().isDoingDiana(),
+                SlayerTracker.getInstance().isQuestProgressing(), FishingActivity.isActive());
+        if (signalled != null) {
+            return signalled;
         }
         final LocationService locations = LocationService.getInstance();
         final SkyblockLocationEnum location = locations.getCurrentLocation();

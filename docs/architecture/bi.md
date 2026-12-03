@@ -473,6 +473,14 @@ Activity attribution (for the own trackers T023-T026, T028): `ItemDropEvent.acti
 somewhere in the last `windowMs` (up to 30 s); a tracker that knows its own activity span (slayer quest, Diana chain,
 fishing) attributes a drop to itself when its span overlaps that window, and otherwise ignores it.
 
+`detectActivity()` checks, in this order (`ActivityDecision`, pure): Diana (`DianaTracker.isDoingDiana()`), a slayer
+quest that is being worked on (`SlayerTracker.isQuestProgressing()`), fishing (`FishingActivity`), then the island.
+"Being worked on" (T040, `skyblock/slayer/QuestProgress`): the boss is up, or the start message or a change of the
+sidebar's progress line ("(2,090/10k) Combat XP") came within the last 2 minutes. The first reading of the progress
+line after joining, an island change or a quest seen only on the sidebar is a baseline, not progress. A quest that only
+sits on the sidebar (started and forgotten) is no activity: before T040 any "Slayer Quest" sidebar line meant `Slayer`,
+and a Tarantula quest left open for 8 days took every Diana drop.
+
 Persisted: attribute key `signal` with the values `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`, `TREASURE`, `PRISTINE`, `PEST`, `CROP_FEVER` (`DropSignal` constant
 names); `rarity` stays the `DropTierEnum` name or `PET`.
 
@@ -484,14 +492,23 @@ SkySens tracks slayer profit itself (`features/slayer/profit/`), `!profit` no lo
 - **Drops** from `ItemDropEvent` only (never chat or sacks, so every drop counts once, RNG drops included). `QuestAttribution`
   (pure) picks the quest: a chat drop belongs to the running quest, or to the one that ended up to 3 s ago (the boss
   drop line comes right before "SLAYER QUEST COMPLETE!", the next auto-slayer quest starts in the same second); a sack
-  summary belongs to the quest covering most of its window, if that is at least half of it. A claimed drop is recorded
-  as activity `Slayer` with attribute `slayerBoss` (also on `profit.gain`), and `DropProfitFeature` skips it.
+  summary belongs to the quest covering most of its window, if that is at least half of it. The running quest only
+  takes a drop whose activity is `Slayer` (the quest is being worked on, see above); the quest that ended up to 3 s ago
+  always takes it (`QuestAttribution.claims`). Claims are decided per drop (`claims(event, drop)`). Diana and a quest
+  at the same time (activity `Diana` while the quest is being worked on, e.g. Revenant from the Graveyard zombies while
+  digging): a Diana item (`DianaDropCatalog`, or a "You dug out" line) is Diana's, then a drop while the boss is up or
+  up to 3 s after the quest ended is the quest's, then slayer-only loot of the quest's type (`SlayerQuestItems`: its RNG
+  meter drops and its token, `REVENANT_FLESH`, `TARANTULA_WEB`, `WOLF_TOOTH`, `NULL_SPHERE`, `DERELICT_ASHES`,
+  `COVEN_SEAL`) is the quest's; everything else (Rotten Flesh, Bone, ...) stays Diana's. The slayer timer runs while the
+  quest is being worked on, also during Diana; each activity's `!profit` uptime comes from its own records. A claimed drop is
+  recorded as activity `Slayer` with attribute `slayerBoss` (also on `profit.gain`), and `DropProfitFeature` and the
+  Diana tracker skip it.
 - **Cost** from `QuestCostDetector` (pure): the auto-slayer line "Took 96k coins from your bank for auto-slayer..."
   (comes right before "SLAYER QUEST STARTED!", abbreviated so only as exact as the line), else the first purse
   decrease of 1,000 to 2,000,000 coins within 3 s before to 8 s after the start message (a quest started at Maddox is paid
   from the purse; only where the start message was seen). One cost per quest, recorded as a negative `profit.gain`.
-- **Per boss** kills, failed quests, revenue, cost, active time (the idle rule of `SlayerService`) and item totals,
-  for the session (memory) and all time (`SlayerProfitRepository.json`, persisted names `bosses`, `kills`, `failed`,
+- **Per boss** kills, failed quests, revenue, cost, active time (the idle rule of `SlayerService`, and only while the
+  quest is being worked on) and item totals, for the session (memory) and all time (`SlayerProfitRepository.json`, persisted names `bosses`, `kills`, `failed`,
   `revenue`, `cost`, `costKnown`, `activeMs`, `items` -> `amount`, `coins`). `!slayer` shows `x/boss (y/h)` per boss
   from it. Quests that ended are booked when the end event comes (`finish` is idempotent, `BiExtrasRecorder` asks it for
   `revenue`/`cost` of `slayer.boss`); drops after that are booked straight away.
@@ -508,8 +525,11 @@ SkySens tracks slayer profit itself (`features/slayer/profit/`), `!profit` no lo
 it. Counters (`skyblock/diana/DianaCounters`: burrows, mobs by type, own and loot share items, "mobs since the last
 drop", rates, coins) live in memory for the session and in `DianaStatsRepository.json` for all time.
 
-- **Activity.** `ProfitService.detectActivity()` returns `Diana` while `DianaTracker.isDoingDiana()` (hub, ritual
-  active, spade in the hotbar). So `ItemDropEvent.activity` is `Diana` and `DropProfitFeature` books the drops under that
+- **Activity.** `ProfitService.detectActivity()` returns `Diana` while `DianaTracker.isDoingDiana()`: hub, ritual
+  active and spade in the hotbar, or (T040) on the Hub within 5 minutes of a Diana chat line (`DianaChatWindow`,
+  `DianaLineParser.isActivityLine`: "RARE DROP!/Wow! You dug out ...", "Couldn't find an appropriate burrow",
+  "Defeat all the burrow defenders", a cocooned or charmed mythological mob, a mythological loot share shard line, the
+  Sphinx answer, a mob that strayed from its burrow, the old burrow and spawn lines). An unknown location doesn't count. So `ItemDropEvent.activity` is `Diana` and `DropProfitFeature` books the drops under that
   activity; the tracker does not book them again. `ProfitService.OWN_ACTIVITIES` makes `!profit` (SkyHanni selected)
   leave out SkyHanni's tracker of the same name and use the own one. Other own trackers add their name there.
 - **Items** only from `ItemDropEvent` (compactor-safe, see [Drops](#drops-t027)), so `drop.item` carries `activity=Diana`

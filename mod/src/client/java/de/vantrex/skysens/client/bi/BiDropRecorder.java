@@ -27,11 +27,11 @@ final class BiDropRecorder {
     }
 
     private void onDrops(ItemDropEvent event) {
-        // a slayer quest that claims the drops is their activity, with the boss it was for
-        final boolean slayer = SlayerProfitTracker.getInstance().claims(event);
-        final String slayerBoss = slayer ? SlayerProfitTracker.getInstance().claimedBossKey(event) : null;
-        final String activity = slayer ? SlayerProfitTracker.ACTIVITY : event.getActivity();
         for (final ItemDrop drop : event.getDrops()) {
+            // a slayer quest that claims the drop is its activity, with the boss it was for
+            final boolean slayer = SlayerProfitTracker.getInstance().claims(event, drop);
+            final String slayerBoss = slayer ? SlayerProfitTracker.getInstance().claimedBossKey(event, drop) : null;
+            final String activity = slayer ? SlayerProfitTracker.ACTIVITY : event.getActivity();
             final BiEvent bi = BiEvent.delta(EventTypes.DROP_ITEM).key(drop.id()).amount(drop.amount())
                     .attribute(AttributeKeys.RARITY, rarity(drop))
                     .attribute(AttributeKeys.MAGIC_FIND, drop.magicFind())

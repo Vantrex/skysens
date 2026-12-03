@@ -6,6 +6,9 @@ import de.vantrex.skysens.client.core.feature.AfterTickFeature;
 import de.vantrex.skysens.client.core.feature.RawGameMessageListeningFeature;
 import de.vantrex.skysens.client.skyblock.player.PurseParser;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
+import de.vantrex.skysens.client.features.slayer.rng.SlayerTypeEnum;
+import de.vantrex.skysens.client.skyblock.diana.DianaDropCatalog;
+import de.vantrex.skysens.client.skyblock.drop.ChatDrop;
 import de.vantrex.skysens.client.skyblock.drop.ItemDrop;
 import de.vantrex.skysens.client.skyblock.event.ItemDropEvent;
 import de.vantrex.skysens.client.skyblock.event.LocationChangeEvent;
@@ -35,7 +38,9 @@ import java.util.OptionalLong;
  * {@code REVENANT_5}) it adds up
  * <ul>
  *     <li>the drops of the quest, from {@link ItemDropEvent} (never from chat or sacks itself, so a drop is counted once,
- *     see {@code docs/architecture/bi.md#drops-t027}), RNG drops included, attributed by {@link QuestAttribution};</li>
+ *     see {@code docs/architecture/bi.md#drops-t027}), RNG drops included, attributed by {@link QuestAttribution}: the
+ *     running quest only takes drops while the player is slaying (drop activity {@code Slayer}), see
+ *     {@link #claims};</li>
  *     <li>the cost of starting the quest, from {@link QuestCostDetector} (auto-slayer bank line or purse decrease);</li>
  *     <li>kills, failed quests and the time spent.</li>
  * </ul>
@@ -63,6 +68,7 @@ public final class SlayerProfitTracker implements RawGameMessageListeningFeature
     private @Nullable QuestResult lastResult;
     private @Nullable ItemDropEvent pickedEvent;
     private @Nullable Quest picked;
+    private QuestAttribution.Pick pickedKind = QuestAttribution.Pick.NONE;
     private int ticks;
     private Object lastLevel;
 
@@ -247,6 +253,7 @@ public final class SlayerProfitTracker implements RawGameMessageListeningFeature
                 prev == null ? null : new QuestAttribution.Span(prev.startMs, prev.endMs),
                 System.currentTimeMillis(), event.getWindowMs());
         this.pickedEvent = event;
+        this.pickedKind = pick;
         this.picked = switch (pick) {
             case CURRENT -> cur;
             case PREVIOUS -> prev;
@@ -255,25 +262,54 @@ public final class SlayerProfitTracker implements RawGameMessageListeningFeature
         return this.picked;
     }
 
-    /** Whether this tracker takes the drops of {@code event} (so nobody else adds them to the profit again). */
-    public boolean claims(@NotNull ItemDropEvent event) {
-        return this.pick(event) != null;
+    /** The quest that takes {@code drop} of {@code event}, null if none does ({@link QuestAttribution#claims}). */
+    private @Nullable Quest claimingQuest(ItemDropEvent event, ItemDrop drop) {
+        final Quest quest = this.pick(event);
+        if (quest == null) {
+            return null;
+        }
+        final SlayerTracker tracker = SlayerTracker.getInstance();
+        final String boss = quest.boss != null ? quest.boss : tracker.getBoss();
+        final SlayerTypeEnum type = boss == null ? null : SlayerTypeEnum.byBoss(boss);
+        final boolean claimed = QuestAttribution.claims(this.pickedKind, event.getActivity(),
+                tracker.isQuestProgressing(), tracker.isBossSpawned(), isDianaItem(event, drop),
+                SlayerQuestItems.isSlayerItem(type, drop.id(), drop.name()));
+        return claimed ? quest : null;
     }
 
-    /** The boss key of the quest that claims {@code event}, null if none does or the boss is not known yet. */
-    public @Nullable String claimedBossKey(@NotNull ItemDropEvent event) {
-        final Quest quest = this.pick(event);
+    /** A Diana catalog item, or one dug out of a burrow ("RARE DROP! You dug out a Griffin Feather!"). */
+    private static boolean isDianaItem(ItemDropEvent event, ItemDrop drop) {
+        if (DianaDropCatalog.find(drop.id()) != null || DianaDropCatalog.find(drop.name()) != null) {
+            return true;
+        }
+        final ChatDrop chat = event.getChat();
+        return chat != null && chat.text().startsWith("You dug out");
+    }
+
+    /**
+     * Whether this tracker takes {@code drop} of {@code event} (so nobody else adds it to the profit again). Decided per
+     * drop: a sack summary can hold slayer loot and something else.
+     */
+    public boolean claims(@NotNull ItemDropEvent event, @NotNull ItemDrop drop) {
+        return this.claimingQuest(event, drop) != null;
+    }
+
+    /** The boss key of the quest that claims {@code drop}, null if none does or the boss is not known yet. */
+    public @Nullable String claimedBossKey(@NotNull ItemDropEvent event, @NotNull ItemDrop drop) {
+        final Quest quest = this.claimingQuest(event, drop);
         return quest == null ? null : this.bossKeyOrNull(quest);
     }
 
     private void onDrops(ItemDropEvent event) {
-        final Quest quest = this.pick(event);
-        if (quest == null) {
-            return;
-        }
+        Quest claimed = null;
         double total = 0;
         boolean priced = false;
         for (final ItemDrop drop : event.getDrops()) {
+            final Quest quest = this.claimingQuest(event, drop);
+            if (quest == null) {
+                continue;
+            }
+            claimed = quest;
             final double coins = drop.coins() == null ? 0 : drop.coins();
             quest.items.computeIfAbsent(drop.id(), id -> new SlayerProfitRepository.ItemTotal()).amount += drop.amount();
             quest.items.get(drop.id()).coins += coins;
@@ -287,13 +323,17 @@ public final class SlayerProfitTracker implements RawGameMessageListeningFeature
                 RepositoryRegistry.SLAYER_PROFIT_REPOSITORY.boss(quest.bookedKey).addItem(drop.id(), drop.amount(), coins);
             }
         }
-        quest.revenue += total;
-        if (quest.bookedKey != null) {
-            this.session.boss(quest.bookedKey).revenue += total;
-            RepositoryRegistry.SLAYER_PROFIT_REPOSITORY.boss(quest.bookedKey).revenue += total;
+        // one event's drops all belong to the same picked quest
+        if (claimed == null) {
+            return;
+        }
+        claimed.revenue += total;
+        if (claimed.bookedKey != null) {
+            this.session.boss(claimed.bookedKey).revenue += total;
+            RepositoryRegistry.SLAYER_PROFIT_REPOSITORY.boss(claimed.bookedKey).revenue += total;
         }
         if (priced) {
-            ProfitService.getInstance().record(ACTIVITY, total, this.bossKeyOrNull(quest));
+            ProfitService.getInstance().record(ACTIVITY, total, this.bossKeyOrNull(claimed));
         }
     }
 

@@ -56,18 +56,28 @@ public class SlayerTracker implements GameMessageListeningFeature, AfterTickFeat
     private volatile @Nullable String boss;
     /** The sidebar was read since the last join or island change, so "no quest" can be trusted. */
     private volatile boolean sidebarKnown;
+    private final QuestProgress progress = new QuestProgress();
     private long questSeenSinceMs;
     private long questEndedByChatMs;
     private int ticks;
 
     private SlayerTracker() {
-        EventListenerRegistry.REGISTRY.registerListener(event -> this.sidebarKnown = false, SkyblockJoinEvent.class);
-        EventListenerRegistry.REGISTRY.registerListener(event -> this.sidebarKnown = false, SkyblockQuitEvent.class);
-        EventListenerRegistry.REGISTRY.registerListener(event -> this.sidebarKnown = false, LocationChangeEvent.class);
+        EventListenerRegistry.REGISTRY.registerListener(event -> this.sidebarChanged(), SkyblockJoinEvent.class);
+        EventListenerRegistry.REGISTRY.registerListener(event -> this.sidebarChanged(), SkyblockQuitEvent.class);
+        EventListenerRegistry.REGISTRY.registerListener(event -> this.sidebarChanged(), LocationChangeEvent.class);
     }
 
     public boolean isQuestActive() {
         return this.questActive;
+    }
+
+    /**
+     * Whether the running quest is being worked on: the boss is up, or the start message or a change of the sidebar's
+     * progress line came within the last 2 minutes ({@link QuestProgress}). False for a quest that only sits on the
+     * sidebar, so a forgotten quest doesn't take over what the player is really doing.
+     */
+    public boolean isQuestProgressing() {
+        return this.progress.isProgressing(this.questActive, this.bossSpawned, System.currentTimeMillis());
     }
 
     public boolean isBossSpawned() {
@@ -164,6 +174,7 @@ public class SlayerTracker implements GameMessageListeningFeature, AfterTickFeat
         }
         this.sidebarKnown = true;
         final long now = System.currentTimeMillis();
+        this.progress.onSidebar(sidebar, now);
         final int questLine = this.indexOfQuestLine(sidebar);
         if (questLine < 0) {
             if (this.questActive && now - this.questSeenSinceMs >= SIDEBAR_GRACE_MS) {
@@ -198,7 +209,17 @@ public class SlayerTracker implements GameMessageListeningFeature, AfterTickFeat
         return -1;
     }
 
+    private void sidebarChanged() {
+        this.sidebarKnown = false;
+        this.progress.resetBaseline();
+    }
+
     private void startQuest(boolean startSeen) {
+        if (startSeen) {
+            this.progress.onStartSeen(System.currentTimeMillis());
+        } else {
+            this.progress.reset();
+        }
         this.questActive = true;
         this.bossSpawned = false;
         this.bossCocooned = false;
@@ -213,6 +234,7 @@ public class SlayerTracker implements GameMessageListeningFeature, AfterTickFeat
     }
 
     private void endQuest(SlayerQuestEndEvent.Reason reason) {
+        this.progress.resetBaseline();
         this.questActive = false;
         this.bossSpawned = false;
         this.bossCocooned = false;
