@@ -992,6 +992,7 @@ public final class BiDashboardScreen extends Screen {
     /** Apply in the custom range popover: a valid custom range. */
     private void applyCustom(DashboardRange r) {
         lastCustom = r;
+        RecentRanges.record(r);
         selectRange(r);
     }
 
