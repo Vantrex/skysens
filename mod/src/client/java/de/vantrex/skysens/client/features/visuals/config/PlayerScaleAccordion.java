@@ -40,7 +40,7 @@ public class PlayerScaleAccordion {
     public boolean shareOwnScale = true;
 
     /** Persisted name, never rename. */
-    @ConfigOption(name = "Show shared scales", desc = "Show premium SkySens players at the scale they share. They win "
+    @ConfigOption(name = "Show shared scales of other players", desc = "Show premium SkySens players at the scale they share. They win "
             + "over \"Other players scale\". Works even when player scaling is off")
     @ConfigEditorBoolean
     @Expose

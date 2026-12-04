@@ -43,7 +43,6 @@ import java.util.function.BooleanSupplier;
 public final class SharedPlayerScaleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("skysens");
-    private static final SharedPlayerScaleService INSTANCE = new SharedPlayerScaleService();
 
     static final long FETCH_INTERVAL_MS = 5 * 60_000L;
     /** Next try after the list could not be fetched. */
@@ -58,6 +57,8 @@ public final class SharedPlayerScaleService {
     /** {@link #acked} before the backend's state is known. */
     private static final float UNKNOWN = -1f;
     private static final Object2FloatMap<UUID> EMPTY = emptyMap();
+    /** After {@link #EMPTY}: the constructor-time field initialisers read it. */
+    private static final SharedPlayerScaleService INSTANCE = new SharedPlayerScaleService();
 
     /** Published by the worker, read on the render thread. Immutable once published. */
     private volatile Object2FloatMap<UUID> scales = EMPTY;
