@@ -6,7 +6,7 @@ Everything is stored under `<minecraft>/config/skysens/`:
 |---|---|---|
 | `config.json` | `SkysensConfig` (MoulConfig `ManagedConfig`) | All options |
 | `sensitivity.json` | `SensitivityService` | Per-location/zone mouse sensitivity |
-| `repositories/<ClassName>.json` | `RepositoryRegistry` | `SimpleKeyValueRepository`, `ProfitRepository`, `CoopRepository`, `BazaarOrderRepository`, `DungeonRunRepository`, `SlayerRngRepository`, `TrophyFrogRepository`, `WitchIngredientRepository`, `ActivePetRepository`, `DungeonClassRepository`, `TransferCooldownRepository`, `MacroRepository` |
+| `repositories/<ClassName>.json` | `RepositoryRegistry` | `SimpleKeyValueRepository`, `ProfitRepository`, `CoopRepository`, `BazaarOrderRepository`, `DungeonRunRepository`, `SlayerRngRepository`, `TrophyFrogRepository`, `WitchIngredientRepository`, `ActivePetRepository`, `DungeonClassRepository`, `TransferCooldownRepository`, `CompactorRepository`, `MacroRepository`, `RecentRangesRepository` |
 | `repositories/ActivityTracker.json` | `ActivityTracker` | Activity timeline (saved by the tracker itself) |
 | `bi/queue/<playerUuid>/<startMillis>.jsonl` | `BiQueue` | BI upload queue, one event per line, only while BI is on. Append-only, not a repository; see [bi.md](bi.md#upload-queue) |
 
@@ -100,6 +100,7 @@ report says "my data is gone".
 |---|---|---|
 | `ActivePetRepository` | `activePets`: profile name -> last seen active pet (`type`, `name`, `rarity`, `level`, `heldItem`, `skin`, `uuid`, `candyUsed`) | `PetTracker`, restored silently on `ProfileChangeEvent` |
 | `DungeonClassRepository` | `selectedClasses`: profile -> `DungeonClass` name; `classLevels`: `"<profile>:<CLASS>"` -> last seen level | `DungeonClassTracker` |
+| `CompactorRepository` | `profiles`: profile id -> `compactors` -> compactor key ("Combat") -> `threshold`, `seenAt`, `items` -> output name -> `input`, `amount`, `enabled`, `seenAt` | `CompactorTracker` (read-only from the open compactor menu), see [skyblock-and-integrations.md](skyblock-and-integrations.md#compactor-settings) |
 | `TransferCooldownRepository` | `learnedCommands`: command roots learned from the "You may only use this command after Ns on the server!" message | `TransferCooldownTracker` |
 | `MacroRepository` | `version` (int) and `workflows` (list of raw workflow JSON objects) | `MacroService.commit` (macro editor) |
 

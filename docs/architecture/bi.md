@@ -423,6 +423,8 @@ One pipeline turns every way Hypixel reports a drop into exactly one drop event.
 | `DropItemIds` (pure) | The one name -> id normalisation for both sides (books `ENCHANTMENT_X_n`, runes `X_RUNE;n`, else `ItemIdUtil.toId`), so a chat drop and its sack entry match |
 | `DropMemory` (pure) | Chat drops of the last 60 s, used up by the sack entries of the same item id |
 | `SackDropResolver` (pure) | Which added items of a summary are new drops (compaction rule below) |
+| `skyblock/recipe/CompactionRecipes` (pure), `CompactionRecipeService` | The recipes "n of one item -> 1 item" from the NEU item repo, see [Compaction recipes](skyblock-and-integrations.md#compaction-recipes) |
+| `skyblock/compactor/CompactorTracker`, `CompactorMenu` (pure), `CompactorSettings` (pure) | The player's compactor settings read from the open compactor menu, see [Compactor settings](skyblock-and-integrations.md#compactor-settings) |
 | `DropValues` | Prices (books and runes by id, the rest by name) |
 
 Consumers listen to `ItemDropEvent` (drops, `windowMs`, `activity`, the parsed chat line or null) and never read drop
@@ -454,8 +456,32 @@ Signals and which one wins:
   is compaction output, not a drop, when a removed item is related by name (shared family word, e.g. "Hard Stone" /
   "Enchanted Hard Stone", "Rough Ruby Gemstone" / "Flawed Ruby Gemstone", plus a few renamed steps such as "Wheat" /
   "Hay Bale"), it is the higher tier (higher unit price; without prices at least as many tier words, e.g. "Enchanted"), and only up to what the
-  removed amount can make (removed / 4 units, and at most 2x the removed value when prices are known). Anything above
-  that cap is a drop.
+  removed amount can make. Three steps (T042; before, a value cap took 2 Enchanted Ancient Claws per 160 claws and
+  their drops were undercounted):
+  1. **Recipe known** (`CompactionRecipes`, NEU item repo): only the recipe's input counts, name and price play no
+     role, and removed / n units are compaction output when the removed amount is a multiple of n. "+5 Enchanted
+     Ancient Claw" with "-160 Ancient Claw" is 4 dropped and 1 compacted.
+  2. **No recipe for the item** (repo not loaded yet, new item) **or the removed amount is no multiple of n** (a
+     withdrawal mixed in): the name and tier rules above, and with both prices known the price ratio is snapped to the
+     nearest usual compaction ratio (4, 9, 16, 20, 32, 80, 160, 576; at most 2x off) that divides the removed amount;
+     exactly removed / ratio units are compaction output.
+  3. **Otherwise**: removed / 4 units, and at most 2x the removed value when prices are known.
+
+  Anything above that is a drop.
+
+  **Compactor settings** (T044, [Compactor settings](skyblock-and-integrations.md#compactor-settings)): when the
+  player has opened the compactor menu, `CompactorTracker` knows per profile which outputs are switched on. An output
+  switched off is never compaction output (all of it is a drop, e.g. a real Enchanted Ancient Claw drop while claws
+  are withdrawn), unless the summary removes a multiple of its recipe input: then the setting may be stale and that
+  one summary uses the three steps above (debug line "Drops: compactor menu said ..."; the setting is kept, a toggle
+  always happens in the menu, which is read again). Switched on or not read: the three steps. The recipes from the
+  menu lore (Hypixel's own) replace the NEU ones for their output. The 25 % threshold is stored but not used: it only
+  decides when and how much is compacted, and that amount is the removal.
+- **SBO shows less.** SBO (0.8.0) reads only summaries of the form "[Sacks] +N items. (Last Ns.)"; its pattern skips
+  every summary with a removal ("+N items, -M items."), which since 0.27.3 is every summary with a compaction. In
+  the user's Diana logs (2026-12-02) that left out 55 % of the Ancient Claws and Enchanted Gold and about 75 % of
+  the Enchanted Ancient Claws, so SkySens shows about 2.2x (4x) SBO's numbers. SkySens' are the ones Hypixel lists:
+  the removals (multiples of 160) match the added claws and gold (979 compactions seen, 974 expected).
 - **Deposits are not drops.** A summary whose window (plus 3 s) contains an open sack menu (screen title containing
   "Sack") or "You have successfully transferred your items from this stash to your sacks!" adds no drops (also not to
   `!profit`; decided by the user, 2026-12-03). One constant (`DropService.DEPOSITS_ARE_DROPS`) flips this.
@@ -735,7 +761,7 @@ persisted names:
 | Option | Key | Default | Notes |
 |---|---|---|---|
 | Enable BI | `biCategory.enabled` | off | `@ConfirmEnable` with a short text of what is uploaded and where. Off: nothing is queued or sent |
-| Backend URL | `biCategory.backendUrl` | `http://localhost:8080` (decided; changes when the production server is set up) | Origin used for `JoinHash` and for every request (`JoinHash.normaliseOrigin`: a path is dropped). A changed URL is used once it stayed unchanged for 2 s (the text field saves on every key) and drops the token |
+| Backend URL (hidden) | `biCategory.backendUrl` | `https://backend.skysens.vantrex.de` in a release jar, `http://localhost:8080` in the dev client (T045) | Not shown in the config screen, only editable in `config.json`. Origin used for `JoinHash` and for every request (`JoinHash.normaliseOrigin`: a path is dropped); it must equal the server's `SKYSENS_PUBLIC_ORIGIN`. `BiBackendUrlConfigMigration` moves a saved `http://localhost:8080` (the old default) to production, except in the dev client; other addresses stay. A changed URL is used once it stayed unchanged for 2 s and drops the token; queued events are keyed by account, so they upload to the new address |
 | Share with co-op | `biCategory.shareWithCoop` | off | Per player, with a confirmation that explains what is shared; see [Co-op](#co-op-sharing) |
 | Queue size limit (MB) | `biCategory.queueLimitMb` | 50 | Slider 5-500. When the queue is larger, the oldest segments are dropped (one warning in chat) |
 | Session Graph | `biCategory.sessionGraph` (accordion: `enabled` off, `showPurse` on, `moved`, `x`, `y`, `scale`) | off, top right | Live HUD graph of the session, local only, see [Session graph HUD](#session-graph-hud-t033). Moved in `/skysens hud` |
@@ -891,8 +917,19 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
 
 - **Layout**: the tabs in the sidebar (Overview, Drops & Profit, Trading, Coins, Time, Extras, Trackers, Co-op), the upload
   status (`BiStatus`) and "Delete my data..." in the sidebar footer. Above the content: the range (Session, Today,
-  7 days, 30 days, All time) and the profile (all profiles, each profile from `/profiles`, "Unknown profile"). The
-  first time, the profile the player is on is selected if the backend knows it.
+  7 days, 30 days, All time, Custom) and the profile (all profiles, each profile from `/profiles`, "Unknown profile").
+  The first time, the profile the player is on is selected if the backend knows it. Range, tab, profile and member
+  are remembered across openings of the screen (static fields, not saved to disk: a restart starts on 7 days).
+- **Custom range** (T050, `DashboardRange.lastDays` / `between`, popover `CustomRangeEditor`): "Last N days" (today
+  and the N-1 days before, like the presets; N from 1 to 730) or "From - to" (dates `dd.mm.yyyy` or `yyyy-mm-dd`,
+  optional times `hh:mm`, in the player's time zone; without a time the range starts at the from day's midnight and
+  ends at the end of the to day). The input is checked while typing: unparseable dates or times, from not before to,
+  a start in the future or more than 730 days keep Apply disabled and show the reason. The applied range appears as
+  the segment's label ("Last 14 days", "01.12. - 03.12.") and goes to the backend as the same `from`/`to` (epoch
+  millis) as the presets; the backend API did not change (`to` was already accepted and validated). Buckets: hours up
+  to 3 days, days up to 120 days, weeks beyond. "From - to" date-times are kept as local date-times and resolved in
+  the zone when loading. Every tab honours it, the Co-op tab too; "Before BI" stays on All time only. Snapshots
+  (`/stats/latest`, the Coins tab's purse) are read up to the range's end: "last reading in the range".
 - **Tabs are data, not code paths**: `DashboardTabs` says per tab which breakdowns, series and snapshots it needs
   (`DashboardData.Needs`: fixed breakdowns/series/latest plus id-keyed `SeriesQuery`, `BreakdownQuery` and
   `EventsQuery` entries that may carry `attr`) and builds a list of `Blocks` (KPI row, bar chart, line chart,
@@ -904,7 +941,9 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   session, local", without charts.
 - **Charts**: series in the client's time zone (`tz` = `ZoneId.systemDefault()`; if the backend refuses the id, UTC,
   and the chart says so). The client builds the full bucket grid itself (hours of today, days of 7/30 days, weeks
-  of all time, at most 104), because `/stats/series` returns only buckets with events. Everything outside the
+  of all time, at most 104; a custom range from its start to the end of the bucket holding its end), because
+  `/stats/series` returns only buckets with events. Where the first or last bucket of a custom range sticks out of
+  it, that part is hatched like untracked time (nothing there is counted). Everything outside the
   `/stats/coverage` intervals is drawn **hatched as "not tracked"**, never as zero; a tracked bucket without events
   is zero. Diverging charts (coins in/out) draw in above and out below the axis. Hovering a bar shows its values and
   how much of it was tracked.
@@ -1173,7 +1212,7 @@ The breakdown holds. Corrections and additions, to be applied to the tickets by 
 | T013 | Done; its outcome is the [Hypixel rules](#hypixel-rules) section, which every BI ticket must follow |
 | T014-T016 | Covered by the generic model (see [v2 categories](#v2-categories-in-the-same-envelope)): new event types only, no backend change. T016's API option depends on the API key question |
 | T017 | **Needs its own login design**: a browser can't do the Mojang `joinServer` handshake. Decided direction: web login with Discord OAuth; a Discord account is linked to a Minecraft UUID once from the authenticated mod, e.g. `/skysens bi link` gets a short-lived link code from the backend that the logged-in web session redeems (or the reverse). Details are up to T017 |
-| new | Backend deployment / hosting for the production server ("own server later"): URL, TLS, PostgreSQL, secrets, backups. Needed before the default `backendUrl` can point anywhere but localhost |
+| new | Backend deployment / hosting for the production server ("own server later"): URL, TLS, PostgreSQL, secrets, backups. Needed before the default `backendUrl` can point anywhere but localhost (done, T019); the default now points at `https://backend.skysens.vantrex.de` (T045) |
 
 ## Decisions
 
@@ -1188,8 +1227,9 @@ The open questions of the first draft, answered by the user on 2026-12-02. The s
    the rules risk (T013).
 4. **Legacy profit**: imported into an "unknown profile" bucket.
 5. **`ActivityTracker.json`**: imported.
-6. **Production host**: the user has a server; not relevant yet. The default `backendUrl` stays `http://localhost:8080`;
-   the hosting ticket stays in the breakdown.
+6. **Production host**: the user's own server, `https://backend.skysens.vantrex.de` (T019). The default `backendUrl` is
+   that address in a release jar and `http://localhost:8080` in the dev client; the option is hidden from the config
+   screen and a saved `http://localhost:8080` is migrated to production (T045). Moving local BI data there: T046.
 7. **Web dashboard login** (T017): Discord account link instead of a one-time login link; details in T017.
 8. **Queue size cap**: a config option (`biCategory.queueLimitMb`), default 50 MB, oldest dropped.
 9. **"Absorb"**: the old local files stay the source for `!profit` and the overlay (also with BI off); the backend is

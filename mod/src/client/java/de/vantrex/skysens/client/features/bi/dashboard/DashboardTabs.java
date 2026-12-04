@@ -153,7 +153,7 @@ enum DashboardTabs {
                     new Kpi("Coins out", Format.compact(out(change)), null),
                     new Kpi("Net", Format.signedCoins(coins(change)), null),
                     new Kpi("Purse", purse == null || purse.amount() == null ? "-" : Format.compact(purse.amount()),
-                            "latest reading"))));
+                            range.ends() ? "last reading in the range" : "latest reading"))));
             chart(view, range, "Purse coins", List.of(EventTypes.COINS_CHANGE), ValueFormat.COINS, true, out);
             final SeriesValues purseSeries = view.series(PURSE);
             if (purseSeries != null) {

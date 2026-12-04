@@ -6,6 +6,7 @@ import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Breakdown;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chip;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chips;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Heading;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Kpi;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.KpiRow;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Line;
@@ -21,6 +22,8 @@ import de.vantrex.skysens.client.features.bi.dashboard.DashboardData.EventsQuery
 import de.vantrex.skysens.client.features.bi.dashboard.DashboardData.Needs;
 import de.vantrex.skysens.client.features.bi.dashboard.DashboardData.SeriesQuery;
 import de.vantrex.skysens.client.features.bi.dashboard.DataView.SeriesValues;
+import de.vantrex.skysens.client.skyblock.diana.DianaDropCatalog;
+import de.vantrex.skysens.client.skyblock.diana.MythologicalMob;
 import de.vantrex.skysens.client.ui.render.Theme;
 import de.vantrex.skysens.shared.bi.api.EventDto;
 import de.vantrex.skysens.shared.bi.api.StatRow;
@@ -227,6 +230,7 @@ final class TrackersTab {
         if (dropSeries != null) {
             kpis.add(new Kpi("Drops", Format.count(dropCount), Format.compact(sum(dropSeries.coins())) + " value"));
         }
+        out.add(new Heading("Overview"));
         out.add(new KpiRow(kpis));
 
         if (runSeries == null) {
@@ -235,40 +239,62 @@ final class TrackersTab {
         }
         final String bucket = DashboardTabs.bucketName(range);
         final String note = view.chartNote(List.of());
-        out.add(barChart(capital(t.runWord) + " per " + bucket + " (" + name + ")", runSeries, runSeries.count(),
-                ValueFormat.COUNT, note));
-        final List<Block> lines = new ArrayList<>();
+
+        // activity over time: how many, and the profit per bucket when it belongs to the whole activity
+        out.add(new Heading(capital(t.runWord) + " per " + bucket));
+        final Chart runsChart = barChart(capital(t.runWord) + " per " + bucket + " (" + name + ")", runSeries,
+                runSeries.count(), ValueFormat.COUNT, note);
+        if (hasProfit && !(t.activity == null || t.keyAttr != null)) {
+            out.add(new Pair(runsChart, new LineChart(t.activity + " profit per " + bucket, profitSource.grid(),
+                    List.of(new Line("Profit", Theme.ACCENT, shown(profitSource.coins(), profitSource))),
+                    ValueFormat.COINS, true, "No profit", null)));
+        } else {
+            out.add(runsChart);
+        }
+
+        // rates: what one run (or 100 runs) is worth
+        final List<Block> rates = new ArrayList<>();
         if (hasProfit && (t.activity == null || t.keyAttr != null)) {
-            lines.add(new LineChart("Profit per " + singular(t.runWord), runSeries.grid(), List.of(new Line("Profit",
+            rates.add(new LineChart("Profit per " + singular(t.runWord), runSeries.grid(), List.of(new Line("Profit",
                     Theme.ACCENT, ratio(profitSource.coins(), runSeries.count(), 1, runSeries))), ValueFormat.COINS,
                     true, "No " + t.runWord, null));
-        } else if (hasProfit) {
-            lines.add(new LineChart(t.activity + " profit per " + bucket, profitSource.grid(), List.of(new Line(
-                    "Profit", Theme.ACCENT, shown(profitSource.coins(), profitSource))), ValueFormat.COINS, true,
-                    "No profit", null));
         }
         if (duration > 0) {
-            lines.add(new LineChart("Average time per " + singular(t.runWord), runSeries.grid(), List.of(new Line(
+            rates.add(new LineChart("Average time per " + singular(t.runWord), runSeries.grid(), List.of(new Line(
                     "Time", BlockRenderer.PALETTE[2], ratio(runSeries.duration(), runSeries.count(), 1, runSeries))),
                     ValueFormat.DURATION, false, "No " + t.runWord, null));
         }
         if (dropSeries != null) {
             final String scope = t.keyAttr == null ? " (all " + t.activity + " drops)" : "";
-            lines.add(new LineChart("Drops per 100 " + t.runWord + scope, runSeries.grid(),
+            rates.add(new LineChart("Drops per 100 " + t.runWord + scope, runSeries.grid(),
                     List.of(new Line("Drops / 100", BlockRenderer.PALETTE[1],
                     ratio(dropSeries.count(), runSeries.count(), 100, runSeries))), ValueFormat.DECIMAL, true,
                     "No " + t.runWord, null));
-            lines.add(barChart("Drop value per " + bucket, dropSeries, dropSeries.coins(), ValueFormat.COINS, null));
         }
-        for (int i = 0; i < lines.size(); i += 2) {
-            out.add(i + 1 < lines.size() ? new Pair(lines.get(i), lines.get(i + 1)) : lines.get(i));
+        if (!rates.isEmpty()) {
+            out.add(new Heading("Rates"));
+            for (int i = 0; i < rates.size(); i += 2) {
+                out.add(i + 1 < rates.size() ? new Pair(rates.get(i), rates.get(i + 1)) : rates.get(i));
+            }
         }
+
+        if (t == Tracker.DIANA) {
+            final Table mobs = mobsTable(view, range);
+            if (mobs != null) {
+                out.add(new Heading("Mobs"));
+                out.add(mobs);
+            }
+        }
+
         if (dropSeries != null) {
+            out.add(new Heading("Drops and loot"));
+            out.add(barChart("Drop value per " + bucket, dropSeries, dropSeries.coins(), ValueFormat.COINS, null));
             out.add(new Pair(itemsTable(view, t, key, runs), new Breakdown("Drop value by item",
                     DashboardTabs.slices(view.breakdown(ITEMS), DashboardTabs::coins,
                             r -> Format.count(Math.round(DashboardTabs.amount(r))) + " dropped"),
                     ValueFormat.COINS, "No drops")));
         } else {
+            out.add(new Heading(capital(t.runWord) + " by " + t.keyLabel.toLowerCase(Locale.ROOT)));
             out.add(sinceKeysTable(view, t));
         }
         if (view.eventsTruncated(RUN_EVENTS) || view.eventsTruncated(DROP_EVENTS)) {
@@ -304,6 +330,99 @@ final class TrackersTab {
         final String title = t.keyAttr != null ? DashboardTabs.pretty(key) : "all " + t.activity;
         return new Table("Drops (" + title + ")", List.of("Item", "Count", "Value", "Rate",
                 capital(t.runWord) + " since"), rows, "No drops");
+    }
+
+    /**
+     * Diana: one row per mob type of the range, most common first: count, share of all mobs, mobs per day over the
+     * range and per hour of tracked time, and for the rare mobs the drops that come from them (Chimera per Inquisitor,
+     * ...) and "1 in N" mobs. Columns nobody has data for are left out.
+     */
+    private static @Nullable Table mobsTable(DataView view, DashboardRange range) {
+        final List<StatRow> mobs = new ArrayList<>(view.breakdown(Tracker.DIANA.runType));
+        mobs.removeIf(row -> row.group() == null || DashboardTabs.count(row) <= 0);
+        if (mobs.isEmpty()) {
+            return null;
+        }
+        mobs.sort((a, b) -> Long.compare(DashboardTabs.count(b), DashboardTabs.count(a)));
+        final long total = mobs.stream().mapToLong(DashboardTabs::count).sum();
+        final long rangeMs = view.rangeMs() > 0 ? view.rangeMs() : view.trackedMs();
+        final long trackedMs = view.trackedMs();
+        final boolean perDay = rangeMs >= 3_600_000L;
+        final boolean perHour = trackedMs >= 60_000L;
+
+        // drops that come from one mob type (the catalog), per mob and item: every item gets its own rate
+        final Map<String, Map<String, Long>> dropsByMob = new java.util.HashMap<>();
+        for (StatRow item : view.breakdown(ITEMS)) {
+            if (item.group() == null) {
+                continue;
+            }
+            final DianaDropCatalog.Entry entry = DianaDropCatalog.find(item.group());
+            if (entry != null && entry.source().mob() != null) {
+                dropsByMob.computeIfAbsent(entry.source().mob().name(), k -> new java.util.TreeMap<>())
+                        .merge(entry.displayName(), Math.round(DashboardTabs.amount(item)), Long::sum);
+            }
+        }
+        final boolean hasDrops = mobs.stream().anyMatch(r -> dropsByMob.containsKey(r.group()));
+
+        final List<String> headers = new ArrayList<>(List.of("Mob", "Count", "Share"));
+        if (perDay) {
+            headers.add("Per day");
+        }
+        if (perHour) {
+            headers.add("Per hour");
+        }
+        if (hasDrops) {
+            headers.add("Drops");
+            headers.add("Drop rate");
+        }
+        final List<Row> rows = new ArrayList<>();
+        for (StatRow r : mobs) {
+            final long n = DashboardTabs.count(r);
+            final List<String> cells = new ArrayList<>();
+            final MythologicalMob mob = enumMob(r.group());
+            cells.add(mob != null ? mob.getDisplayName() : DashboardTabs.pretty(r.group()));
+            cells.add(Format.count(n));
+            cells.add(Format.percent(n / (double) total));
+            if (perDay) {
+                cells.add(Format.compact(n / (rangeMs / 86_400_000.0)));
+            }
+            if (perHour) {
+                cells.add(Format.compact(n / (trackedMs / 3_600_000.0)));
+            }
+            final Map<String, Long> items = dropsByMob.getOrDefault(r.group(), Map.of());
+            if (hasDrops) {
+                // one item: on the mob's row; several: one sub-row each, never a combined rate
+                final boolean single = items.size() == 1;
+                cells.add(single ? Format.count(items.values().iterator().next()) : "-");
+                cells.add(single ? dropRate(n, items.values().iterator().next()) : "-");
+            }
+            rows.add(new Row(cells, (float) (n / (double) total)));
+            if (items.size() > 1) {
+                for (Map.Entry<String, Long> item : items.entrySet()) {
+                    final List<String> sub = new ArrayList<>();
+                    sub.add("  " + item.getKey());
+                    for (int i = 1; i < headers.size() - 2; i++) {
+                        sub.add("");
+                    }
+                    sub.add(Format.count(item.getValue()));
+                    sub.add(dropRate(n, item.getValue()));
+                    rows.add(new Row(sub, -1f));
+                }
+            }
+        }
+        return new Table("Mobs by type (" + Format.count(total) + " total)", headers, rows, "No mobs");
+    }
+
+    private static String dropRate(long mobs, long drops) {
+        return drops <= 0 ? "-" : "1 in " + Format.compact(mobs / (double) drops);
+    }
+
+    private static @Nullable MythologicalMob enumMob(String name) {
+        try {
+            return MythologicalMob.valueOf(name);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** For trackers without attributed drops: per key, the runs of any key since its newest run (Diana: mobs since). */

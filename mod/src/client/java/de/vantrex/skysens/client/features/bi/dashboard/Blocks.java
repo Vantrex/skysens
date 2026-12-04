@@ -13,7 +13,7 @@ final class Blocks {
     private Blocks() {
     }
 
-    sealed interface Block permits KpiRow, Chart, LineChart, Breakdown, Chips, Table, Note, Pair {
+    sealed interface Block permits KpiRow, Chart, LineChart, Breakdown, Chips, Table, Note, Pair, Heading {
     }
 
     /** One headline number. {@code sub}: a small second line (e.g. "per hour", "of 7 days"). */
@@ -107,6 +107,10 @@ final class Blocks {
     }
 
     record Note(String title, String text, NoteKind kind) implements Block {
+    }
+
+    /** A section title: a label with a thin rule, grouping the blocks below it. */
+    record Heading(String title) implements Block {
     }
 
     /** Two blocks side by side (one under the other on narrow windows). */

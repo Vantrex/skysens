@@ -27,6 +27,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -74,6 +75,8 @@ public final class BiDashboardScreen extends Screen {
     // remembered across openings
     private static DashboardTabs lastTab = DashboardTabs.OVERVIEW;
     private static DashboardRange lastRange = DashboardRange.WEEK;
+    /** The last applied custom range, to fill the custom range popover while a preset is selected. */
+    private static @Nullable DashboardRange lastCustom;
     /** Selected profile: a profile UUID, {@code "unknown"}, or null = all profiles. */
     private static @Nullable String lastProfile;
     private static boolean profileChosen;
@@ -86,7 +89,9 @@ public final class BiDashboardScreen extends Screen {
 
     private DashboardTabs tab = lastTab;
     private DashboardRange range = lastRange;
-    private @Nullable String profile = lastProfile;
+    private @Nullable String profile = profileChosen ? lastProfile : null;
+    /** The current-profile default is applied at most once per opened screen. */
+    private boolean profileDefaultApplied;
     private @Nullable String member = lastMember;
 
     private @Nullable CompletableFuture<List<ProfileDto>> profiles;
@@ -104,6 +109,10 @@ public final class BiDashboardScreen extends Screen {
 
     private boolean profileMenuOpen;
     private boolean memberMenuOpen;
+    private boolean customOpen;
+    private final CustomRangeEditor customEditor = new CustomRangeEditor(this::applyCustom, () -> customOpen = false);
+    /** Left edge of the range bar's "Custom" segment in the last frame (the popover opens below it). */
+    private int customSegX;
     private boolean deleteOpen;
     private long deleteOpenedAt;
     private @Nullable CompletableFuture<Long> deleting;
@@ -398,10 +407,10 @@ public final class BiDashboardScreen extends Screen {
             return List.of();
         }
         final List<ProfileDto> list = future.join();
-        if (!profileChosen && list != null) {
-            // first time: show the profile the player is on, if the backend knows it
+        if (!profileChosen && !profileDefaultApplied && list != null) {
+            // until the player picks one themselves: show the profile they are on, if the backend knows it
             final String current = ProfileService.getInstance().getCurrentProfileId();
-            profileChosen = true;
+            profileDefaultApplied = true;
             if (current != null) {
                 for (ProfileDto dto : list) {
                     if (current.equalsIgnoreCase(dto.profileId())) {
@@ -437,7 +446,7 @@ public final class BiDashboardScreen extends Screen {
         final float f = UiScale.factor();
         final int realX = (int) (rawMouseX / f);
         final int realY = (int) (rawMouseY / f);
-        final boolean modal = deleteOpen || profileMenuOpen || memberMenuOpen;
+        final boolean modal = deleteOpen || profileMenuOpen || memberMenuOpen || customOpen;
         final int mouseX = modal ? -10000 : realX;
         final int mouseY = modal ? -10000 : realY;
         Theme.update();
@@ -469,6 +478,11 @@ public final class BiDashboardScreen extends Screen {
         if (memberMenuOpen) {
             hits.clear();
             renderMemberMenu(g, realX, realY);
+        }
+        if (customOpen) {
+            hits.clear(); // the popover handles its own clicks
+            final int px = Mth.clamp(customSegX, winX + 8, winX + winW - 8 - CustomRangeEditor.WIDTH);
+            customEditor.render(g, px, toolbarY + TOOLBAR_H + 3, realX, realY);
         }
         if (deleteOpen) {
             hits.clear();
@@ -573,11 +587,13 @@ public final class BiDashboardScreen extends Screen {
         RenderUtil.rect(g, vx, winY + Theme.HEADER_HEIGHT, vw, 1, lineColour());
     }
 
-    /** Range segments on the left, the profile dropdown on the right. */
+    /** Range segments (the presets, then "Custom") on the left, the profile dropdown on the right. */
     private void renderToolbar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int x = vx + Theme.CONTENT_PADDING;
-        final DashboardRange[] ranges = DashboardRange.values();
-        int total = 0;
+        final List<DashboardRange> ranges = DashboardRange.PRESETS;
+        // the custom segment shows the applied custom range ("Last 14 days", "01.12. - 03.12."), else "Custom..."
+        final String customLabel = range.custom() ? range.label() : "Custom...";
+        int total = UiText.width(customLabel) + 14;
         for (DashboardRange r : ranges) {
             total += UiText.width(r.label()) + 14;
         }
@@ -585,19 +601,12 @@ public final class BiDashboardScreen extends Screen {
         int sx = x + 2;
         for (DashboardRange r : ranges) {
             final int w = UiText.width(r.label()) + 14;
-            final boolean active = r == range;
-            final boolean hover = RenderUtil.inside(mouseX, mouseY, sx, toolbarY + 2, w, TOOLBAR_H - 4);
-            if (active) {
-                RenderUtil.roundedRect(g, sx, toolbarY + 2, w, TOOLBAR_H - 4, 4, Theme.ACCENT_SOFT);
-            } else if (hover) {
-                RenderUtil.roundedRect(g, sx, toolbarY + 2, w, TOOLBAR_H - 4, 4, Theme.HOVER_OVERLAY);
-            }
-            UiText.drawCentered(g, r.label(), sx + w / 2, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1,
-                    active ? Theme.ACCENT : hover ? Theme.TEXT : Theme.TEXT_MUTED,
-                    active ? UiText.Weight.SEMIBOLD : UiText.Weight.REGULAR);
-            hits.add(new Hit(sx, toolbarY, w, TOOLBAR_H, () -> selectRange(r)));
+            segment(g, sx, w, r.label(), r.equals(range), mouseX, mouseY, () -> selectRange(r));
             sx += w;
         }
+        customSegX = sx;
+        segment(g, sx, UiText.width(customLabel) + 14, customLabel, range.custom() || customOpen, mouseX, mouseY,
+                this::openCustom);
         if (range.local()) {
             UiText.drawRight(g, "Local, this session", vx + vw - Theme.CONTENT_PADDING,
                     toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, Theme.TEXT_FAINT);
@@ -632,6 +641,21 @@ public final class BiDashboardScreen extends Screen {
         hits.add(new Hit(mx, toolbarY, mw, TOOLBAR_H, () -> memberMenuOpen = true));
     }
 
+    /** One segment of the range bar. */
+    private void segment(GuiGraphicsExtractor g, int sx, int w, String label, boolean active, int mouseX, int mouseY,
+                         Runnable action) {
+        final boolean hover = RenderUtil.inside(mouseX, mouseY, sx, toolbarY + 2, w, TOOLBAR_H - 4);
+        if (active) {
+            RenderUtil.roundedRect(g, sx, toolbarY + 2, w, TOOLBAR_H - 4, 4, Theme.ACCENT_SOFT);
+        } else if (hover) {
+            RenderUtil.roundedRect(g, sx, toolbarY + 2, w, TOOLBAR_H - 4, 4, Theme.HOVER_OVERLAY);
+        }
+        UiText.drawCentered(g, label, sx + w / 2, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1,
+                active ? Theme.ACCENT : hover ? Theme.TEXT : Theme.TEXT_MUTED,
+                active ? UiText.Weight.SEMIBOLD : UiText.Weight.REGULAR);
+        hits.add(new Hit(sx, toolbarY, w, TOOLBAR_H, action));
+    }
+
     private void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         final boolean inside = RenderUtil.inside(mouseX, mouseY, vx, vy, vw, vh);
         final int mx = inside ? mouseX : -10000;
@@ -643,7 +667,7 @@ public final class BiDashboardScreen extends Screen {
             renderState(g, mx, my, "No data in this range", "Nothing was tracked for "
                     + profileLabel(profile).toLowerCase(java.util.Locale.ROOT)
                     + (effectiveMember() == null ? "" : " (" + memberLabel(member) + ")") + " in "
-                    + range.label().toLowerCase(java.util.Locale.ROOT) + ". Play with BI on, or pick a longer "
+                    + range.phrase() + ". Play with BI on, or pick a longer "
                     + "range. Events are uploaded about once a minute.", false, "Refresh");
         } else if (blocks != null) {
             int y = vy + Theme.CONTENT_PADDING - Math.round(scroll);
@@ -951,10 +975,25 @@ public final class BiDashboardScreen extends Screen {
     }
 
     private void selectRange(DashboardRange r) {
-        if (r != range) {
+        customOpen = false;
+        if (!r.equals(range)) {
             range = r;
             reload();
         }
+    }
+
+    private void openCustom() {
+        profileMenuOpen = false;
+        memberMenuOpen = false;
+        customEditor.open(range, lastCustom);
+        customOpen = true;
+    }
+
+    /** Apply in the custom range popover: a valid custom range. */
+    private void applyCustom(DashboardRange r) {
+        lastCustom = r;
+        RecentRanges.record(r);
+        selectRange(r);
     }
 
     private void selectProfile(@Nullable String id) {
@@ -991,6 +1030,7 @@ public final class BiDashboardScreen extends Screen {
         deleteFailed = false;
         profileMenuOpen = false;
         memberMenuOpen = false;
+        customOpen = false;
     }
 
     private void closeDelete() {
@@ -1031,6 +1071,16 @@ public final class BiDashboardScreen extends Screen {
         if (e.button() != 0) {
             return true;
         }
+        if (customOpen && !deleteOpen) {
+            if (customEditor.contains(mx, my)) {
+                if (customEditor.mouseClicked(mx, my)) {
+                    OptionWidget.playClick();
+                }
+            } else {
+                customOpen = false; // a click outside closes the popover without applying
+            }
+            return true;
+        }
         for (Hit hit : List.copyOf(hits)) {
             if (hit.contains(mx, my)) {
                 hit.action().run();
@@ -1045,7 +1095,7 @@ public final class BiDashboardScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double rawX, double rawY, double scrollX, double scrollY) {
-        if (deleteOpen || profileMenuOpen || memberMenuOpen) {
+        if (deleteOpen || profileMenuOpen || memberMenuOpen || customOpen) {
             return true;
         }
         final double mx = rawX / UiScale.factor();
@@ -1066,14 +1116,28 @@ public final class BiDashboardScreen extends Screen {
                 }
                 return true;
             }
-            if (profileMenuOpen || memberMenuOpen) {
+            if (profileMenuOpen || memberMenuOpen || customOpen) {
                 profileMenuOpen = false;
                 memberMenuOpen = false;
+                customOpen = false;
                 return true;
             }
             onClose();
             return true;
         }
+        if (customOpen && !deleteOpen) {
+            customEditor.keyPressed(e);
+            return true;
+        }
         return super.keyPressed(e);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent e) {
+        if (customOpen && !deleteOpen) {
+            customEditor.charTyped(e);
+            return true;
+        }
+        return super.charTyped(e);
     }
 }

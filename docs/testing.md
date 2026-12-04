@@ -153,7 +153,7 @@ stopped, unreachable or failing. Back up `run/config/skysens/` first.
   `/mocklocation hub` sets the island for `time.active`. `/bidev` exists only in the dev client.
 - Queue files: `run/config/skysens/bi/queue/<uuid>/*.jsonl` (the dev account's UUID is its offline UUID).
 - Backend running: `sh ./gradlew :backend:bootRun` (dev login is on in the `local` profile). Another port:
-  `--args='--server.port=8085 --skysens.auth.public-origin=http://localhost:8085'` and the same URL in BI → Backend URL.
+  `--args='--server.port=8085 --skysens.auth.public-origin=http://localhost:8085'` and the same URL as `biCategory.backendUrl` in `run/config/skysens/config.json` (the option is hidden in the config screen; the dev client defaults to `http://localhost:8080`).
 
 Checklist:
 
@@ -171,7 +171,8 @@ Checklist:
   `SHUTDOWN`.
 - [ ] Stop the backend while uploading: no error spam; after a restart the rest is uploaded, nothing twice.
 - [ ] The real Mojang handshake is tested with the release jar in a real launcher (premium account): BI on,
-  Backend URL pointing at a backend whose `public-origin` is the same URL.
+  the default `https://backend.skysens.vantrex.de` (or `biCategory.backendUrl` in `config.json` pointing at a backend whose
+  `public-origin` is the same URL). A saved `http://localhost:8080` becomes the production address on start (not in the dev client).
 
 ### Dashboard (`/skysens bi`)
 

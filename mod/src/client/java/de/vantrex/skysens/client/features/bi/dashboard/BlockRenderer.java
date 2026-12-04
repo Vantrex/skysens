@@ -10,6 +10,7 @@ import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Line;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.LineChart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Kpi;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.KpiRow;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Heading;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Note;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Pair;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Row;
@@ -46,6 +47,7 @@ final class BlockRenderer {
     static final int OUT_COLOUR = 0xFFE0804A;
     private static final int BREAKDOWN_BAR_H = 10;
     private static final int CHIPS_H = 18;
+    private static final int HEADING_H = 14;
     /**
      * Categorical colours of breakdown parts and extra lines, in this fixed order (validated for colour-blind
      * separation of neighbours on a dark surface). The tail is folded into "Other" ({@link #OTHER_COLOUR}).
@@ -110,6 +112,7 @@ final class BlockRenderer {
             case Breakdown breakdown -> PAD + TITLE_H + BREAKDOWN_BAR_H + 6
                     + Math.max(1, breakdown.slices().size()) * ROW_H + PAD - 4;
             case Chips chips -> CHIPS_H;
+            case Heading heading -> HEADING_H;
             case Table table -> TITLE_H + PAD + ROW_H + Math.max(1, table.rows().size()) * ROW_H + PAD - 2;
             case Note note -> PAD + TITLE_H + UiText.wrap(note.text(), w - 2 * PAD).size() * 10 + PAD - 4;
             case Pair pair -> w >= PAIR_MIN_W
@@ -149,6 +152,7 @@ final class BlockRenderer {
             case Breakdown breakdown -> renderBreakdown(g, breakdown, x, y, w, height(breakdown, w), mouseX, mouseY,
                     tooltip);
             case Chips chips -> renderChips(g, chips, x, y, w, mouseX, mouseY, tooltip);
+            case Heading heading -> renderHeading(g, heading, x, y, w);
             case Table table -> renderTable(g, table, x, y, w, height(table, w), mouseX, mouseY);
             case Note note -> renderNote(g, note, x, y, w, height(note, w));
             case Pair pair -> {
@@ -659,6 +663,16 @@ final class BlockRenderer {
             }
             // below the title: the bar and the legend rows
             tooltip.set(mouseX, mouseY, lines, x, by, w, y + h - by);
+        }
+    }
+
+    // ------------------------------------------------------------------ heading
+
+    private static void renderHeading(GuiGraphicsExtractor g, Heading heading, int x, int y, int w) {
+        UiText.draw(g, heading.title(), x + 2, y + 3, Theme.TEXT_MUTED, UiText.Weight.SEMIBOLD);
+        final int lx = x + 2 + UiText.width(heading.title()) + 8;
+        if (lx < x + w) {
+            RenderUtil.roundedRect(g, lx, y + 7, x + w - lx, 1, 0, Theme.BORDER);
         }
     }
 

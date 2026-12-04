@@ -159,6 +159,55 @@ first successful fetch; before that `hasPerk` says false), `getDataVersion()` (i
 ministerPerks)` with the perk names in their original spelling. Consumers: `DianaTracker`, the slayer RNG meter and the macro
 Mayor condition.
 
+### Compaction recipes
+
+`skyblock/recipe/CompactionRecipeService.getInstance()` keeps the recipes "n of one item -> 1 item" (160 Ancient Claw ->
+1 Enchanted Ancient Claw), which the Personal Compactors apply inside the sacks. Source: the item files of the
+NotEnoughUpdates item repo, downloaded as the GitHub zip of its master branch
+(`https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/archive/refs/heads/master.zip`, about 22 MB, read as a
+stream, only `items/*.json`). SkySens had no item repo before; this is the only use, no dependency on another mod.
+
+- `refreshIfNeeded()` is time-guarded and never blocks (`DropService` calls it each tick on SkyBlock); the work runs on
+  a background thread. First the cache file `config/skysens/cache/compaction-recipes.json` is read (keys `fetchedAt`,
+  `etag`, `recipes` -> `output`, `input`, `amount`; persisted names, but only a cache: deleting it downloads again).
+  The repo is downloaded when there is no cache or it is older than 7 days, with `If-None-Match` so an unchanged
+  archive is not transferred again. On failure (offline) the cached recipes stay in use and it retries after 30 minutes.
+- `getRecipes()` returns the immutable `CompactionRecipes` (`EMPTY` until something is loaded); consumers must work
+  without it. `CompactionRecipes` (pure, unit tested) parses the repo: a crafting recipe (`recipe`, or a `recipes` entry
+  of type `crafting`) counts when all filled slots hold the same item, at least 2 in total, and it makes exactly 1
+  item. No list of compactor outputs is kept (it would go stale); other single-ingredient crafts this lets in only
+  matter when a sack summary removes exactly that input and adds that output. Items are matched by display name
+  without colour codes, symbols and case (Hypixel's sack hover has names, and the id `ENCHANTED_GOLD` is named
+  "Enchanted Gold Ingot").
+- Consumer: `SackDropResolver`, see [Drops](bi.md#drops-t027). The compactor menu's lore recipes replace these per
+  output, see below.
+
+### Compactor settings
+
+`skyblock/compactor/CompactorTracker` (feature, registered in `FeatureService`) reads the player's Personal Compactor
+settings while a compactor menu is open (`/compactor <skill>` or a right click on the compactor, SkyBlock 0.27.3+).
+Read-only: it never clicks, sends commands or packets; every 10 ticks it reads the menu's own slots (not the player
+inventory). Toggling happens in that menu, so a change is read when the player makes it. Whether a toggle also prints a
+chat line is not known; none is used.
+
+- `CompactorMenu` (pure, unit tested with the user's captures of `/compactor combat`, 2026-12-04) parses: the title
+  `Personal <Skill> Compactor` (optional page `(1/2)` before or after; the skill is the compactor key, any skill
+  including Husbandry), each output item by its lore "Automatically compacts 160x Ancient Claw from your sacks into 1x
+  Enchanted Ancient Claw." (wrapped lines joined; output name from the lore, not the hover name) and its state, the
+  `ENABLED`/`DISABLED` line or the click hint ("Click to disable!" = on, "Click to enable!" = off; either is enough, if
+  they disagree the state is unknown), the `Toggle Auto Compacting` button ("Currently: ENABLED|MIXED|DISABLED", not
+  stored) and the `Toggle 25% Threshold` button ("Currently: ENABLED|DISABLED"). Only items in the slots are read; an
+  item not shown (not loaded yet, another page) keeps what was stored. Price lines other mods add to the tooltip are
+  not in the item's lore component and are ignored anyway.
+- Stored in `CompactorRepository` (`repositories/CompactorRepository.json`): `profiles` -> profile id -> `compactors`
+  -> compactor key -> `threshold` (Boolean, null = not seen), `seenAt`, `items` -> output display name -> `input`,
+  `amount`, `enabled` (Boolean, null = not known), `seenAt`. Persisted names: never rename.
+- `settings()` gives the immutable `CompactorSettings` of the current profile (`UNKNOWN` without profile or reading):
+  `state(output)` (ENABLED / DISABLED / UNKNOWN) and the lore recipes of all profiles (recipes don't depend on the
+  profile), which `applyTo(CompactionRecipes)` puts over the NEU recipes (`CompactionRecipes.withOverrides`, never
+  written to the NEU cache file).
+- Consumer: `DropService` -> `SackDropResolver`, see [Drops](bi.md#drops-t027).
+
 ### Transfer cooldown
 
 `TransferCooldownTracker` (`skyblock/server/`, registered as a feature, always on): Hypixel blocks transfer commands

@@ -71,8 +71,8 @@ final class CoopTab {
             this.range = range;
             this.self = self == null ? null : self.toString();
             this.coopSize = coopSize;
-            final Scope scope = new Scope(profileId, range.from(now, ZoneId.systemDefault()), null,
-                    QueryParams.MEMBER_ALL);
+            final ZoneId zone = ZoneId.systemDefault();
+            final Scope scope = new Scope(profileId, range.from(now, zone), range.to(zone), QueryParams.MEMBER_ALL);
             state = queries.coopState(profileId);
             profit = queries.breakdown(scope, EventTypes.PROFIT_GAIN, StatsGroupBy.MEMBER, MEMBER_ROWS);
             active = queries.breakdown(scope, EventTypes.TIME_ACTIVE, StatsGroupBy.MEMBER, MEMBER_ROWS);
@@ -125,7 +125,8 @@ final class CoopTab {
             out.add(new KpiRow(List.of(
                     new Kpi("Members sharing", coopSize > 0 ? sharers + " of " + coopSize : Integer.toString(sharers),
                             coopSize > 0 ? "of your co-op" : "co-op size not read yet"),
-                    new Kpi("You share", sharing ? "Yes" : "No", sharing ? "with " + grantedTo : "BI option"),
+                    new Kpi("You share", sharing ? "Yes" : "No", sharing ? (grantedTo == null ? "nobody read yet" : "with " + coop.grantedTo().size()
+                            + (coop.grantedTo().size() == 1 ? " member" : " members")) : "BI option"),
                     new Kpi("Co-op profit", Format.signedCoins(totalProfit), range.label()),
                     new Kpi("Co-op active time", Format.duration(totalActive), "all members"))));
 
@@ -147,6 +148,9 @@ final class CoopTab {
                 out.add(new Note("Every tab per member",
                         "Pick \"Co-op total\" or a member at the top right to see every tab for them.",
                         NoteKind.INFO));
+            }
+            if (sharing && grantedTo != null) {
+                out.add(new Note("You share with", grantedTo, NoteKind.INFO));
             }
             if (!sharing) {
                 out.add(new Note("You don't share this profile",

@@ -34,6 +34,7 @@ injection point and delegates to them.
 | `MouseMixin` | `MouseHandler` | `MouseFeature`: sensitivity (`turnPlayer` redirect); `RawInputFeature`: `onButton` HEAD inject, see [Raw input hooks](#raw-input-hooks) |
 | `KeyboardHandlerMixin` | `KeyboardHandler` | `RawInputFeature`: `keyPress` HEAD inject, see [Raw input hooks](#raw-input-hooks) |
 | `ClientPlayNetworkMixin` | `ClientPacketListener` | Strips "Don't <action>!" from titles |
+| `ServerCommandTreeMixin` | `ClientPacketListener` | Reads the server's command tree (priority 500, before Fabric merges client commands) for `CommandAliases` |
 | `ServerStatsMixin` | `ClientPacketListener` | Feeds time and pong packets to `InternalStatsProvider` |
 | `SystemChatPacketMixin` | `ClientPacketListener` | `RawGameMessageListeningFeature`: system chat before Fabric's message events and other mods |
 | `ChatComponentMixin` | `ChatComponent` | Messages other mods add straight to chat (no game message event) → `DungeonRunDetector` |
@@ -122,3 +123,12 @@ and blit internals, `RenderPipelines.GUI_SNIPPET`).
 After touching mixins, build, start `runClient` and check `run/logs/latest.log` for `Mixin apply failed`,
 `InvalidMixinException` or `ClassNotFoundException`. Then trigger the hooked behaviour in game; see
 [../testing.md](../testing.md).
+
+## Command aliases
+
+`/sens` (same as `/skysens`) and `/bi` (same as `/skysens bi`) are registered in `SkysensClient.registerCommands` with a
+`requires(CommandAliases.isAvailable(..))` check. `core/command/CommandAliases` holds the names the connected server's
+own command tree already uses; `ServerCommandTreeMixin` refreshes it on every commands packet (server switch, tree
+update) and it is cleared on disconnect. While the server has the command, the alias node fails `requires`: Fabric
+doesn't execute it (the line goes to the server) and doesn't merge it into the completion tree. The mixin must run
+before Fabric's RETURN injection (hence `priority = 500`), or SkySens' own nodes would show up as the server's.

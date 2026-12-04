@@ -7,6 +7,7 @@ import de.vantrex.skysens.client.features.visuals.VisualsSettingsTransfer;
 import de.vantrex.skysens.client.update.DevUpdateService;
 import de.vantrex.skysens.client.ui.HudEditorScreen;
 import de.vantrex.skysens.client.ui.SkysensConfigScreen;
+import de.vantrex.skysens.client.core.command.CommandAliases;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
@@ -127,6 +128,7 @@ public class SkysensClient implements ClientModInitializer {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> {
             PartyTracker.getInstance().reset();
+            CommandAliases.reset();
             if (this.isOnSkyBlock) {
                 this.isOnSkyBlock = false;
                 EventListenerRegistry.REGISTRY.fireEvent(new SkyblockQuitEvent());
@@ -145,7 +147,7 @@ public class SkysensClient implements ClientModInitializer {
 
     private void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(ClientCommands.literal("skysens")
+            final var skysensNode = dispatcher.register(ClientCommands.literal("skysens")
                     .executes(context -> {
                         Minecraft client = Minecraft.getInstance();
                         // Schedule the screen opening on the main thread
@@ -199,6 +201,13 @@ public class SkysensClient implements ClientModInitializer {
                                                         ClientUtil.sendPrefixed("§7All-time chest profit reset.");
                                                         return 1;
                                                     }))))));
+            // Short aliases, only while the server has no command of that name (see CommandAliases)
+            dispatcher.register(ClientCommands.literal(CommandAliases.SENS)
+                    .requires(source -> CommandAliases.isAvailable(CommandAliases.SENS))
+                    .executes(skysensNode.getCommand())
+                    .redirect(skysensNode));
+            dispatcher.register(de.vantrex.skysens.client.features.bi.BiCommands.node()
+                    .requires(source -> CommandAliases.isAvailable(CommandAliases.BI)));
             dispatcher.register(ClientCommands.literal("mocklocation")
                     .then(ClientCommands.argument("location", StringArgumentType.string())
                             .executes(context -> {
