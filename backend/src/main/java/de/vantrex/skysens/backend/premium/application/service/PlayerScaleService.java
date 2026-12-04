@@ -14,6 +14,7 @@ import de.vantrex.skysens.shared.bi.api.LegacyUniformScale;
 import de.vantrex.skysens.shared.bi.api.PlayerScaleRequest;
 import de.vantrex.skysens.shared.bi.api.PlayerShape;
 import de.vantrex.skysens.shared.bi.api.SharedPlayerScales;
+import jakarta.annotation.PreDestroy;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -49,6 +50,7 @@ public class PlayerScaleService implements PlayerScaleUseCase, PremiumQuery {
     private final PlayerScaleRepository scales;
     private final RecordPlayerUseCase players;
     private final RateLimiter rateLimiter;
+    private final LegacyScaleUsage legacyUsage; // legacy uniform scale, remove after T060
     private volatile Snapshot snapshot;
     /** Counts writes, so a list read from the database before a write is never stored as fresh after it. */
     private final AtomicLong writes = new AtomicLong();
@@ -60,6 +62,7 @@ public class PlayerScaleService implements PlayerScaleUseCase, PremiumQuery {
         this.scales = scales;
         this.players = players;
         this.rateLimiter = new RateLimiter(clock, RATE_WINDOW);
+        this.legacyUsage = new LegacyScaleUsage(clock);
     }
 
     @Override
@@ -84,6 +87,7 @@ public class PlayerScaleService implements PlayerScaleUseCase, PremiumQuery {
         players.recordSeen(caller.uuid(), caller.name(), now);
         scales.put(caller.uuid(), shape, now);
         invalidate();
+        legacyUsage.record(caller.uuid(), request.usesLegacyFormat()); // legacy uniform scale, remove after T060
     }
 
     @Override
@@ -151,5 +155,16 @@ public class PlayerScaleService implements PlayerScaleUseCase, PremiumQuery {
     @Scheduled(fixedDelayString = "PT1M")
     void purgeExpired() {
         rateLimiter.purgeExpired();
+        legacyUsage.rollOver(); // legacy uniform scale, remove after T060
+    }
+
+    @PreDestroy
+    void logLegacyUsage() {
+        legacyUsage.flush(); // legacy uniform scale, remove after T060
+    }
+
+    /** Legacy uniform scale, remove after T060: counts for tests. */
+    LegacyScaleUsage legacyUsage() {
+        return legacyUsage;
     }
 }

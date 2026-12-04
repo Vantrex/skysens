@@ -50,6 +50,30 @@ class PlayerScaleServiceTest {
     }
 
     @Test
+    void legacyAndPerAxisSharesAreCountedPerDayWithoutKeepingPlayers() {
+        premium.add(caller.uuid());
+        service.share(caller, LegacyUniformScale.request(1f));
+        service.share(caller, LegacyUniformScale.request(1.2f));
+        service.share(caller, new PlayerScaleRequest(1f, 1f, 2f, 1f));
+
+        assertThat(service.legacyUsage().legacyPuts()).isEqualTo(2);
+        assertThat(service.legacyUsage().legacyPlayers()).isEqualTo(1);
+        assertThat(service.legacyUsage().axisPuts()).isEqualTo(1);
+
+        clock.advance(java.time.Duration.ofDays(1));
+        service.purgeExpired();
+        assertThat(service.legacyUsage().legacyPuts()).isZero();
+        assertThat(service.legacyUsage().legacyPlayers()).isZero();
+        assertThat(service.legacyUsage().axisPuts()).isZero();
+    }
+
+    @Test
+    void rejectedSharesAreNotCounted() {
+        assertThatThrownBy(() -> service.share(caller, LegacyUniformScale.request(1f))).isInstanceOf(ApiException.class);
+        assertThat(service.legacyUsage().legacyPuts()).isZero();
+    }
+
+    @Test
     void uniformShareOfAnOlderBuildReplacesTheWholeShape() {
         premium.add(caller.uuid());
         service.share(caller, new PlayerScaleRequest(1f, 2f, 1f, 3f));

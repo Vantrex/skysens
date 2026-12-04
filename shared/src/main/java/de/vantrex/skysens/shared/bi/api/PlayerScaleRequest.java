@@ -35,6 +35,11 @@ public record PlayerScaleRequest(Float scale, Float x, Float y, Float z) {
         return isValid(x) && isValid(y) && isValid(z);
     }
 
+    /** Whether this is the format of builds before T058 (only {@code scale}); legacy uniform scale, remove after T060. */
+    public boolean usesLegacyFormat() {
+        return LegacyUniformScale.isLegacy(this);
+    }
+
     /** The shared shape. Only for a {@linkplain #inRange() valid} request. */
     public PlayerShape shape() {
         if (!inRange()) {
