@@ -735,7 +735,7 @@ persisted names:
 | Option | Key | Default | Notes |
 |---|---|---|---|
 | Enable BI | `biCategory.enabled` | off | `@ConfirmEnable` with a short text of what is uploaded and where. Off: nothing is queued or sent |
-| Backend URL | `biCategory.backendUrl` | `http://localhost:8080` (decided; changes when the production server is set up) | Origin used for `JoinHash` and for every request (`JoinHash.normaliseOrigin`: a path is dropped). A changed URL is used once it stayed unchanged for 2 s (the text field saves on every key) and drops the token |
+| Backend URL (hidden) | `biCategory.backendUrl` | `https://backend.skysens.vantrex.de` in a release jar, `http://localhost:8080` in the dev client (T045) | Not shown in the config screen, only editable in `config.json`. Origin used for `JoinHash` and for every request (`JoinHash.normaliseOrigin`: a path is dropped); it must equal the server's `SKYSENS_PUBLIC_ORIGIN`. `BiBackendUrlConfigMigration` moves a saved `http://localhost:8080` (the old default) to production, except in the dev client; other addresses stay. A changed URL is used once it stayed unchanged for 2 s and drops the token; queued events are keyed by account, so they upload to the new address |
 | Share with co-op | `biCategory.shareWithCoop` | off | Per player, with a confirmation that explains what is shared; see [Co-op](#co-op-sharing) |
 | Queue size limit (MB) | `biCategory.queueLimitMb` | 50 | Slider 5-500. When the queue is larger, the oldest segments are dropped (one warning in chat) |
 | Session Graph | `biCategory.sessionGraph` (accordion: `enabled` off, `showPurse` on, `moved`, `x`, `y`, `scale`) | off, top right | Live HUD graph of the session, local only, see [Session graph HUD](#session-graph-hud-t033). Moved in `/skysens hud` |
@@ -1173,7 +1173,7 @@ The breakdown holds. Corrections and additions, to be applied to the tickets by 
 | T013 | Done; its outcome is the [Hypixel rules](#hypixel-rules) section, which every BI ticket must follow |
 | T014-T016 | Covered by the generic model (see [v2 categories](#v2-categories-in-the-same-envelope)): new event types only, no backend change. T016's API option depends on the API key question |
 | T017 | **Needs its own login design**: a browser can't do the Mojang `joinServer` handshake. Decided direction: web login with Discord OAuth; a Discord account is linked to a Minecraft UUID once from the authenticated mod, e.g. `/skysens bi link` gets a short-lived link code from the backend that the logged-in web session redeems (or the reverse). Details are up to T017 |
-| new | Backend deployment / hosting for the production server ("own server later"): URL, TLS, PostgreSQL, secrets, backups. Needed before the default `backendUrl` can point anywhere but localhost |
+| new | Backend deployment / hosting for the production server ("own server later"): URL, TLS, PostgreSQL, secrets, backups. Needed before the default `backendUrl` can point anywhere but localhost (done, T019); the default now points at `https://backend.skysens.vantrex.de` (T045) |
 
 ## Decisions
 
@@ -1188,8 +1188,9 @@ The open questions of the first draft, answered by the user on 2026-12-02. The s
    the rules risk (T013).
 4. **Legacy profit**: imported into an "unknown profile" bucket.
 5. **`ActivityTracker.json`**: imported.
-6. **Production host**: the user has a server; not relevant yet. The default `backendUrl` stays `http://localhost:8080`;
-   the hosting ticket stays in the breakdown.
+6. **Production host**: the user's own server, `https://backend.skysens.vantrex.de` (T019). The default `backendUrl` is
+   that address in a release jar and `http://localhost:8080` in the dev client; the option is hidden from the config
+   screen and a saved `http://localhost:8080` is migrated to production (T045). Moving local BI data there: T046.
 7. **Web dashboard login** (T017): Discord account link instead of a one-time login link; details in T017.
 8. **Queue size cap**: a config option (`biCategory.queueLimitMb`), default 50 MB, oldest dropped.
 9. **"Absorb"**: the old local files stay the source for `!profit` and the overlay (also with BI off); the backend is

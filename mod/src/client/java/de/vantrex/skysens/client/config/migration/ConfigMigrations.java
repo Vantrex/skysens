@@ -22,7 +22,8 @@ public final class ConfigMigrations {
 
     private static final List<ConfigMigration> MIGRATIONS = List.of(
             new LegacySwingConfigMigration(),
-            new LegacyNotificationLevelsConfigMigration()
+            new LegacyNotificationLevelsConfigMigration(),
+            new BiBackendUrlConfigMigration()
     );
 
     private final JsonObject root;
