@@ -1,11 +1,10 @@
 package de.vantrex.skysens.backend.query.application.service;
 
-import de.vantrex.skysens.backend.auth.domain.AuthenticatedPlayer;
 import de.vantrex.skysens.backend.event.domain.EventRecord;
 import de.vantrex.skysens.backend.query.application.port.in.ListEventsUseCase;
-import de.vantrex.skysens.backend.query.application.port.in.ScopeRequest;
 import de.vantrex.skysens.backend.query.application.port.out.EventReadRepository;
 import de.vantrex.skysens.backend.query.domain.EventCursor;
+import de.vantrex.skysens.backend.query.domain.EventScope;
 import de.vantrex.skysens.shared.bi.api.EventDto;
 import de.vantrex.skysens.shared.bi.api.EventPage;
 import de.vantrex.skysens.shared.bi.api.StoredEvent;
@@ -17,19 +16,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class EventQueryService implements ListEventsUseCase {
 
-    private final MemberResolver members;
     private final EventReadRepository events;
 
-    EventQueryService(MemberResolver members, EventReadRepository events) {
-        this.members = members;
+    EventQueryService(EventReadRepository events) {
         this.events = events;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public EventPage list(AuthenticatedPlayer caller, ScopeRequest request, EventCursor after, int pageSize) {
+    public EventPage list(EventScope scope, EventCursor after, int pageSize) {
         // One extra row tells whether there is a next page.
-        List<EventRecord> rows = events.page(members.scope(caller, request), after, pageSize + 1);
+        List<EventRecord> rows = events.page(scope, after, pageSize + 1);
         String next = null;
         if (rows.size() > pageSize) {
             rows = rows.subList(0, pageSize);

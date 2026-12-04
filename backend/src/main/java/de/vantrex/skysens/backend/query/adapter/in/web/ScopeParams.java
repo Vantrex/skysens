@@ -21,8 +21,8 @@ final class ScopeParams {
         Instant toInstant = Params.instant(QueryParams.TO, to);
         Params.range(fromInstant, toInstant);
         MemberSelector memberSelector = MemberSelector.parse(member);
-        return new ScopeRequest(profileFilter, fromInstant, toInstant, EventScope.TypeFilter.parseList(types),
-                memberSelector, attribute);
+        // types is parsed by ResolveScopeUseCase after the access decision.
+        return new ScopeRequest(profileFilter, fromInstant, toInstant, types, memberSelector, attribute);
     }
 
     /** {@code null} or empty = no key filter. */

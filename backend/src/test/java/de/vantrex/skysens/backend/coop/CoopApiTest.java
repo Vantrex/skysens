@@ -110,6 +110,29 @@ class CoopApiTest extends BiApiTestSupport {
     }
 
     @Test
+    void forbiddenMemberIsCheckedBeforeTypesLimitAndCursor() throws Exception {
+        // The access decision answers 403 before the other parameters' 400, as the API always did.
+        String forbidden = "?profile=" + profile + "&member=" + owner;
+        // On their own, these values are a 400.
+        mvc.perform(get(ApiPaths.STATS_TOTALS + "?types=%21").header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(ApiPaths.EVENTS + "?limit=0").header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(ApiPaths.STATS_TOTALS + forbidden + "&types=%21")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(ApiErrorCodes.FORBIDDEN));
+        mvc.perform(get(ApiPaths.EVENTS + forbidden + "&types=%21&limit=0&cursor=nonsense")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(ApiErrorCodes.FORBIDDEN));
+        // Malformed scope values before member are still a 400.
+        mvc.perform(get(ApiPaths.EVENTS + forbidden + "&from=yesterday")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void aGrantShowsTheOwnersDataOfThatProfileOnly() throws Exception {
         seed();
         ShareResult result = json.readValue(share(owner, profile, List.of(nameOf(member).toUpperCase(), nameOf(owner)))

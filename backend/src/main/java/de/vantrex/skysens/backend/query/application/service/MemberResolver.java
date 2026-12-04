@@ -4,6 +4,7 @@ import de.vantrex.skysens.backend.auth.domain.AuthenticatedPlayer;
 import de.vantrex.skysens.backend.common.error.ApiException;
 import de.vantrex.skysens.backend.coop.application.port.in.CoopGrantQuery;
 import de.vantrex.skysens.backend.event.domain.ProfileFilter;
+import de.vantrex.skysens.backend.query.application.port.in.ResolveScopeUseCase;
 import de.vantrex.skysens.backend.query.application.port.in.ScopeRequest;
 import de.vantrex.skysens.backend.query.domain.EventScope;
 import de.vantrex.skysens.backend.query.domain.MemberSelector;
@@ -27,7 +28,7 @@ import org.springframework.stereotype.Component;
  * </ul>
  */
 @Component
-public class MemberResolver {
+public class MemberResolver implements ResolveScopeUseCase {
 
     private final CoopGrantQuery grants;
 
@@ -35,10 +36,15 @@ public class MemberResolver {
         this.grants = grants;
     }
 
-    /** The scope of a request: its filters with the visible owners. */
+    /**
+     * The scope of a request: its filters with the visible owners. The type filters are parsed after the access
+     * decision, so a forbidden member is a 403 even when {@code types} is malformed too.
+     */
+    @Override
     public EventScope scope(AuthenticatedPlayer caller, ScopeRequest request) {
-        return new EventScope(resolve(caller, request.profile(), request.member()), request.profile(), request.from(),
-                request.to(), request.types(), request.attribute());
+        List<UUID> owners = resolve(caller, request.profile(), request.member());
+        return new EventScope(owners, request.profile(), request.from(), request.to(),
+                EventScope.TypeFilter.parseList(request.types()), request.attribute());
     }
 
     /** The players visible for {@code member} on {@code profile}, never empty. */
