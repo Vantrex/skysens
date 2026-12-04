@@ -24,4 +24,7 @@ public interface PlayerScaleUseCase {
 
     /** The public list of premium players' scales. */
     Snapshot shared();
+
+    /** Counts one read of the public list by a client with this {@code X-SkySens-Version} (null if none), T065. */
+    void recordRead(String modVersion);
 }

@@ -68,6 +68,27 @@ class PlayerScaleServiceTest {
     }
 
     @Test
+    void readsAreCountedPerVersionWithBoundedKeys() {
+        service.recordRead(null);
+        service.recordRead("1.0.5-alpha.3");
+        service.recordRead("1.0.5-alpha.3");
+        service.recordRead("bad value\nline");
+        service.recordRead("x".repeat(33));
+        for (int i = 0; i < 40; i++) {
+            service.recordRead("9.9." + i);
+        }
+
+        Map<String, Long> reads = service.legacyUsage().reads();
+        assertThat(reads).containsEntry("none", 1L).containsEntry("1.0.5-alpha.3", 2L);
+        assertThat(reads.get("other")).isGreaterThanOrEqualTo(2L);
+        assertThat(reads).hasSizeLessThanOrEqualTo(LegacyScaleUsage.MAX_VERSIONS + 1);
+
+        clock.advance(java.time.Duration.ofDays(1));
+        service.purgeExpired();
+        assertThat(service.legacyUsage().reads()).isEmpty();
+    }
+
+    @Test
     void rejectedSharesAreNotCounted() {
         assertThatThrownBy(() -> service.share(caller, LegacyUniformScale.request(1f))).isInstanceOf(ApiException.class);
         assertThat(service.legacyUsage().legacyPuts()).isZero();

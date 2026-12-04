@@ -4,6 +4,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.HashSet;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -18,8 +21,9 @@ import org.slf4j.LoggerFactory;
  * (the salt is random per process and never stored). Counts restart with the backend; the partial day is logged on
  * shutdown (and marked {@code partial=true}), so a deploy does not lose it.
  * <p>
- * Reads of the public list cannot be attributed to an old build: the mod sends no version header and a default
- * {@code Java-http-client} User-Agent on every request.
+ * Reads of the public list are counted per day and mod version (T065, header {@code X-SkySens-Version}); builds
+ * before T065 send none and count as {@code none}. A value that is not 1-32 of {@code [0-9A-Za-z.+_-]}, or a version
+ * beyond {@link #MAX_VERSIONS} distinct ones per day, counts as {@code other}.
  */
 final class LegacyScaleUsage {
 
@@ -31,6 +35,14 @@ final class LegacyScaleUsage {
     private long legacyPuts;
     private long axisPuts;
     private final Set<Long> legacyPlayers = new HashSet<>();
+    /** Public list reads of the day by mod version ({@link #NONE}, {@link #OTHER}), T065. */
+    private final Map<String, Long> reads = new TreeMap<>();
+
+    static final String NONE = "none";
+    static final String OTHER = "other";
+    /** Distinct versions counted per day; further ones are {@link #OTHER}, so a client can't grow the map. */
+    static final int MAX_VERSIONS = 20;
+    private static final Pattern VERSION = Pattern.compile("[0-9A-Za-z.+_-]{1,32}");
 
     LegacyScaleUsage(Clock clock) {
         this.clock = clock;
@@ -48,6 +60,20 @@ final class LegacyScaleUsage {
         }
     }
 
+    /** Records one read of the public list by a client that sent {@code modVersion} (null: no header). */
+    synchronized void recordRead(String modVersion) {
+        rollOver();
+        String key = modVersion == null ? NONE : VERSION.matcher(modVersion).matches() ? modVersion : OTHER;
+        if (!reads.containsKey(key) && reads.size() >= MAX_VERSIONS) {
+            key = OTHER;
+        }
+        reads.merge(key, 1L, Long::sum);
+    }
+
+    synchronized Map<String, Long> reads() {
+        return new TreeMap<>(reads);
+    }
+
     /** Logs and resets the counts when a new UTC day has begun. Called by a timer, and by {@link #record}. */
     synchronized void rollOver() {
         LocalDate now = today();
@@ -57,6 +83,7 @@ final class LegacyScaleUsage {
             legacyPuts = 0;
             axisPuts = 0;
             legacyPlayers.clear();
+            reads.clear();
         }
     }
 
@@ -78,6 +105,9 @@ final class LegacyScaleUsage {
     }
 
     private void log(boolean partial) {
+        if (!reads.isEmpty()) {
+            LOG.info("Player-scale list reads day={} byVersion={} partial={}", day, reads, partial);
+        }
         if (legacyPuts == 0 && axisPuts == 0 && !partial) {
             return;
         }

@@ -13,6 +13,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import net.fabricmc.loader.api.FabricLoader;
 import java.lang.reflect.Type;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -43,6 +44,9 @@ public final class BackendClient {
     /** Time for the response body on top of the request timeout, which only runs until the headers arrived. */
     private static final Duration BODY_TIMEOUT = Duration.ofSeconds(10);
     private static final Gson GSON = new Gson();
+
+    private static final String MOD_VERSION = FabricLoader.getInstance().getModContainer("skysens")
+            .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("dev");
 
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(CONNECT_TIMEOUT)
@@ -134,7 +138,8 @@ public final class BackendClient {
             throws IOException {
         final HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(origin + path))
                 .timeout(timeout)
-                .header("Accept", "application/json");
+                .header("Accept", "application/json")
+                .header(ApiPaths.VERSION_HEADER, MOD_VERSION);
         if (body != null) {
             request.header("Content-Type", "application/json")
                     .method(method, HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));

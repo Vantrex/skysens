@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -44,7 +45,9 @@ public class PlayerScaleController {
     }
 
     @GetMapping(ApiPaths.PUBLIC_PLAYER_SCALES)
-    public ResponseEntity<SharedPlayerScales> shared() {
+    public ResponseEntity<SharedPlayerScales> shared(
+            @RequestHeader(value = ApiPaths.VERSION_HEADER, required = false) String modVersion) {
+        service.recordRead(modVersion);
         PlayerScaleUseCase.Snapshot snapshot = service.shared();
         // ResponseEntity with an ETag: Spring answers 304 without a body when If-None-Match matches.
         return ResponseEntity.ok()

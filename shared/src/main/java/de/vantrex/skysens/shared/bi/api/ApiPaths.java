@@ -38,6 +38,8 @@ public final class ApiPaths {
     public static final String ME_DATA = V1 + "/me/data";
 
     /** {@code GET}: the caller's account ({@link AccountDto}), e.g. whether they are premium. */
+    /** Request header of the mod on every backend call: its version (T065). Optional; older builds send none. */
+    public static final String VERSION_HEADER = "X-SkySens-Version";
     public static final String ME = V1 + "/me";
     /**
      * {@code PUT}: share the caller's player scale ({@link PlayerScaleRequest}, 204; 403 if not premium).
