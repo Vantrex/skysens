@@ -156,7 +156,7 @@ public final class SharedPlayerScaleService {
             for (final Map.Entry<String, PlayerShape> entry : list.shapes().entrySet()) {
                 final UUID player = parseUuid(entry.getKey());
                 final PlayerShape shape = entry.getValue();
-                if (player != null && shape != null && shape.isValid()) {
+                if (player != null && shape != null && shape.inRange()) {
                     map.put(player, shape);
                 }
             }
