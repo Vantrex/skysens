@@ -26,9 +26,10 @@ class ProdProfileTest {
                         "SKYSENS_DB_USERNAME", "test",
                         "SKYSENS_DB_PASSWORD", "test",
                         "SKYSENS_PUBLIC_ORIGIN", publicOrigin,
-                        "SKYSENS_JWT_SECRET", "prod-test-secret-0123456789abcdef0123456789",
-                        "server.port", "0"))
-                .run();
+                        "SKYSENS_JWT_SECRET", "prod-test-secret-0123456789abcdef0123456789"))
+                // A command-line argument, not a default property: application.yml sets server.port: 8080 and would
+                // win over a default, so the test would collide with a local backend on that port.
+                .run("--server.port=0");
     }
 
     @Test
