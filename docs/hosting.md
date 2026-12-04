@@ -7,7 +7,7 @@ How the production backend runs, how it is deployed and how to get at its databa
 
 | Part | Where | Notes |
 |---|---|---|
-| Public URL | `https://skysens.backend.vantrex.de` | Must equal `SKYSENS_PUBLIC_ORIGIN` and the mod's Backend URL exactly. It is part of the Mojang login hash and of every token: changing it logs everyone out and needs a mod release |
+| Public URL | `https://backend.skysens.vantrex.de` | Must equal `SKYSENS_PUBLIC_ORIGIN` and the mod's Backend URL exactly. It is part of the Mojang login hash and of every token: changing it logs everyone out and needs a mod release |
 | TLS and reverse proxy | Apache on the host, `deploy/apache/skysens-backend.conf` | Let's Encrypt certificate (certbot, webroot). Port 80 only serves the ACME challenge and redirects; the API is https only. `/actuator` is denied |
 | Backend | container `backend` in `deploy/compose.yaml` | Published on `127.0.0.1:8080` only. Profile `prod` |
 | Database | container `db`, PostgreSQL 17, volume `skysens_db-data` | Published on `127.0.0.1:5432` only |
@@ -19,7 +19,7 @@ Both containers run as a non-root user with a read-only root filesystem, no capa
 memory and pid limits.
 
 The DNS record has to be **DNS only** (not proxied) at Cloudflare: its free certificate covers one subdomain level
-(`*.vantrex.de`), not `skysens.backend.vantrex.de`, and the server's own certificate is what clients must see.
+(`*.vantrex.de`), not a two-level name like `backend.skysens.vantrex.de`, and the server's own certificate is what clients must see.
 
 ## Client IP behind the proxy
 
@@ -99,10 +99,10 @@ As root again, the proxy (the `<IfModule mod_ssl.c>` block stays inactive until 
 part can serve the challenge first):
 
 ```bash
-cp skysens-backend.conf /etc/apache2/sites-available/skysens.backend.vantrex.de.conf
-mkdir -p /var/www/letsencrypt && a2enmod proxy_http headers && a2ensite skysens.backend.vantrex.de
+cp skysens-backend.conf /etc/apache2/sites-available/backend.skysens.vantrex.de.conf
+mkdir -p /var/www/letsencrypt && a2enmod proxy_http headers && a2ensite backend.skysens.vantrex.de
 systemctl reload apache2
-certbot certonly --webroot -w /var/www/letsencrypt -d skysens.backend.vantrex.de \
+certbot certonly --webroot -w /var/www/letsencrypt -d backend.skysens.vantrex.de \
   --deploy-hook "systemctl reload apache2"
 a2enmod ssl && systemctl restart apache2
 ```
@@ -112,8 +112,8 @@ Open ports 80 and 443 in the host firewall; nothing else is needed.
 ## Checks
 
 ```bash
-curl -s https://skysens.backend.vantrex.de/api/status      # {"status":"ok","database":"ok",...}
-curl -s -o /dev/null -w '%{http_code}\n' https://skysens.backend.vantrex.de/actuator/health    # 403
+curl -s https://backend.skysens.vantrex.de/api/status      # {"status":"ok","database":"ok",...}
+curl -s -o /dev/null -w '%{http_code}\n' https://backend.skysens.vantrex.de/actuator/health    # 403
 docker compose -f ~/skysens/compose.yaml ps                 # both "healthy"
 systemctl --user list-timers                                # backup (and update) timers
 ```
