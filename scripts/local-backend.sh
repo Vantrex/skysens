@@ -7,12 +7,15 @@
 # Everything lives in a gitignored directory (default <repo>/local-backend/):
 #   worktree/   its own detached git worktree of origin/development (your checkout is never touched)
 #   config/     persistent Spring Boot config (application-local.yml, see backend/config.example/)
-#   data/       persistent H2 database and data/jwt-secret
+#   data/       data/jwt-secret (and the H2 database of builds before the switch to PostgreSQL, kept as a backup)
 #   backend.jar the jar currently running
 #   runner.log, backend.log, runner.pid, backend.pid
 #
+# The database is PostgreSQL in Docker: its own container (skysens-local-postgres, port 5433, volume
+# skysens-local-postgres-data), started through scripts/dev-postgres.sh before the backend. Docker must be installed.
+#
 # Environment: JAVA_HOME (JDK 25, optional, see above), SKYSENS_STARTUP_DIR (Startup folder override, for tests), SKYSENS_LOCAL_DIR (default <repo>/local-backend), SKYSENS_LOCAL_PORT (8080),
-# SKYSENS_LOCAL_POLL_SECONDS (120), SKYSENS_LOCAL_REF (origin/development).
+# SKYSENS_LOCAL_POLL_SECONDS (120), SKYSENS_LOCAL_REF (origin/development), SKYSENS_LOCAL_DB_PORT (5433).
 set -u
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -20,6 +23,8 @@ DIR="${SKYSENS_LOCAL_DIR:-$REPO/local-backend}"
 PORT="${SKYSENS_LOCAL_PORT:-8080}"
 POLL="${SKYSENS_LOCAL_POLL_SECONDS:-120}"
 REF="${SKYSENS_LOCAL_REF:-origin/development}"
+DB_PORT="${SKYSENS_LOCAL_DB_PORT:-5433}"
+DB_CONTAINER="skysens-local-postgres"
 WT="$DIR/worktree"
 LOG="$DIR/runner.log"
 
@@ -140,10 +145,18 @@ fi
 BUILT_SHA=""   # commit the running jar was built from
 [ -f "$DIR/built.sha" ] && BUILT_SHA="$(cat "$DIR/built.sha")"
 
+# The runner's own PostgreSQL container; the backend reaches it through the local profile's SKYSENS_DEV_DB_PORT.
+ensure_db() {
+  SKYSENS_DEV_DB_PORT="$DB_PORT" SKYSENS_DEV_DB_CONTAINER="$DB_CONTAINER" \
+    sh "$REPO/scripts/dev-postgres.sh" start >>"$LOG" 2>&1
+}
+
 start_backend() {
+  ensure_db || { log "PostgreSQL ($DB_CONTAINER) is not available, not starting the backend (retry at next poll)"; return 1; }
   log "starting backend on port $PORT (jar built from ${BUILT_SHA:0:9})"
   (
     cd "$DIR" || exit 1
+    export SKYSENS_DEV_DB_PORT="$DB_PORT"
     exec "$JAVA" -jar backend.jar --spring.profiles.active=local --server.port="$PORT" \
       --skysens.auth.public-origin="${SKYSENS_LOCAL_ORIGIN:-http://localhost:$PORT}" >>"$DIR/backend.log" 2>&1
   ) &

@@ -1,7 +1,6 @@
 package de.vantrex.skysens.backend.event.adapter.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.vantrex.skysens.backend.event.application.port.out.EventRepository;
 import de.vantrex.skysens.backend.event.domain.EventRecord;
@@ -16,15 +15,12 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Proof asked for by bi.md#idempotent-ingest: on H2 ({@code MODE=PostgreSQL}, every profile but prod)
- * {@code INSERT ... ON CONFLICT DO NOTHING} works <em>without</em> a conflict target and reports 1 for a new row and 0
- * for an existing one, which is the ingest's duplicate count. The form with a target {@code (cols)} is not parsed by
- * H2, so the adapters use the target-less form (also valid PostgreSQL).
+ * The idempotent insert of bi.md#idempotent-ingest: {@code INSERT ... ON CONFLICT DO NOTHING} on the primary key
+ * reports 1 for a new row and 0 for an existing one, which is the ingest's duplicate count.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -43,20 +39,6 @@ class EventPersistenceAdapterTest {
         Instant at = Instant.parse("2026-12-01T10:00:00Z");
         return new EventRecord(player, eventId, null, UUID.randomUUID(), type, "DELTA", at, at, null,
                 "hub", null, "WHEAT", 1.0, coins, "skysens", Map.of("a", "b"), 1, false);
-    }
-
-    @Test
-    void h2OnConflictProbe() {
-        UUID id = UUID.randomUUID();
-        // With a conflict target H2 doesn't parse it.
-        assertThatThrownBy(() -> jdbc.sql("INSERT INTO player (player_uuid, name, first_seen, last_seen) "
-                        + "VALUES (:id, 'x', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (player_uuid) DO NOTHING")
-                .param("id", id).update())
-                .isInstanceOf(BadSqlGrammarException.class);
-        String noTarget = "INSERT INTO player (player_uuid, name, first_seen, last_seen) "
-                + "VALUES (:id, 'x', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING";
-        assertThat(jdbc.sql(noTarget).param("id", id).update()).isEqualTo(1);
-        assertThat(jdbc.sql(noTarget).param("id", id).update()).isEqualTo(0);
     }
 
     @Test

@@ -13,14 +13,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Aggregate queries over {@code event}: grouping and sums only on typed columns, never on {@code attributes}.
- * Sub-selects are used so ORDER BY/GROUP BY only name plain aliases.
+ * Aggregate queries over {@code event}: grouping and sums only on typed columns, never on {@code attributes}. Totals
+ * and breakdown are JPQL on {@link EventView}; the time-bucketed series and the latest snapshots need epoch arithmetic
+ * and window functions, so they are native SQL (sub-selects, so ORDER BY/GROUP BY only name plain aliases).
  */
 @Repository
 class StatsPersistenceAdapter implements StatsRepository {
@@ -30,50 +33,48 @@ class StatsPersistenceAdapter implements StatsRepository {
     private static final String SUMS = "COUNT(*) AS cnt, SUM(amount) AS amount_sum, SUM(coins) AS coins_sum, "
             + "SUM(duration_ms) AS duration_sum, SUM(CASE WHEN coins > 0 THEN coins END) AS coins_in, "
             + "SUM(CASE WHEN coins < 0 THEN coins END) AS coins_out";
+    /** The JPQL sums of the totals and the breakdown, in the order {@link #statRow(Object[])} reads them. */
+    private static final String JPQL_SUMS = "COUNT(*), SUM(e.amount), SUM(e.coins), SUM(e.durationMs), "
+            + "SUM(CASE WHEN e.coins > 0 THEN e.coins END), SUM(CASE WHEN e.coins < 0 THEN e.coins END)";
     /**
      * The UTC slice of {@code occurred_at}. {@code EXTRACT(EPOCH ...)} gives UTC seconds for
-     * {@code TIMESTAMP WITH TIME ZONE}; it is cast to DOUBLE PRECISION before dividing because H2's NUMERIC division
-     * rounds to the dividend's scale.
+     * {@code TIMESTAMP WITH TIME ZONE}, as NUMERIC; dividing it as DOUBLE PRECISION keeps the fraction for FLOOR.
      */
     private static final String SLICE = "FLOOR(CAST(EXTRACT(EPOCH FROM occurred_at) AS DOUBLE PRECISION) / :slice)";
 
+    private final EntityManager em;
     private final JdbcClient jdbc;
     private final JsonMapper json;
 
-    StatsPersistenceAdapter(JdbcClient jdbc, JsonMapper json) {
+    StatsPersistenceAdapter(EntityManager em, JdbcClient jdbc, JsonMapper json) {
+        this.em = em;
         this.jdbc = jdbc;
         this.json = json;
     }
 
     @Override
     public List<StatRow> totals(EventScope scope) {
-        ScopeSql where = ScopeSql.of(scope, "");
-        return jdbc.sql("SELECT type AS grp, " + SUMS + " FROM event WHERE " + where.sql() + " GROUP BY type ORDER BY type")
-                .params(where.params())
-                .query((rs, n) -> statRow(rs))
-                .list();
+        ScopeSql where = ScopeSql.jpql(scope, "e");
+        return statRows(em.createQuery("SELECT e.type, " + JPQL_SUMS + " FROM EventView e WHERE " + where.sql()
+                + " GROUP BY e.type ORDER BY e.type", Object[].class), where);
     }
 
     @Override
     public List<StatRow> breakdown(EventScope scope, String type, StatsGroupBy groupBy, int limit) {
-        String column = switch (groupBy) {
-            case KEY -> "event_key";
-            case ISLAND -> "island";
-            case SOURCE -> "source";
-            case MEMBER -> "player_uuid";
-            case SESSION -> "session_id";
+        String group = switch (groupBy) {
+            case KEY -> "e.key";
+            case ISLAND -> "e.island";
+            case SOURCE -> "e.source";
+            case MEMBER -> "e.playerUuid";
+            case SESSION -> "e.sessionId";
         };
-        ScopeSql where = ScopeSql.of(scope, "");
-        Map<String, Object> params = new HashMap<>(where.params());
-        params.put("type", type);
-        params.put("limit", limit);
-        return jdbc.sql("SELECT grp, cnt, amount_sum, coins_sum, duration_sum, coins_in, coins_out FROM ("
-                        + "SELECT " + column + " AS grp, " + SUMS + " FROM event WHERE " + where.sql()
-                        + " AND type = :type GROUP BY " + column + ") t "
-                        + "ORDER BY coins_sum DESC NULLS LAST, cnt DESC, grp NULLS LAST LIMIT :limit")
-                .params(params)
-                .query((rs, n) -> statRow(rs))
-                .list();
+        ScopeSql where = ScopeSql.jpql(scope, "e");
+        TypedQuery<Object[]> query = em.createQuery("SELECT " + group + ", " + JPQL_SUMS + " FROM EventView e WHERE "
+                + where.sql() + " AND e.type = :type GROUP BY " + group
+                + " ORDER BY SUM(e.coins) DESC NULLS LAST, COUNT(*) DESC, " + group + " NULLS LAST", Object[].class)
+                .setParameter("type", type)
+                .setMaxResults(limit);
+        return statRows(query, where);
     }
 
     @Override
@@ -137,7 +138,7 @@ class StatsPersistenceAdapter implements StatsRepository {
 
     /** The scope plus {@code type = :type} (and {@code event_key = :key}); fills {@code params}. */
     private static String typeAndKey(EventScope scope, String type, String key, Map<String, Object> params) {
-        ScopeSql where = ScopeSql.of(scope, "");
+        ScopeSql where = ScopeSql.sql(scope);
         params.putAll(where.params());
         params.put("type", type);
         params.put("slice", TimeBuckets.SLICE_SECONDS);
@@ -153,11 +154,20 @@ class StatsPersistenceAdapter implements StatsRepository {
         return number(rs, "slice").longValue() * TimeBuckets.SLICE_SECONDS * 1000;
     }
 
-    private static StatRow statRow(ResultSet rs) throws SQLException {
-        Object group = rs.getObject("grp");
-        Sums sums = sums(rs);
-        return new StatRow(group == null ? null : group.toString(), sums.count(), sums.amount(), sums.coins(),
-                sums.durationMs(), sums.coinsIn(), sums.coinsOut());
+    private static List<StatRow> statRows(TypedQuery<Object[]> query, ScopeSql where) {
+        where.params().forEach(query::setParameter);
+        return query.getResultList().stream().map(StatsPersistenceAdapter::statRow).toList();
+    }
+
+    /** {@code [group, count, amount, coins, duration, coinsIn, coinsOut]} of {@link #JPQL_SUMS}. */
+    private static StatRow statRow(Object[] row) {
+        return new StatRow(row[0] == null ? null : row[0].toString(), ((Number) row[1]).longValue(),
+                doubleOrNull(row[2]), doubleOrNull(row[3]), row[4] == null ? null : ((Number) row[4]).longValue(),
+                doubleOrNull(row[5]), doubleOrNull(row[6]));
+    }
+
+    private static Double doubleOrNull(Object value) {
+        return value == null ? null : ((Number) value).doubleValue();
     }
 
     private static Sums sums(ResultSet rs) throws SQLException {

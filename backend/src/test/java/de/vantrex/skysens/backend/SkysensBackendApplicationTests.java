@@ -9,7 +9,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 
-/** Starts the application context with the default profile (in-memory H2) and checks Flyway created the schema. */
+/**
+ * Starts the application context against PostgreSQL (test profile), so Flyway runs every migration and Hibernate
+ * validates the entities against the resulting schema ({@code ddl-auto: validate}).
+ */
 @SpringBootTest
 @ActiveProfiles("test")
 class SkysensBackendApplicationTests {
@@ -25,7 +28,7 @@ class SkysensBackendApplicationTests {
     void flywayAppliedV1() {
         List<String> versions = jdbc.sql("SELECT \"version\" FROM \"flyway_schema_history\" WHERE \"success\" = TRUE")
                 .query(String.class).list();
-        assertThat(versions).contains("1");
+        assertThat(versions).contains("1", "2", "3");
         assertThat(jdbc.sql("SELECT COUNT(*) FROM player").query(Long.class).single()).isNotNull();
         assertThat(jdbc.sql("SELECT COUNT(*) FROM profile").query(Long.class).single()).isNotNull();
         assertThat(jdbc.sql("SELECT COUNT(*) FROM event").query(Long.class).single()).isNotNull();

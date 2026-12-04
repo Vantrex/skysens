@@ -10,73 +10,60 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** The {@code profile} table. */
+/** The {@code profile} table: reads and deletes through JPA, the upsert as native SQL. */
 @Repository
 class ProfilePersistenceAdapter implements ProfileRepository {
 
+    private final ProfileJpaRepository profiles;
     private final JdbcClient jdbc;
 
-    ProfilePersistenceAdapter(JdbcClient jdbc) {
+    ProfilePersistenceAdapter(ProfileJpaRepository profiles, JdbcClient jdbc) {
+        this.profiles = profiles;
         this.jdbc = jdbc;
     }
 
     /**
-     * Insert-if-absent with {@code ON CONFLICT DO NOTHING}, then widen with {@code LEAST}/{@code GREATEST}. The name is
-     * written before {@code last_seen} is widened, so a late upload of an old name is compared with the newer events.
+     * One atomic upsert. All {@code SET} expressions see the row as it was, so the name is compared with the
+     * {@code last_seen} before this upload widened it: a late upload of an old name loses against newer events. The
+     * casts type the parameters that may be {@code null}.
      */
     @Override
     public void touch(UUID player, UUID profileId, Instant earliest, Instant latest, String name, Instant nameAt) {
-        OffsetDateTime first = OffsetDateTime.ofInstant(earliest, ZoneOffset.UTC);
-        OffsetDateTime last = OffsetDateTime.ofInstant(latest, ZoneOffset.UTC);
-        if (name != null) {
-            jdbc.sql("UPDATE profile SET name = :name WHERE player_uuid = :player AND profile_id = :profile "
-                            + "AND (name IS NULL OR last_seen <= :at)")
-                    .param("name", name)
-                    .param("player", player)
-                    .param("profile", profileId)
-                    .param("at", OffsetDateTime.ofInstant(nameAt, ZoneOffset.UTC))
-                    .update();
-        }
-        jdbc.sql("INSERT INTO profile (player_uuid, profile_id, name, first_seen, last_seen) "
-                        + "VALUES (:player, :profile, :name, :first, :last) ON CONFLICT DO NOTHING")
+        jdbc.sql("INSERT INTO profile AS p (player_uuid, profile_id, name, first_seen, last_seen) "
+                        + "VALUES (:player, :profile, CAST(:name AS VARCHAR(32)), :first, :last) "
+                        + "ON CONFLICT (player_uuid, profile_id) DO UPDATE SET "
+                        + "name = CASE WHEN EXCLUDED.name IS NOT NULL "
+                        + "AND (p.name IS NULL OR p.last_seen <= CAST(:at AS TIMESTAMP WITH TIME ZONE)) "
+                        + "THEN EXCLUDED.name ELSE p.name END, "
+                        + "first_seen = LEAST(p.first_seen, EXCLUDED.first_seen), "
+                        + "last_seen = GREATEST(p.last_seen, EXCLUDED.last_seen)")
+                .param("player", player)
+                .param("profile", profileId)
                 .param("name", name)
-                .param("player", player)
-                .param("profile", profileId)
-                .param("first", first)
-                .param("last", last)
-                .update();
-        jdbc.sql("UPDATE profile SET first_seen = LEAST(first_seen, :first), last_seen = GREATEST(last_seen, :last) "
-                        + "WHERE player_uuid = :player AND profile_id = :profile")
-                .param("player", player)
-                .param("profile", profileId)
-                .param("first", first)
-                .param("last", last)
+                .param("first", utc(earliest))
+                .param("last", utc(latest))
+                .param("at", nameAt == null ? null : utc(nameAt))
                 .update();
     }
 
     @Override
     public List<Profile> list(UUID player) {
-        return jdbc.sql("SELECT profile_id, name, first_seen, last_seen FROM profile WHERE player_uuid = :player "
-                        + "ORDER BY last_seen DESC, profile_id")
-                .param("player", player)
-                .query((rs, n) -> new Profile(
-                        rs.getObject("profile_id", UUID.class),
-                        rs.getString("name"),
-                        rs.getObject("first_seen", OffsetDateTime.class).toInstant(),
-                        rs.getObject("last_seen", OffsetDateTime.class).toInstant()))
-                .list();
+        return profiles.findByPlayer(player).stream()
+                .map(p -> new Profile(p.id().profileId(), p.name(), p.firstSeen(), p.lastSeen()))
+                .toList();
     }
 
     @Override
     public int deleteAll(UUID player) {
-        return jdbc.sql("DELETE FROM profile WHERE player_uuid = :player").param("player", player).update();
+        return profiles.deleteByPlayer(player);
     }
 
     @Override
     public int delete(UUID player, UUID profileId) {
-        return jdbc.sql("DELETE FROM profile WHERE player_uuid = :player AND profile_id = :profile")
-                .param("player", player)
-                .param("profile", profileId)
-                .update();
+        return profiles.deleteByPlayerAndProfile(player, profileId);
+    }
+
+    private static OffsetDateTime utc(Instant instant) {
+        return OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
     }
 }

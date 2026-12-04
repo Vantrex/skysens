@@ -1,12 +1,14 @@
-# Defaults for every profile. Without a profile the database is an in-memory H2 (used by tests).
+# Defaults for every profile. The database is PostgreSQL: the local profile's is in application-local.yml, prod's in
+# application-prod.yml, the tests' in src/test/resources/application-test.yml (Testcontainers).
 spring:
   application:
     name: skysens-backend
-  datasource:
-    # PostgreSQL compatibility mode, so the SQL that runs here also runs on PostgreSQL (prod).
-    url: jdbc:h2:mem:skysens;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
-    username: sa
-    password: ""
+  jpa:
+    # Flyway owns the schema (db/migration); Hibernate only checks that the entities match it at startup.
+    hibernate:
+      ddl-auto: validate
+    # No lazy loading in views: every request's data access ends in its use case.
+    open-in-view: false
   mvc:
     # Never log request details: the Authorization header carries the backend token.
     log-request-details: false

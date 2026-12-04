@@ -3,80 +3,56 @@ package de.vantrex.skysens.backend.coop.adapter.out.persistence;
 import de.vantrex.skysens.backend.coop.application.port.out.CoopShareRepository;
 import de.vantrex.skysens.backend.coop.domain.CoopMember;
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** The {@code coop_share} table. */
+/** The {@code coop_share} table, through JPA. */
 @Repository
 class CoopSharePersistenceAdapter implements CoopShareRepository {
 
-    private final JdbcClient jdbc;
+    private final CoopShareJpaRepository shares;
 
-    CoopSharePersistenceAdapter(JdbcClient jdbc) {
-        this.jdbc = jdbc;
+    CoopSharePersistenceAdapter(CoopShareJpaRepository shares) {
+        this.shares = shares;
     }
 
     @Override
     public void replace(UUID profileId, UUID owner, Collection<CoopMember> members, Instant at) {
-        deleteOwned(owner, profileId);
-        OffsetDateTime grantedAt = OffsetDateTime.ofInstant(at, ZoneOffset.UTC);
-        for (CoopMember member : members) {
-            jdbc.sql("INSERT INTO coop_share (profile_id, owner_uuid, member_uuid, member_name, granted_at) "
-                            + "VALUES (:profile, :owner, :member, :name, :at)")
-                    .param("profile", profileId)
-                    .param("owner", owner)
-                    .param("member", member.uuid())
-                    .param("name", member.name())
-                    .param("at", grantedAt)
-                    .update();
-        }
+        shares.deleteByOwnerAndProfile(owner, profileId);
+        shares.saveAll(members.stream()
+                .map(m -> new CoopShareEntity(new CoopShareEntity.Key(profileId, owner, m.uuid()), m.name(), at))
+                .toList());
+        // Writes the inserts now, so a broken row fails here and not at a later, unrelated flush.
+        shares.flush();
     }
 
     @Override
     public List<CoopMember> grantedBy(UUID owner, UUID profileId) {
-        return jdbc.sql("SELECT member_uuid, member_name FROM coop_share WHERE owner_uuid = :owner "
-                        + "AND profile_id = :profile ORDER BY LOWER(member_name), member_uuid")
-                .param("owner", owner)
-                .param("profile", profileId)
-                .query((rs, n) -> new CoopMember(rs.getObject("member_uuid", UUID.class), rs.getString("member_name")))
-                .list();
+        return shares.findGrantedBy(owner, profileId).stream()
+                .map(s -> new CoopMember(s.getId().memberUuid(), s.memberName()))
+                .toList();
     }
 
     @Override
     public List<UUID> ownersSharingWith(UUID member, UUID profileId) {
-        return jdbc.sql("SELECT owner_uuid FROM coop_share WHERE member_uuid = :member AND profile_id = :profile "
-                        + "ORDER BY owner_uuid")
-                .param("member", member)
-                .param("profile", profileId)
-                .query((rs, n) -> rs.getObject("owner_uuid", UUID.class))
-                .list();
+        return shares.findOwnersSharingWith(member, profileId);
     }
 
     @Override
     public Set<UUID> profilesWithGrants(UUID player) {
-        return jdbc.sql("SELECT DISTINCT profile_id FROM coop_share WHERE owner_uuid = :player OR member_uuid = :player")
-                .param("player", player)
-                .query((rs, n) -> rs.getObject("profile_id", UUID.class))
-                .list().stream().collect(Collectors.toSet());
+        return shares.findProfilesWithGrants(player);
     }
 
     @Override
     public int deleteOwned(UUID owner) {
-        return jdbc.sql("DELETE FROM coop_share WHERE owner_uuid = :owner").param("owner", owner).update();
+        return shares.deleteByOwner(owner);
     }
 
     @Override
     public int deleteOwned(UUID owner, UUID profileId) {
-        return jdbc.sql("DELETE FROM coop_share WHERE owner_uuid = :owner AND profile_id = :profile")
-                .param("owner", owner)
-                .param("profile", profileId)
-                .update();
+        return shares.deleteByOwnerAndProfile(owner, profileId);
     }
 }
