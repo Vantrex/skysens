@@ -14,8 +14,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
  * The mod's login to the SkySens backend, shared by every feature that needs one (BI, shared player scale): Mojang's
@@ -67,6 +70,7 @@ public final class BackendAuth {
     }
 
     private final BackendClient client;
+    private final List<Consumer<Session>> loginListeners = new CopyOnWriteArrayList<>();
     private volatile @Nullable Session session;
     /**
      * {@code System.nanoTime()} until which {@link #session} is used. The lifetime is measured locally from the
@@ -79,6 +83,14 @@ public final class BackendAuth {
 
     BackendAuth(@NotNull BackendClient client) {
         this.client = client;
+    }
+
+    /**
+     * Called after every successful login, on the logging-in thread while it holds the lock: must return quickly (hand
+     * the work to another thread). Lets a feature use the fresh token for one call without logging in itself.
+     */
+    public void addLoginListener(@NotNull Consumer<Session> listener) {
+        loginListeners.add(listener);
     }
 
     /** The current token if it is still valid for this origin and account, otherwise null. */
@@ -123,6 +135,13 @@ public final class BackendAuth {
             final Session fresh = login(origin);
             refusedMessage = null;
             LOGGER.info("[SkySens] Logged in to the backend {} as {}", origin, fresh.playerName());
+            for (final Consumer<Session> listener : loginListeners) {
+                try {
+                    listener.accept(fresh);
+                } catch (RuntimeException e) {
+                    LOGGER.warn("[SkySens] Login listener failed", e);
+                }
+            }
             return fresh;
         } catch (LoginException e) {
             if (!e.isTransient()) {

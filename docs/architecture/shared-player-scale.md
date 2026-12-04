@@ -9,7 +9,7 @@ Visuals > Player scale has two new options:
 
 | Option | Key (persisted) | Default | Notes |
 |---|---|---|---|
-| Share my scale | `visualsCategory.playerScale.shareOwnScale` | on | Only shown when the backend lists the player as premium (`@ConfigShownWhen`, read when the config screen opens). Shares "Own scale" while player scaling ("Enabled") is on; turning either off clears it on the backend |
+| Share my scale | `visualsCategory.playerScale.shareOwnScale` | on | Hidden completely unless the backend said this account is premium (`@ConfigShownWhen` on `PremiumStatus`, see "Premium status" below). Shares "Own scale" while player scaling ("Enabled") is on; turning either off clears it on the backend |
 | Show shared scales of other players | `visualsCategory.playerScale.showSharedScales` | on | Everyone. Works even when player scaling is off |
 
 Precedence when rendering:
@@ -42,7 +42,7 @@ Endpoints (`ApiPaths`, DTOs in `shared/.../bi/api`):
 | GET | `/api/v1/me` | yes | `AccountDto { playerUuid, playerName, premium }` |
 | PUT | `/api/v1/me/player-scale` | yes | `{ scale }`, 204. 403 `not_premium` unless premium; 400 `invalid_request` unless 0.1 <= scale <= 3.0 (`PlayerScaleRequest.isValid`). 30 writes per player and minute |
 | DELETE | `/api/v1/me/player-scale` | yes | 204, also for non-premium players and when nothing was shared |
-| GET | `/api/v1/public/player-scales` | no | `SharedPlayerScales { scales: { uuid: scale }, premium: [uuid] }` |
+| GET | `/api/v1/public/player-scales` | no | `SharedPlayerScales { scales: { uuid: scale } }` |
 
 The public list is built by `PlayerScaleService` from one join query at most every 30 s (and right after a write
 through the API), and served from memory otherwise. It carries a strong `ETag` (hash of the content; a matching
@@ -50,9 +50,10 @@ through the API), and served from memory otherwise. It carries a strong `ETag` (
 shows within 30 s. Only premium players' scales and UUIDs are ever in it, so a modified client gains nothing: it can
 only change what it renders itself.
 
-`premium` lists all premium players so a client can tell whether its own player is premium **without logging in**.
-That way only premium players who share ever log in for this feature; everyone else only fetches the public list
-(no UUID, no Mojang handshake). Who is premium is public anyway (their scale is visible in game).
+Who is premium is **not public** (T057): the list has no `premium` field, only the scales of players who chose to
+share, and the only way to learn one's own status is the authenticated `GET /me`. Builds before T057 expect a
+`premium` list; they get none, treat it as empty and simply hide "Share my scale". The mod ignores a `premium` field
+if an older backend still sends one.
 
 ## Mod
 
@@ -67,13 +68,29 @@ That way only premium players who share ever log in for this feature; everyone e
   - **Render**: `EntityScaleFeature` calls `scaleOf(entity.getUUID())` for `OTHER_PLAYER`: one hash lookup, no
     boxing, no allocation, no network. `isActive()` is also true while "Show shared scales of other players" is on
     and the map is not empty.
-  - **Share**: on the client tick, only when the list names the own player as premium. The wanted value ("Own
+  - **Share**: on the client tick, only when `PremiumStatus` says the own player is premium (the cached answer, even a
+    stale one; a start without any cached answer shares nothing until the settings were opened once). The wanted value ("Own
     scale", clamped, or "cleared") is compared with what the backend has: at the start of the session that is the own
     entry of the first list, later the last value the backend accepted. A difference that stays unchanged for 2 s is
     sent (`PUT` or `DELETE`) on the worker thread, logging in through `BackendAuth` if needed (a 401 logs in again
     once). Errors back off 1 to 10 minutes; a 403 `not_premium` stops sharing for the session.
   - Known gap: with both options off at game start nothing is fetched, so a scale shared in an earlier session stays
     on the backend until one of them is turned on again (turning "Share my scale" off during a session clears it).
+
+## Premium status (T057)
+
+`backend/PremiumStatus` (mod) holds whether the own account is premium; it drives the "Share my scale" option, the
+sharing decision and the "Premium" badge next to the title in the SkySens settings menu.
+
+- Source: `GET /me` only (`AccountDto.premium`). Opening the settings screen calls `PremiumStatus.requestCheck()`,
+  which does nothing while the cached answer is younger than 24 h; otherwise it logs in (if no valid token) and asks
+  `/me` on the "SkySens Backend" worker. The option and the badge appear when the answer arrives.
+- Cache: in memory per session and on disk in `SimpleKeyValueRepository` under `premium.<account uuid>` (value
+  `<0|1>:<epoch ms>`), TTL 24 h. Whenever the mod logs in anyway (BI, sharing) `BackendAuth` notifies
+  `PremiumStatus`, which refreshes a stale answer with that token, so no extra login is spent.
+- At most one check in flight. After a failure (backend down, login refused) no new check for 10 minutes, however
+  often the settings are opened.
+- Faking the cached flag shows the option but gains nothing: the backend still answers 403 `not_premium`.
 
 ## Testing
 

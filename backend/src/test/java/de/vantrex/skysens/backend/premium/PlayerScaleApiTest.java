@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -90,7 +91,6 @@ class PlayerScaleApiTest extends BiApiTestSupport {
         // a write drops the cache: visible at once, without waiting for the cache lifetime
         String body = mvc.perform(get(ApiPaths.PUBLIC_PLAYER_SCALES)).andReturn().getResponse().getContentAsString();
         assertThat(json.readValue(body, SharedPlayerScales.class).scales()).containsEntry(player.toString(), 2.5f);
-        assertThat(list().premium()).contains(player.toString());
 
         share(player, "{\"scale\":0.5}").andExpect(status().isNoContent());
         assertThat(list().scales()).containsEntry(player.toString(), 0.5f);
@@ -122,10 +122,21 @@ class PlayerScaleApiTest extends BiApiTestSupport {
         share(player, "{\"scale\":1.5}").andExpect(status().isNoContent());
         assertThat(list().scales()).containsKey(player.toString());
         removePremium(player);
-        SharedPlayerScales after = list();
-        assertThat(after.scales()).doesNotContainKey(player.toString());
-        assertThat(after.premium()).doesNotContain(player.toString());
+        assertThat(list().scales()).doesNotContainKey(player.toString());
         share(player, "{\"scale\":1.5}").andExpect(status().isForbidden());
+    }
+
+    @Test
+    void publicListDoesNotRevealWhoIsPremium() throws Exception {
+        makePremium(other);
+        share(other, "{\"scale\":2.0}").andExpect(status().isNoContent());
+        mvc.perform(get(ApiPaths.PUBLIC_PLAYER_SCALES)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.scales").exists())
+                .andExpect(jsonPath("$.premium").doesNotExist());
+        // a premium player who shares nothing is not listed anywhere
+        makePremium(player);
+        mvc.perform(get(ApiPaths.PUBLIC_PLAYER_SCALES))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(player.toString()))));
     }
 
     @Test
