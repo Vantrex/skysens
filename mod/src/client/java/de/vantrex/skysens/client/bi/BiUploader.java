@@ -234,9 +234,10 @@ final class BiUploader {
             } catch (LoginException e) {
                 return failed(e.isTransient(), e.getMessage(), null);
             }
-            status.loggedInAs(session.playerName());
             LOGGER.info("[SkySens] BI: logged in to {} as {}", origin, session.playerName());
         }
+        // also when another feature (shared player scale) logged in first
+        status.loggedInAs(session.playerName());
 
         try {
             migration.runIfNeeded(session, client);

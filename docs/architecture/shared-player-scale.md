@@ -15,8 +15,8 @@ Visuals > Player scale has two new options:
 Precedence when rendering:
 
 - **Own player**: always "Own scale" (when player scaling is on), never the shared value.
-- **Other player with a shared scale** (and "Show shared scales of other players" on): the shared scale, even when player scaling is
-  off. Name tags follow the local "Scale name tags" option.
+- **Other player with a shared scale** (and "Show shared scales of other players" on): the shared scale, even when
+  player scaling is off. Name tags follow the local "Scale name tags" option.
 - **Everyone else**: the local "Other players scale" (when player scaling is on), as before.
 
 ## Backend
@@ -65,8 +65,8 @@ That way only premium players who share ever log in for this feature; everyone e
     `Object2FloatOpenHashMap<UUID>` (default `NaN`) published through a volatile field; values outside 0.1-3.0 are
     dropped. Failures are logged once per streak.
   - **Render**: `EntityScaleFeature` calls `scaleOf(entity.getUUID())` for `OTHER_PLAYER`: one hash lookup, no
-    boxing, no allocation, no network. `isActive()` is also true while "Show shared scales of other players" is on and the map is not
-    empty.
+    boxing, no allocation, no network. `isActive()` is also true while "Show shared scales of other players" is on
+    and the map is not empty.
   - **Share**: on the client tick, only when the list names the own player as premium. The wanted value ("Own
     scale", clamped, or "cleared") is compared with what the backend has: at the start of the session that is the own
     entry of the first list, later the last value the backend accepted. A difference that stays unchanged for 2 s is
