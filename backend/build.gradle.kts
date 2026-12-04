@@ -1,4 +1,4 @@
-// SkySens backend: Spring Boot server. Not published to Maven; the backend-prod branch builds its image (docs/hosting.md).
+// SkySens backend: Spring Boot server. Not published to Maven; pushes to development build its image automatically (docs/hosting.md).
 // Run locally with `sh ./gradlew :backend:bootRun` (profile "local", PostgreSQL from scripts/dev-postgres.sh).
 plugins {
     java

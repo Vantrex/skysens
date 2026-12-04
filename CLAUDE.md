@@ -81,6 +81,10 @@ reference mixins; mixins mostly loop over the feature lists in `FeatureRegistry`
 - Start every feature or fix on its own branch created from the latest `origin/development`
   (e.g. `feature/<name>`, `fix/<name>`), never from `master`.
 - Open pull requests for feature branches against `development`, not `master`.
+- **Backend deploy is automatic:** a push to `development` that changes `backend/`, `shared/` or the Gradle files runs
+  `.github/workflows/backend-image.yml` (tests, then pushes `ghcr.io/vantrex/skysens-backend:latest`), and the server
+  picks it up within minutes. Merging a backend PR is a production deploy. There is no `backend-prod` branch. See
+  [docs/hosting.md](docs/hosting.md#deploying).
 - If GitHub created no `PR build` run for a PR, start it by hand: `gh workflow run pr.yml --ref <branch>`
   (`workflow_dispatch`). The run is a check on the branch head commit, so it shows in `gh pr checks <n>`;
   `gh run list --workflow pr.yml --branch <branch>` lists it.

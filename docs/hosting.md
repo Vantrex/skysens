@@ -64,15 +64,17 @@ A change shows within 30 s; the player doesn't need to have logged in before.
 
 ## Deploying
 
-`backend-prod` is the production branch. A push to it runs `.github/workflows/backend-image.yml`, which tests and
-builds the jar and pushes `ghcr.io/vantrex/skysens-backend:latest`. On the server `skysens-update.timer` runs
-`deploy/update.sh` every 5 minutes: it pulls that image and restarts the backend if it changed. Flyway migrates the
-database at startup. Nothing in GitHub can log in to the server.
+`development` is the production source: every push to it that changes `backend/`, `shared/` or the Gradle files
+(and the workflow itself) runs `.github/workflows/backend-image.yml`. It runs `:backend:test` (incl. the PostgreSQL
+Testcontainers tests, which always run in CI), builds the jar and only then builds and pushes
+`ghcr.io/vantrex/skysens-backend:latest` and `:<commit sha>`; a failing test means no push. Runs queue in order and a
+running deploy is never cancelled. On the server `skysens-update.timer` runs `deploy/update.sh` every 5 minutes: it
+pulls that image and restarts the backend if it changed. Flyway migrates the database at startup. Nothing in GitHub
+can log in to the server.
 
-```bash
-# promote development to production
-git push origin origin/development:backend-prod
-```
+So merging a backend PR into `development` deploys it. Changes that only touch the mod don't. To rebuild and deploy
+the current `development` without a change: `gh workflow run backend-image.yml --ref development` (other refs are
+ignored). After a deploy check `https://<host>/api/status` and the dashboard.
 
 - The GHCR package must be public (GitHub → Packages → skysens-backend → Package settings), or the `skysens` user
   must `docker login ghcr.io` with a read-only token.
@@ -81,8 +83,10 @@ git push origin origin/development:backend-prod
   `backend/Dockerfile` and `backend/.dockerignore` to it (same layout), `docker build -t skysens-backend:local .`,
   and set `SKYSENS_IMAGE=skysens-backend:local` in `.env`. Leave `skysens-update.timer` disabled while that is set.
 
-Rollback: set `SKYSENS_IMAGE=ghcr.io/vantrex/skysens-backend:<commit sha>` in `.env` and `docker compose up -d`.
-A migration that already ran is not undone by that.
+Rollback: set `SKYSENS_IMAGE=ghcr.io/vantrex/skysens-backend:<commit sha>` in `.env` (a sha whose run pushed an
+image) and `docker compose up -d`; with a pinned sha the update timer pulls nothing new, so remove the line again
+once the fix is on `development` (its deploy then replaces `:latest`). Reverting the commit on `development` also
+works, it deploys the revert. A migration that already ran is not undone by either.
 
 ## Setting up a server from scratch
 
