@@ -1,0 +1,9 @@
+# systemd user unit (~/.config/systemd/user/). Enable the timer only once the registry image exists.
+[Unit]
+Description=Pull and restart the SkySens backend if its image changed
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=DOCKER_HOST=unix://%t/docker.sock
+ExecStart=%h/skysens/update.sh

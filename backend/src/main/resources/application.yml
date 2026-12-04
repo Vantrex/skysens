@@ -14,7 +14,8 @@ spring:
 server:
   port: 8080
   # The client IP for rate limits and the dev-login loopback check is the TCP peer. Forwarded headers
-  # (X-Forwarded-For, Forwarded) are not trusted in any profile; see docs/architecture/bi.md#auth.
+  # (X-Forwarded-For, Forwarded) are not trusted in any profile; see docs/architecture/bi.md#auth. Only the production
+  # stack overrides this from the environment, behind its reverse proxy: docs/hosting.md#client-ip-behind-the-proxy.
   forward-headers-strategy: none
   tomcat:
     # POST /events answers 413 above 1 MiB without reading the body. Tomcat then drains up to this much unread body

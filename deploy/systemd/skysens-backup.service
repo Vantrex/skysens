@@ -1,0 +1,9 @@
+# systemd user unit (~/.config/systemd/user/). %h is the user's home, %t its runtime dir (rootless Docker socket).
+[Unit]
+Description=SkySens database backup
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=DOCKER_HOST=unix://%t/docker.sock
+ExecStart=%h/skysens/backup.sh
