@@ -86,7 +86,9 @@ public final class BiDashboardScreen extends Screen {
 
     private DashboardTabs tab = lastTab;
     private DashboardRange range = lastRange;
-    private @Nullable String profile = lastProfile;
+    private @Nullable String profile = profileChosen ? lastProfile : null;
+    /** The current-profile default is applied at most once per opened screen. */
+    private boolean profileDefaultApplied;
     private @Nullable String member = lastMember;
 
     private @Nullable CompletableFuture<List<ProfileDto>> profiles;
@@ -398,10 +400,10 @@ public final class BiDashboardScreen extends Screen {
             return List.of();
         }
         final List<ProfileDto> list = future.join();
-        if (!profileChosen && list != null) {
-            // first time: show the profile the player is on, if the backend knows it
+        if (!profileChosen && !profileDefaultApplied && list != null) {
+            // until the player picks one themselves: show the profile they are on, if the backend knows it
             final String current = ProfileService.getInstance().getCurrentProfileId();
-            profileChosen = true;
+            profileDefaultApplied = true;
             if (current != null) {
                 for (ProfileDto dto : list) {
                     if (current.equalsIgnoreCase(dto.profileId())) {
