@@ -15,10 +15,12 @@ Dependencies: `mod` → `shared` ← `backend`. The mod and the backend never de
 
 `sh ./gradlew build` builds all three. `sh ./gradlew runClient` starts the mod's dev client with the game directory
 `run/` at the repository root (set via `runDir("../run")` in `mod/build.gradle.kts`).
-`sh ./gradlew :backend:bootRun` starts the backend on port 8080 with the `local` profile, which keeps an H2 file
-database in `backend/data/` (git-ignored; delete it to start empty). Without a profile, e.g. in the backend's tests,
-H2 runs in memory; the `prod` profile uses PostgreSQL from environment variables. Flyway owns the schema
-(`backend/src/main/resources/db/migration/`). `GET /api/status` and `/actuator/health` show that it is up. Backend
+`sh ./gradlew :backend:bootRun` starts the backend on port 8080 with the `local` profile, which uses PostgreSQL in
+Docker from `scripts/dev-postgres.sh` (localhost:5432). The backend's tests run against a Testcontainers PostgreSQL,
+the `prod` profile against PostgreSQL from environment variables. Flyway owns the schema
+(`backend/src/main/resources/db/migration/`); data access is Spring Data JPA plus native SQL where needed. The
+backend's code is one hexagon (domain, application ports and services, adapters) per feature, checked by an ArchUnit
+test: see [backend.md](backend.md). `GET /api/status` and `/actuator/health` show that it is up. Backend
 configuration (JWT secret, public origin, dev login) is in [testing.md](../testing.md#backend-configuration); the
 BI API and auth design in [bi.md](bi.md).
 

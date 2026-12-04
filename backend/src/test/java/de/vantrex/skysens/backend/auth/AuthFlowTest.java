@@ -23,7 +23,12 @@ import com.nimbusds.jwt.PlainJWT;
 import com.nimbusds.jwt.SignedJWT;
 import de.vantrex.skysens.backend.MutableClock;
 import de.vantrex.skysens.backend.TestClockConfig;
-import de.vantrex.skysens.backend.player.PlayerRepository;
+import de.vantrex.skysens.backend.auth.application.port.out.SessionServer;
+import de.vantrex.skysens.backend.auth.application.port.out.SessionServerException;
+import de.vantrex.skysens.backend.auth.application.port.out.TokenService;
+import de.vantrex.skysens.backend.auth.domain.MojangProfile;
+import de.vantrex.skysens.backend.player.application.port.out.PlayerRepository;
+import de.vantrex.skysens.backend.player.domain.Player;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import de.vantrex.skysens.shared.bi.auth.JoinHash;
@@ -65,7 +70,7 @@ class AuthFlowTest {
     @Autowired
     TokenService tokens;
     @MockitoBean
-    MojangSessionClient sessionServer;
+    SessionServer sessionServer;
 
     private String ip;
 
@@ -147,7 +152,7 @@ class AuthFlowTest {
         assertThat(jwt.getJWTClaimsSet().getStringClaim("name")).isEqualTo("Notch");
         assertThat(jwt.getJWTClaimsSet().getExpirationTime().getTime()).isEqualTo(expiresAt);
 
-        assertThat(players.find(uuid)).get().extracting(PlayerRepository.Player::name).isEqualTo("Notch");
+        assertThat(players.find(uuid)).get().extracting(Player::name).isEqualTo("Notch");
 
         // The token passes the filter: an unknown path under /api/v1 then is a 404, not a 401.
         mvc.perform(from(get(ApiPaths.V1 + "/nothing-here"), ip).header("Authorization", "Bearer " + token))

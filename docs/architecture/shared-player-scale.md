@@ -77,6 +77,7 @@ That way only premium players who share ever log in for this feature; everyone e
 
 ## Testing
 
-The dev client's offline account can be made premium in the local backend's H2 database (offline UUID =
-`UUID.nameUUIDFromBytes("OfflinePlayer:" + name)`). The dev client sees no other real players, so the render on
+The dev client's offline account can be made premium in the local backend's database (offline UUID =
+`UUID.nameUUIDFromBytes("OfflinePlayer:" + name)`), e.g. in `sh scripts/dev-postgres.sh psql`:
+`INSERT INTO premium_player VALUES ('<uuid>', now());`. The dev client sees no other real players, so the render on
 other players is checked in game with a release jar.

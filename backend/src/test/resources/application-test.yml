@@ -1,4 +1,11 @@
-# Tests run the default profile (in-memory H2) plus this. Test-only secret, not used anywhere else.
+# Tests run the default profile plus this: PostgreSQL 17 (the version production runs) in a Docker container that
+# Testcontainers starts once per test JVM (TC_DAEMON keeps it for every Spring context) and removes afterwards.
+# Test-only secret, not used anywhere else.
+spring:
+  datasource:
+    url: jdbc:tc:postgresql:17:///skysens?TC_DAEMON=true
+    driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+
 skysens:
   auth:
     public-origin: http://localhost:8080

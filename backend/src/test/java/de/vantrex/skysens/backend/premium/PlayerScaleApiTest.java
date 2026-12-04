@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.vantrex.skysens.backend.BiApiTestSupport;
+import de.vantrex.skysens.backend.premium.application.service.PlayerScaleService;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import de.vantrex.skysens.shared.bi.api.SharedPlayerScales;

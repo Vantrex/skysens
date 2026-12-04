@@ -7,9 +7,12 @@
 #server:
 #  port: 8080
 
+# PostgreSQL from scripts/dev-postgres.sh by default. Another database (or port) goes here:
 #spring:
 #  datasource:
-#    url: jdbc:h2:file:./data/skysens;AUTO_SERVER=FALSE;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+#    url: jdbc:postgresql://localhost:5432/skysens
+#    username: skysens
+#    password: skysens
 
 #skysens:
 #  auth:

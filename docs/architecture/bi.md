@@ -86,8 +86,8 @@ write its own events. The batch carries `schemaVersion` (starts at `1`) once for
 | `MARK` | Something happened, no measure: level-up, mayor change, co-op member joined, death | `COUNT(*)`, listed in timelines |
 
 The backend aggregates only on typed columns (`type`, `kind`, `key`, `island`, `source`, `amount`, `coins`,
-`duration_ms`, `occurred_at`, `profile_id`, `player_uuid`). It never parses `attributes` in SQL, because JSON
-functions differ between H2 and PostgreSQL; they are stored as text and returned for display. The one exception is a
+`duration_ms`, `occurred_at`, `profile_id`, `player_uuid`). It never parses `attributes` in SQL (the column is
+`TEXT`, not `JSONB`, from the time the schema also had to run on H2); they are stored as text and returned for display. The one exception is a
 filter, never a grouping: `attr=<name>:<value>` keeps the events whose stored attribute text contains the exact pair
 `"name":"value"` (a portable `LIKE ... ESCAPE '!'`; names `[A-Za-z][A-Za-z0-9_]{0,63}`, values
 `[A-Za-z0-9 _.:;,+-]{1,128}`, so no character needs JSON escaping). The Trackers tab uses it for per-key views of
@@ -299,12 +299,11 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 
 - The primary key of an event is `(player_uuid, event_id)`. Re-sending a batch (lost response, retry after a crash)
   inserts nothing twice; repeats are counted as `duplicates`, and the client treats them as delivered.
-- Insert statement: `INSERT ... ON CONFLICT DO NOTHING`, **without** a conflict target. Checked in T006
-  (`EventRepositoryTest`): H2 2.5 in `MODE=PostgreSQL` doesn't parse the form with a target
-  (`ON CONFLICT (player_uuid, event_id)`), but runs the target-less form and returns update count 1 for a new row and
-  0 for an existing one, like PostgreSQL. The primary key is the table's only unique constraint, so both mean the same.
-  It is preferred over `MERGE` because it is safe against concurrent inserts on PostgreSQL. Events are inserted one
-  statement per event (not a JDBC batch) so the per-row count gives `duplicates`.
+- Insert statement: `INSERT ... ON CONFLICT (player_uuid, event_id) DO NOTHING` (native SQL; JPA has no
+  insert-if-absent, see [backend.md](backend.md#persistence)). It returns update count 1 for a new row and 0 for an
+  existing one (`EventPersistenceAdapterTest`). It is preferred over `MERGE` because it is safe against concurrent
+  inserts on PostgreSQL. Events are inserted one statement per event (not a JDBC batch) so the per-row count gives
+  `duplicates`.
 - Validation is per event (`EventValidator` in shared, also used by the mod before queueing): an invalid event is
   listed in `rejected` with its batch `index` and a reason code (`RejectReasons`) and the rest of the batch is
   stored. The client drops rejected events (logged once; retrying won't fix them). A batch over 500 events or 1 MiB is
@@ -317,27 +316,24 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 
 ## Database
 
-Decided: H2 file database locally, PostgreSQL in production, Flyway migrations that work on both.
+Decided: PostgreSQL everywhere, Flyway owns the schema (T055; until then the local profile and the tests used H2 in
+`MODE=PostgreSQL`, which is why `V1`..`V3` stick to a common SQL subset and `attributes` is `TEXT`).
 
-- Spring Boot profiles (as set up by T003): `local`, used by `sh ./gradlew :backend:bootRun` (H2 file database
-  `backend/data/skysens`, port 8080; T004/T006 add `MODE=PostgreSQL` and the dev login), the default profile (in-memory
-  H2, used by tests) and `prod` (PostgreSQL from environment variables, added by T004). No Docker.
-- Flyway scripts in `backend/src/main/resources/db/migration/` in the common SQL subset. Where a type really differs,
-  use `spring.flyway.locations=classpath:db/migration/common,classpath:db/migration/{vendor}`, which Spring Boot
-  resolves to `h2`/`postgresql`. Prefer the common subset; `TEXT`, `BIGINT`, `DOUBLE PRECISION`, `VARCHAR`,
-  `BOOLEAN`, `UUID` and `TIMESTAMP WITH TIME ZONE` exist in both. No `JSONB` (H2 has no equivalent with the same
-  operators); `attributes` is `TEXT`.
+- Spring Boot profiles: `local`, used by `sh ./gradlew :backend:bootRun` (PostgreSQL 17 in Docker from
+  `scripts/dev-postgres.sh` on localhost:5432, port 8080, dev login), `test` (a Testcontainers PostgreSQL 17, used by
+  the tests) and `prod` (PostgreSQL from environment variables).
+- Flyway scripts in `backend/src/main/resources/db/migration/`. Never change an applied one; add `V4__...` and so on.
+  New migrations may use PostgreSQL-only SQL.
 - Local dev data and `DELETE /me/data` (T030). `DELETE /me/data` is one transaction with one `DELETE FROM event ...`;
   its `deletedEvents` is that statement's row count, so a count larger than expected means the rows were there. Seeding
   the same data twice with fresh `eventId`s doubles it (ingest only dedupes on `(player_uuid, event_id)`); delete
-  `backend/data/` or the account's data before re-seeding. A committed delete survives killing the backend process (checked
-  with seed, delete, kill, restart): H2's MVStore only loses recent commits on an OS crash or power loss, because its
-  default write delay is 500 ms. The local URL keeps that default; add `;WRITE_DELAY=0` if that ever matters locally.
-  PostgreSQL commits are durable (WAL, synchronous commit) when the transaction returns. On the mod side nothing can
-  re-upload deleted data: the delete runs on the uploader thread between two batches and purges the account's queue
-  before the next upload.
-- Data access with Spring JDBC (`JdbcClient`) and plain SQL, so it is obvious which statements must stay portable. No
-  JPA schema generation; Flyway owns the schema.
+  the account's data (or the dev database: `sh scripts/dev-postgres.sh reset`) before re-seeding. PostgreSQL commits
+  are durable (WAL, synchronous commit) when the transaction returns, so a committed delete survives killing the
+  backend. On the mod side nothing can re-upload deleted data: the delete runs on the uploader thread between two
+  batches and purges the account's queue before the next upload.
+- Data access with Spring Data JPA (JPQL), native SQL only for the upserts, the idempotent insert and the time-bucket
+  and window-function aggregates; Hibernate only validates the schema (`ddl-auto: validate`). The code layout and the
+  list of native statements are in [backend.md](backend.md#persistence).
 
 ```sql
 -- V1__players_and_events.sql (common)

@@ -1,7 +1,9 @@
 # Gradle
 .gradle/
 build/
-out/
+# IDE output at the root and in modules only: a bare out/ would also hide the backend's port/out and adapter/out packages
+/out/
+/*/out/
 bin/
 
 # IntelliJ IDEA
@@ -31,7 +33,7 @@ install.sh
 fabric_*.json
 fabric_meta_*.json
 
-# Backend local H2 database (profile "local")
+# Backend local data (profile "local"): data/jwt-secret, and the H2 database of builds before PostgreSQL
 backend/data/
 
 # Mod test-run logs

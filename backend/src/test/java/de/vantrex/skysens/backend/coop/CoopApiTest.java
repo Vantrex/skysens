@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.vantrex.skysens.backend.BiApiTestSupport;
+import de.vantrex.skysens.backend.coop.application.port.out.NameLookup;
+import de.vantrex.skysens.backend.coop.domain.CoopMember;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import de.vantrex.skysens.shared.bi.api.BreakdownResponse;
@@ -54,14 +56,14 @@ class CoopApiTest extends BiApiTestSupport {
 
     @BeforeEach
     void namesResolveToTheTestPlayers() {
-        Map<String, CoopShareRepository.Member> known = Map.of(
-                nameOf(owner).toLowerCase(), new CoopShareRepository.Member(owner, nameOf(owner)),
-                nameOf(member).toLowerCase(), new CoopShareRepository.Member(member, nameOf(member)),
-                nameOf(outsider).toLowerCase(), new CoopShareRepository.Member(outsider, nameOf(outsider)));
+        Map<String, CoopMember> known = Map.of(
+                nameOf(owner).toLowerCase(), new CoopMember(owner, nameOf(owner)),
+                nameOf(member).toLowerCase(), new CoopMember(member, nameOf(member)),
+                nameOf(outsider).toLowerCase(), new CoopMember(outsider, nameOf(outsider)));
         when(names.resolve(any())).thenAnswer(call -> {
-            Map<String, CoopShareRepository.Member> result = new LinkedHashMap<>();
+            Map<String, CoopMember> result = new LinkedHashMap<>();
             for (String name : call.<Collection<String>>getArgument(0)) {
-                CoopShareRepository.Member found = known.get(name.toLowerCase());
+                CoopMember found = known.get(name.toLowerCase());
                 if (found != null) {
                     result.put(name, found);
                 }
@@ -105,6 +107,29 @@ class CoopApiTest extends BiApiTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, bearer(member)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(ApiErrorCodes.FORBIDDEN));
+    }
+
+    @Test
+    void forbiddenMemberIsCheckedBeforeTypesLimitAndCursor() throws Exception {
+        // The access decision answers 403 before the other parameters' 400, as the API always did.
+        String forbidden = "?profile=" + profile + "&member=" + owner;
+        // On their own, these values are a 400.
+        mvc.perform(get(ApiPaths.STATS_TOTALS + "?types=%21").header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(ApiPaths.EVENTS + "?limit=0").header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(ApiPaths.STATS_TOTALS + forbidden + "&types=%21")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(ApiErrorCodes.FORBIDDEN));
+        mvc.perform(get(ApiPaths.EVENTS + forbidden + "&types=%21&limit=0&cursor=nonsense")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(ApiErrorCodes.FORBIDDEN));
+        // Malformed scope values before member are still a 400.
+        mvc.perform(get(ApiPaths.EVENTS + forbidden + "&from=yesterday")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

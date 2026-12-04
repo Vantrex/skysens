@@ -1,0 +1,28 @@
+package de.vantrex.skysens.backend.auth.domain;
+
+import de.vantrex.skysens.backend.common.error.ApiException;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+/** Minecraft username rules. */
+public final class Usernames {
+
+    private static final Pattern VALID = Pattern.compile("[A-Za-z0-9_]{1,16}");
+
+    private Usernames() {
+    }
+
+    /** Returns the username unchanged, or throws 400 if it can't be a Minecraft username. */
+    public static String requireValid(String username) {
+        if (username == null || !VALID.matcher(username).matches()) {
+            throw ApiException.invalid("username must be 1-16 characters of A-Z, a-z, 0-9 and _");
+        }
+        return username;
+    }
+
+    /** The UUID Minecraft gives an offline-mode player with this name (what the dev client uses). */
+    public static UUID offlineUuid(String username) {
+        return UUID.nameUUIDFromBytes(("OfflinePlayer:" + username).getBytes(StandardCharsets.UTF_8));
+    }
+}

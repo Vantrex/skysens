@@ -1,5 +1,5 @@
 // SkySens backend: Spring Boot server. Not published to Maven; the backend-prod branch builds its image (docs/hosting.md).
-// Run locally with `sh ./gradlew :backend:bootRun` (profile "local", H2 file database in backend/data/).
+// Run locally with `sh ./gradlew :backend:bootRun` (profile "local", PostgreSQL from scripts/dev-postgres.sh).
 plugins {
     java
     id("org.springframework.boot") version "4.2.0"
@@ -21,23 +21,39 @@ java {
 dependencies {
     implementation(project(":shared"))
     implementation("org.springframework.boot:spring-boot-starter-web")
-    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    // Spring Data JPA (Hibernate) with JPQL; native SQL through JdbcClient where JPQL can't (upserts, aggregates).
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     // JWT signing/verification (HS256). Not managed by the Spring Boot BOM, so the version is pinned here.
     implementation("com.nimbusds:nimbus-jose-jwt:10.9.1")
-    runtimeOnly("com.h2database:h2")
-    // prod profile: PostgreSQL. Flyway needs its PostgreSQL module since Flyway 10.
+    // PostgreSQL in every profile. Flyway needs its PostgreSQL module since Flyway 10.
     runtimeOnly("org.postgresql:postgresql")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    // Tests run against PostgreSQL in Docker (jdbc:tc: URL in application-test.yml). Versions from the Boot BOM.
+    testImplementation("org.testcontainers:testcontainers-postgresql")
+    // Layering rules of the hexagonal packages (ArchitectureTest). Not managed by the Spring Boot BOM.
+    testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 tasks.test {
     useJUnitPlatform()
+    // One summary line, so a build log shows whether the database tests ran or were skipped (no Docker).
+    addTestListener(object : TestListener {
+        override fun beforeSuite(suite: TestDescriptor) {}
+        override fun beforeTest(testDescriptor: TestDescriptor) {}
+        override fun afterTest(testDescriptor: TestDescriptor, result: TestResult) {}
+        override fun afterSuite(suite: TestDescriptor, result: TestResult) {
+            if (suite.parent == null) {
+                println("Backend tests: ${result.testCount} run, ${result.skippedTestCount} skipped, " +
+                        "${result.failedTestCount} failed")
+            }
+        }
+    })
 }
 
 tasks.bootRun {
