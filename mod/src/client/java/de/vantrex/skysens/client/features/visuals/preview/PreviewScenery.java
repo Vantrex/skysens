@@ -9,8 +9,8 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Minecraft-looking backdrop of the previews (T067): sky, sun, a strip of clouds and a row of grass blocks. Plain 2D
- * GUI drawing. The sun, cloud and grass textures come from the active resource packs through the texture manager, so
+ * Sky backdrop of the held item preview without a world (T067): sky, sun and a strip of clouds. Plain 2D GUI
+ * drawing. The sun and cloud textures come from the active resource packs through the texture manager, so
  * they follow a pack change (resource reload). In a world the sky gradient and the cloud tint are the level's current
  * sky, fog and cloud colours at the player (time of day, biome); without a world the default day colours.
  * Coordinates are the config screen's virtual units.
@@ -20,9 +20,6 @@ final class PreviewScenery {
     /** Default daytime sky (no world): deeper blue at the top, lighter towards the horizon. */
     private static final int SKY_TOP = 0xFF78A7FF;
     private static final int SKY_HORIZON = 0xFFC4DBFF;
-    /** The grass block's side texture (16x16, grass already coloured). */
-    private static final Identifier GRASS_SIDE = Identifier.withDefaultNamespace("textures/block/grass_block_side.png");
-    private static final int TEXTURE_SIZE = 16;
     /** The sun: opaque on black, drawn additively like the game's sky does. */
     private static final Identifier SUN = Identifier.withDefaultNamespace("textures/environment/celestial/sun.png");
     private static final int SUN_TEXTURE_SIZE = 32;
@@ -71,25 +68,4 @@ final class PreviewScenery {
         }
     }
 
-    /**
-     * A row of grass blocks whose top edge is {@code floorY}, cut off at {@code bottom}.
-     *
-     * @param blockSize edge length of one block, in virtual units (float, so the row stays in step with the models)
-     */
-    static void grassRow(GuiGraphicsExtractor g, int x, int width, float floorY, int bottom, float blockSize) {
-        if (blockSize < 1f || floorY >= bottom) {
-            return;
-        }
-        g.enableScissor(x, Math.round(floorY), x + width, bottom);
-        int top = Math.round(floorY);
-        int count = (int) Math.ceil(width / blockSize);
-        for (int i = 0; i < count; i++) {
-            int bx = x + Math.round(i * blockSize);
-            int bw = x + Math.round((i + 1) * blockSize) - bx;
-            int bh = Math.max(1, Math.round(blockSize));
-            g.blit(RenderPipelines.GUI_TEXTURED, GRASS_SIDE, bx, top, 0f, 0f, bw, bh, TEXTURE_SIZE, TEXTURE_SIZE,
-                    TEXTURE_SIZE, TEXTURE_SIZE);
-        }
-        g.disableScissor();
-    }
 }

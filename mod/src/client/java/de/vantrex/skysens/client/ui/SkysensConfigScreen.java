@@ -1395,6 +1395,9 @@ public class SkysensConfigScreen extends Screen {
             return true;
         }
         if (RenderUtil.inside(mx, my, vx, vy, vw, vh)) {
+            if (previewPanel.mouseScrolled(mx, my, scrollY)) {
+                return true;
+            }
             for (OptionWidget w : currentWidgets()) {
                 if (w.isHovered(mx, my) && w.mouseScrolled(mx, my, scrollY)) {
                     return true;

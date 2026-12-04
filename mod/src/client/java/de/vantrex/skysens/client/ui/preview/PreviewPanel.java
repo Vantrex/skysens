@@ -187,6 +187,11 @@ public final class PreviewPanel {
         return dragging && preview != null && preview.mouseDragged(mx, my, button, dx, dy);
     }
 
+    /** Mouse wheel over the panel, offered to the preview first (e.g. zoom). */
+    public boolean mouseScrolled(double mx, double my, double scrollY) {
+        return contains(mx, my) && preview.mouseScrolled(mx, my, scrollY);
+    }
+
     public void mouseReleased(double mx, double my, int button) {
         if (dragging && preview != null) {
             preview.mouseReleased(mx, my, button);
