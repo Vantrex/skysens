@@ -11,6 +11,7 @@
     "MouseMixin",
     "KeyboardHandlerMixin",
     "ClientPlayNetworkMixin",
+    "ServerCommandTreeMixin",
     "EntityRenderStateMixin",
     "EntityRenderDispatcherMixin",
     "EntityRendererMixin",
