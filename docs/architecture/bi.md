@@ -424,6 +424,7 @@ One pipeline turns every way Hypixel reports a drop into exactly one drop event.
 | `DropMemory` (pure) | Chat drops of the last 60 s, used up by the sack entries of the same item id |
 | `SackDropResolver` (pure) | Which added items of a summary are new drops (compaction rule below) |
 | `skyblock/recipe/CompactionRecipes` (pure), `CompactionRecipeService` | The recipes "n of one item -> 1 item" from the NEU item repo, see [Compaction recipes](skyblock-and-integrations.md#compaction-recipes) |
+| `skyblock/compactor/CompactorTracker`, `CompactorMenu` (pure), `CompactorSettings` (pure) | The player's compactor settings read from the open compactor menu, see [Compactor settings](skyblock-and-integrations.md#compactor-settings) |
 | `DropValues` | Prices (books and runes by id, the rest by name) |
 
 Consumers listen to `ItemDropEvent` (drops, `windowMs`, `activity`, the parsed chat line or null) and never read drop
@@ -466,8 +467,16 @@ Signals and which one wins:
      exactly removed / ratio units are compaction output.
   3. **Otherwise**: removed / 4 units, and at most 2x the removed value when prices are known.
 
-  Anything above that is a drop. Only the summary counts (added and removed amounts): the compactor settings (the 25 % threshold is a
-  player toggle per compactor, compaction can be off) only decide when and how much is removed.
+  Anything above that is a drop.
+
+  **Compactor settings** (T044, [Compactor settings](skyblock-and-integrations.md#compactor-settings)): when the
+  player has opened the compactor menu, `CompactorTracker` knows per profile which outputs are switched on. An output
+  switched off is never compaction output (all of it is a drop, e.g. a real Enchanted Ancient Claw drop while claws
+  are withdrawn), unless the summary removes a multiple of its recipe input: then the setting may be stale and that
+  one summary uses the three steps above (debug line "Drops: compactor menu said ..."; the setting is kept, a toggle
+  always happens in the menu, which is read again). Switched on or not read: the three steps. The recipes from the
+  menu lore (Hypixel's own) replace the NEU ones for their output. The 25 % threshold is stored but not used: it only
+  decides when and how much is compacted, and that amount is the removal.
 - **SBO shows less.** SBO (0.8.0) reads only summaries of the form "[Sacks] +N items. (Last Ns.)"; its pattern skips
   every summary with a removal ("+N items, -M items."), which since 0.27.3 is every summary with a compaction. In
   the user's Diana logs (2026-12-02) that left out 55 % of the Ancient Claws and Enchanted Gold and about 75 % of

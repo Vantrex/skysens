@@ -9,7 +9,10 @@ import de.vantrex.skysens.client.skyblock.garden.CropFeverState;
 import de.vantrex.skysens.client.skyblock.event.SackSummaryEvent;
 import de.vantrex.skysens.client.skyblock.price.ItemPriceService;
 import de.vantrex.skysens.client.skyblock.profit.ProfitService;
+import de.vantrex.skysens.client.skyblock.compactor.CompactorSettings;
+import de.vantrex.skysens.client.skyblock.compactor.CompactorTracker;
 import de.vantrex.skysens.client.skyblock.recipe.CompactionRecipeService;
+import de.vantrex.skysens.client.skyblock.recipe.CompactionRecipes;
 import de.vantrex.skysens.client.skyblock.sack.SackItem;
 import de.vantrex.skysens.client.util.ClientUtil;
 import lombok.Getter;
@@ -20,6 +23,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import java.util.OptionalDouble;
 
@@ -145,8 +149,16 @@ public final class DropService implements RawGameMessageListeningFeature, AfterT
             return;
         }
         final List<ItemDrop> drops = new ArrayList<>();
+        // the compactor menu's settings and recipes (read when the player opens it) over the NEU recipes
+        final CompactorSettings compactor = CompactorTracker.getInstance().settings();
+        final CompactionRecipes recipes = compactor.applyTo(CompactionRecipeService.getInstance().getRecipes());
+        final Set<String> stale = SackDropResolver.contradictedSettings(unreported, event.getRemoved(), recipes, compactor);
+        if (!stale.isEmpty()) {
+            ClientUtil.sendDebug("Drops: compactor menu said " + stale + " are not compacted, but the summary compacted them; "
+                    + "setting not used for this summary");
+        }
         for (final SackDropResolver.SackDrop sackDrop : SackDropResolver.resolve(unreported, event.getRemoved(), DropValues::unitPrice,
-                CompactionRecipeService.getInstance().getRecipes())) {
+                recipes, compactor)) {
             final OptionalDouble value = DropValues.value(sackDrop.name(), sackDrop.amount());
             drops.add(new ItemDrop(DropItemIds.id(sackDrop.name()), sackDrop.name(), sackDrop.amount(),
                     value.isPresent() ? value.getAsDouble() : null, DropSignal.SACK, null, null));

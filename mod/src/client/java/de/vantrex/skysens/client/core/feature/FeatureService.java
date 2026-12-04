@@ -108,6 +108,7 @@ public class FeatureService {
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.server.TransferCooldownTracker.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.pet.PetTracker.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.crimson.CrimsonTracker.getInstance());
+        this.featureRegistry.register(de.vantrex.skysens.client.skyblock.compactor.CompactorTracker.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.dungeon.DungeonClassTracker.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.diana.DianaTracker.getInstance());
         this.featureRegistry.register(de.vantrex.skysens.client.features.diana.DianaTrackerFeature.getInstance());

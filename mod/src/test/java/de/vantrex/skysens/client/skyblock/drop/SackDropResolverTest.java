@@ -1,5 +1,7 @@
 package de.vantrex.skysens.client.skyblock.drop;
 
+import de.vantrex.skysens.client.skyblock.compactor.CompactorMenu;
+import de.vantrex.skysens.client.skyblock.compactor.CompactorSettings;
 import de.vantrex.skysens.client.skyblock.drop.SackDropResolver.SackDrop;
 import de.vantrex.skysens.client.skyblock.recipe.CompactionRecipes;
 import de.vantrex.skysens.client.skyblock.sack.SackItem;
@@ -8,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.Set;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -331,4 +334,66 @@ class SackDropResolverTest {
         assertFalse(SackDropResolver.related("Mithril", "Titanium"));
     }
 
+
+    // --- compactor settings read from the menu (T044) ---
+
+    private static final CompactionRecipes CLAW_RECIPE = CompactionRecipes.of(
+            List.of(new CompactionRecipes.Recipe("Enchanted Ancient Claw", "Ancient Claw", 160)));
+
+    private static CompactorSettings clawCompaction(CompactorMenu.State state) {
+        return CompactorSettings.fromStates(Map.of("Enchanted Ancient Claw", state), List.of());
+    }
+
+    @Test
+    void switchedOffOutputIsAlwaysADrop() {
+        // 100 claws withdrawn (no multiple of 160), 1 Enchanted Ancient Claw dropped: without the setting the cap
+        // makes it compaction output, with compaction switched off it is a drop
+        final List<SackItem> added = List.of(item(1, "Enchanted Ancient Claw", "Events Sack"), item(30, "Ancient Claw", "Events Sack"));
+        final List<SackItem> removed = List.of(item(100, "Ancient Claw", "Events Sack"));
+        assertEquals(List.of(new SackDrop("Ancient Claw", 30)), SackDropResolver.resolve(added, removed, NO_PRICES, CompactionRecipes.EMPTY));
+        assertEquals(List.of(new SackDrop("Enchanted Ancient Claw", 1), new SackDrop("Ancient Claw", 30)),
+                SackDropResolver.resolve(added, removed, NO_PRICES, CLAW_RECIPE, clawCompaction(CompactorMenu.State.DISABLED)));
+        assertTrue(SackDropResolver.contradictedSettings(added, removed, CLAW_RECIPE, clawCompaction(CompactorMenu.State.DISABLED)).isEmpty());
+    }
+
+    @Test
+    void switchedOffWithoutRecipeTrustsTheSetting() {
+        final List<SackItem> added = List.of(item(1, "Enchanted Ancient Claw", "Events Sack"));
+        final List<SackItem> removed = List.of(item(100, "Ancient Claw", "Events Sack"));
+        assertEquals(List.of(new SackDrop("Enchanted Ancient Claw", 1)),
+                SackDropResolver.resolve(added, removed, NO_PRICES, CompactionRecipes.EMPTY, clawCompaction(CompactorMenu.State.DISABLED)));
+    }
+
+    @Test
+    void switchedOffButWholeRecipesRemovedIgnoresTheSetting() {
+        // the menu said off, the summary compacts 160 claws into 1: the setting may be stale, the recipe rules apply
+        final List<SackItem> added = List.of(item(74, "Ancient Claw", "Events Sack"), item(1, "Enchanted Ancient Claw", "Events Sack"));
+        final List<SackItem> removed = List.of(item(160, "Ancient Claw", "Events Sack"));
+        final CompactorSettings off = clawCompaction(CompactorMenu.State.DISABLED);
+        assertEquals(List.of(new SackDrop("Ancient Claw", 74)), SackDropResolver.resolve(added, removed, NO_PRICES, CLAW_RECIPE, off));
+        assertEquals(Set.of("Enchanted Ancient Claw"), SackDropResolver.contradictedSettings(added, removed, CLAW_RECIPE, off));
+    }
+
+    @Test
+    void switchedOnOrUnknownIsTheRecipeLogic() {
+        final List<SackItem> added = List.of(item(74, "Ancient Claw", "Events Sack"), item(5, "Enchanted Ancient Claw", "Events Sack"));
+        final List<SackItem> removed = List.of(item(160, "Ancient Claw", "Events Sack"));
+        final List<SackDrop> expected = List.of(new SackDrop("Ancient Claw", 74), new SackDrop("Enchanted Ancient Claw", 4));
+        assertEquals(expected, SackDropResolver.resolve(added, removed, NO_PRICES, CLAW_RECIPE, clawCompaction(CompactorMenu.State.ENABLED)));
+        assertEquals(expected, SackDropResolver.resolve(added, removed, NO_PRICES, CLAW_RECIPE, CompactorSettings.UNKNOWN));
+        assertEquals(expected, SackDropResolver.resolve(added, removed, NO_PRICES, CLAW_RECIPE));
+    }
+
+    @Test
+    void loreRecipeOverridesTheNeuRecipe() {
+        // a (made-up) wrong NEU amount of 80 would make 320 claws 4 outputs; the menu lore says 160
+        final CompactionRecipes neu = CompactionRecipes.of(List.of(new CompactionRecipes.Recipe("Enchanted Ancient Claw", "Ancient Claw", 80)));
+        final CompactorSettings lore = CompactorSettings.fromStates(Map.of(),
+                List.of(new CompactionRecipes.Recipe("Enchanted Ancient Claw", "Ancient Claw", 160)));
+        final List<SackItem> added = List.of(item(5, "Enchanted Ancient Claw", "Events Sack"));
+        final List<SackItem> removed = List.of(item(320, "Ancient Claw", "Events Sack"));
+        assertEquals(List.of(new SackDrop("Enchanted Ancient Claw", 1)), SackDropResolver.resolve(added, removed, NO_PRICES, neu));
+        assertEquals(List.of(new SackDrop("Enchanted Ancient Claw", 3)),
+                SackDropResolver.resolve(added, removed, NO_PRICES, lore.applyTo(neu), lore));
+    }
 }

@@ -40,6 +40,7 @@ public final class RepositoryRegistry {
     public static de.vantrex.skysens.client.skyblock.dungeon.DungeonClassRepository DUNGEON_CLASS_REPOSITORY;
     public static MacroRepository MACRO_REPOSITORY;
     public static de.vantrex.skysens.client.skyblock.server.TransferCooldownRepository TRANSFER_COOLDOWN_REPOSITORY;
+    public static de.vantrex.skysens.client.skyblock.compactor.CompactorRepository COMPACTOR_REPOSITORY;
 
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(RepositoryRegistry.class);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -62,6 +63,7 @@ public final class RepositoryRegistry {
         DUNGEON_CLASS_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.dungeon.DungeonClassRepository.class);
         MACRO_REPOSITORY = loadRepository(MacroRepository.class);
         TRANSFER_COOLDOWN_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.server.TransferCooldownRepository.class);
+        COMPACTOR_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.compactor.CompactorRepository.class);
     }
 
     /** Re-reads MacroRepository.json from disk, discarding the in-memory state. */
@@ -122,6 +124,7 @@ public final class RepositoryRegistry {
         saveRepository(DUNGEON_CLASS_REPOSITORY);
         saveRepository(MACRO_REPOSITORY);
         saveRepository(TRANSFER_COOLDOWN_REPOSITORY);
+        saveRepository(COMPACTOR_REPOSITORY);
     }
 
     public static void saveRepository(Object repository) {

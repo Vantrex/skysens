@@ -1,11 +1,14 @@
 package de.vantrex.skysens.client.skyblock.drop;
 
+import de.vantrex.skysens.client.skyblock.compactor.CompactorMenu;
+import de.vantrex.skysens.client.skyblock.compactor.CompactorSettings;
 import de.vantrex.skysens.client.skyblock.recipe.CompactionRecipes;
 import de.vantrex.skysens.client.skyblock.sack.SackItem;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -43,9 +46,15 @@ import java.util.function.Function;
  *     {@value #MIN_COMPACTION_RATIO} units, and when prices are known at most {@value #VALUE_TOLERANCE} x the removed
  *     value. Anything above that cap is a drop.</li>
  * </ul>
- * Only what the summary lists is used: the added and the removed amounts. How full the sack is and the player's
- * compactor settings (the 25% threshold can be switched off per compactor, compaction can be off altogether) play no
- * role: they decide when and how much is compacted, and that amount is the removal.
+ * The player's compactor settings, when read from the compactor menu ({@link CompactorSettings}): an output that is
+ * switched off there is never compaction output, all of it is a drop, unless the summary removes whole recipes of its
+ * input (a multiple of the recipe amount): then the setting may be stale (changed elsewhere) and that summary uses the
+ * rules above ({@link #contradictedSettings}). An output switched on, or not read, uses the rules above. The recipes
+ * from the menu lore replace the NEU ones for their output (see {@link CompactorSettings#applyTo}).
+ *
+ * <p>Otherwise only what the summary lists is used: the added and the removed amounts. How full the sack is and the
+ * 25% threshold (switchable per compactor) play no role: they decide when and how much is compacted, and that amount is
+ * the removal.
  *
  * <p>Chat drops are subtracted from the added items before this runs (see {@code DropService}).
  */
@@ -103,16 +112,64 @@ public final class SackDropResolver {
     public static @NotNull List<SackDrop> resolve(@NotNull List<SackItem> added, @NotNull List<SackItem> removed,
                                                   @NotNull Function<String, OptionalDouble> unitPrice,
                                                   @NotNull CompactionRecipes recipes) {
+        return resolve(added, removed, unitPrice, recipes, CompactorSettings.UNKNOWN);
+    }
+
+    /**
+     * The new drops of a summary, with the player's compactor settings.
+     *
+     * @param recipes  the known compaction recipes, the menu lore recipes already applied
+     *                 ({@link CompactorSettings#applyTo})
+     * @param settings what the compactor menus said, {@link CompactorSettings#UNKNOWN} if nothing was read
+     */
+    public static @NotNull List<SackDrop> resolve(@NotNull List<SackItem> added, @NotNull List<SackItem> removed,
+                                                  @NotNull Function<String, OptionalDouble> unitPrice,
+                                                  @NotNull CompactionRecipes recipes, @NotNull CompactorSettings settings) {
         final Map<String, Integer> gains = sumByName(added);
         final Map<String, Integer> losses = sumByName(removed);
         final List<SackDrop> drops = new ArrayList<>();
         for (final Map.Entry<String, Integer> gain : gains.entrySet()) {
-            final int left = gain.getValue() - compactionOutput(gain.getKey(), gain.getValue(), losses, unitPrice, recipes);
+            final int output = switchedOff(gain.getKey(), losses, recipes, settings) ? 0
+                    : compactionOutput(gain.getKey(), gain.getValue(), losses, unitPrice, recipes);
+            final int left = gain.getValue() - output;
             if (left > 0) {
                 drops.add(new SackDrop(gain.getKey(), left));
             }
         }
         return drops;
+    }
+
+    /**
+     * The added items the compactor menu said are switched off, while the summary removes whole recipes of their input:
+     * the setting may be stale, so that summary does not use it. For a debug line; {@link #resolve} checks the same.
+     */
+    public static @NotNull Set<String> contradictedSettings(@NotNull List<SackItem> added, @NotNull List<SackItem> removed,
+                                                            @NotNull CompactionRecipes recipes, @NotNull CompactorSettings settings) {
+        final Map<String, Integer> losses = sumByName(removed);
+        final Set<String> contradicted = new LinkedHashSet<>();
+        for (final String output : sumByName(added).keySet()) {
+            if (settings.state(output) == CompactorMenu.State.DISABLED && removesWholeRecipes(output, losses, recipes)) {
+                contradicted.add(output);
+            }
+        }
+        return contradicted;
+    }
+
+    /** Whether the menu said {@code output} is not compacted and the summary does not contradict that. */
+    private static boolean switchedOff(String output, Map<String, Integer> losses, CompactionRecipes recipes,
+                                       CompactorSettings settings) {
+        return settings.state(output) == CompactorMenu.State.DISABLED && !removesWholeRecipes(output, losses, recipes);
+    }
+
+    /** Whether a removed item is a recipe input of {@code output}, removed in a multiple of the recipe amount. */
+    private static boolean removesWholeRecipes(String output, Map<String, Integer> losses, CompactionRecipes recipes) {
+        for (final Map.Entry<String, Integer> loss : losses.entrySet()) {
+            final int perOutput = recipes.amount(output, loss.getKey());
+            if (perOutput > 0 && loss.getValue() % perOutput == 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** How many of the added {@code amount} x {@code output} are compaction output of the removed items. */

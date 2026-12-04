@@ -179,7 +179,34 @@ stream, only `items/*.json`). SkySens had no item repo before; this is the only 
   matter when a sack summary removes exactly that input and adds that output. Items are matched by display name
   without colour codes, symbols and case (Hypixel's sack hover has names, and the id `ENCHANTED_GOLD` is named
   "Enchanted Gold Ingot").
-- Consumer: `SackDropResolver`, see [Drops](bi.md#drops-t027).
+- Consumer: `SackDropResolver`, see [Drops](bi.md#drops-t027). The compactor menu's lore recipes replace these per
+  output, see below.
+
+### Compactor settings
+
+`skyblock/compactor/CompactorTracker` (feature, registered in `FeatureService`) reads the player's Personal Compactor
+settings while a compactor menu is open (`/compactor <skill>` or a right click on the compactor, SkyBlock 0.27.3+).
+Read-only: it never clicks, sends commands or packets; every 10 ticks it reads the menu's own slots (not the player
+inventory). Toggling happens in that menu, so a change is read when the player makes it. Whether a toggle also prints a
+chat line is not known; none is used.
+
+- `CompactorMenu` (pure, unit tested with the user's captures of `/compactor combat`, 2026-12-04) parses: the title
+  `Personal <Skill> Compactor` (optional page `(1/2)` before or after; the skill is the compactor key, any skill
+  including Husbandry), each output item by its lore "Automatically compacts 160x Ancient Claw from your sacks into 1x
+  Enchanted Ancient Claw." (wrapped lines joined; output name from the lore, not the hover name) and its state, the
+  `ENABLED`/`DISABLED` line or the click hint ("Click to disable!" = on, "Click to enable!" = off; either is enough, if
+  they disagree the state is unknown), the `Toggle Auto Compacting` button ("Currently: ENABLED|MIXED|DISABLED", not
+  stored) and the `Toggle 25% Threshold` button ("Currently: ENABLED|DISABLED"). Only items in the slots are read; an
+  item not shown (not loaded yet, another page) keeps what was stored. Price lines other mods add to the tooltip are
+  not in the item's lore component and are ignored anyway.
+- Stored in `CompactorRepository` (`repositories/CompactorRepository.json`): `profiles` -> profile id -> `compactors`
+  -> compactor key -> `threshold` (Boolean, null = not seen), `seenAt`, `items` -> output display name -> `input`,
+  `amount`, `enabled` (Boolean, null = not known), `seenAt`. Persisted names: never rename.
+- `settings()` gives the immutable `CompactorSettings` of the current profile (`UNKNOWN` without profile or reading):
+  `state(output)` (ENABLED / DISABLED / UNKNOWN) and the lore recipes of all profiles (recipes don't depend on the
+  profile), which `applyTo(CompactionRecipes)` puts over the NEU recipes (`CompactionRecipes.withOverrides`, never
+  written to the NEU cache file).
+- Consumer: `DropService` -> `SackDropResolver`, see [Drops](bi.md#drops-t027).
 
 ### Transfer cooldown
 
