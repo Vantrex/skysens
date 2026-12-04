@@ -350,15 +350,16 @@ final class TrackersTab {
         final boolean perDay = rangeMs >= 3_600_000L;
         final boolean perHour = trackedMs >= 60_000L;
 
-        // drops that come from one mob type (the catalog), summed per mob
-        final Map<String, Long> dropsByMob = new java.util.HashMap<>();
+        // drops that come from one mob type (the catalog), per mob and item: every item gets its own rate
+        final Map<String, Map<String, Long>> dropsByMob = new java.util.HashMap<>();
         for (StatRow item : view.breakdown(ITEMS)) {
             if (item.group() == null) {
                 continue;
             }
             final DianaDropCatalog.Entry entry = DianaDropCatalog.find(item.group());
             if (entry != null && entry.source().mob() != null) {
-                dropsByMob.merge(entry.source().mob().name(), Math.round(DashboardTabs.amount(item)), Long::sum);
+                dropsByMob.computeIfAbsent(entry.source().mob().name(), k -> new java.util.TreeMap<>())
+                        .merge(entry.displayName(), Math.round(DashboardTabs.amount(item)), Long::sum);
             }
         }
         final boolean hasDrops = mobs.stream().anyMatch(r -> dropsByMob.containsKey(r.group()));
@@ -388,14 +389,32 @@ final class TrackersTab {
             if (perHour) {
                 cells.add(Format.compact(n / (trackedMs / 3_600_000.0)));
             }
+            final Map<String, Long> items = dropsByMob.getOrDefault(r.group(), Map.of());
             if (hasDrops) {
-                final Long drops = dropsByMob.get(r.group());
-                cells.add(drops == null ? "-" : Format.count(drops));
-                cells.add(drops == null || drops <= 0 ? "-" : "1 in " + Format.compact(n / (double) drops));
+                // one item: on the mob's row; several: one sub-row each, never a combined rate
+                final boolean single = items.size() == 1;
+                cells.add(single ? Format.count(items.values().iterator().next()) : "-");
+                cells.add(single ? dropRate(n, items.values().iterator().next()) : "-");
             }
             rows.add(new Row(cells, (float) (n / (double) total)));
+            if (items.size() > 1) {
+                for (Map.Entry<String, Long> item : items.entrySet()) {
+                    final List<String> sub = new ArrayList<>();
+                    sub.add("  " + item.getKey());
+                    for (int i = 1; i < headers.size() - 2; i++) {
+                        sub.add("");
+                    }
+                    sub.add(Format.count(item.getValue()));
+                    sub.add(dropRate(n, item.getValue()));
+                    rows.add(new Row(sub, -1f));
+                }
+            }
         }
         return new Table("Mobs by type (" + Format.count(total) + " total)", headers, rows, "No mobs");
+    }
+
+    private static String dropRate(long mobs, long drops) {
+        return drops <= 0 ? "-" : "1 in " + Format.compact(mobs / (double) drops);
     }
 
     private static @Nullable MythologicalMob enumMob(String name) {
