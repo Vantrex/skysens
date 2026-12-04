@@ -3,6 +3,7 @@ package de.vantrex.skysens.client.features.visuals;
 import de.vantrex.skysens.client.backend.BackendAuth;
 import de.vantrex.skysens.client.backend.BackendClient;
 import de.vantrex.skysens.client.backend.BackendHttpException;
+import de.vantrex.skysens.client.backend.PremiumStatus;
 import de.vantrex.skysens.client.backend.SkysensBackend;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.visuals.config.PlayerScaleAccordion;
@@ -20,12 +21,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.BooleanSupplier;
 
 /**
  * Shared player scales (T053, {@code docs/architecture/shared-player-scale.md}).
@@ -34,7 +32,8 @@ import java.util.function.BooleanSupplier;
  *     {@link #FETCH_INTERVAL_MS} (no login, {@code If-None-Match}) and published as an immutable
  *     {@code UUID -> scale} map. Rendering only calls {@link #scaleOf(UUID)}: one hash lookup, no allocation, no
  *     network.</li>
- *     <li><b>Sharing</b>: a premium player (the list names the premium players, so nobody else ever logs in) shares
+ *     <li><b>Sharing</b>: a premium player ({@link PremiumStatus}, the cached answer of {@code GET /me}; nobody else
+ *     ever logs in for this) shares
  *     "Own scale" while player scaling and "Share my scale" are on. Changes are sent after {@link #DEBOUNCE_MS} without
  *     further change; turning either off clears it on the backend. The backend still checks premium (403).</li>
  * </ul>
@@ -62,7 +61,6 @@ public final class SharedPlayerScaleService {
 
     /** Published by the worker, read on the render thread. Immutable once published. */
     private volatile Object2FloatMap<UUID> scales = EMPTY;
-    private volatile Set<UUID> premium = Set.of();
     /** The own player's entry of the first list fetched this session, {@link #UNKNOWN} until then. */
     private volatile float ownAtFirstFetch = UNKNOWN;
     private final AtomicBoolean fetching = new AtomicBoolean();
@@ -104,20 +102,6 @@ public final class SharedPlayerScaleService {
     /** Whether any player shares a scale (lets the scale feature stay inactive otherwise). */
     public boolean hasScales() {
         return !scales.isEmpty();
-    }
-
-    /** Whether the last fetched list names the own player as premium. */
-    public boolean isOwnPremium() {
-        final Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.getUser() != null && premium.contains(minecraft.getUser().getProfileId());
-    }
-
-    /** {@code @ConfigShownWhen} condition of "Share my scale". */
-    public static final class OwnPlayerPremium implements BooleanSupplier {
-        @Override
-        public boolean getAsBoolean() {
-            return INSTANCE.isOwnPremium();
-        }
     }
 
     private void tick() {
@@ -178,18 +162,8 @@ public final class SharedPlayerScaleService {
                 }
             }
         }
-        final Set<UUID> premiumPlayers = new HashSet<>();
-        if (list.premium() != null) {
-            for (final String uuid : list.premium()) {
-                final UUID player = parseUuid(uuid);
-                if (player != null) {
-                    premiumPlayers.add(player);
-                }
-            }
-        }
         map.trim();
         scales = map.isEmpty() ? EMPTY : map;
-        premium = Set.copyOf(premiumPlayers);
         if (ownAtFirstFetch == UNKNOWN) {
             final float own = map.getFloat(Minecraft.getInstance().getUser().getProfileId());
             ownAtFirstFetch = Float.isNaN(own) ? CLEARED : own;
@@ -214,7 +188,7 @@ public final class SharedPlayerScaleService {
 
     /** Client thread. Only premium players ever get past the first check, so nobody else logs in. */
     private void share(@NotNull PlayerScaleAccordion config, long now) {
-        if (refused || ownAtFirstFetch == UNKNOWN || !isOwnPremium()) {
+        if (refused || ownAtFirstFetch == UNKNOWN || !PremiumStatus.getInstance().isPremium()) {
             return;
         }
         if (acked == UNKNOWN) {
@@ -267,6 +241,7 @@ public final class SharedPlayerScaleService {
         } catch (BackendHttpException e) {
             if (e.status() == 403 && ApiErrorCodes.NOT_PREMIUM.equals(e.code())) {
                 refused = true;
+                PremiumStatus.getInstance().markNotPremium(Minecraft.getInstance().getUser().getProfileId());
                 LOGGER.info("[SkySens] Shared player scale: the backend says this account is not premium");
             } else {
                 failed(e.shortText(), e.retryAfterMs());

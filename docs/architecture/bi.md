@@ -266,10 +266,10 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 | PUT | `/coop/{profileId}/share` | `ShareRequest { members: [name] }` (at most 10) | Replaces the player's share grant for that profile (empty list = stop sharing): `ShareResult { granted: [{ uuid, name }], unresolved: [name] }`, see [Co-op](#co-op-sharing) |
 | GET | `/stats/coverage` | `profile`, `from`, `to`, `member` | Tracked intervals `[{ from, to, member }]`, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | DELETE | `/me/data` | optional `profile` | Deletes the player's events (all, or one profile including its sessions' events recorded before the profile was known) and share grants |
-| GET | `/me` | | `AccountDto { playerUuid, playerName, premium }` |
+| GET | `/me` | | `AccountDto { playerUuid, playerName, premium }`; the mod caches `premium` for 24 h (`PremiumStatus`, see [shared-player-scale.md](shared-player-scale.md#premium-status-t057)) |
 | PUT | `/me/player-scale` | `PlayerScaleRequest { scale }` (0.1-3.0) | 204; 403 `not_premium` for non-premium players, see [shared-player-scale.md](shared-player-scale.md) |
 | DELETE | `/me/player-scale` | | 204 (also when nothing was shared) |
-| GET | `/public/player-scales` | no login | `SharedPlayerScales { scales: { uuid: scale }, premium: [uuid] }` with `ETag` (304 on `If-None-Match`) and `Cache-Control: public, max-age=60` |
+| GET | `/public/player-scales` | no login | `SharedPlayerScales { scales: { uuid: scale } }` (who is premium is only in `GET /me`) with `ETag` (304 on `If-None-Match`) and `Cache-Control: public, max-age=60` |
 
 - Every path needs a bearer token except `/auth/*` and the `/public/*` paths listed above (each one is listed
   explicitly in `BearerTokenFilter`).

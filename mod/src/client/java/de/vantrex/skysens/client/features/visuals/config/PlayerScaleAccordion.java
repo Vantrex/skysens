@@ -2,7 +2,7 @@ package de.vantrex.skysens.client.features.visuals.config;
 
 import de.vantrex.skysens.client.config.annotation.ConfigMasterToggle;
 import de.vantrex.skysens.client.config.annotation.ConfigShownWhen;
-import de.vantrex.skysens.client.features.visuals.SharedPlayerScaleService;
+import de.vantrex.skysens.client.backend.PremiumStatus;
 import com.google.gson.annotations.Expose;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorSlider;
@@ -31,11 +31,11 @@ public class PlayerScaleAccordion {
     @Expose
     public boolean scaleNameTags = false;
 
-    /** Premium only (shown when the backend lists the player as premium). Persisted name, never rename. */
+    /** Premium only (hidden unless the backend said this account is premium, see {@link PremiumStatus}). Persisted name, never rename. */
     @ConfigOption(name = "Share my scale", desc = "Premium: other SkySens players see you at your \"Own scale\". "
             + "Shared while player scaling is enabled; turn either off to stop sharing")
     @ConfigEditorBoolean
-    @ConfigShownWhen(SharedPlayerScaleService.OwnPlayerPremium.class)
+    @ConfigShownWhen(PremiumStatus.OwnPlayerPremium.class)
     @Expose
     public boolean shareOwnScale = true;
 

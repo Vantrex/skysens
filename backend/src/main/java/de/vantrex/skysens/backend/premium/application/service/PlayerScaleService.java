@@ -20,7 +20,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -124,13 +123,10 @@ public class PlayerScaleService implements PlayerScaleUseCase, PremiumQuery {
         for (SharedScale shared : scales.premiumScales()) {
             byPlayer.put(shared.player().toString(), shared.scale());
         }
-        List<String> premiumPlayers = premium.all().stream().map(UUID::toString).toList();
         StringBuilder canonical = new StringBuilder();
         byPlayer.forEach((player, scale) -> canonical.append(player).append('=')
                 .append(Float.floatToIntBits(scale)).append(';'));
-        canonical.append('|');
-        premiumPlayers.forEach(player -> canonical.append(player).append(';'));
-        return new Snapshot(new SharedPlayerScales(byPlayer, premiumPlayers), etag(canonical.toString()), now);
+        return new Snapshot(new SharedPlayerScales(byPlayer), etag(canonical.toString()), now);
     }
 
     private static String etag(String canonical) {

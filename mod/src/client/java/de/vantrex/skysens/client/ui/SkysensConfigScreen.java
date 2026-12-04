@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client.ui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import de.vantrex.skysens.client.backend.PremiumStatus;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.ui.model.CategoryNode;
 import de.vantrex.skysens.client.ui.model.ConfigTree;
@@ -76,6 +77,10 @@ public class SkysensConfigScreen extends Screen {
 
     private final Screen parent;
     private final List<CategoryNode> tree;
+    private final boolean showDev;
+    /** Whether the cached premium status said premium when this screen was built. */
+    private final boolean premiumAtOpen;
+    private boolean reopening;
     /** Every category in sidebar order. */
     private final List<NavEntry> categoryEntries = new ArrayList<>();
     /** Currently visible sidebar rows: categories plus the section sub-items of the active one. */
@@ -165,6 +170,12 @@ public class SkysensConfigScreen extends Screen {
     public SkysensConfigScreen(Screen parent, boolean showDev) {
         super(Component.literal("SkySens"));
         this.parent = parent;
+        this.showDev = showDev;
+        // premium status (T057): asked in the background when the cached answer is missing or stale; the share option
+        // and the badge follow the answer, see reopenWhenPremiumChanged()
+        final PremiumStatus premiumStatus = PremiumStatus.getInstance();
+        premiumStatus.requestCheck();
+        this.premiumAtOpen = premiumStatus.isPremium();
         Theme.loadFromConfig();
         UiText.loadFromConfig();
         this.tree = visibleTree(showDev);
@@ -867,6 +878,7 @@ public class SkysensConfigScreen extends Screen {
         int mouseX = resetAllOpen ? -10000 : realMouseX;
         int mouseY = resetAllOpen ? -10000 : realMouseY;
         Theme.update();
+        reopenWhenPremiumChanged();
         if (navSearching != searching()) {
             rebuildNav();
             if (!searching()) {
@@ -973,6 +985,9 @@ public class SkysensConfigScreen extends Screen {
         int by = winY + 11;
         UiText.drawBrand(g, "SkySens", bx, by, UiText.Weight.DISPLAY);
         UiText.draw(g, "v" + version, bx, by + 17, Theme.TEXT_FAINT);
+        if (premiumAtOpen) {
+            renderPremiumBadge(g, bx + UiText.width("SkySens", UiText.Weight.DISPLAY) + 6, by + 1, sx + sidebarW - 6);
+        }
 
         // nav
         int navX = navX();
@@ -1103,6 +1118,33 @@ public class SkysensConfigScreen extends Screen {
         }
         UiText.drawCentered(g, UiText.ellipsize(footer, sidebarW - 8), sx + sidebarW / 2,
                 resetAllY() + RESET_ROW_H + (NAV_FOOTER_H - 2 - RESET_ROW_H - UiText.lineHeight()) / 2, footerColour);
+    }
+
+    /** Small "Premium" pill; skipped when the sidebar is too narrow for it. */
+    private static void renderPremiumBadge(GuiGraphicsExtractor g, int x, int y, int maxRight) {
+        final String label = "Premium";
+        final int w = UiText.width(label) + 8;
+        final int h = UiText.lineHeight() + 2;
+        if (x + w > maxRight) {
+            return;
+        }
+        RenderUtil.roundedRect(g, x, y, w, h, 3, Theme.ACCENT_SOFT);
+        UiText.draw(g, label, x + 4, y + 1, Theme.ACCENT);
+    }
+
+    /**
+     * The settings can open before the premium answer is known. When it arrives and differs from what the screen was
+     * built with, open the screen again (it comes back on the same category and scroll position) so the share option
+     * and the badge appear (or go away).
+     */
+    private void reopenWhenPremiumChanged() {
+        if (reopening || PremiumStatus.getInstance().isPremium() == premiumAtOpen) {
+            return;
+        }
+        reopening = true;
+        final Screen parentScreen = parent;
+        final boolean dev = showDev;
+        minecraft.execute(() -> minecraft.gui.setScreen(new SkysensConfigScreen(parentScreen, dev)));
     }
 
     private void renderHeader(GuiGraphicsExtractor g, int mouseX, int mouseY) {
