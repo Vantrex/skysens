@@ -12,7 +12,7 @@ All extend `Feature` (`isActive()`, `priority()`; lower priority runs first).
 |---|---|---|
 | `HandledScreenFeature` | `HandledScreenMixin` | Drawing a slot / clicking in a container whose title matches `inventoryName()` |
 | `LivingEntityFeature` | `LivingEntityMixin` | Swing duration and attack animation; the first feature to cancel `cir` wins |
-| `EntityRenderFeature` | `EntityRenderDispatcherMixin`, `EntityScaleHelper` | Model scale, name tag scale, hiding entities |
+| `EntityRenderFeature` | `EntityRenderDispatcherMixin`, `EntityScaleHelper` | Model scale, per-axis model shape (`multiplyModelShape`), name tag scale, hiding entities |
 | `HeldItemRenderFeature` | `ItemInHandRendererMixin` | Transforming the first-person held item |
 | `CameraFeature` | `MinecraftMixin`, `HudMixin` | Camera perspective cycling, forcing the crosshair |
 | `MouseFeature` | `MouseMixin` | Mouse sensitivity multiplier |
