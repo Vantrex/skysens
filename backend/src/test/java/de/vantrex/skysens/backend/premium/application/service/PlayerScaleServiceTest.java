@@ -12,6 +12,7 @@ import de.vantrex.skysens.backend.premium.application.port.out.PremiumRepository
 import de.vantrex.skysens.backend.premium.domain.SharedScale;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.PlayerScaleRequest;
+import de.vantrex.skysens.shared.bi.api.LegacyUniformScale;
 import de.vantrex.skysens.shared.bi.api.PlayerShape;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -51,10 +52,10 @@ class PlayerScaleServiceTest {
     void uniformShareOfAnOlderBuildReplacesTheWholeShape() {
         premium.add(caller.uuid());
         service.share(caller, new PlayerScaleRequest(1f, 2f, 1f, 3f));
-        service.share(caller, PlayerScaleRequest.uniform(0.5f));
+        service.share(caller, LegacyUniformScale.request(0.5f));
 
-        assertThat(rows).containsEntry(caller.uuid(), PlayerShape.uniform(0.5f));
-        assertThat(service.shared().body().shapes()).containsEntry(caller.uuid().toString(), PlayerShape.uniform(0.5f));
+        assertThat(rows).containsEntry(caller.uuid(), LegacyUniformScale.shape(0.5f));
+        assertThat(service.shared().body().shapes()).containsEntry(caller.uuid().toString(), LegacyUniformScale.shape(0.5f));
         assertThat(service.shared().body().scales()).containsEntry(caller.uuid().toString(), 0.5f);
     }
 
@@ -66,8 +67,8 @@ class PlayerScaleServiceTest {
                 new PlayerScaleRequest(1f, 1f, 0.01f, 1f),
                 new PlayerScaleRequest(1f, 1f, 1f, Float.NaN),
                 new PlayerScaleRequest(1f, 2f, null, null),
-                PlayerScaleRequest.uniform(4f),
-                PlayerScaleRequest.uniform(null));
+                LegacyUniformScale.request(4f),
+                LegacyUniformScale.request(null));
         for (PlayerScaleRequest request : invalid) {
             assertThatThrownBy(() -> service.share(caller, request)).as(request.toString())
                     .isInstanceOfSatisfying(ApiException.class,

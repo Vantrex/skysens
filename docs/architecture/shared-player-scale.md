@@ -61,11 +61,22 @@ Endpoints (`ApiPaths`, DTOs in `shared/.../bi/api`):
 | DELETE | `/api/v1/me/player-scale` | yes | 204, also for non-premium players and when nothing was shared |
 | GET | `/api/v1/public/player-scales` | no | `SharedPlayerScales { scales: { uuid: scale }, shapes: { uuid: { x, y, z } } }` |
 
-Compatibility (T058): every listed player is in both maps. `scales` carries one uniform value per player for mod
-builds before T058, which only read `scales`: the **height** (final Y, `PlayerShape.uniformScale()`), so such a player
-is as tall for everyone and name tags sit at the same height; width and depth are lost there. Builds since T058 read
-`shapes` and fall back to `scales` (uniform) when a backend before T058 sends no `shapes`. The mod also sends
-`scale` = Y in its PUT, so a backend before T058 still accepts it (as a uniform scale).
+### Legacy uniform scale (remove after T060)
+
+Backward compatibility with mod builds before T058 stays for at least a few versions: they PUT a uniform `scale` and
+read the uniform `scales` from the public list. All conversions live in one class, `shared/.../bi/api/LegacyUniformScale`;
+the few places that must stay elsewhere are marked with the comment `legacy uniform scale, remove after T060`
+(`grep -rn "remove after T060"`). Deleting the class makes the compiler list the remaining call sites. Usage tracking
+of the old format is T060.
+
+- `scales` in the list: every listed player, one uniform value for old builds: the **height** (final Y,
+  `LegacyUniformScale.of`), so such a player is as tall for everyone and name tags sit at the same height; width and
+  depth are lost there.
+- Old PUT `{ scale }`: the same value on every axis. The mod still sends `scale` = Y next to the axes, so a backend
+  before T058 accepts it.
+- New mod, old backend (no `shapes`): falls back to `scales` (uniform).
+- Database: the NOT NULL `scale` column is still written (= Y), and rows without axes read as uniform. Dropping these
+  needs a migration that fills `scale_x/y/z` from `scale` first and then drops or relaxes `scale`.
 
 The public list is built by `PlayerScaleService` from one join query at most every 30 s (and right after a write
 through the API), and served from memory otherwise. It carries a strong `ETag` (hash of the content, every axis

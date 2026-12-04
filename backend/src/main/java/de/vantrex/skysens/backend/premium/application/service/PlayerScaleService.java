@@ -10,6 +10,7 @@ import de.vantrex.skysens.backend.premium.application.port.out.PlayerScaleReposi
 import de.vantrex.skysens.backend.premium.application.port.out.PremiumRepository;
 import de.vantrex.skysens.backend.premium.domain.SharedScale;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
+import de.vantrex.skysens.shared.bi.api.LegacyUniformScale;
 import de.vantrex.skysens.shared.bi.api.PlayerScaleRequest;
 import de.vantrex.skysens.shared.bi.api.PlayerShape;
 import de.vantrex.skysens.shared.bi.api.SharedPlayerScales;
@@ -30,7 +31,7 @@ import org.springframework.stereotype.Service;
 /**
  * Shared player scales (T053, per axis since T058, {@code docs/architecture/shared-player-scale.md}). Premium players
  * set or clear their own shape; everyone reads the list of premium players' shapes (plus one uniform value each for
- * older mod builds, {@link PlayerShape#uniformScale()}). The list is built from the database at most once
+ * older mod builds, {@link LegacyUniformScale}). The list is built from the database at most once
  * per {@link #CACHE_TTL} (and after a change through this backend), so the public endpoint costs a memory read; a
  * premium row changed by hand in the database shows within {@link #CACHE_TTL}.
  */
@@ -122,19 +123,19 @@ public class PlayerScaleService implements PlayerScaleUseCase, PremiumQuery {
     }
 
     private Snapshot build(Instant now) {
-        Map<String, Float> uniform = new LinkedHashMap<>();
         Map<String, PlayerShape> shapes = new LinkedHashMap<>();
         // every axis is in the ETag: a change of the width or depth alone must not answer 304
         StringBuilder canonical = new StringBuilder();
         for (SharedScale shared : scales.premiumScales()) {
             String player = shared.player().toString();
             PlayerShape shape = shared.shape();
-            uniform.put(player, shape.uniformScale());
             shapes.put(player, shape);
             canonical.append(player).append('=').append(Float.floatToIntBits(shape.x())).append(',')
                     .append(Float.floatToIntBits(shape.y())).append(',')
                     .append(Float.floatToIntBits(shape.z())).append(';');
         }
+        // legacy uniform scale, remove after T060
+        Map<String, Float> uniform = LegacyUniformScale.scales(shapes);
         return new Snapshot(new SharedPlayerScales(uniform, shapes), etag(canonical.toString()), now);
     }
 

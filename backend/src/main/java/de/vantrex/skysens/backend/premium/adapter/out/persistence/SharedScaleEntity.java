@@ -1,5 +1,6 @@
 package de.vantrex.skysens.backend.premium.adapter.out.persistence;
 
+import de.vantrex.skysens.shared.bi.api.LegacyUniformScale;
 import de.vantrex.skysens.shared.bi.api.PlayerShape;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -45,8 +46,11 @@ class SharedScaleEntity {
 
     /** The shared shape; uniform ({@link #scale} on every axis) unless all three axes are stored. */
     PlayerShape shape() {
-        return scaleX != null && scaleY != null && scaleZ != null
-                ? new PlayerShape(scaleX, scaleY, scaleZ)
-                : PlayerShape.uniform(scale);
+        if (scaleX == null || scaleY == null || scaleZ == null) {
+            // legacy uniform scale, remove after T060 (rows from before V4 or from a rolled-back backend; dropping
+            // this needs a migration that fills the axes from scale first)
+            return LegacyUniformScale.shape(scale);
+        }
+        return new PlayerShape(scaleX, scaleY, scaleZ);
     }
 }

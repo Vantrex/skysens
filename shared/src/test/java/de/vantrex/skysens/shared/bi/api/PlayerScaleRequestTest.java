@@ -12,7 +12,7 @@ class PlayerScaleRequestTest {
 
     @Test
     void uniformRequestOfOlderBuildsIsTheSameOnEveryAxis() {
-        PlayerScaleRequest request = PlayerScaleRequest.uniform(2.5f);
+        PlayerScaleRequest request = LegacyUniformScale.request(2.5f);
         assertTrue(request.isValid());
         assertEquals(new PlayerShape(2.5f, 2.5f, 2.5f), request.shape());
     }
@@ -20,10 +20,10 @@ class PlayerScaleRequestTest {
     @Test
     void uniformScaleIsValidatedAsBefore() {
         for (Float scale : new Float[] {null, 0.05f, 3.01f, -1f, Float.NaN, Float.POSITIVE_INFINITY}) {
-            assertFalse(PlayerScaleRequest.uniform(scale).isValid(), "scale " + scale);
+            assertFalse(LegacyUniformScale.request(scale).isValid(), "scale " + scale);
         }
-        assertTrue(PlayerScaleRequest.uniform(0.1f).isValid());
-        assertTrue(PlayerScaleRequest.uniform(3f).isValid());
+        assertTrue(LegacyUniformScale.request(0.1f).isValid());
+        assertTrue(LegacyUniformScale.request(3f).isValid());
     }
 
     @Test
@@ -63,6 +63,6 @@ class PlayerScaleRequestTest {
         assertFalse(new PlayerShape(0f, 1f, 1f).isValid());
         assertTrue(new PlayerShape(1f, 2f, 3f).approximatelyEquals(new PlayerShape(1.00001f, 2f, 3f), 1e-4f));
         assertFalse(new PlayerShape(1f, 2f, 3f).approximatelyEquals(new PlayerShape(1f, 2f, 2.9f), 1e-4f));
-        assertEquals(2f, new PlayerShape(1f, 2f, 3f).uniformScale());
+        assertEquals(2f, LegacyUniformScale.of(new PlayerShape(1f, 2f, 3f)));
     }
 }

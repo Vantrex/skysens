@@ -2,6 +2,7 @@ package de.vantrex.skysens.backend.premium.adapter.out.persistence;
 
 import de.vantrex.skysens.backend.premium.application.port.out.PlayerScaleRepository;
 import de.vantrex.skysens.backend.premium.domain.SharedScale;
+import de.vantrex.skysens.shared.bi.api.LegacyUniformScale;
 import de.vantrex.skysens.shared.bi.api.PlayerShape;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -35,7 +36,8 @@ class PlayerScalePersistenceAdapter implements PlayerScaleRepository {
                         + "scale_x = EXCLUDED.scale_x, scale_y = EXCLUDED.scale_y, scale_z = EXCLUDED.scale_z, "
                         + "updated_at = EXCLUDED.updated_at")
                 .param("uuid", player)
-                .param("scale", shape.uniformScale())
+                // legacy uniform scale, remove after T060 (NOT NULL column, also what a rolled-back backend serves)
+                .param("scale", LegacyUniformScale.of(shape))
                 .param("x", shape.x())
                 .param("y", shape.y())
                 .param("z", shape.z())

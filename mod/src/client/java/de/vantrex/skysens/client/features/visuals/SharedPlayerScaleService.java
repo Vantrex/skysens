@@ -11,6 +11,7 @@ import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import de.vantrex.skysens.shared.bi.api.PlayerScaleRequest;
 import de.vantrex.skysens.shared.bi.api.SharedPlayerScales;
+import de.vantrex.skysens.shared.bi.api.LegacyUniformScale;
 import de.vantrex.skysens.shared.bi.api.PlayerShape;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -160,14 +161,11 @@ public final class SharedPlayerScaleService {
                 }
             }
         }
-        // a backend before T058 sends no shapes: everyone uniform
-        if (list.scales() != null) {
-            for (final Map.Entry<String, Float> entry : list.scales().entrySet()) {
-                final UUID player = parseUuid(entry.getKey());
-                final Float scale = entry.getValue();
-                if (player != null && !map.containsKey(player) && PlayerScaleRequest.isValid(scale)) {
-                    map.put(player, PlayerShape.uniform(scale));
-                }
+        // legacy uniform scale, remove after T060: a backend before T058 sends only uniform scales
+        for (final Map.Entry<String, PlayerShape> entry : LegacyUniformScale.missingShapes(list).entrySet()) {
+            final UUID player = parseUuid(entry.getKey());
+            if (player != null) {
+                map.putIfAbsent(player, entry.getValue());
             }
         }
         map.trim();
@@ -270,10 +268,10 @@ public final class SharedPlayerScaleService {
         if (wanted == CLEARED) {
             client.deleteNoContent(origin, ApiPaths.ME_PLAYER_SCALE, session.token());
         } else {
-            // "scale" (the height) too, so a backend before T058 still accepts it
+            final PlayerScaleRequest request = PlayerScaleRequest.of(wanted);
             client.putNoContent(origin, ApiPaths.ME_PLAYER_SCALE, session.token(),
-                    "{\"scale\":" + wanted.uniformScale() + ",\"x\":" + wanted.x() + ",\"y\":" + wanted.y()
-                            + ",\"z\":" + wanted.z() + "}");
+                    "{\"scale\":" + request.scale() + ",\"x\":" + request.x() + ",\"y\":" + request.y()
+                            + ",\"z\":" + request.z() + "}");
         }
     }
 

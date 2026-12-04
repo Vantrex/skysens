@@ -12,6 +12,7 @@ import de.vantrex.skysens.backend.BiApiTestSupport;
 import de.vantrex.skysens.backend.premium.application.service.PlayerScaleService;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
+import de.vantrex.skysens.shared.bi.api.LegacyUniformScale;
 import de.vantrex.skysens.shared.bi.api.PlayerShape;
 import de.vantrex.skysens.shared.bi.api.SharedPlayerScales;
 import java.time.OffsetDateTime;
@@ -138,7 +139,7 @@ class PlayerScaleApiTest extends BiApiTestSupport {
         makePremium(player);
         share(player, "{\"x\":2.0,\"y\":1.0,\"z\":3.0}").andExpect(status().isNoContent());
         share(player, "{\"scale\":0.5}").andExpect(status().isNoContent());
-        assertThat(list().shapes()).containsEntry(player.toString(), PlayerShape.uniform(0.5f));
+        assertThat(list().shapes()).containsEntry(player.toString(), LegacyUniformScale.shape(0.5f));
         assertThat(list().scales()).containsEntry(player.toString(), 0.5f);
     }
 
@@ -151,7 +152,7 @@ class PlayerScaleApiTest extends BiApiTestSupport {
                 .param("uuid", player).param("at", OffsetDateTime.now()).update();
         jdbc.sql("INSERT INTO shared_player_scale (player_uuid, scale, updated_at) VALUES (:uuid, 1.75, :at)")
                 .param("uuid", player).param("at", OffsetDateTime.now()).update();
-        assertThat(list().shapes()).containsEntry(player.toString(), PlayerShape.uniform(1.75f));
+        assertThat(list().shapes()).containsEntry(player.toString(), LegacyUniformScale.shape(1.75f));
         assertThat(list().scales()).containsEntry(player.toString(), 1.75f);
     }
 
