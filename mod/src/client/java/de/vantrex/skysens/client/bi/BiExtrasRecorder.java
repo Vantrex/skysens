@@ -11,7 +11,9 @@ import de.vantrex.skysens.client.skyblock.event.CoopMemberAddEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberQuitEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberRemoveEvent;
+import de.vantrex.skysens.client.skyblock.event.EssenceGainEvent;
 import de.vantrex.skysens.client.skyblock.event.GardenVisitorsChangeEvent;
+import de.vantrex.skysens.client.skyblock.event.KuudraRunCompleteEvent;
 import de.vantrex.skysens.client.skyblock.event.GriffinBurrowDugEvent;
 import de.vantrex.skysens.client.skyblock.event.LocationChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.MiningEventChangeEvent;
@@ -29,6 +31,7 @@ import de.vantrex.skysens.client.skyblock.event.SlayerQuestStartEvent;
 import de.vantrex.skysens.client.skyblock.item.ItemIdUtil;
 import de.vantrex.skysens.client.skyblock.mayor.MayorService;
 import de.vantrex.skysens.client.skyblock.pet.Pet;
+import de.vantrex.skysens.client.skyblock.price.ItemPriceService;
 import de.vantrex.skysens.client.skyblock.pet.PetChangeSource;
 import de.vantrex.skysens.shared.bi.event.AttributeKeys;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
@@ -36,6 +39,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.OptionalDouble;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -90,6 +94,8 @@ final class BiExtrasRecorder {
         registry.registerListener(this::onMotes, MotesBalanceEvent.class);
         registry.registerListener(this::onSkillXp, SkillXpEvent.class);
         registry.registerListener(this::onSkillLevelUp, SkillLevelUpEvent.class);
+        registry.registerListener(this::onEssence, EssenceGainEvent.class);
+        registry.registerListener(this::onKuudraRun, KuudraRunCompleteEvent.class);
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
     }
 
@@ -278,5 +284,19 @@ final class BiExtrasRecorder {
 
     private void onSkillLevelUp(SkillLevelUpEvent event) {
         this.recorder.record(BiEvent.mark(EventTypes.SKILL_LEVELUP).key(event.getSkill()).amount(event.getNewLevel()));
+    }
+
+    private void onEssence(EssenceGainEvent event) {
+        final BiEvent bi = BiEvent.delta(EventTypes.ESSENCE_GAIN).key(event.getType()).amount(event.getAmount());
+        final OptionalDouble price = ItemPriceService.getInstance().getPriceById("ESSENCE_" + event.getType());
+        if (price.isPresent()) {
+            bi.coins(price.getAsDouble() * event.getAmount());
+        }
+        this.recorder.record(bi);
+    }
+
+    private void onKuudraRun(KuudraRunCompleteEvent event) {
+        this.recorder.record(BiEvent.span(EventTypes.KUUDRA_RUN, event.getDurationMs()).key("T" + event.getTier()).amount(1)
+                .attribute(AttributeKeys.RESULT, "COMPLETED"));
     }
 }

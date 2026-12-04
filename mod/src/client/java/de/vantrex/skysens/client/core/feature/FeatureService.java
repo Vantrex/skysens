@@ -103,6 +103,8 @@ public class FeatureService {
         this.featureRegistry.register(new de.vantrex.skysens.client.features.garden.CropFeverFeature());
         this.featureRegistry.register(new de.vantrex.skysens.client.features.ghost.GhostTrackerFeature());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.mining.PowderTracker.getInstance());
+        this.featureRegistry.register(de.vantrex.skysens.client.skyblock.player.EssenceTracker.getInstance());
+        this.featureRegistry.register(de.vantrex.skysens.client.skyblock.kuudra.KuudraRunTracker.getInstance());
         this.featureRegistry.register(PartyTracker.getInstance());
         this.featureRegistry.register(CoopMemberTracker.getInstance());
         this.featureRegistry.register(SlayerTracker.getInstance());
