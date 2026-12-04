@@ -40,4 +40,9 @@ public interface SectionPreview {
 
     default void mouseReleased(double mx, double my, int button) {
     }
+
+    /** Mouse wheel over the panel; true when the preview used it (the content then does not scroll). */
+    default boolean mouseScrolled(double mx, double my, double scrollY) {
+        return false;
+    }
 }

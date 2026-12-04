@@ -100,22 +100,31 @@ preview doesn't fit the viewport's height. If two preview sections are open, the
     (`WorldViewSnapshot`): while the preview is shown, `GameRendererMixin` copies the main render target on the GPU
     after the world pass and before the hand pass (the GUI is drawn later), and the preview blits that copy (V flipped,
     render targets are bottom-up). Without a world it shows the sky backdrop instead.
-  - **Player Scale** (`ScalePreview`, `ScalePreviewRenderer`): the own model with its final per-axis scale (only while
-    player scaling is on, as in the game) on a row of grass blocks. The model is fitted into the box with T066's
-    `InventoryPreviewScale.fit`, and the blocks (`grass_block_side` texture drawn as 2D GUI blits) use the same pixels
-    per block, so they are the size reference: a 3x player stands on small blocks, a 0.1x player on big ones. The row
-    is one block high but takes at most a quarter of the box (cut off below), or half the box when one block is wider
-    than the box (tiny player), so the big block's grass edge and dirt are seen; the model is fitted into the space
-    above it. The player model is drawn without an entity (like the vanilla skin widget), so it works without a world; the
-    skin is the player's, else the account's. Drag to rotate.
-  - The scale preview, and the held item preview without a world, draw a sky backdrop (`PreviewScenery`, plain GUI
-    drawing, no world needed): a gradient, the sun by day and a strip of clouds. In a world the gradient and cloud tint
+  - **Player Scale** (`ScalePreview`, `ScalePreviewRenderer`, `StudioScenery`; studio look T068): the own model with
+    its final per-axis scale (only while player scaling is on, as in the game) in a dark "studio": a rounded card with
+    a vignette, a light drifting slowly across it and faint dust rising through it, on a glowing floor disc in the
+    theme's accent colour with a soft shadow under the feet. The model is fitted with T066's
+    `InventoryPreviewScale.fit` into the space between a top margin and the floor. The disc carries a grid of
+    one-block cells at the model's pixels per block, so it is the size reference (a 3x player stands on small cells).
+    The model is drawn at the player renderer's 15/16 size with the game's idle arm sway; scale changes ease in
+    (exponential smoothing), the disc pulses when a value changes, and after a few seconds without input the model
+    turns slowly. A measuring line next to the model shows the height in blocks (hitbox, e.g. "1.8 → 5.4 blocks") and
+    a line under the disc the X/Z width. Drag to rotate, scroll to zoom (about the model's middle, up to 4x; may crop),
+    double-click or the Reset pill to restore the fitted view. All of it is view state of the preview instance.
+    Motion is computed from the clock while the preview is drawn (frame-rate independent; a long gap between frames
+    snaps instead of animating), so nothing runs while it is hidden. The backdrop is drawn from two small generated
+    textures (a radial glow and the disc) plus the card baked at the box's pixel size, rebuilt only on resize or theme
+    change. The player model is drawn without an entity (like the vanilla skin widget), so it works without a world;
+    the skin is the player's, else the account's.
+  - The held item preview without a world draws a sky backdrop (`PreviewScenery`, plain GUI drawing): a gradient,
+    the sun by day and a strip of clouds. In a world (before the first game view copy) the gradient and cloud tint
     are the level's environment attributes at the player's eyes (`SKY_COLOR` at the top, `FOG_COLOR` at the horizon,
-    `CLOUD_COLOR`), so they follow the time of day and biome; without a world fixed day colours. The sun
-    (`environment/celestial/sun.png`, additive blend like the game's sky) and clouds (`environment/clouds.png`) come
-    from the active resource packs through the texture manager and follow a pack reload. Custom-sky mods are not
-    reflected. Each preview is clipped to its box (`PreviewBox` scissor), so extreme held
-    item values never draw over the hand switch or other options.
+    `CLOUD_COLOR`); without a world fixed day colours. The sun (`environment/celestial/sun.png`, additive blend like
+    the game's sky) and clouds (`environment/clouds.png`) come from the active resource packs through the texture
+    manager and follow a pack reload. Custom-sky mods are not reflected.
+  - Each preview is clipped to its box (`PreviewBox` scissor), so extreme held item values or a zoomed model never
+    draw over the hand switch or other options. `SectionPreview` also gets the mouse wheel over the panel
+    (`PreviewPanel.mouseScrolled`, before the content scrolls).
 
 ## Repositories (`persistence/`)
 
