@@ -50,6 +50,18 @@ ssh -N -L 5432:127.0.0.1:5432 <user>@<server>
 # then connect to localhost:5432, database skysens, user skysens, password SKYSENS_DB_PASSWORD from ~/skysens/.env
 ```
 
+### Premium players
+
+Premium players (they may share their player scale, see
+[shared-player-scale.md](architecture/shared-player-scale.md)) are rows added by hand, in `psql` as above:
+
+```sql
+INSERT INTO premium_player (player_uuid, added_at) VALUES ('<uuid with dashes>', CURRENT_TIMESTAMP);
+DELETE FROM premium_player WHERE player_uuid = '<uuid with dashes>';
+```
+
+A change shows within 30 s; the player doesn't need to have logged in before.
+
 ## Deploying
 
 `backend-prod` is the production branch. A push to it runs `.github/workflows/backend-image.yml`, which tests and

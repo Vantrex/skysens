@@ -1,0 +1,82 @@
+# Premium players and shared player scale (T053)
+
+Premium SkySens players can share the player scale they chose for themselves ("Own scale"), so other SkySens users
+see them at that size. Who is premium is decided by the backend only.
+
+## What the user gets
+
+Visuals > Player scale has two new options:
+
+| Option | Key (persisted) | Default | Notes |
+|---|---|---|---|
+| Share my scale | `visualsCategory.playerScale.shareOwnScale` | on | Only shown when the backend lists the player as premium (`@ConfigShownWhen`, read when the config screen opens). Shares "Own scale" while player scaling ("Enabled") is on; turning either off clears it on the backend |
+| Show shared scales of other players | `visualsCategory.playerScale.showSharedScales` | on | Everyone. Works even when player scaling is off |
+
+Precedence when rendering:
+
+- **Own player**: always "Own scale" (when player scaling is on), never the shared value.
+- **Other player with a shared scale** (and "Show shared scales of other players" on): the shared scale, even when
+  player scaling is off. Name tags follow the local "Scale name tags" option.
+- **Everyone else**: the local "Other players scale" (when player scaling is on), as before.
+
+## Backend
+
+Tables (migration `V3__premium_and_player_scale.sql`, schema only, no data rows):
+
+- `premium_player (player_uuid PK, added_at)`: one row per premium player. Added and removed **by hand** in the
+  database; there is no endpoint or admin UI. No foreign key to `player`, so a player can be made premium before
+  their first login:
+
+  ```sql
+  INSERT INTO premium_player (player_uuid, added_at) VALUES ('<uuid with dashes>', CURRENT_TIMESTAMP);
+  DELETE FROM premium_player WHERE player_uuid = '<uuid with dashes>';
+  ```
+
+- `shared_player_scale (player_uuid PK -> player, scale REAL, updated_at)`: the shared value. Only rows whose player
+  is in `premium_player` are ever served, so removing premium hides the scale without touching this table.
+
+Endpoints (`ApiPaths`, DTOs in `shared/.../bi/api`):
+
+| Method | Path | Login | Answer |
+|---|---|---|---|
+| GET | `/api/v1/me` | yes | `AccountDto { playerUuid, playerName, premium }` |
+| PUT | `/api/v1/me/player-scale` | yes | `{ scale }`, 204. 403 `not_premium` unless premium; 400 `invalid_request` unless 0.1 <= scale <= 3.0 (`PlayerScaleRequest.isValid`). 30 writes per player and minute |
+| DELETE | `/api/v1/me/player-scale` | yes | 204, also for non-premium players and when nothing was shared |
+| GET | `/api/v1/public/player-scales` | no | `SharedPlayerScales { scales: { uuid: scale }, premium: [uuid] }` |
+
+The public list is built by `PlayerScaleService` from one join query at most every 30 s (and right after a write
+through the API), and served from memory otherwise. It carries a strong `ETag` (hash of the content; a matching
+`If-None-Match` answers 304 without a body) and `Cache-Control: public, max-age=60`. A premium row changed by hand
+shows within 30 s. Only premium players' scales and UUIDs are ever in it, so a modified client gains nothing: it can
+only change what it renders itself.
+
+`premium` lists all premium players so a client can tell whether its own player is premium **without logging in**.
+That way only premium players who share ever log in for this feature; everyone else only fetches the public list
+(no UUID, no Mojang handshake). Who is premium is public anyway (their scale is visible in game).
+
+## Mod
+
+- `backend/SkysensBackend`, `BackendAuth`, `BackendClient`: the general backend login and HTTP client, shared with BI,
+  see [bi.md#auth](bi.md#auth). Sharing works with BI off.
+- `features/visuals/SharedPlayerScaleService` (started from `SkysensClient`, its own `END_CLIENT_TICK` callback, so
+  it also runs outside SkyBlock):
+  - **Fetch**: while in a world and either option is on, every 5 minutes (1 minute after an error) on the
+    "SkySens Backend" worker thread, with `If-None-Match`. The answer becomes an immutable fastutil
+    `Object2FloatOpenHashMap<UUID>` (default `NaN`) published through a volatile field; values outside 0.1-3.0 are
+    dropped. Failures are logged once per streak.
+  - **Render**: `EntityScaleFeature` calls `scaleOf(entity.getUUID())` for `OTHER_PLAYER`: one hash lookup, no
+    boxing, no allocation, no network. `isActive()` is also true while "Show shared scales of other players" is on
+    and the map is not empty.
+  - **Share**: on the client tick, only when the list names the own player as premium. The wanted value ("Own
+    scale", clamped, or "cleared") is compared with what the backend has: at the start of the session that is the own
+    entry of the first list, later the last value the backend accepted. A difference that stays unchanged for 2 s is
+    sent (`PUT` or `DELETE`) on the worker thread, logging in through `BackendAuth` if needed (a 401 logs in again
+    once). Errors back off 1 to 10 minutes; a 403 `not_premium` stops sharing for the session.
+  - Known gap: with both options off at game start nothing is fetched, so a scale shared in an earlier session stays
+    on the backend until one of them is turned on again (turning "Share my scale" off during a session clears it).
+
+## Testing
+
+The dev client's offline account can be made premium in the local backend's H2 database (offline UUID =
+`UUID.nameUUIDFromBytes("OfflinePlayer:" + name)`). The dev client sees no other real players, so the render on
+other players is checked in game with a release jar.

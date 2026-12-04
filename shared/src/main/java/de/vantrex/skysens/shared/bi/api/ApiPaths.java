@@ -9,7 +9,7 @@ public final class ApiPaths {
     /** Prefix of every v1 path. */
     public static final String V1 = "/api/" + ApiVersion.V1;
 
-    /** Prefix of the auth endpoints, which are the only v1 paths that need no bearer token. */
+    /** Prefix of the auth endpoints, which need no bearer token (like {@link #PUBLIC}). */
     public static final String AUTH = V1 + "/auth";
 
     public static final String AUTH_CHALLENGE = AUTH + "/challenge";
@@ -36,6 +36,19 @@ public final class ApiPaths {
 
     /** {@code DELETE}: delete the caller's data ({@link DeleteResult}); optional {@link QueryParams#PROFILE}. */
     public static final String ME_DATA = V1 + "/me/data";
+
+    /** {@code GET}: the caller's account ({@link AccountDto}), e.g. whether they are premium. */
+    public static final String ME = V1 + "/me";
+    /**
+     * {@code PUT}: share the caller's player scale ({@link PlayerScaleRequest}, 204; 403 if not premium).
+     * {@code DELETE}: stop sharing it (204).
+     */
+    public static final String ME_PLAYER_SCALE = ME + "/player-scale";
+
+    /** Prefix of the v1 paths that need no bearer token besides {@link #AUTH}: public, cacheable reads. */
+    public static final String PUBLIC = V1 + "/public";
+    /** {@code GET}, no login: {@link SharedPlayerScales}, with {@code ETag} and {@code Cache-Control}. */
+    public static final String PUBLIC_PLAYER_SCALES = PUBLIC + "/player-scales";
 
     /** {@code GET /coop/{profileId}}: the caller's sharing state of that profile ({@link CoopStateDto}). */
     public static final String COOP_PROFILE = V1 + "/coop/{profileId}";

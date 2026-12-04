@@ -1,6 +1,9 @@
 package de.vantrex.skysens.client.bi;
 
 import com.google.gson.Gson;
+import de.vantrex.skysens.client.backend.BackendAuth;
+import de.vantrex.skysens.client.backend.BackendClient;
+import de.vantrex.skysens.client.backend.SkysensBackend;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
 import de.vantrex.skysens.client.skyblock.player.ProfileService;
@@ -79,8 +82,8 @@ public final class BiRecorder {
     public void init() {
         final Path root = FabricLoader.getInstance().getConfigDir().resolve("skysens").resolve("bi").resolve("queue");
         final BiQueue queue = new BiQueue(root, this::onSegmentClosed);
-        final BiBackendClient client = new BiBackendClient();
-        final BiAuthService auth = new BiAuthService(client);
+        final BackendClient client = SkysensBackend.getInstance().client();
+        final BackendAuth auth = SkysensBackend.getInstance().auth();
         this.queue = queue;
         this.uploader = new BiUploader(queue, client, auth, status, new BiMigration(), coopShare,
                 BiRecorder::account);

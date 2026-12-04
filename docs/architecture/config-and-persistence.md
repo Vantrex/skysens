@@ -37,6 +37,10 @@ Conventions:
   options. The theme picker in the screen header edits them.
 - `@ConfirmEnable(title, message)` on a boolean option makes the toggle open a confirmation screen before it
   turns on (used by General → Updates → Auto-Update to Dev Builds). Turning it off needs no confirmation.
+- `@ConfigShownWhen(SomeCondition.class)` (a `BooleanSupplier` with a no-argument constructor) shows an option in
+  the config screen and its search only while the condition is true; `ConfigTree.build` checks it when the screen
+  opens (a hidden accordion hides its children). The value is kept and used while hidden. Used by "Share my scale"
+  (premium only, see [shared-player-scale.md](shared-player-scale.md)).
 - Read options live: `SkysensConfig.getInstance().<category>.<accordion>.<field>`.
 
 ### Loading safety and migrations

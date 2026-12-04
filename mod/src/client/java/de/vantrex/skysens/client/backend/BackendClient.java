@@ -1,4 +1,4 @@
-package de.vantrex.skysens.client.bi;
+package de.vantrex.skysens.client.backend;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
@@ -27,17 +27,18 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * HTTP calls to the SkySens backend ({@code java.net.http}, Gson for the shared DTOs). Blocking: only ever called on
- * the BI uploader thread and the dashboard's query thread ({@link BiQueryService}), never on the client thread. Every call has a connect timeout, a request timeout (until the response headers) and a
- * deadline for the whole exchange, so a backend that accepts the connection but never answers, or stops in the middle
- * of the response body, can't hang the uploader either.
+ * HTTP calls to the SkySens backend ({@code java.net.http}, Gson for the shared DTOs), used by every feature that talks
+ * to it (BI, shared player scale). Blocking: only ever called on worker threads (BI uploader, dashboard queries,
+ * {@link SkysensBackend#executor()}), never on the client thread. Every call has a connect timeout, a request timeout
+ * (until the response headers) and a deadline for the whole exchange, so a backend that accepts the connection but
+ * never answers, or stops in the middle of the response body, can't hang a worker either.
  */
-final class BiBackendClient {
+public final class BackendClient {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration AUTH_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration UPLOAD_TIMEOUT = Duration.ofSeconds(20);
-    /** Dashboard reads, co-op share updates and the delete request. */
+    /** Dashboard reads, co-op share updates, the delete request and the other small calls. */
     private static final Duration QUERY_TIMEOUT = Duration.ofSeconds(10);
     /** Time for the response body on top of the request timeout, which only runs until the headers arrived. */
     private static final Duration BODY_TIMEOUT = Duration.ofSeconds(10);
@@ -48,43 +49,73 @@ final class BiBackendClient {
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
 
-    ChallengeResponse challenge(@NotNull String origin, @NotNull String username) throws IOException {
+    public ChallengeResponse challenge(@NotNull String origin, @NotNull String username) throws IOException {
         return post(origin, ApiPaths.AUTH_CHALLENGE, null, GSON.toJson(new ChallengeRequest(username)), AUTH_TIMEOUT,
                 ChallengeResponse.class);
     }
 
-    TokenResponse verify(@NotNull String origin, @NotNull String challengeId) throws IOException {
+    public TokenResponse verify(@NotNull String origin, @NotNull String challengeId) throws IOException {
         return post(origin, ApiPaths.AUTH_VERIFY, null, GSON.toJson(new VerifyRequest(challengeId)), AUTH_TIMEOUT,
                 TokenResponse.class);
     }
 
     /** Dev login of the backend's {@code local} profile, for the offline dev client only. */
-    TokenResponse devLogin(@NotNull String origin, @NotNull String username) throws IOException {
+    public TokenResponse devLogin(@NotNull String origin, @NotNull String username) throws IOException {
         return post(origin, ApiPaths.AUTH_DEV, null, GSON.toJson(new ChallengeRequest(username)), AUTH_TIMEOUT,
                 TokenResponse.class);
     }
 
     /** Sends one batch. {@code batchJson} is an {@code EventBatch} already serialised. */
-    IngestResult postEvents(@NotNull String origin, @NotNull String token, @NotNull String batchJson) throws IOException {
+    public IngestResult postEvents(@NotNull String origin, @NotNull String token, @NotNull String batchJson) throws IOException {
         return post(origin, ApiPaths.EVENTS, token, batchJson, UPLOAD_TIMEOUT, IngestResult.class);
     }
 
     /** {@code GET path?query}, parsed as {@code type} (a class, or a {@code TypeToken} type for lists). */
-    <T> T get(@NotNull String origin, @NotNull String pathAndQuery, @NotNull String token, @NotNull Type type)
+    public <T> T get(@NotNull String origin, @NotNull String pathAndQuery, @NotNull String token, @NotNull Type type)
             throws IOException {
         return send(origin, pathAndQuery, token, "GET", null, QUERY_TIMEOUT, type);
     }
 
     /** {@code PUT path} with a JSON body, parsed as {@code type}. */
-    <T> T put(@NotNull String origin, @NotNull String path, @NotNull String token, @NotNull String bodyJson,
+    public <T> T put(@NotNull String origin, @NotNull String path, @NotNull String token, @NotNull String bodyJson,
               @NotNull Type type) throws IOException {
         return send(origin, path, token, "PUT", bodyJson, QUERY_TIMEOUT, type);
     }
 
     /** {@code DELETE path?query}, parsed as {@code type}. */
-    <T> T delete(@NotNull String origin, @NotNull String pathAndQuery, @NotNull String token, @NotNull Type type)
+    public <T> T delete(@NotNull String origin, @NotNull String pathAndQuery, @NotNull String token, @NotNull Type type)
             throws IOException {
         return send(origin, pathAndQuery, token, "DELETE", null, QUERY_TIMEOUT, type);
+    }
+
+    /** {@code PUT path} with a JSON body, for an endpoint that answers 204 without a body. */
+    public void putNoContent(@NotNull String origin, @NotNull String path, @NotNull String token,
+                             @NotNull String bodyJson) throws IOException {
+        exchange(origin, path, token, "PUT", bodyJson, QUERY_TIMEOUT, null);
+    }
+
+    /** {@code DELETE path}, for an endpoint that answers 204 without a body. */
+    public void deleteNoContent(@NotNull String origin, @NotNull String path, @NotNull String token)
+            throws IOException {
+        exchange(origin, path, token, "DELETE", null, QUERY_TIMEOUT, null);
+    }
+
+    /** Answer of {@link #getPublic}: {@code body} is null when the backend answered 304 (unchanged). */
+    public record PublicResponse<T>(@Nullable T body, @Nullable String etag) {
+    }
+
+    /**
+     * {@code GET path} of a public endpoint (no token) with {@code If-None-Match} when {@code etag} is known. A 304
+     * gives a {@link PublicResponse} without body.
+     */
+    public <T> PublicResponse<T> getPublic(@NotNull String origin, @NotNull String path, @Nullable String etag,
+                                           @NotNull Type type) throws IOException {
+        final HttpResponse<String> response = exchange(origin, path, null, "GET", null, QUERY_TIMEOUT, etag);
+        final String newEtag = response.headers().firstValue("ETag").orElse(etag);
+        if (response.statusCode() == 304) {
+            return new PublicResponse<>(null, newEtag);
+        }
+        return new PublicResponse<>(parse(response, path, type), newEtag);
     }
 
     private <T> T post(String origin, String path, @Nullable String token, String body, Duration timeout,
@@ -94,6 +125,13 @@ final class BiBackendClient {
 
     private <T> T send(String origin, String path, @Nullable String token, String method, @Nullable String body,
                        Duration timeout, Type type) throws IOException {
+        return parse(exchange(origin, path, token, method, body, timeout, null), path, type);
+    }
+
+    /** Runs the request; a status other than 2xx or 304 becomes a {@link BackendHttpException}. */
+    private HttpResponse<String> exchange(String origin, String path, @Nullable String token, String method,
+                                          @Nullable String body, Duration timeout, @Nullable String ifNoneMatch)
+            throws IOException {
         final HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(origin + path))
                 .timeout(timeout)
                 .header("Accept", "application/json");
@@ -105,6 +143,9 @@ final class BiBackendClient {
         }
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
+        }
+        if (ifNoneMatch != null) {
+            request.header("If-None-Match", ifNoneMatch);
         }
         final HttpResponse<String> response;
         final CompletableFuture<HttpResponse<String>> exchange =
@@ -126,9 +167,13 @@ final class BiBackendClient {
             throw new IOException(String.valueOf(e.getCause()), e.getCause());
         }
         final int status = response.statusCode();
-        if (status / 100 != 2) {
+        if (status / 100 != 2 && !(status == 304 && ifNoneMatch != null)) {
             throw error(response);
         }
+        return response;
+    }
+
+    private static <T> T parse(HttpResponse<String> response, String path, Type type) throws IOException {
         try {
             final T parsed = GSON.fromJson(response.body(), type);
             if (parsed == null) {
@@ -140,7 +185,7 @@ final class BiBackendClient {
         }
     }
 
-    private static BiHttpException error(HttpResponse<String> response) {
+    private static BackendHttpException error(HttpResponse<String> response) {
         String code = null;
         String message = null;
         try {
@@ -161,6 +206,6 @@ final class BiBackendClient {
                 // HTTP-date form: use the normal backoff
             }
         }
-        return new BiHttpException(response.statusCode(), code, message, retryAfterMs);
+        return new BackendHttpException(response.statusCode(), code, message, retryAfterMs);
     }
 }

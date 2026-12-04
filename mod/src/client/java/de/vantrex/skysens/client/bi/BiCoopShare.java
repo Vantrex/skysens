@@ -1,7 +1,10 @@
 package de.vantrex.skysens.client.bi;
 
+import de.vantrex.skysens.client.backend.BackendAuth;
+import de.vantrex.skysens.client.backend.BackendClient;
+import de.vantrex.skysens.client.backend.BackendHttpException;
 import com.google.gson.Gson;
-import de.vantrex.skysens.client.bi.BiAuthService.Session;
+import de.vantrex.skysens.client.backend.BackendAuth.Session;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
 import de.vantrex.skysens.client.skyblock.coop.CoopMemberTracker;
@@ -133,7 +136,7 @@ final class BiCoopShare {
     }
 
     /** Brings the grants in line. Never throws; returns early while a failure waits for its retry. */
-    void sync(@NotNull Session session, @NotNull BiBackendClient client, @NotNull BiAuthService auth) {
+    void sync(@NotNull Session session, @NotNull BackendClient client, @NotNull BackendAuth auth) {
         final UUID player = session.playerUuid();
         final String scope = session.origin() + "|" + player;
         final boolean share = SkysensConfig.getInstance().biCategory.shareWithCoop;
@@ -163,13 +166,13 @@ final class BiCoopShare {
             backoffMs = 0;
             loggedProblem = null;
         } catch (IOException e) {
-            if (e instanceof BiHttpException http && http.status() == 401) {
+            if (e instanceof BackendHttpException http && http.status() == 401) {
                 auth.invalidate(); // the uploader logs in again
             }
-            final long retryAfter = e instanceof BiHttpException http ? http.retryAfterMs() : -1;
+            final long retryAfter = e instanceof BackendHttpException http ? http.retryAfterMs() : -1;
             backoffMs = backoffMs == 0 ? MIN_BACKOFF_MS : Math.min(MAX_BACKOFF_MS, backoffMs * 2);
             retryAt = System.currentTimeMillis() + Math.max(backoffMs, retryAfter);
-            final String problem = e instanceof BiHttpException http ? http.shortText()
+            final String problem = e instanceof BackendHttpException http ? http.shortText()
                     : Objects.requireNonNullElse(e.getMessage(), e.getClass().getSimpleName());
             if (!problem.equals(loggedProblem)) {
                 loggedProblem = problem;
@@ -178,7 +181,7 @@ final class BiCoopShare {
         }
     }
 
-    private void grant(Session session, BiBackendClient client, UUID player) throws IOException {
+    private void grant(Session session, BackendClient client, UUID player) throws IOException {
         final Wanted target = wanted;
         if (target == null || target.members().equals(sent.get(target.profileId()))) {
             return;
@@ -202,7 +205,7 @@ final class BiCoopShare {
                 result.granted() == null ? 0 : result.granted().size());
     }
 
-    private void withdrawAll(Session session, BiBackendClient client, UUID player) throws IOException {
+    private void withdrawAll(Session session, BackendClient client, UUID player) throws IOException {
         final Set<String> profiles = Objects.requireNonNull(shared);
         for (String profileId : List.copyOf(profiles)) {
             put(session, client, profileId, List.of());
@@ -212,7 +215,7 @@ final class BiCoopShare {
         }
     }
 
-    private static ShareResult put(Session session, BiBackendClient client, String profileId, List<String> members)
+    private static ShareResult put(Session session, BackendClient client, String profileId, List<String> members)
             throws IOException {
         return client.put(session.origin(), ApiPaths.coopShare(profileId), session.token(),
                 GSON.toJson(new ShareRequest(members)), ShareResult.class);

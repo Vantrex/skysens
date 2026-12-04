@@ -1,7 +1,10 @@
 package de.vantrex.skysens.client.bi;
 
-import de.vantrex.skysens.client.bi.BiAuthService.LoginException;
-import de.vantrex.skysens.client.bi.BiAuthService.Session;
+import de.vantrex.skysens.client.backend.BackendAuth;
+import de.vantrex.skysens.client.backend.BackendClient;
+import de.vantrex.skysens.client.backend.BackendHttpException;
+import de.vantrex.skysens.client.backend.BackendAuth.LoginException;
+import de.vantrex.skysens.client.backend.BackendAuth.Session;
 import de.vantrex.skysens.client.bi.config.BiCategory;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
@@ -57,8 +60,8 @@ final class BiUploader {
     private static final long QUEUE_PURGE_TIMEOUT_MS = 5_000L;
 
     private final BiQueue queue;
-    private final BiBackendClient client;
-    private final BiAuthService auth;
+    private final BackendClient client;
+    private final BackendAuth auth;
     private final BiStatus status;
     private final BiMigration migration;
     private final BiCoopShare coopShare;
@@ -79,7 +82,7 @@ final class BiUploader {
     /** A delete-my-data request waiting for this thread, see {@link #requestDelete()}. */
     private @Nullable CompletableFuture<Long> pendingDelete;
 
-    BiUploader(@NotNull BiQueue queue, @NotNull BiBackendClient client, @NotNull BiAuthService auth,
+    BiUploader(@NotNull BiQueue queue, @NotNull BackendClient client, @NotNull BackendAuth auth,
                @NotNull BiStatus status, @NotNull BiMigration migration, @NotNull BiCoopShare coopShare,
                @NotNull Supplier<UUID> account) {
         this.queue = queue;
@@ -178,8 +181,8 @@ final class BiUploader {
         }
         final BiCategory config = SkysensConfig.getInstance().biCategory;
         if (!config.enabled) {
+            // the login is shared with other features (shared player scale): BI off doesn't drop it
             status.state(BiStatus.State.OFF);
-            auth.invalidate();
             return IDLE_MS;
         }
         final String url = Objects.requireNonNullElse(config.backendUrl, "");
@@ -201,8 +204,7 @@ final class BiUploader {
             return IDLE_MS;
         }
         if (!origin.equals(usedOrigin)) {
-            usedOrigin = origin;
-            auth.invalidate();
+            usedOrigin = origin; // a token for another origin is never valid() for this one
             synchronized (signal) {
                 backoffMs = 0;
                 nextAttemptAt = 0;
@@ -224,17 +226,18 @@ final class BiUploader {
         if (session == null) {
             status.state(BiStatus.State.LOGGING_IN);
             try {
-                session = auth.login(origin);
-            } catch (BiHttpException e) {
+                session = auth.session(origin);
+            } catch (BackendHttpException e) {
                 return failed(true, "login: " + e.shortText(), null, retryAfterWait(e));
             } catch (IOException e) {
                 return failed(true, "login: " + describe(e), e);
             } catch (LoginException e) {
                 return failed(e.isTransient(), e.getMessage(), null);
             }
-            status.loggedInAs(session.playerName());
             LOGGER.info("[SkySens] BI: logged in to {} as {}", origin, session.playerName());
         }
+        // also when another feature (shared player scale) logged in first
+        status.loggedInAs(session.playerName());
 
         try {
             migration.runIfNeeded(session, client);
@@ -262,22 +265,21 @@ final class BiUploader {
 
     private void runDelete(UUID player, CompletableFuture<Long> result) {
         final BiCategory config = SkysensConfig.getInstance().biCategory;
-        final boolean enabled = config.enabled;
         try {
             final String origin = JoinHash.normaliseOrigin(Objects.requireNonNullElse(config.backendUrl, ""));
             Session session = auth.valid(origin, player);
             if (session == null) {
-                session = auth.login(origin);
+                session = auth.session(origin);
             }
             DeleteResult deleted;
             try {
                 deleted = client.delete(origin, ApiPaths.ME_DATA, session.token(), DeleteResult.class);
-            } catch (BiHttpException e) {
+            } catch (BackendHttpException e) {
                 if (e.status() != 401) {
                     throw e;
                 }
-                auth.invalidate();
-                session = auth.login(origin);
+                auth.invalidate(session);
+                session = auth.session(origin);
                 deleted = client.delete(origin, ApiPaths.ME_DATA, session.token(), DeleteResult.class);
             }
             coopShare.onDataDeleted(player); // the backend dropped this account's share grants too
@@ -293,7 +295,7 @@ final class BiUploader {
             result.complete(count);
         } catch (IOException | LoginException | IllegalArgumentException e) {
             final String problem = switch (e) {
-                case BiHttpException http -> http.shortText();
+                case BackendHttpException http -> http.shortText();
                 case IOException io -> "backend unreachable, " + describe(io);
                 case IllegalArgumentException bad -> "the backend URL is not a valid http(s) URL";
                 default -> Objects.requireNonNullElse(e.getMessage(), e.getClass().getSimpleName());
@@ -303,10 +305,6 @@ final class BiUploader {
         } catch (RuntimeException e) {
             result.completeExceptionally(e);
             throw e;
-        } finally {
-            if (!enabled) {
-                auth.invalidate(); // BI off: the one login for the delete is not kept
-            }
         }
     }
 
@@ -333,7 +331,7 @@ final class BiUploader {
         final IngestResult result;
         try {
             result = client.postEvents(session.origin(), session.token(), batch);
-        } catch (BiHttpException e) {
+        } catch (BackendHttpException e) {
             if (e.status() == 413) {
                 if (events.size() > 1) {
                     split(segment, events);
@@ -389,7 +387,7 @@ final class BiUploader {
     }
 
     private long handleUploadError(IOException e) {
-        if (e instanceof BiHttpException http) {
+        if (e instanceof BackendHttpException http) {
             if (http.status() == 401) {
                 auth.invalidate();
                 // a fresh token that is refused again means something else is wrong: back off
@@ -404,7 +402,7 @@ final class BiUploader {
     }
 
     /** The wait a 429 asks for with {@code Retry-After}, or -1 for the normal backoff. */
-    private static long retryAfterWait(BiHttpException http) {
+    private static long retryAfterWait(BackendHttpException http) {
         return http.status() == 429 && http.retryAfterMs() >= 0 ? Math.max(1_000L, http.retryAfterMs()) : -1;
     }
 

@@ -3,6 +3,7 @@ package de.vantrex.skysens.client.ui.model;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.config.annotation.ConfigEditorDynamicZoneDropdown;
 import de.vantrex.skysens.client.config.annotation.ConfigEditorMultiSelect;
+import de.vantrex.skysens.client.config.annotation.ConfigShownWhen;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorButton;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorColour;
@@ -16,8 +17,11 @@ import io.github.notenoughupdates.moulconfig.processor.ProcessedOption;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 /**
  * Builds the category/option tree from the MoulConfig processor. Build a fresh tree on every screen open.
@@ -47,8 +51,16 @@ public final class ConfigTree {
             }
 
             Map<Integer, OptionNode> accordionsById = new HashMap<>();
+            Set<Integer> hiddenAccordions = new HashSet<>();
             for (ProcessedOption opt : pc.getOptions()) {
                 Field field = opt instanceof ProcessedOption.HasField hf ? hf.getField() : null;
+                if (!shown(field) || hiddenAccordions.contains(opt.getAccordionId())) {
+                    // a hidden accordion hides its children too
+                    if (opt.getEditor() instanceof GuiOptionEditorAccordion acc) {
+                        hiddenAccordions.add(acc.getAccordionId());
+                    }
+                    continue;
+                }
                 OptionKind kind = kindOf(opt, field);
                 OptionNode on = new OptionNode(opt, field, kind,
                         opt.getName().getText(), opt.getDescription().getText(), node);
@@ -66,6 +78,27 @@ public final class ConfigTree {
             }
         }
         return roots;
+    }
+
+    /** Conditions of {@link ConfigShownWhen}, one instance per class. */
+    private static final Map<Class<? extends BooleanSupplier>, BooleanSupplier> CONDITIONS = new HashMap<>();
+
+    /** Whether the option may be shown now: no {@link ConfigShownWhen}, or its condition answers true. */
+    private static boolean shown(Field field) {
+        ConfigShownWhen when = field == null ? null : field.getAnnotation(ConfigShownWhen.class);
+        if (when == null) {
+            return true;
+        }
+        BooleanSupplier condition = CONDITIONS.computeIfAbsent(when.value(), type -> {
+            try {
+                var constructor = type.getDeclaredConstructor();
+                constructor.setAccessible(true);
+                return constructor.newInstance();
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("@ConfigShownWhen needs a no-argument constructor: " + type, e);
+            }
+        });
+        return condition.getAsBoolean();
     }
 
     private static OptionKind kindOf(ProcessedOption opt, Field field) {

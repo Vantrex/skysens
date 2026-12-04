@@ -13,6 +13,8 @@ public final class ApiErrorCodes {
     public static final String NOT_JOINED = "not_joined";
     /** 403: the caller may not do this (e.g. dev login from a non-loopback address). */
     public static final String FORBIDDEN = "forbidden";
+    /** 403: only premium players may do this (e.g. share their player scale). */
+    public static final String NOT_PREMIUM = "not_premium";
     /** 404: no such endpoint or resource. */
     public static final String NOT_FOUND = "not_found";
     /** 413: the event batch has more than 500 events or more than 1 MiB; split it. */

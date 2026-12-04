@@ -1,7 +1,8 @@
 package de.vantrex.skysens.client.bi;
 
+import de.vantrex.skysens.client.backend.BackendClient;
 import com.google.gson.Gson;
-import de.vantrex.skysens.client.bi.BiAuthService.Session;
+import de.vantrex.skysens.client.backend.BackendAuth.Session;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
 import de.vantrex.skysens.shared.bi.api.EventDto;
 import de.vantrex.skysens.shared.bi.api.IngestResult;
@@ -81,7 +82,7 @@ public final class BiMigration {
     }
 
     /** Runs the pending imports of the session's player. Throws on a network error, like an upload. */
-    void runIfNeeded(@NotNull Session session, @NotNull BiBackendClient client) throws IOException {
+    void runIfNeeded(@NotNull Session session, @NotNull BackendClient client) throws IOException {
         if (IMPORTS.isEmpty()) {
             return;
         }
