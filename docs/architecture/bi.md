@@ -1052,7 +1052,7 @@ member `collection` (missing = the member's Collections API setting is off), `pl
 `profile.deletion_notice` (members who left are dropped; a profile the caller left is not theirs). Inventories,
 banking and everything else are skipped while parsing and never stored. Names, categories and tier thresholds come
 from `/v2/resources/skyblock/collections`, minion types and max tiers from the minion items (`generator`,
-`generator_tier`) of `/v2/resources/skyblock/items`: both need no key, cost no budget and are reused for 24 h. The
+`generator_tier`) of `/v2/resources/skyblock/items`: both need no key, cost no budget and are reused for an hour (`resources-ttl`). The
 test fixture of the profiles answer is constructed (no key was available), see `backend/src/test/resources/hypixel/`.
 
 **Budget and queue** (`HypixelGate`, `SkyblockProgressService`):
@@ -1096,7 +1096,7 @@ which every member sees in game too. Not behind premium (Hypixel requires a free
 **Deletion and retention.** `DELETE /me/data` (all or one profile) deletes the player's row and every cached profile
 that lists them as a member; a fetch running at that moment is not stored. Rows not read for `retention` (30 days)
 and cached profiles older than the refresh interval are deleted hourly. The collection/minion lists are kept in
-`hypixel_resource_cache` so a restart doesn't load them again within 24 h.
+`hypixel_resource_cache` so a restart doesn't load them again within the hour.
 
 ## Co-op sharing
 

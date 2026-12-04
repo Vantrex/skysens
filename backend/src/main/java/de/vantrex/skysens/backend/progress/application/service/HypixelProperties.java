@@ -44,7 +44,7 @@ public record HypixelProperties(
         @DefaultValue("10m") Duration playerWindow,
         @DefaultValue("30m") Duration keyInvalidPause,
         @DefaultValue("5m") Duration errorRetry,
-        @DefaultValue("24h") Duration resourcesTtl,
+        @DefaultValue("1h") Duration resourcesTtl,
         @DefaultValue("30d") Duration retention) {
 
     public HypixelProperties {

@@ -57,7 +57,7 @@ class SkyblockProgressServiceTest {
         HypixelProperties properties = new HypixelProperties("key", "https://api.hypixel.example",
                 Duration.ofSeconds(5), Duration.ofSeconds(20), requests, Duration.ofMinutes(5), 0.8,
                 Duration.ofMinutes(60), Duration.ofMinutes(10), queueSize, 60, Duration.ofMinutes(10),
-                Duration.ofMinutes(30), Duration.ofMinutes(5), Duration.ofHours(24), Duration.ofDays(30));
+                Duration.ofMinutes(30), Duration.ofMinutes(5), Duration.ofHours(1), Duration.ofDays(30));
         CoopGrantQuery grants = new CoopGrantQuery() {
             @Override
             public List<UUID> ownersSharingWith(UUID reader, UUID profileId) {
@@ -411,26 +411,33 @@ class SkyblockProgressServiceTest {
         assertThat(hypixel.requested).hasSize(1);
     }
 
-    /** Rule 5: the lists are loaded at most once per day, also across restarts, and retried after a failure. */
+    /** Rule 5: the lists are loaded at most once per hour (resources-ttl), also across restarts. */
     @Test
-    void catalogsAreLoadedOncePerDayAlsoAcrossRestarts() {
+    void catalogsAreLoadedOncePerHourAlsoAcrossRestarts() {
         SkyblockProgressService first = service();
         first.work();
+        clock.advance(Duration.ofMinutes(30));
         first.work();
         assertThat(hypixel.catalogLoads).isEqualTo(1);
         assertThat(catalogStore.saved).isNotNull();
 
-        // a restart (every deploy): the stored lists are young enough, Hypixel is not asked
-        clock.advance(Duration.ofHours(23));
+        // a restart (every deploy) within the hour: the stored lists are young enough, Hypixel is not asked
+        clock.advance(Duration.ofMinutes(29));
         service().work();
         assertThat(hypixel.catalogLoads).isEqualTo(1);
 
-        // a restart after a day: loaded once more
-        clock.advance(Duration.ofHours(2));
+        // a restart after the hour: loaded once more, then not again within the next hour
+        clock.advance(Duration.ofMinutes(2));
         SkyblockProgressService later = service();
         later.work();
+        clock.advance(Duration.ofMinutes(59));
         later.work();
         assertThat(hypixel.catalogLoads).isEqualTo(2);
+
+        // the same instance after its hour: refreshed
+        clock.advance(Duration.ofMinutes(1));
+        later.work();
+        assertThat(hypixel.catalogLoads).isEqualTo(3);
     }
 
     @Test
