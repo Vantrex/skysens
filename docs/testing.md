@@ -1,8 +1,10 @@
 # Testing changes
 
 A change to the mod is verified by building it and checking it in the game; pure parsers (e.g. `TradeLineParser`) have JUnit tests in `mod/src/test`.
-`shared` and `backend` have JUnit tests that `build` runs (the backend's with an in-memory H2 and a mocked Mojang
-session server; no test calls Mojang).
+`shared` and `backend` have JUnit tests that `build` runs (the backend's against PostgreSQL in a Testcontainers Docker
+container and with a mocked Mojang session server; no test calls Mojang). Without Docker the backend's database tests
+are skipped locally ("Docker is not available" in the test report); in CI they always run. See
+[architecture/backend.md](architecture/backend.md#tests).
 
 ## Build
 
@@ -15,17 +17,26 @@ It must end with `BUILD SUCCESSFUL`. Gradle needs a JDK 25 in `JAVA_HOME`. It bu
 
 ## Backend
 
+Needs Docker (Docker Desktop on Windows) for the database:
+
 ```bash
+sh scripts/dev-postgres.sh          # PostgreSQL 17 on localhost:5432 (database, user, password: skysens)
 sh ./gradlew :backend:bootRun
 ```
 
-Starts on port 8080 with the `local` profile (H2 file database in `backend/data/`). Check `http://localhost:8080/api/status`.
+Starts on port 8080 with the `local` profile. Check `http://localhost:8080/api/status`.
 Stopping Gradle may leave the backend JVM running; stop the process that listens on port 8080.
+
+The database container (`skysens-dev-postgres`, restarts with Docker) keeps its data in the Docker volume
+`skysens-dev-postgres-data`. `sh scripts/dev-postgres.sh stop|status|psql` stop it, show it, or open `psql`;
+`sh scripts/dev-postgres.sh reset` deletes it with all data (asks first). Another port: `SKYSENS_DEV_DB_PORT` for both
+the script and the backend. Before the switch to PostgreSQL the local profile used an H2 file database in
+`backend/data/`; that data is not migrated (the file stays there).
 
 Local config and logins:
 
 - Without `skysens.auth.jwt-secret`, the `local` profile generates a secret once and saves it to `backend/data/jwt-secret`
-  (next to the database, gitignored), so tokens stay valid across restarts. Deleting `backend/data/` resets both.
+  (gitignored), so tokens stay valid across restarts. Deleting it logs every dev client out.
   The `prod` profile never generates one; it still requires `SKYSENS_JWT_SECRET`.
 - Spring Boot loads `config/application*.yml` from the working directory (`backend/` for `bootRun`).
   `backend/config/` is gitignored; copy `backend/config.example/application-local.yml` there to override
@@ -53,13 +64,19 @@ Install it from your main checkout (the launcher points at the script's location
 
 - Everything lives in the gitignored `local-backend/` at the repo root: `worktree/` (its own detached worktree of
   `origin/development`; your checkout and branches are never touched, only `git fetch` runs), `config/` (put
-  `application-local.yml` there, see `backend/config.example/`), `data/` (H2 database and `jwt-secret`, persistent),
+  `application-local.yml` there, see `backend/config.example/`), `data/` (`jwt-secret`, persistent; the H2 database of
+  older builds stays there as a backup, it is not migrated),
   `backend.jar`, and the logs `runner.log`, `backend.log`, `build.log`.
 - Every 2 minutes it fetches; on a new commit it builds `:backend:bootJar` in its worktree and restarts the backend
   (Flyway migrates the kept database). If the build fails it logs why (`runner.log`, `build.log`), keeps the old
   backend running and waits for the next commit.
+- The database is its own PostgreSQL container `skysens-local-postgres` on port 5433 (volume
+  `skysens-local-postgres-data`), started through `scripts/dev-postgres.sh` before each backend start, so it never
+  shares data with `bootRun`'s database. Docker must be installed; while Docker isn't running yet (e.g. right after
+  login) the runner waits up to two minutes, else it logs it and retries at the next poll.
 - Port 8080 by default. Environment variables: `SKYSENS_LOCAL_PORT`, `SKYSENS_LOCAL_POLL_SECONDS`,
-  `SKYSENS_LOCAL_DIR`, `SKYSENS_LOCAL_REF`. Don't run it together with `bootRun` on the same port.
+  `SKYSENS_LOCAL_DIR`, `SKYSENS_LOCAL_REF`, `SKYSENS_LOCAL_DB_PORT` (5433). Don't run it together with `bootRun` on the
+  same port.
 
 Try the login endpoints (bash/Git Bash):
 
@@ -119,9 +136,10 @@ a normal launcher; the dev client's offline account uses `/auth/dev`.
 | `skysens.coop.name-lookup` | | How co-op member names become UUIDs: `mojang` (default, Mojang's public profile API, no key) or `offline` (only the `local` profile, for dev-login players). `skysens.coop.mojang-api-url`, `lookup-timeout` (5 s) and `lookup-cache-ttl` (1 h) tune the Mojang lookup |
 | `skysens.coop.share-rate-limit` / `share-rate-window` | | Share grants per player, default 30 per 10 minutes (each can cost Mojang lookups); stopping to share is never limited |
 
-Profiles: `local` (bootRun default: H2 file database, dev login, generated secret), none (in-memory H2, tests) and
-`prod` (`-Dspring.profiles.active=prod` or `SPRING_PROFILES_ACTIVE=prod`; PostgreSQL, every value above from the
-environment, startup fails if one is missing). All H2 URLs use `MODE=PostgreSQL`; Flyway creates the schema.
+Profiles: `local` (bootRun default: PostgreSQL from `scripts/dev-postgres.sh`, dev login, generated secret), `test`
+(Testcontainers PostgreSQL, the tests) and `prod` (`-Dspring.profiles.active=prod` or `SPRING_PROFILES_ACTIVE=prod`;
+PostgreSQL, every value above from the environment, startup fails if one is missing). Every profile is PostgreSQL;
+Flyway creates the schema and Hibernate validates it at startup.
 
 The client IP for rate limits and the dev-login loopback check is the TCP peer; no profile trusts forwarded headers.
 Behind a reverse proxy every client would share the proxy's IP, so the production stack (and only it) sets
@@ -165,7 +183,7 @@ Checklist:
 - [ ] Quit the game with the blackhole URL: it closes as fast as without BI.
 - [ ] Set Queue Size Limit low and record many events: the oldest files are dropped, one chat warning.
 - [ ] Start the backend: within the backoff (or "Retry Now") the status turns "Logged in, up to date", the queue
-  directory empties, the events are in the backend (`GET /api/v1/stats/totals` with the token, or the H2 console).
+  directory empties, the events are in the backend (`GET /api/v1/stats/totals` with the token, or `sh scripts/dev-postgres.sh psql`).
 - [ ] Turn BI off and on while "on SkyBlock": `session.end` `BI_OFF` and a new `session.start` `BI_ON` with a new
   `sessionId` in the queue file; `/bidev quit` writes `session.end` `QUIT`; quitting the game while joined writes
   `SHUTDOWN`.

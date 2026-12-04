@@ -10,7 +10,10 @@ Fabric client mod for Hypixel SkyBlock (Minecraft 26.2, Java 25, Gradle Kotlin D
   the backend; no Minecraft deps) and `backend/` (Spring Boot, not published). `sh ./gradlew build` builds all of them.
 - `sh ./gradlew runClient` starts a dev client using `run/` at the repo root (config in `run/config/skysens/`, log in
   `run/logs/latest.log`).
-- `sh ./gradlew :backend:bootRun` starts the backend on port 8080 (profile `local`, H2 file database in `backend/data/`).
+- `sh ./gradlew :backend:bootRun` starts the backend on port 8080 (profile `local`), against PostgreSQL in Docker:
+  start it first with `sh scripts/dev-postgres.sh` (localhost:5432, data in a Docker volume). The backend's DB tests
+  use Testcontainers (Docker); without Docker they are skipped locally and always run in CI. Backend code structure
+  (hexagonal per feature, JPA): [docs/architecture/backend.md](docs/architecture/backend.md).
   Logins survive restarts (the generated JWT secret is kept in `backend/data/jwt-secret`); overrides go in the
   gitignored `backend/config/application-local.yml`. `scripts/local-backend.sh` runs a backend that follows
   `origin/development`, see [docs/testing.md](docs/testing.md#local-backend-that-follows-development).
@@ -51,6 +54,7 @@ reference mixins; mixins mostly loop over the feature lists in `FeatureRegistry`
 | `!commands` in party/co-op chat | [docs/architecture/chat-commands.md](docs/architecture/chat-commands.md) |
 | Conditional macros (nodes, conditions, engine, editor) | [docs/architecture/macros.md](docs/architecture/macros.md) |
 | BI / tracker system (event model, backend, auth, upload queue, co-op sharing) | [docs/architecture/bi.md](docs/architecture/bi.md) |
+| Backend code: hexagonal packages, dependency rules (ArchUnit), JPA vs native SQL, backend tests | [docs/architecture/backend.md](docs/architecture/backend.md) |
 | Backend login used by all features, premium players, shared player scale | [docs/architecture/shared-player-scale.md](docs/architecture/shared-player-scale.md), [bi.md#auth](docs/architecture/bi.md#auth) |
 | Production backend: server layout, deploy, database access, backups | [docs/hosting.md](docs/hosting.md) |
 | Location/zones, prices, profit, SkyHanni/Odin integration | [docs/architecture/skyblock-and-integrations.md](docs/architecture/skyblock-and-integrations.md) |
