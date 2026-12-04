@@ -78,6 +78,31 @@ of the old format is T060.
 - Database: the NOT NULL `scale` column is still written (= the geometric mean), and rows without axes read as uniform. Dropping these
   needs a migration that fills `scale_x/y/z` from `scale` first and then drops or relaxes `scale`.
 
+#### Usage of the legacy format (T060)
+
+`PlayerScaleService` counts every **accepted** `PUT /me/player-scale` per UTC day in memory (`LegacyScaleUsage`: no
+database write per request, no UUID or name kept; players are only a salted hash in a set that is cleared at the day
+change, the salt is random per process). At the first call or timer tick after midnight UTC, and at shutdown, one log
+line is written:
+
+```
+Legacy player-scale usage day=2026-12-05 legacyPuts=12 legacyPlayers=3 axisPuts=140 partial=false
+```
+
+- `legacyPuts` / `legacyPlayers`: calls and distinct players with the old format (only `scale`, builds before T058).
+- `axisPuts`: calls with all three axes (builds since T058). Days without any share are not logged.
+- `partial=true`: written at shutdown (every deploy), so a day can have several lines; add `legacyPuts` up and take
+  the largest `legacyPlayers` as a lower bound. Read them with `docker logs <backend container> | grep "Legacy player-scale usage"`
+  (or the log of whatever runs the backend).
+- **Not countable:** reads of the public list. The mod sends no version header and the default `Java-http-client`
+  User-Agent, so an old reader looks like a new one. Premium players are the only writers, so `legacyPlayers` only
+  covers premium players; non-premium old builds only read. Counting old readers needs a client change (e.g. a
+  `X-SkySens-Version` header on backend requests) and only helps for builds after it ships.
+
+Removal rule (proposal): remove the legacy code when no `legacyPuts` was logged for 14 consecutive days, and the
+newest release is at least 3 versions past T058. Follow-up ticket: delete `LegacyUniformScale`, `LegacyScaleUsage` and
+every `remove after T060` site, plus the DB migration described above.
+
 The public list is built by `PlayerScaleService` from one join query at most every 30 s (and right after a write
 through the API), and served from memory otherwise. It carries a strong `ETag` (hash of the content, every axis
 included, so a change of the width alone is a new version; a matching
