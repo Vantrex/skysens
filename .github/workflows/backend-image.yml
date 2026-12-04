@@ -2,16 +2,27 @@ name: Backend image
 
 # Builds the backend jar, wraps it in the runtime image (backend/Dockerfile) and pushes it to GHCR as
 # ghcr.io/vantrex/skysens-backend:latest and :<commit sha>. The production server pulls :latest (deploy/update.sh),
-# so a push to backend-prod is a production deploy. See docs/hosting.md.
+# so a push to development that touches the backend is a production deploy. See docs/hosting.md.
 #
-# backend-prod only receives promotions from development (fast-forward), never direct work.
+# The image is only built and pushed after `:backend:test` passed in the same run (the steps run in order and a
+# failing step stops the job). On GitHub Actions CI is set, so the PostgreSQL Testcontainers tests always run there.
 
 on:
   push:
-    branches: [backend-prod]
-  # Manual start: gh workflow run backend-image.yml --ref backend-prod
+    branches: [development]
+    paths:
+      - 'backend/**'
+      - 'shared/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - '.github/workflows/backend-image.yml'
+  # Manual rebuild and deploy of the current development: gh workflow run backend-image.yml --ref development
   workflow_dispatch:
 
+# Runs queue up in order; a running deploy is never cancelled.
 concurrency:
   group: backend-image
   cancel-in-progress: false
@@ -25,6 +36,8 @@ env:
 
 jobs:
   image:
+    # Production only ever comes from development, also for a manual start.
+    if: github.ref == 'refs/heads/development'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
