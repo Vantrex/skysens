@@ -1,6 +1,9 @@
 package de.vantrex.skysens.client.features.visuals.config;
 
 import com.google.gson.annotations.Expose;
+import de.vantrex.skysens.client.config.annotation.ConfigPreview;
+import de.vantrex.skysens.client.features.visuals.preview.HeldItemPreview;
+import de.vantrex.skysens.client.features.visuals.preview.ScalePreview;
 import io.github.notenoughupdates.moulconfig.annotations.Accordion;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigOption;
 
@@ -8,6 +11,7 @@ public class VisualsCategory {
 
     @ConfigOption(name = "Player Scale", desc = "Scale yourself and other players")
     @Accordion
+    @ConfigPreview(ScalePreview.class)
     @Expose
     public PlayerScaleAccordion playerScale = new PlayerScaleAccordion();
 
@@ -23,6 +27,7 @@ public class VisualsCategory {
 
     @ConfigOption(name = "Held Item", desc = "Offset, rotate and scale the first person held item")
     @Accordion
+    @ConfigPreview(HeldItemPreview.class)
     @Expose
     public HeldItemAccordion heldItem = new HeldItemAccordion();
 

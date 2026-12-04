@@ -74,7 +74,7 @@ ui ──► config (reads MoulConfig's processed option tree)
 
 - `platform` should talk to features through the hook interfaces in `core/feature/`. There are a few direct calls
   where a hook interface would only have one implementation: the visuals render helpers (`EntityScaleHelper`,
-  `SkysensRenderStateExt`), `DungeonRunDetector` (from `ChatComponentMixin`), `InternalStatsProvider` (from
+  `SkysensRenderStateExt`, and `WorldViewSnapshot` for the config screen's held item preview), `DungeonRunDetector` (from `ChatComponentMixin`), `InternalStatsProvider` (from
   `ServerStatsMixin`) and `WarpToMenuScreen` (from `ChatHandler`/`KeyHandlers`). Don't add more without a reason.
 - A feature may use any shared package, but not another feature's internals. If two features need the same
   thing, move it to `skyblock/` (domain logic) or `util/` (generic helpers).

@@ -9,7 +9,8 @@ injection point and delegates to them.
   intercepting a bare `!warpto`), `KeyHandlers` (key mappings, category `key.category.skysens.main`),
   `HudHandlers` (HUD elements: the secondary action bar, see `ClientUtil.sendSecondaryActionBar`; wraps the vanilla
   action bar and the secondary one so `ActionBarLayout` can lift them above Inventory HUD+; and one element that
-  draws every `HudRenderFeature`).
+  draws every `HudRenderFeature`), `PreviewRendererHooks` (picture-in-picture renderers of the config screen
+  previews, see [config-and-persistence.md](config-and-persistence.md#live-previews-configpreview)).
 
 ## Current mixins
 
@@ -24,6 +25,7 @@ injection point and delegates to them.
 | `EntityRenderStateMixin` | `EntityRenderState` | Duck interface `SkysensRenderStateExt` (extra fields on the render state) |
 | `ItemEntityRendererMixin` | `ItemEntityRenderer` | Dropped item scale |
 | `ItemInHandRendererMixin` | `ItemInHandRenderer` | `HeldItemRenderFeature`: held item transform |
+| `GameRendererMixin` | `GameRenderer` | T067: before `renderItemInHand` in `renderLevel`, calls `WorldViewSnapshot.capture` (a GPU copy of the world view without the hand, only while the config screen's held item preview is shown) |
 | `MultiPlayerGameModeMixin` | `MultiPlayerGameMode` | `BlockBreakFeature`: `destroyBlock` HEAD, the client breaks a block (read-only, no cancel) |
 | `MinecraftMixin` | `Minecraft` | `CameraFeature`: perspective cycling; `stop()` asks `DevUpdateService` before quitting |
 | `WindowMixin` | `Window` | Skips the close-button callback (shutdown watchdog) while the dev update question will show |

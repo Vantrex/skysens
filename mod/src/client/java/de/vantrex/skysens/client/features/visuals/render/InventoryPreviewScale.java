@@ -47,8 +47,10 @@ public class InventoryPreviewScale {
         return fit(x, y, z, boxWidth, boxHeight, baseScale);
     }
 
-    /** Pure formula, see {@link #compute}. */
-    static Result fit(float x, float y, float z, int boxWidth, int boxHeight, float baseScale) {
+    /**
+     * Pure formula, see {@link #compute}. Also used by the config screen's scale preview (T067).
+     */
+    public static Result fit(float x, float y, float z, int boxWidth, int boxHeight, float baseScale) {
         // the model's horizontal extent over every rotation is the diagonal of its width/depth rectangle
         final float halfWidthBlocks = (float) Math.hypot(HALF_WIDTH * x, HALF_DEPTH * z);
         final float halfHeightBlocks = HALF_HEIGHT * y;
