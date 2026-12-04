@@ -14,6 +14,7 @@ public class ApiException extends RuntimeException {
         BAD_REQUEST(400),
         UNAUTHORIZED(401),
         FORBIDDEN(403),
+        NOT_FOUND(404),
         CONTENT_TOO_LARGE(413),
         TOO_MANY_REQUESTS(429),
         BAD_GATEWAY(502),

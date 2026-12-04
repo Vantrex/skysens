@@ -12,7 +12,8 @@ public interface DeletePlayerDataUseCase {
      * to it (a {@code session.start} recorded before the profile was known), so nothing of its sessions stays behind.
      * {@code Unknown} deletes every event without a profile, also those of sessions that later knew their profile. The
      * player row stays (it is the login record). The co-op share grants the player gave are deleted too (all, or that
-     * profile's); grants other members gave the player are theirs and stay.
+     * profile's); grants other members gave the player are theirs and stay. The stored Hypixel fetch of collections
+     * and minions is deleted with all or one profile (it is one row for all profiles).
      *
      * @return the number of deleted events
      */
