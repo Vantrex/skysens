@@ -21,10 +21,16 @@ public class MiscVisualsAccordion {
     @Expose
     public boolean thirdPersonCrosshair = false;
 
+    @ConfigOption(name = "Own name tag in third person", desc = "Shows your own name tag above your head in third person, like other players see it. It stays hidden in first person. Turn this off if another mod already shows your name tag.")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean ownNameTag = true;
+
     public void copyFrom(MiscVisualsAccordion other) {
         this.hideOtherPlayers = other.hideOtherPlayers;
         this.disableSelfieCam = other.disableSelfieCam;
         this.thirdPersonCrosshair = other.thirdPersonCrosshair;
+        this.ownNameTag = other.ownNameTag;
     }
 
     public void clamp() {
