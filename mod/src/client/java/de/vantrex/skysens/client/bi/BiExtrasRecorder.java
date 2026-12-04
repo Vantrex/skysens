@@ -20,6 +20,8 @@ import de.vantrex.skysens.client.skyblock.event.MythologicalMobSpawnEvent;
 import de.vantrex.skysens.client.skyblock.event.PetChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.PetLevelUpEvent;
 import de.vantrex.skysens.client.skyblock.event.PlayerDeathEvent;
+import de.vantrex.skysens.client.skyblock.event.SkillLevelUpEvent;
+import de.vantrex.skysens.client.skyblock.event.SkillXpEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.SlayerBossSpawnEvent;
 import de.vantrex.skysens.client.skyblock.event.SlayerQuestEndEvent;
@@ -86,6 +88,8 @@ final class BiExtrasRecorder {
         registry.registerListener(this::onDeath, PlayerDeathEvent.class);
         registry.registerListener(this::onBits, BitsBalanceEvent.class);
         registry.registerListener(this::onMotes, MotesBalanceEvent.class);
+        registry.registerListener(this::onSkillXp, SkillXpEvent.class);
+        registry.registerListener(this::onSkillLevelUp, SkillLevelUpEvent.class);
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
     }
 
@@ -266,5 +270,13 @@ final class BiExtrasRecorder {
 
     private void onMotes(MotesBalanceEvent event) {
         this.recorder.record(BiEvent.snapshot(EventTypes.MOTES_BALANCE).amount(event.getBalance()));
+    }
+
+    private void onSkillXp(SkillXpEvent event) {
+        this.recorder.record(BiEvent.delta(EventTypes.SKILL_XP).key(event.getSkill()).amount(event.getAmount()));
+    }
+
+    private void onSkillLevelUp(SkillLevelUpEvent event) {
+        this.recorder.record(BiEvent.mark(EventTypes.SKILL_LEVELUP).key(event.getSkill()).amount(event.getNewLevel()));
     }
 }
