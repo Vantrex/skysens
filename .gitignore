@@ -39,4 +39,7 @@ mod/logs/
 
 # Local backend config (Spring Boot loads backend/config/application*.yml) and the local backend runner dir
 backend/config/
+
+# Production secrets of the deploy stack (a filled-in copy of deploy/.env.example)
+deploy/.env
 /local-backend/

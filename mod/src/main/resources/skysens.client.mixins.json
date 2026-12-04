@@ -15,6 +15,7 @@
     "EntityRenderStateMixin",
     "EntityRenderDispatcherMixin",
     "EntityRendererMixin",
+    "LivingEntityRendererMixin",
     "ItemEntityRendererMixin",
     "ItemInHandRendererMixin",
     "MinecraftMixin",

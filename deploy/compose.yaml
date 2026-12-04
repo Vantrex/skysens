@@ -1,0 +1,85 @@
+# Production stack of the SkySens backend: the Spring Boot app and its PostgreSQL. See docs/hosting.md.
+# Meant for a rootless Docker daemon of a dedicated, unprivileged user. Both ports are published on loopback only:
+# the reverse proxy on the host terminates TLS and talks to the backend, and the database is reached through an
+# SSH tunnel. Secrets come from the .env file next to this one (copy .env.example, chmod 600).
+name: skysens
+
+services:
+  backend:
+    image: ${SKYSENS_IMAGE:-ghcr.io/vantrex/skysens-backend:latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SKYSENS_DB_URL: jdbc:postgresql://db:5432/skysens
+      SKYSENS_DB_USERNAME: skysens
+      SKYSENS_DB_PASSWORD: ${SKYSENS_DB_PASSWORD:?set it in .env}
+      SKYSENS_PUBLIC_ORIGIN: ${SKYSENS_PUBLIC_ORIGIN:?set it in .env}
+      SKYSENS_JWT_SECRET: ${SKYSENS_JWT_SECRET:?set it in .env}
+      # Take the client IP (per-IP rate limits) from the reverse proxy's X-Forwarded-For. Safe only because the
+      # port below is bound to loopback and the proxy replaces any X-Forwarded-For a client sent.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    ports:
+      - "127.0.0.1:${SKYSENS_HTTP_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    pids_limit: 512
+    healthcheck:
+      # The JRE image has neither curl nor wget: plain bash socket, HTTP 200 from /api/status (it also queries the database).
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/status HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    user: postgres
+    environment:
+      POSTGRES_DB: skysens
+      POSTGRES_USER: skysens
+      POSTGRES_PASSWORD: ${SKYSENS_DB_PASSWORD:?set it in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      # Loopback only. From another machine: ssh -L 5432:127.0.0.1:5432 <user>@<server>
+      - "127.0.0.1:${SKYSENS_DB_PORT:-5432}:5432"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 256m
+    mem_limit: 2g
+    pids_limit: 512
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skysens -d skysens"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+volumes:
+  db-data:

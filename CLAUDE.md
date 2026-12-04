@@ -52,6 +52,7 @@ reference mixins; mixins mostly loop over the feature lists in `FeatureRegistry`
 | Conditional macros (nodes, conditions, engine, editor) | [docs/architecture/macros.md](docs/architecture/macros.md) |
 | BI / tracker system (event model, backend, auth, upload queue, co-op sharing) | [docs/architecture/bi.md](docs/architecture/bi.md) |
 | Backend login used by all features, premium players, shared player scale | [docs/architecture/shared-player-scale.md](docs/architecture/shared-player-scale.md), [bi.md#auth](docs/architecture/bi.md#auth) |
+| Production backend: server layout, deploy, database access, backups | [docs/hosting.md](docs/hosting.md) |
 | Location/zones, prices, profit, SkyHanni/Odin integration | [docs/architecture/skyblock-and-integrations.md](docs/architecture/skyblock-and-integrations.md) |
 
 ## Rules that are easy to break

@@ -13,6 +13,14 @@ public interface EntityRenderFeature extends Feature {
         return false;
     }
 
+    /**
+     * @return true to let the local player's own name tag show when they are rendered (third person), which vanilla
+     * suppresses because the player is the camera entity.
+     */
+    default boolean showOwnNameTag() {
+        return false;
+    }
+
     default boolean shouldHide(Entity entity, EntityClassifier.Kind kind) {
         return false;
     }

@@ -34,6 +34,7 @@ final class CustomRangeEditor {
     private static final int ROW_GAP = 6;
     private static final int BTN_H = 18;
     private static final int LABEL_W = 34;
+    private static final int RECENT_ROW_H = 14;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
 
     private enum Mode { LAST_DAYS, BETWEEN }
@@ -47,6 +48,8 @@ final class CustomRangeEditor {
     private final SearchField toTime;
     private Mode mode = Mode.LAST_DAYS;
     private DashboardRange.Parsed parsed = DashboardRange.Parsed.fail("");
+    /** The recently applied custom ranges (newest first), read when the popover opens. */
+    private List<DashboardRange> recent = List.of();
 
     // geometry of the last frame
     private int x, y, h;
@@ -54,6 +57,7 @@ final class CustomRangeEditor {
     private int[] betweenChip = new int[4];
     private int[] cancel = new int[4];
     private int[] apply = new int[4];
+    private int recentY;
 
     CustomRangeEditor(Consumer<DashboardRange> onApply, Runnable onCancel) {
         this.onApply = onApply;
@@ -83,6 +87,7 @@ final class CustomRangeEditor {
      * range), else "last 14 days" and "the last 7 days up to today".
      */
     void open(DashboardRange current, @Nullable DashboardRange remembered) {
+        recent = RecentRanges.list();
         final DashboardRange source = current.custom() ? current : remembered;
         final LocalDate today = LocalDate.now();
         days.setText("14");
@@ -137,7 +142,15 @@ final class CustomRangeEditor {
     /** Height of the popover for the current mode. */
     int height() {
         final int rows = mode == Mode.LAST_DAYS ? 1 : 2;
-        return PAD + 14 + FIELD_H + 10 + rows * (FIELD_H + ROW_GAP) + messageLines().size() * 10 + 8 + BTN_H + PAD;
+        return PAD + 14 + FIELD_H + 10 + rows * (FIELD_H + ROW_GAP) + messageLines().size() * 10 + recentHeight() + 8 + BTN_H + PAD;
+    }
+
+    private int recentHeight() {
+        return recent.isEmpty() ? 0 : 8 + 12 + recent.size() * RECENT_ROW_H;
+    }
+
+    private static String recentLabel(DashboardRange r) {
+        return r.customDays() > 0 ? r.label() : r.phrase();
     }
 
     private List<FormattedCharSequence> messageLines() {
@@ -205,6 +218,22 @@ final class CustomRangeEditor {
             cy += 10;
         }
 
+        if (!recent.isEmpty()) {
+            cy += 8;
+            UiText.draw(g, "Recent", x + PAD, cy, Theme.TEXT_MUTED, UiText.Weight.SEMIBOLD);
+            cy += 12;
+            recentY = cy;
+            for (int i = 0; i < recent.size(); i++) {
+                final int ry = cy + i * RECENT_ROW_H;
+                final boolean hover = RenderUtil.inside(mouseX, mouseY, x + PAD, ry, WIDTH - 2 * PAD, RECENT_ROW_H);
+                if (hover) {
+                    RenderUtil.roundedRect(g, x + PAD, ry, WIDTH - 2 * PAD, RECENT_ROW_H, 4, Theme.HOVER_OVERLAY);
+                }
+                UiText.draw(g, recentLabel(recent.get(i)), x + PAD + 4, ry + (RECENT_ROW_H - UiText.lineHeight()) / 2 + 1,
+                        hover ? Theme.TEXT : Theme.TEXT_MUTED);
+            }
+        }
+
         final int[] panel = {x, y, WIDTH, h};
         cancel = ConfirmButtons.button(panel, 0, PAD, BTN_H, 8);
         apply = ConfirmButtons.button(panel, 1, PAD, BTN_H, 8);
@@ -251,6 +280,12 @@ final class CustomRangeEditor {
             focus(fromDate);
             validate();
             return true;
+        }
+        for (int i = 0; i < recent.size(); i++) {
+            if (RenderUtil.inside(mx, my, x + PAD, recentY + i * RECENT_ROW_H, WIDTH - 2 * PAD, RECENT_ROW_H)) {
+                onApply.accept(recent.get(i));
+                return true;
+            }
         }
         if (inside(mx, my, cancel)) {
             onCancel.run();
