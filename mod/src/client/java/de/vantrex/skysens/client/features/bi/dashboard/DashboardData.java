@@ -123,7 +123,7 @@ final class DashboardData {
             this.range = range;
             this.now = now;
             this.zone = ZoneId.systemDefault();
-            this.scope = new Scope(profile, range.from(now, zone), null, member);
+            this.scope = new Scope(profile, range.from(now, zone), range.to(zone), member);
             final Scope latestScope = new Scope(profile, null, null, member);
             totals = add(queries.totals(scope, null));
             coverage = add(queries.coverage(scope));
@@ -214,12 +214,14 @@ final class DashboardData {
             this.chartZone = load.zone;
             final List<EventDto> imports = load.imports == null ? List.of() : load.imports.join();
             final Long from = load.scope.from();
+            final Long to = load.scope.to();
             for (EventDto event : imports) {
-                if (event.occurredAt() != null && (from == null || event.occurredAt() >= from)) {
+                if (event.occurredAt() != null && (from == null || event.occurredAt() >= from)
+                        && (to == null || event.occurredAt() < to)) {
                     importsInRange.add(event);
                 }
             }
-            beforeBi = load.range == DashboardRange.ALL && !imports.isEmpty() ? beforeBi(imports) : null;
+            beforeBi = load.range.allTime() && !imports.isEmpty() ? beforeBi(imports) : null;
             final TotalsResponse response = load.totals.join();
             if (response.rows() != null) {
                 for (StatRow row : response.rows()) {
@@ -416,7 +418,7 @@ final class DashboardData {
                         SeriesBucket.WEEK).minusWeeks(DashboardRange.MAX_ALL_WEEKS - 1L).toInstant().toEpochMilli();
                 gridFrom = Math.max(first, earliest);
             }
-            final List<Long> grid = DashboardRange.grid(gridFrom, load.range.gridEnd(load.now, zone), bucket, zone);
+            final List<Long> grid = DashboardRange.grid(gridFrom, gridEnd(bucket, zone), bucket, zone);
             final double[][] buckets = new double[grid.size() - 1][3];
             final boolean[] hasData = new boolean[grid.size() - 1];
             for (Map.Entry<Long, double[]> entry : values.entrySet()) {
@@ -579,7 +581,7 @@ final class DashboardData {
                         SeriesBucket.WEEK).minusWeeks(DashboardRange.MAX_ALL_WEEKS - 1L).toInstant().toEpochMilli();
                 gridFrom = Math.max(first, earliest);
             }
-            grid = DashboardRange.grid(gridFrom, load.range.gridEnd(load.now, zone), bucket, zone);
+            grid = DashboardRange.grid(gridFrom, gridEnd(bucket, zone), bucket, zone);
             return grid;
         }
 
@@ -608,7 +610,17 @@ final class DashboardData {
             return -1;
         }
 
-        /** {@code [from, to)} fractions of the past part of the bucket that no tracked interval covers. */
+        /** End of the chart grid: the end of the range's last bucket (from - to), else the range's own grid end. */
+        private long gridEnd(SeriesBucket bucket, ZoneId zone) {
+            final Long to = load.scope.to();
+            return to != null ? DashboardRange.bucketEnd(to - 1, bucket, zone) : load.range.gridEnd(load.now, zone);
+        }
+
+        /**
+         * {@code [from, to)} fractions of the past part of the bucket that no tracked interval covers. Coverage is
+         * clipped to the range, so where the first or last bucket sticks out of a custom range it is "not tracked"
+         * too (nothing there is counted), like the part of All time's first week before the first event.
+         */
         private float[] untracked(long start, long end) {
             final long past = Math.min(end, load.now);
             if (past <= start) {
@@ -661,7 +673,8 @@ final class DashboardData {
         @Override
         public long rangeMs() {
             final Long from = load.scope.from();
-            return from == null ? -1 : Math.max(0, load.now - from);
+            final Long to = load.scope.to();
+            return from == null ? -1 : Math.max(0, Math.min(load.now, to == null ? Long.MAX_VALUE : to) - from);
         }
 
         @Override
