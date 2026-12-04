@@ -111,6 +111,10 @@ public final class EventTypes {
     public static final String PLAYER_DEATH = "player.death";
     public static final String BITS_BALANCE = "bits.balance";
     public static final String MOTES_BALANCE = "motes.balance";
+    /** DELTA, key = skill (`FARMING`, `MINING`, ...), amount = XP gained (T014). */
+    public static final String SKILL_XP = "skill.xp";
+    /** MARK, key = skill, amount = the new level (T014). */
+    public static final String SKILL_LEVELUP = "skill.levelup";
 
     private EventTypes() {
     }
