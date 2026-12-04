@@ -30,6 +30,7 @@ import de.vantrex.skysens.client.features.visuals.CameraTweaksFeature;
 import de.vantrex.skysens.client.features.visuals.CustomFogFeature;
 import de.vantrex.skysens.client.features.visuals.EntityScaleFeature;
 import de.vantrex.skysens.client.features.visuals.HideOtherPlayersFeature;
+import de.vantrex.skysens.client.features.visuals.OwnNameTagFeature;
 import de.vantrex.skysens.client.features.visuals.HeldItemTransformFeature;
 import de.vantrex.skysens.client.features.sensitivity.LocationBasedSensitivityFeature;
 import de.vantrex.skysens.client.features.sensitivity.ZoneBasedSensitivityFeature;
@@ -59,6 +60,7 @@ public class FeatureService {
         this.featureRegistry.register(new HeldItemTransformFeature());
         this.featureRegistry.register(new CameraTweaksFeature());
         this.featureRegistry.register(new HideOtherPlayersFeature());
+        this.featureRegistry.register(new OwnNameTagFeature());
         this.featureRegistry.register(new CustomFogFeature());
         this.featureRegistry.register(new LocationBasedSensitivityFeature());
         this.featureRegistry.register(new ZoneBasedSensitivityFeature());
