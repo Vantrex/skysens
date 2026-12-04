@@ -22,6 +22,8 @@ import de.vantrex.skysens.client.features.bi.dashboard.DashboardData.EventsQuery
 import de.vantrex.skysens.client.features.bi.dashboard.DashboardData.Needs;
 import de.vantrex.skysens.client.features.bi.dashboard.DashboardData.SeriesQuery;
 import de.vantrex.skysens.client.features.bi.dashboard.DataView.SeriesValues;
+import de.vantrex.skysens.client.skyblock.diana.DianaDropCatalog;
+import de.vantrex.skysens.client.skyblock.diana.MythologicalMob;
 import de.vantrex.skysens.client.ui.render.Theme;
 import de.vantrex.skysens.shared.bi.api.EventDto;
 import de.vantrex.skysens.shared.bi.api.StatRow;
@@ -276,6 +278,14 @@ final class TrackersTab {
             }
         }
 
+        if (t == Tracker.DIANA) {
+            final Table mobs = mobsTable(view, range);
+            if (mobs != null) {
+                out.add(new Heading("Mobs"));
+                out.add(mobs);
+            }
+        }
+
         if (dropSeries != null) {
             out.add(new Heading("Drops and loot"));
             out.add(barChart("Drop value per " + bucket, dropSeries, dropSeries.coins(), ValueFormat.COINS, null));
@@ -320,6 +330,80 @@ final class TrackersTab {
         final String title = t.keyAttr != null ? DashboardTabs.pretty(key) : "all " + t.activity;
         return new Table("Drops (" + title + ")", List.of("Item", "Count", "Value", "Rate",
                 capital(t.runWord) + " since"), rows, "No drops");
+    }
+
+    /**
+     * Diana: one row per mob type of the range, most common first: count, share of all mobs, mobs per day over the
+     * range and per hour of tracked time, and for the rare mobs the drops that come from them (Chimera per Inquisitor,
+     * ...) and "1 in N" mobs. Columns nobody has data for are left out.
+     */
+    private static @Nullable Table mobsTable(DataView view, DashboardRange range) {
+        final List<StatRow> mobs = new ArrayList<>(view.breakdown(Tracker.DIANA.runType));
+        mobs.removeIf(row -> row.group() == null || DashboardTabs.count(row) <= 0);
+        if (mobs.isEmpty()) {
+            return null;
+        }
+        mobs.sort((a, b) -> Long.compare(DashboardTabs.count(b), DashboardTabs.count(a)));
+        final long total = mobs.stream().mapToLong(DashboardTabs::count).sum();
+        final long rangeMs = view.rangeMs() > 0 ? view.rangeMs() : view.trackedMs();
+        final long trackedMs = view.trackedMs();
+        final boolean perDay = rangeMs >= 3_600_000L;
+        final boolean perHour = trackedMs >= 60_000L;
+
+        // drops that come from one mob type (the catalog), summed per mob
+        final Map<String, Long> dropsByMob = new java.util.HashMap<>();
+        for (StatRow item : view.breakdown(ITEMS)) {
+            if (item.group() == null) {
+                continue;
+            }
+            final DianaDropCatalog.Entry entry = DianaDropCatalog.find(item.group());
+            if (entry != null && entry.source().mob() != null) {
+                dropsByMob.merge(entry.source().mob().name(), Math.round(DashboardTabs.amount(item)), Long::sum);
+            }
+        }
+        final boolean hasDrops = mobs.stream().anyMatch(r -> dropsByMob.containsKey(r.group()));
+
+        final List<String> headers = new ArrayList<>(List.of("Mob", "Count", "Share"));
+        if (perDay) {
+            headers.add("Per day");
+        }
+        if (perHour) {
+            headers.add("Per hour");
+        }
+        if (hasDrops) {
+            headers.add("Drops");
+            headers.add("Drop rate");
+        }
+        final List<Row> rows = new ArrayList<>();
+        for (StatRow r : mobs) {
+            final long n = DashboardTabs.count(r);
+            final List<String> cells = new ArrayList<>();
+            final MythologicalMob mob = enumMob(r.group());
+            cells.add(mob != null ? mob.getDisplayName() : DashboardTabs.pretty(r.group()));
+            cells.add(Format.count(n));
+            cells.add(Format.percent(n / (double) total));
+            if (perDay) {
+                cells.add(Format.compact(n / (rangeMs / 86_400_000.0)));
+            }
+            if (perHour) {
+                cells.add(Format.compact(n / (trackedMs / 3_600_000.0)));
+            }
+            if (hasDrops) {
+                final Long drops = dropsByMob.get(r.group());
+                cells.add(drops == null ? "-" : Format.count(drops));
+                cells.add(drops == null || drops <= 0 ? "-" : "1 in " + Format.compact(n / (double) drops));
+            }
+            rows.add(new Row(cells, (float) (n / (double) total)));
+        }
+        return new Table("Mobs by type (" + Format.count(total) + " total)", headers, rows, "No mobs");
+    }
+
+    private static @Nullable MythologicalMob enumMob(String name) {
+        try {
+            return MythologicalMob.valueOf(name);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** For trackers without attributed drops: per key, the runs of any key since its newest run (Diana: mobs since). */
