@@ -34,7 +34,7 @@ de.vantrex.skysens.backend
 | `auth` | Mojang login handshake (challenge, verify), dev login, JWT issue/verify, the bearer token filter |
 | `player` | `player` and `profile` tables, `GET /profiles`, `DELETE /me/data` (deletes across features through their use cases) |
 | `event` | `POST /events` (validation, clock skew, idempotent insert), deleting events |
-| `query` | `GET /stats/*`, `GET /events`: scopes, member resolution, aggregates, coverage, paging |
+| `query` | `GET /stats/*`, `GET /events`: scopes, member resolution (`ResolveScopeUseCase`, the only access decision of the read endpoints: its 403 comes before other parameters' 400 as it always did), aggregates, coverage, paging |
 | `coop` | `coop_share` grants, Mojang name lookup, `GET /coop/{profileId}`, `PUT /coop/{profileId}/share` |
 | `premium` | `premium_player` (read only), `shared_player_scale`, `GET /me`, `PUT/DELETE /me/player-scale`, `GET /public/player-scales` |
 | `status` | `GET /api/status` |
