@@ -67,7 +67,7 @@ Where new code goes: a new endpoint is a controller method in `adapter/in/web` c
 ## Persistence
 
 PostgreSQL in every profile (production, local development, tests). **Flyway owns the schema**
-(`backend/src/main/resources/db/migration/`, `V1`..`V3`; never edit an applied migration, add a new one).
+(`backend/src/main/resources/db/migration/`, `V1`..`V4`; never edit an applied migration, add a new one).
 Hibernate only checks at startup that the entities match it (`spring.jpa.hibernate.ddl-auto: validate`), and
 `spring.jpa.open-in-view` is off.
 

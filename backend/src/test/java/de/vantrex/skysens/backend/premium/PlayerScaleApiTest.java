@@ -12,6 +12,7 @@ import de.vantrex.skysens.backend.BiApiTestSupport;
 import de.vantrex.skysens.backend.premium.application.service.PlayerScaleService;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
+import de.vantrex.skysens.shared.bi.api.PlayerShape;
 import de.vantrex.skysens.shared.bi.api.SharedPlayerScales;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -114,6 +115,57 @@ class PlayerScaleApiTest extends BiApiTestSupport {
         share(player, "{\"scale\":0.1}").andExpect(status().isNoContent());
         share(player, "{\"scale\":3.0}").andExpect(status().isNoContent());
         assertThat(list().scales()).containsEntry(player.toString(), 3.0f);
+    }
+
+    @Test
+    void perAxisShapeIsSharedWithAUniformScaleForOlderBuilds() throws Exception {
+        makePremium(player);
+        share(player, "{\"scale\":1.5,\"x\":2.0,\"y\":1.5,\"z\":0.5}").andExpect(status().isNoContent());
+        String key = player.toString();
+        mvc.perform(get(ApiPaths.PUBLIC_PLAYER_SCALES)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.scales['" + key + "']").value(1.5))
+                .andExpect(jsonPath("$.shapes['" + key + "'].x").value(2.0))
+                .andExpect(jsonPath("$.shapes['" + key + "'].y").value(1.5))
+                .andExpect(jsonPath("$.shapes['" + key + "'].z").value(0.5));
+        // the uniform value is the height, whatever scale the client sent
+        share(player, "{\"scale\":2.9,\"x\":1.0,\"y\":2.0,\"z\":1.0}").andExpect(status().isNoContent());
+        assertThat(list().scales()).containsEntry(key, 2.0f);
+        assertThat(list().shapes()).containsEntry(key, new PlayerShape(1f, 2f, 1f));
+    }
+
+    @Test
+    void uniformShareOfAnOlderBuildReplacesAPerAxisShape() throws Exception {
+        makePremium(player);
+        share(player, "{\"x\":2.0,\"y\":1.0,\"z\":3.0}").andExpect(status().isNoContent());
+        share(player, "{\"scale\":0.5}").andExpect(status().isNoContent());
+        assertThat(list().shapes()).containsEntry(player.toString(), PlayerShape.uniform(0.5f));
+        assertThat(list().scales()).containsEntry(player.toString(), 0.5f);
+    }
+
+    @Test
+    void rowsWithoutAxesAreListedAsUniform() throws Exception {
+        // a row from before V4, or from a backend build before T058 (rollback): no axes stored
+        makePremium(player);
+        jdbc.sql("INSERT INTO player (player_uuid, name, first_seen, last_seen) VALUES (:uuid, 'Old', :at, :at) "
+                        + "ON CONFLICT DO NOTHING")
+                .param("uuid", player).param("at", OffsetDateTime.now()).update();
+        jdbc.sql("INSERT INTO shared_player_scale (player_uuid, scale, updated_at) VALUES (:uuid, 1.75, :at)")
+                .param("uuid", player).param("at", OffsetDateTime.now()).update();
+        assertThat(list().shapes()).containsEntry(player.toString(), PlayerShape.uniform(1.75f));
+        assertThat(list().scales()).containsEntry(player.toString(), 1.75f);
+    }
+
+    @Test
+    void everyAxisIsValidated() throws Exception {
+        makePremium(player);
+        for (String body : new String[] {"{\"x\":3.01,\"y\":1,\"z\":1}", "{\"x\":1,\"y\":0.05,\"z\":1}",
+                "{\"x\":1,\"y\":1,\"z\":-1}", "{\"scale\":1,\"x\":2}", "{\"scale\":1,\"y\":2,\"z\":2}",
+                "{\"x\":1,\"y\":1,\"z\":null}", "{\"x\":1e40,\"y\":1,\"z\":1}"}) {
+            share(player, body).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value(ApiErrorCodes.INVALID_REQUEST));
+        }
+        share(player, "{\"x\":0.1,\"y\":3.0,\"z\":0.1}").andExpect(status().isNoContent());
+        assertThat(list().shapes()).containsEntry(player.toString(), new PlayerShape(0.1f, 3f, 0.1f));
     }
 
     @Test

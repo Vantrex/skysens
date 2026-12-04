@@ -11,8 +11,9 @@ import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import de.vantrex.skysens.shared.bi.api.PlayerScaleRequest;
 import de.vantrex.skysens.shared.bi.api.SharedPlayerScales;
-import it.unimi.dsi.fastutil.objects.Object2FloatMap;
-import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
+import de.vantrex.skysens.shared.bi.api.PlayerShape;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.NotNull;
@@ -28,14 +29,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Shared player scales (T053, {@code docs/architecture/shared-player-scale.md}).
  * <ul>
- *     <li><b>Seeing</b>: while in a world, the public list of premium players' scales is fetched every
+ *     <li><b>Seeing</b>: while in a world, the public list of premium players' shapes is fetched every
  *     {@link #FETCH_INTERVAL_MS} (no login, {@code If-None-Match}) and published as an immutable
- *     {@code UUID -> scale} map. Rendering only calls {@link #scaleOf(UUID)}: one hash lookup, no allocation, no
- *     network.</li>
+ *     {@code UUID -> shape} map (per axis since T058; a backend before T058 only sends uniform scales). Rendering only
+ *     calls {@link #shapeOf(UUID)}: one hash lookup, no allocation, no network.</li>
  *     <li><b>Sharing</b>: a premium player ({@link PremiumStatus}, the cached answer of {@code GET /me}; nobody else
- *     ever logs in for this) shares
- *     "Own scale" while player scaling and "Share my scale" are on. Changes are sent after {@link #DEBOUNCE_MS} without
- *     further change; turning either off clears it on the backend. The backend still checks premium (403).</li>
+ *     ever logs in for this) shares the own shape ("Own scale" times "Own X/Y/Z") while player scaling and "Share my
+ *     scale" are on. Changes are sent after {@link #DEBOUNCE_MS} without further change; turning either off clears it
+ *     on the backend. The backend still checks premium (403).</li>
  * </ul>
  * The decisions run on the client tick (cheap field reads); network calls run on {@link SkysensBackend#executor()}.
  */
@@ -49,20 +50,18 @@ public final class SharedPlayerScaleService {
     static final long DEBOUNCE_MS = 2_000L;
     static final long SHARE_RETRY_MIN_MS = 60_000L;
     static final long SHARE_RETRY_MAX_MS = 10 * 60_000L;
-    /** Returned by {@link #scaleOf} for players without a shared scale. */
-    public static final float NONE = Float.NaN;
-    /** {@link #acked} and {@link #pending} value for "nothing shared". */
-    private static final float CLEARED = 0f;
-    /** {@link #acked} before the backend's state is known. */
-    private static final float UNKNOWN = -1f;
-    private static final Object2FloatMap<UUID> EMPTY = emptyMap();
+    /** {@link #acked} and {@link #pending} value for "nothing shared" (compared by identity). */
+    private static final PlayerShape CLEARED = new PlayerShape(0f, 0f, 0f);
+    /** {@link #acked} before the backend's state is known (compared by identity). */
+    private static final PlayerShape UNKNOWN = new PlayerShape(-1f, -1f, -1f);
+    private static final Object2ObjectMap<UUID, PlayerShape> EMPTY = emptyMap();
     /** After {@link #EMPTY}: the constructor-time field initialisers read it. */
     private static final SharedPlayerScaleService INSTANCE = new SharedPlayerScaleService();
 
     /** Published by the worker, read on the render thread. Immutable once published. */
-    private volatile Object2FloatMap<UUID> scales = EMPTY;
+    private volatile Object2ObjectMap<UUID, PlayerShape> shapes = EMPTY;
     /** The own player's entry of the first list fetched this session, {@link #UNKNOWN} until then. */
-    private volatile float ownAtFirstFetch = UNKNOWN;
+    private volatile PlayerShape ownAtFirstFetch = UNKNOWN;
     private final AtomicBoolean fetching = new AtomicBoolean();
     /** Worker only. */
     private @Nullable String etag;
@@ -71,9 +70,9 @@ public final class SharedPlayerScaleService {
     private boolean fetchFailureLogged;
 
     /** What the backend has for the own player as far as this client knows ({@link #UNKNOWN}, {@link #CLEARED}). */
-    private volatile float acked = UNKNOWN;
+    private volatile PlayerShape acked = UNKNOWN;
     /** Client thread: the wanted value and since when it is wanted (debounce). */
-    private float pending = UNKNOWN;
+    private PlayerShape pending = UNKNOWN;
     private long pendingSince;
     private final AtomicBoolean sending = new AtomicBoolean();
     private volatile long shareRetryAt;
@@ -94,14 +93,14 @@ public final class SharedPlayerScaleService {
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
     }
 
-    /** The shared scale of {@code player}, or {@link #NONE}. Render thread; a single map lookup. */
-    public float scaleOf(@NotNull UUID player) {
-        return scales.getFloat(player);
+    /** The shared shape of {@code player}, or {@code null}. Render thread; a single map lookup. */
+    public @Nullable PlayerShape shapeOf(@NotNull UUID player) {
+        return shapes.get(player);
     }
 
     /** Whether any player shares a scale (lets the scale feature stay inactive otherwise). */
     public boolean hasScales() {
-        return !scales.isEmpty();
+        return !shapes.isEmpty();
     }
 
     private void tick() {
@@ -150,23 +149,32 @@ public final class SharedPlayerScaleService {
     }
 
     private void publish(@NotNull SharedPlayerScales list) {
-        final Object2FloatOpenHashMap<UUID> map = new Object2FloatOpenHashMap<>();
-        map.defaultReturnValue(NONE);
+        final Object2ObjectOpenHashMap<UUID, PlayerShape> map = new Object2ObjectOpenHashMap<>();
+        // the backend validates too; a value outside the slider range is never rendered
+        if (list.shapes() != null) {
+            for (final Map.Entry<String, PlayerShape> entry : list.shapes().entrySet()) {
+                final UUID player = parseUuid(entry.getKey());
+                final PlayerShape shape = entry.getValue();
+                if (player != null && shape != null && shape.isValid()) {
+                    map.put(player, shape);
+                }
+            }
+        }
+        // a backend before T058 sends no shapes: everyone uniform
         if (list.scales() != null) {
             for (final Map.Entry<String, Float> entry : list.scales().entrySet()) {
                 final UUID player = parseUuid(entry.getKey());
                 final Float scale = entry.getValue();
-                // the backend validates too; a value outside the slider range is never rendered
-                if (player != null && PlayerScaleRequest.isValid(scale)) {
-                    map.put(player, scale.floatValue());
+                if (player != null && !map.containsKey(player) && PlayerScaleRequest.isValid(scale)) {
+                    map.put(player, PlayerShape.uniform(scale));
                 }
             }
         }
         map.trim();
-        scales = map.isEmpty() ? EMPTY : map;
+        shapes = map.isEmpty() ? EMPTY : map;
         if (ownAtFirstFetch == UNKNOWN) {
-            final float own = map.getFloat(Minecraft.getInstance().getUser().getProfileId());
-            ownAtFirstFetch = Float.isNaN(own) ? CLEARED : own;
+            final PlayerShape own = map.get(Minecraft.getInstance().getUser().getProfileId());
+            ownAtFirstFetch = own == null ? CLEARED : own;
         }
     }
 
@@ -178,10 +186,8 @@ public final class SharedPlayerScaleService {
         }
     }
 
-    private static Object2FloatMap<UUID> emptyMap() {
-        final Object2FloatOpenHashMap<UUID> map = new Object2FloatOpenHashMap<>(0);
-        map.defaultReturnValue(NONE);
-        return map;
+    private static Object2ObjectMap<UUID, PlayerShape> emptyMap() {
+        return new Object2ObjectOpenHashMap<>(0);
     }
 
     // ---- sharing ------------------------------------------------------------------------------------------------
@@ -194,8 +200,9 @@ public final class SharedPlayerScaleService {
         if (acked == UNKNOWN) {
             acked = ownAtFirstFetch; // what the backend had when this session started
         }
-        final float wanted = config.enabled && config.shareOwnScale
-                ? Math.clamp(config.selfScale, PlayerScaleRequest.MIN_SCALE, PlayerScaleRequest.MAX_SCALE)
+        // already clamped to the shareable range: the shape others see is exactly the own render
+        final PlayerShape wanted = config.enabled && config.shareOwnScale
+                ? new PlayerShape(config.ownX(), config.ownY(), config.ownZ())
                 : CLEARED;
         if (same(wanted, acked)) {
             pending = wanted;
@@ -212,12 +219,16 @@ public final class SharedPlayerScaleService {
         SkysensBackend.getInstance().executor().execute(() -> send(wanted));
     }
 
-    private static boolean same(float a, float b) {
-        return Math.abs(a - b) < 1e-4f;
+    /** Sentinels by identity, shapes per axis (a change of the width or depth alone is a change). */
+    private static boolean same(PlayerShape a, PlayerShape b) {
+        if (a == UNKNOWN || b == UNKNOWN || a == CLEARED || b == CLEARED) {
+            return a == b;
+        }
+        return a.approximatelyEquals(b, 1e-4f);
     }
 
     /** Worker thread. */
-    private void send(float wanted) {
+    private void send(PlayerShape wanted) {
         final SkysensBackend backend = SkysensBackend.getInstance();
         final BackendAuth auth = backend.auth();
         try {
@@ -237,7 +248,8 @@ public final class SharedPlayerScaleService {
             shareBackoffMs = 0;
             shareRetryAt = 0;
             shareFailureLogged = false;
-            LOGGER.info("[SkySens] Shared player scale: {}", wanted == CLEARED ? "cleared" : "set to " + wanted);
+            LOGGER.info("[SkySens] Shared player scale: {}", wanted == CLEARED ? "cleared"
+                    : "set to x " + wanted.x() + ", y " + wanted.y() + ", z " + wanted.z());
         } catch (BackendHttpException e) {
             if (e.status() == 403 && ApiErrorCodes.NOT_PREMIUM.equals(e.code())) {
                 refused = true;
@@ -253,13 +265,15 @@ public final class SharedPlayerScaleService {
         }
     }
 
-    private static void write(BackendClient client, String origin, BackendAuth.Session session, float wanted)
+    private static void write(BackendClient client, String origin, BackendAuth.Session session, PlayerShape wanted)
             throws IOException {
         if (wanted == CLEARED) {
             client.deleteNoContent(origin, ApiPaths.ME_PLAYER_SCALE, session.token());
         } else {
+            // "scale" (the height) too, so a backend before T058 still accepts it
             client.putNoContent(origin, ApiPaths.ME_PLAYER_SCALE, session.token(),
-                    "{\"scale\":" + wanted + "}");
+                    "{\"scale\":" + wanted.uniformScale() + ",\"x\":" + wanted.x() + ",\"y\":" + wanted.y()
+                            + ",\"z\":" + wanted.z() + "}");
         }
     }
 

@@ -2,6 +2,7 @@ package de.vantrex.skysens.backend.premium.adapter.out.persistence;
 
 import de.vantrex.skysens.backend.premium.application.port.out.PlayerScaleRepository;
 import de.vantrex.skysens.backend.premium.domain.SharedScale;
+import de.vantrex.skysens.shared.bi.api.PlayerShape;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -22,14 +23,22 @@ class PlayerScalePersistenceAdapter implements PlayerScaleRepository {
         this.jdbc = jdbc;
     }
 
-    /** Native: one atomic statement, so two concurrent requests of the same player never fail on the key. */
+    /**
+     * Native: one atomic statement, so two concurrent requests of the same player never fail on the key. Sets every
+     * column, so a uniform share (older mod build) replaces an earlier per-axis shape completely.
+     */
     @Override
-    public void put(UUID player, float scale, Instant at) {
-        jdbc.sql("INSERT INTO shared_player_scale (player_uuid, scale, updated_at) VALUES (:uuid, :scale, :at) "
+    public void put(UUID player, PlayerShape shape, Instant at) {
+        jdbc.sql("INSERT INTO shared_player_scale (player_uuid, scale, scale_x, scale_y, scale_z, updated_at) "
+                        + "VALUES (:uuid, :scale, :x, :y, :z, :at) "
                         + "ON CONFLICT (player_uuid) DO UPDATE SET scale = EXCLUDED.scale, "
+                        + "scale_x = EXCLUDED.scale_x, scale_y = EXCLUDED.scale_y, scale_z = EXCLUDED.scale_z, "
                         + "updated_at = EXCLUDED.updated_at")
                 .param("uuid", player)
-                .param("scale", scale)
+                .param("scale", shape.uniformScale())
+                .param("x", shape.x())
+                .param("y", shape.y())
+                .param("z", shape.z())
                 .param("at", OffsetDateTime.ofInstant(at, ZoneOffset.UTC))
                 .update();
     }
@@ -41,6 +50,6 @@ class PlayerScalePersistenceAdapter implements PlayerScaleRepository {
 
     @Override
     public List<SharedScale> premiumScales() {
-        return scales.findPremium().stream().map(s -> new SharedScale(s.uuid(), s.scale())).toList();
+        return scales.findPremium().stream().map(s -> new SharedScale(s.uuid(), s.shape())).toList();
     }
 }

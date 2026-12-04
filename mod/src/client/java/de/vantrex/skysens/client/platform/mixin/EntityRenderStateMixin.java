@@ -14,6 +14,28 @@ public abstract class EntityRenderStateMixin implements SkysensRenderStateExt {
     @Unique
     private float skysens$nameTagScale = 1f;
 
+    @Unique
+    private float skysens$shapeX = 1f;
+
+    @Unique
+    private float skysens$shapeZ = 1f;
+
+    @Override
+    public float skysens$getShapeX() {
+        return this.skysens$shapeX;
+    }
+
+    @Override
+    public float skysens$getShapeZ() {
+        return this.skysens$shapeZ;
+    }
+
+    @Override
+    public void skysens$setShape(float x, float z) {
+        this.skysens$shapeX = x;
+        this.skysens$shapeZ = z;
+    }
+
     @Override
     public float skysens$getModelScale() {
         return this.skysens$modelScale;

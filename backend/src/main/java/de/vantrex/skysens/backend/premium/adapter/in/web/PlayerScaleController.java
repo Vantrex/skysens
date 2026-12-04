@@ -33,7 +33,7 @@ public class PlayerScaleController {
     @PutMapping(ApiPaths.ME_PLAYER_SCALE)
     public ResponseEntity<Void> share(AuthenticatedPlayer player,
             @RequestBody(required = false) PlayerScaleRequest request) {
-        service.share(player, request == null ? null : request.scale());
+        service.share(player, request);
         return ResponseEntity.noContent().build();
     }
 
