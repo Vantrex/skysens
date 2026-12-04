@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** T014. Lines modelled on SkyHanni's public SkillApi patterns, NOT captured in game: unverified in game. */
+/** T014. Lines from SkyHanni's SkillApi.kt (REGEX-TEST lines) and SkillProgress.kt, NOT captured in game: unverified in game. */
 class SkillLineParserTest {
 
     @Test
@@ -26,6 +26,15 @@ class SkillLineParserTest {
         assertNotNull(gain);
         assertEquals("RUNECRAFTING", gain.skill());
         assertEquals(1200, gain.amount());
+    }
+
+    @Test
+    void skyHanniTestLines() {
+        // SkillApi.kt REGEX-TEST lines
+        assertEquals(1.1, SkillLineParser.parseXpGain("+1.1 Mining (48.39%)").amount());
+        assertEquals("FORAGING", SkillLineParser.parseXpGain("+6.3 Foraging (24/750)").skill());
+        assertEquals("5,183,244/0", SkillLineParser.parseXpGain("+207.2 Hunting (5,183,244/0)").progress());
+        assertEquals("22,922/75k", SkillLineParser.parseXpGain("+5 Mining (22,922/75k)").progress());
     }
 
     @Test

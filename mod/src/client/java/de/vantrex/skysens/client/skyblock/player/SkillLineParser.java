@@ -11,19 +11,24 @@ import java.util.regex.Pattern;
  * Reads skill XP gains from the action bar and skill level-ups from chat (formatting codes stripped). Pure text,
  * unit tested.
  * <p>
- * <b>Unverified in game.</b> Both formats are taken from SkyHanni's public {@code SkillApi}
- * (github.com/SkyHanniStudios/SkyHanni), written from its patterns and not copied verbatim, and have not been captured
- * in the dev client yet (T014):
+ * <b>Unverified in game.</b> The formats are taken from SkyHanni's public source
+ * (github.com/SkyHanniStudios/SkyHanni, branch beta), not captured in the dev client yet (T014):
  * <ul>
- *   <li>Action bar, one segment among others: {@code +10.5 Farming (1,234.5/5,000)} (progress to the next level), or
- *   {@code +10.5 Farming (12.34%)} (percent form).</li>
- *   <li>Chat: {@code SKILL LEVEL UP Farming 14➜15} (a longer box with rewards follows, not parsed).</li>
+ *   <li>Action bar: {@code SkillApi.kt}, patterns {@code skillPercentPattern}
+ *   ({@code "\+(?<gained>[\d.,]+) (?<skillName>.+) \((?<progress>[\d.,]+)%\)"}, test line
+ *   {@code +1.1 Mining (48.39%)}) and {@code skillMultiplierPattern}
+ *   ({@code "...\((?<current>[\d.,]+)\/(?<needed>[\d,.]+[kmb]?)\)"}, test lines
+ *   {@code +6.3 Foraging (24/750)}, {@code +207.2 Hunting (5,183,244/0)}). SkyHanni splits the bar on two spaces
+ *   and matches each segment; this parser searches the whole text for the same shape.</li>
+ *   <li>Chat: {@code SkillProgress.kt} builds the line it imitates for overflow levels:
+ *   {@code "  SKILL LEVEL UP <skill> <old>➜<new>"} (the real Hypixel line is followed by a reward list, not parsed).
+ *   SkyHanni has no regex for it, this one is written from that line.</li>
  * </ul>
  */
 public final class SkillLineParser {
 
     private static final Pattern XP_GAIN = Pattern.compile(
-            "\\+([\\d,]+(?:\\.\\d+)?) ([A-Za-z]+(?: [A-Za-z]+)?) \\(([\\d,.]+(?:/[\\d,.]+|%))\\)");
+            "\\+([\\d,]+(?:\\.\\d+)?) ([A-Za-z]+(?: [A-Za-z]+)?) \\(([\\d,.]+(?:/[\\d,.]+[kmbKMB]?|%))\\)");
     private static final Pattern LEVEL_UP = Pattern.compile(
             "SKILL LEVEL UP ([A-Za-z]+(?: [A-Za-z]+)?) (\\d+)\\s*(?:➜|->|→|➔)\\s*(\\d+)");
 
