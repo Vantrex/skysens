@@ -20,6 +20,7 @@ injection point and delegates to them.
 | `EntityRenderDispatcherMixin` | `EntityRenderDispatcher` | `EntityRenderFeature`: hiding entities, scale context |
 | `EntityRendererMixin` | `EntityRenderer` | Writes scale values into the render state, scales name tags |
 | `LivingEntityRendererMixin` | `LivingEntityRenderer` | `OwnNameTagFeature`: `shouldShowName` returns no camera entity for the local player, so the own name tag shows in third person. `submit`: applies the per-axis model shape (width/depth from `SkysensRenderStateExt`) in the model's frame before `scale(state, pose)` |
+| `InventoryScreenMixin` | `InventoryScreen` | T066: wraps `GuiGraphicsExtractor.entity` in `extractEntityInInventoryFollowsMouse` (also used by the creative inventory). For the local player and "Scale in inventory preview" on, draws the own per-axis scale via the pixels-per-block argument (uniform = own Y) and the render state shape (X/Y, Z/Y), shrunk by `InventoryPreviewScale` (one common factor, never above 1) so the model stays inside the preview box. Vanilla resets `state.scale` to 1 there, so the world path (`EntityScaleHelper`) does not apply |
 | `EntityRenderStateMixin` | `EntityRenderState` | Duck interface `SkysensRenderStateExt` (extra fields on the render state) |
 | `ItemEntityRendererMixin` | `ItemEntityRenderer` | Dropped item scale |
 | `ItemInHandRendererMixin` | `ItemInHandRenderer` | `HeldItemRenderFeature`: held item transform |

@@ -48,6 +48,13 @@ public class PlayerScaleAccordion {
     @Expose
     public float selfScaleZ = 1f;
 
+    /** Persisted name, never rename (T066). */
+    @ConfigOption(name = "Scale in inventory preview", desc = "Shows your own scale and shape on the player model in "
+            + "the inventory. The model is shrunk so it always fits into the preview box")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean scaleInInventory = true;
+
     @ConfigOption(name = "Other players scale", desc = "Scale of other players")
     @ConfigEditorSlider(minValue = 0.1f, maxValue = 3f, minStep = 0.05f)
     @Expose
@@ -80,6 +87,7 @@ public class PlayerScaleAccordion {
         this.selfScaleX = other.selfScaleX;
         this.selfScaleY = other.selfScaleY;
         this.selfScaleZ = other.selfScaleZ;
+        this.scaleInInventory = other.scaleInInventory;
         this.otherPlayersScale = other.otherPlayersScale;
         this.scaleNameTags = other.scaleNameTags;
         this.shareOwnScale = other.shareOwnScale;
