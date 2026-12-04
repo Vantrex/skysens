@@ -71,8 +71,8 @@ final class CoopTab {
             this.range = range;
             this.self = self == null ? null : self.toString();
             this.coopSize = coopSize;
-            final Scope scope = new Scope(profileId, range.from(now, ZoneId.systemDefault()), null,
-                    QueryParams.MEMBER_ALL);
+            final ZoneId zone = ZoneId.systemDefault();
+            final Scope scope = new Scope(profileId, range.from(now, zone), range.to(zone), QueryParams.MEMBER_ALL);
             state = queries.coopState(profileId);
             profit = queries.breakdown(scope, EventTypes.PROFIT_GAIN, StatsGroupBy.MEMBER, MEMBER_ROWS);
             active = queries.breakdown(scope, EventTypes.TIME_ACTIVE, StatsGroupBy.MEMBER, MEMBER_ROWS);

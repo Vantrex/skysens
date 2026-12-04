@@ -917,8 +917,19 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
 
 - **Layout**: the tabs in the sidebar (Overview, Drops & Profit, Trading, Coins, Time, Extras, Trackers, Co-op), the upload
   status (`BiStatus`) and "Delete my data..." in the sidebar footer. Above the content: the range (Session, Today,
-  7 days, 30 days, All time) and the profile (all profiles, each profile from `/profiles`, "Unknown profile"). The
-  first time, the profile the player is on is selected if the backend knows it.
+  7 days, 30 days, All time, Custom) and the profile (all profiles, each profile from `/profiles`, "Unknown profile").
+  The first time, the profile the player is on is selected if the backend knows it. Range, tab, profile and member
+  are remembered across openings of the screen (static fields, not saved to disk: a restart starts on 7 days).
+- **Custom range** (T050, `DashboardRange.lastDays` / `between`, popover `CustomRangeEditor`): "Last N days" (today
+  and the N-1 days before, like the presets; N from 1 to 730) or "From - to" (dates `dd.mm.yyyy` or `yyyy-mm-dd`,
+  optional times `hh:mm`, in the player's time zone; without a time the range starts at the from day's midnight and
+  ends at the end of the to day). The input is checked while typing: unparseable dates or times, from not before to,
+  a start in the future or more than 730 days keep Apply disabled and show the reason. The applied range appears as
+  the segment's label ("Last 14 days", "01.12. - 03.12.") and goes to the backend as the same `from`/`to` (epoch
+  millis) as the presets; the backend API did not change (`to` was already accepted and validated). Buckets: hours up
+  to 3 days, days up to 120 days, weeks beyond. "From - to" date-times are kept as local date-times and resolved in
+  the zone when loading. Every tab honours it, the Co-op tab too; "Before BI" stays on All time only. Snapshots
+  (`/stats/latest`, the Coins tab's purse) are read up to the range's end: "last reading in the range".
 - **Tabs are data, not code paths**: `DashboardTabs` says per tab which breakdowns, series and snapshots it needs
   (`DashboardData.Needs`: fixed breakdowns/series/latest plus id-keyed `SeriesQuery`, `BreakdownQuery` and
   `EventsQuery` entries that may carry `attr`) and builds a list of `Blocks` (KPI row, bar chart, line chart,
@@ -930,7 +941,9 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   session, local", without charts.
 - **Charts**: series in the client's time zone (`tz` = `ZoneId.systemDefault()`; if the backend refuses the id, UTC,
   and the chart says so). The client builds the full bucket grid itself (hours of today, days of 7/30 days, weeks
-  of all time, at most 104), because `/stats/series` returns only buckets with events. Everything outside the
+  of all time, at most 104; a custom range from its start to the end of the bucket holding its end), because
+  `/stats/series` returns only buckets with events. Where the first or last bucket of a custom range sticks out of
+  it, that part is hatched like untracked time (nothing there is counted). Everything outside the
   `/stats/coverage` intervals is drawn **hatched as "not tracked"**, never as zero; a tracked bucket without events
   is zero. Diverging charts (coins in/out) draw in above and out below the axis. Hovering a bar shows its values and
   how much of it was tracked.
