@@ -19,7 +19,7 @@ injection point and delegates to them.
 | `LivingEntityMixin` | `LivingEntity` | `LivingEntityFeature`: swing duration, attack animation |
 | `EntityRenderDispatcherMixin` | `EntityRenderDispatcher` | `EntityRenderFeature`: hiding entities, scale context |
 | `EntityRendererMixin` | `EntityRenderer` | Writes scale values into the render state, scales name tags |
-| `LivingEntityRendererMixin` | `LivingEntityRenderer` | `OwnNameTagFeature`: `shouldShowName` returns no camera entity for the local player, so the own name tag shows in third person |
+| `LivingEntityRendererMixin` | `LivingEntityRenderer` | `OwnNameTagFeature`: `shouldShowName` returns no camera entity for the local player, so the own name tag shows in third person. `submit`: applies the per-axis model shape (width/depth from `SkysensRenderStateExt`) in the model's frame before `scale(state, pose)` |
 | `EntityRenderStateMixin` | `EntityRenderState` | Duck interface `SkysensRenderStateExt` (extra fields on the render state) |
 | `ItemEntityRendererMixin` | `ItemEntityRenderer` | Dropped item scale |
 | `ItemInHandRendererMixin` | `ItemInHandRenderer` | `HeldItemRenderFeature`: held item transform |

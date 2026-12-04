@@ -10,7 +10,9 @@ import de.vantrex.skysens.backend.premium.application.port.out.PlayerScaleReposi
 import de.vantrex.skysens.backend.premium.application.port.out.PremiumRepository;
 import de.vantrex.skysens.backend.premium.domain.SharedScale;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
+import de.vantrex.skysens.shared.bi.api.LegacyUniformScale;
 import de.vantrex.skysens.shared.bi.api.PlayerScaleRequest;
+import de.vantrex.skysens.shared.bi.api.PlayerShape;
 import de.vantrex.skysens.shared.bi.api.SharedPlayerScales;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -27,8 +29,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 /**
- * Shared player scales (T053, {@code docs/architecture/shared-player-scale.md}). Premium players set or clear their
- * own scale; everyone reads the list of premium players' scales. The list is built from the database at most once
+ * Shared player scales (T053, per axis since T058, {@code docs/architecture/shared-player-scale.md}). Premium players
+ * set or clear their own shape; everyone reads the list of premium players' shapes (plus one uniform value each for
+ * older mod builds, {@link LegacyUniformScale}). The list is built from the database at most once
  * per {@link #CACHE_TTL} (and after a change through this backend), so the public endpoint costs a memory read; a
  * premium row changed by hand in the database shows within {@link #CACHE_TTL}.
  */
@@ -65,20 +68,21 @@ public class PlayerScaleService implements PlayerScaleUseCase, PremiumQuery {
     }
 
     @Override
-    public void share(AuthenticatedPlayer caller, Float scale) {
+    public void share(AuthenticatedPlayer caller, PlayerScaleRequest request) {
         rateLimiter.acquire("scale:" + caller.uuid(), WRITES_PER_WINDOW);
         if (!premium.isPremium(caller.uuid())) {
             throw new ApiException(ApiException.Status.FORBIDDEN, ApiErrorCodes.NOT_PREMIUM,
                     "Only premium players can share their player scale");
         }
-        if (!PlayerScaleRequest.isValid(scale)) {
-            throw ApiException.invalid(
-                    "scale must be between " + PlayerScaleRequest.MIN_SCALE + " and " + PlayerScaleRequest.MAX_SCALE);
+        if (request == null || !request.isValid()) {
+            throw ApiException.invalid("scale, or all of x, y and z, must be between " + PlayerScaleRequest.MIN_SCALE
+                    + " and " + PlayerScaleRequest.MAX_SCALE);
         }
+        PlayerShape shape = request.shape();
         Instant now = clock.instant();
         // No transaction: both writes are idempotent, and the cache is dropped after the row is committed.
         players.recordSeen(caller.uuid(), caller.name(), now);
-        scales.put(caller.uuid(), scale, now);
+        scales.put(caller.uuid(), shape, now);
         invalidate();
     }
 
@@ -119,14 +123,20 @@ public class PlayerScaleService implements PlayerScaleUseCase, PremiumQuery {
     }
 
     private Snapshot build(Instant now) {
-        Map<String, Float> byPlayer = new LinkedHashMap<>();
-        for (SharedScale shared : scales.premiumScales()) {
-            byPlayer.put(shared.player().toString(), shared.scale());
-        }
+        Map<String, PlayerShape> shapes = new LinkedHashMap<>();
+        // every axis is in the ETag: a change of the width or depth alone must not answer 304
         StringBuilder canonical = new StringBuilder();
-        byPlayer.forEach((player, scale) -> canonical.append(player).append('=')
-                .append(Float.floatToIntBits(scale)).append(';'));
-        return new Snapshot(new SharedPlayerScales(byPlayer), etag(canonical.toString()), now);
+        for (SharedScale shared : scales.premiumScales()) {
+            String player = shared.player().toString();
+            PlayerShape shape = shared.shape();
+            shapes.put(player, shape);
+            canonical.append(player).append('=').append(Float.floatToIntBits(shape.x())).append(',')
+                    .append(Float.floatToIntBits(shape.y())).append(',')
+                    .append(Float.floatToIntBits(shape.z())).append(';');
+        }
+        // legacy uniform scale, remove after T060
+        Map<String, Float> uniform = LegacyUniformScale.scales(shapes);
+        return new Snapshot(new SharedPlayerScales(uniform, shapes), etag(canonical.toString()), now);
     }
 
     private static String etag(String canonical) {

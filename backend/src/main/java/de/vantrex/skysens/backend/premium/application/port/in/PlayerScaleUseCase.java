@@ -1,6 +1,7 @@
 package de.vantrex.skysens.backend.premium.application.port.in;
 
 import de.vantrex.skysens.backend.auth.domain.AuthenticatedPlayer;
+import de.vantrex.skysens.shared.bi.api.PlayerScaleRequest;
 import de.vantrex.skysens.shared.bi.api.SharedPlayerScales;
 import java.time.Instant;
 
@@ -11,8 +12,12 @@ public interface PlayerScaleUseCase {
     record Snapshot(SharedPlayerScales body, String etag, Instant builtAt) {
     }
 
-    /** Shares the caller's scale. 400 for a value outside 0.1-3.0, 403 ({@code not_premium}) for other players. */
-    void share(AuthenticatedPlayer caller, Float scale);
+    /**
+     * Shares the caller's shape (per axis, or a uniform scale from older builds). 400 unless the request is
+     * {@linkplain PlayerScaleRequest#isValid() valid} (each value 0.1-3.0), 403 ({@code not_premium}) for players who
+     * are not premium.
+     */
+    void share(AuthenticatedPlayer caller, PlayerScaleRequest request);
 
     /** Stops sharing the caller's scale. Allowed for everyone (a former premium player can clean up). */
     void clear(AuthenticatedPlayer caller);
