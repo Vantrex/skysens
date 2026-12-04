@@ -265,5 +265,3 @@ Do not send automated input; ask for the actions and read the log and screen.
 - [ ] **Learned transfer commands:** `/skysens macros transfer` lists defaults and learned roots; `forget` removes them. `/pc` is never learned.
 - [ ] One action per key press: no key ever produces two commands; mouse side buttons work; rate limit holds.
 - [ ] Repeat once without and once with SkyHanni and Odin installed; their key bindings may interact with passthrough.
-
-A full checklist for a large refactor is in [refactor-smoke-test-prompt.md](refactor-smoke-test-prompt.md).
