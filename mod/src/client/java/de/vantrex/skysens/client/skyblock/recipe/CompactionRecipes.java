@@ -88,6 +88,30 @@ public final class CompactionRecipes {
         return 0;
     }
 
+    /**
+     * These recipes with {@code overrides} replacing every recipe of the same output (the compactor menu lore, Hypixel's
+     * own recipe, over the NEU repo's).
+     */
+    public @NotNull CompactionRecipes withOverrides(@NotNull List<Recipe> overrides) {
+        final Map<String, List<Recipe>> replaced = new LinkedHashMap<>();
+        for (final Recipe recipe : overrides) {
+            if (recipe.amount() >= MIN_AMOUNT && !key(recipe.output()).isEmpty() && !key(recipe.input()).isEmpty()) {
+                replaced.computeIfAbsent(key(recipe.output()), k -> new ArrayList<>()).add(recipe);
+            }
+        }
+        if (replaced.isEmpty()) {
+            return this;
+        }
+        final List<Recipe> merged = new ArrayList<>();
+        for (final Map.Entry<String, List<Recipe>> entry : this.byOutput.entrySet()) {
+            if (!replaced.containsKey(entry.getKey())) {
+                merged.addAll(entry.getValue());
+            }
+        }
+        replaced.values().forEach(merged::addAll);
+        return of(merged);
+    }
+
     public boolean isEmpty() {
         return this.byOutput.isEmpty();
     }
@@ -110,7 +134,7 @@ public final class CompactionRecipes {
      * Names compare without colour codes, symbols (gemstones carry one in the repo: "❤ Flawed Ruby Gemstone") and
      * case.
      */
-    static @NotNull String key(@NotNull String name) {
+    public static @NotNull String key(@NotNull String name) {
         return name.replaceAll("§.", "").toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
     }
 
