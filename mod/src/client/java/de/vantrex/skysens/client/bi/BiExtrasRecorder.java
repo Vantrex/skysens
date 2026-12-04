@@ -6,6 +6,7 @@ import de.vantrex.skysens.client.features.slayer.profit.SlayerProfitTracker;
 import de.vantrex.skysens.client.features.slayer.rng.SlayerTypeEnum;
 import de.vantrex.skysens.client.skyblock.dungeon.DungeonClass;
 import de.vantrex.skysens.client.skyblock.dungeon.DungeonClassTracker;
+import de.vantrex.skysens.client.skyblock.event.BitsBalanceEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberAddEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.CoopMemberQuitEvent;
@@ -14,9 +15,11 @@ import de.vantrex.skysens.client.skyblock.event.GardenVisitorsChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.GriffinBurrowDugEvent;
 import de.vantrex.skysens.client.skyblock.event.LocationChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.MiningEventChangeEvent;
+import de.vantrex.skysens.client.skyblock.event.MotesBalanceEvent;
 import de.vantrex.skysens.client.skyblock.event.MythologicalMobSpawnEvent;
 import de.vantrex.skysens.client.skyblock.event.PetChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.PetLevelUpEvent;
+import de.vantrex.skysens.client.skyblock.event.PlayerDeathEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.SlayerBossSpawnEvent;
 import de.vantrex.skysens.client.skyblock.event.SlayerQuestEndEvent;
@@ -80,6 +83,9 @@ final class BiExtrasRecorder {
         registry.registerListener(this::onCoopQuit, CoopMemberQuitEvent.class);
         registry.registerListener(this::onCoopAdd, CoopMemberAddEvent.class);
         registry.registerListener(this::onCoopRemove, CoopMemberRemoveEvent.class);
+        registry.registerListener(this::onDeath, PlayerDeathEvent.class);
+        registry.registerListener(this::onBits, BitsBalanceEvent.class);
+        registry.registerListener(this::onMotes, MotesBalanceEvent.class);
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
     }
 
@@ -246,5 +252,19 @@ final class BiExtrasRecorder {
 
     private void onCoopRemove(CoopMemberRemoveEvent event) {
         this.recorder.record(BiEvent.mark(EventTypes.COOP_MEMBER_REMOVED).key(event.getMember()));
+    }
+
+    // ------------------------------------------------------------ deaths, bits, motes (T018, formats unverified in game)
+
+    private void onDeath(PlayerDeathEvent event) {
+        this.recorder.record(BiEvent.mark(EventTypes.PLAYER_DEATH).key(event.getCause()).amount(1));
+    }
+
+    private void onBits(BitsBalanceEvent event) {
+        this.recorder.record(BiEvent.snapshot(EventTypes.BITS_BALANCE).amount(event.getBalance()));
+    }
+
+    private void onMotes(MotesBalanceEvent event) {
+        this.recorder.record(BiEvent.snapshot(EventTypes.MOTES_BALANCE).amount(event.getBalance()));
     }
 }
