@@ -6,6 +6,7 @@ import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Breakdown;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chip;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chips;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Heading;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Kpi;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.KpiRow;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Line;
@@ -227,6 +228,7 @@ final class TrackersTab {
         if (dropSeries != null) {
             kpis.add(new Kpi("Drops", Format.count(dropCount), Format.compact(sum(dropSeries.coins())) + " value"));
         }
+        out.add(new Heading("Overview"));
         out.add(new KpiRow(kpis));
 
         if (runSeries == null) {
@@ -235,40 +237,54 @@ final class TrackersTab {
         }
         final String bucket = DashboardTabs.bucketName(range);
         final String note = view.chartNote(List.of());
-        out.add(barChart(capital(t.runWord) + " per " + bucket + " (" + name + ")", runSeries, runSeries.count(),
-                ValueFormat.COUNT, note));
-        final List<Block> lines = new ArrayList<>();
+
+        // activity over time: how many, and the profit per bucket when it belongs to the whole activity
+        out.add(new Heading(capital(t.runWord) + " per " + bucket));
+        final Chart runsChart = barChart(capital(t.runWord) + " per " + bucket + " (" + name + ")", runSeries,
+                runSeries.count(), ValueFormat.COUNT, note);
+        if (hasProfit && !(t.activity == null || t.keyAttr != null)) {
+            out.add(new Pair(runsChart, new LineChart(t.activity + " profit per " + bucket, profitSource.grid(),
+                    List.of(new Line("Profit", Theme.ACCENT, shown(profitSource.coins(), profitSource))),
+                    ValueFormat.COINS, true, "No profit", null)));
+        } else {
+            out.add(runsChart);
+        }
+
+        // rates: what one run (or 100 runs) is worth
+        final List<Block> rates = new ArrayList<>();
         if (hasProfit && (t.activity == null || t.keyAttr != null)) {
-            lines.add(new LineChart("Profit per " + singular(t.runWord), runSeries.grid(), List.of(new Line("Profit",
+            rates.add(new LineChart("Profit per " + singular(t.runWord), runSeries.grid(), List.of(new Line("Profit",
                     Theme.ACCENT, ratio(profitSource.coins(), runSeries.count(), 1, runSeries))), ValueFormat.COINS,
                     true, "No " + t.runWord, null));
-        } else if (hasProfit) {
-            lines.add(new LineChart(t.activity + " profit per " + bucket, profitSource.grid(), List.of(new Line(
-                    "Profit", Theme.ACCENT, shown(profitSource.coins(), profitSource))), ValueFormat.COINS, true,
-                    "No profit", null));
         }
         if (duration > 0) {
-            lines.add(new LineChart("Average time per " + singular(t.runWord), runSeries.grid(), List.of(new Line(
+            rates.add(new LineChart("Average time per " + singular(t.runWord), runSeries.grid(), List.of(new Line(
                     "Time", BlockRenderer.PALETTE[2], ratio(runSeries.duration(), runSeries.count(), 1, runSeries))),
                     ValueFormat.DURATION, false, "No " + t.runWord, null));
         }
         if (dropSeries != null) {
             final String scope = t.keyAttr == null ? " (all " + t.activity + " drops)" : "";
-            lines.add(new LineChart("Drops per 100 " + t.runWord + scope, runSeries.grid(),
+            rates.add(new LineChart("Drops per 100 " + t.runWord + scope, runSeries.grid(),
                     List.of(new Line("Drops / 100", BlockRenderer.PALETTE[1],
                     ratio(dropSeries.count(), runSeries.count(), 100, runSeries))), ValueFormat.DECIMAL, true,
                     "No " + t.runWord, null));
-            lines.add(barChart("Drop value per " + bucket, dropSeries, dropSeries.coins(), ValueFormat.COINS, null));
         }
-        for (int i = 0; i < lines.size(); i += 2) {
-            out.add(i + 1 < lines.size() ? new Pair(lines.get(i), lines.get(i + 1)) : lines.get(i));
+        if (!rates.isEmpty()) {
+            out.add(new Heading("Rates"));
+            for (int i = 0; i < rates.size(); i += 2) {
+                out.add(i + 1 < rates.size() ? new Pair(rates.get(i), rates.get(i + 1)) : rates.get(i));
+            }
         }
+
         if (dropSeries != null) {
+            out.add(new Heading("Drops and loot"));
+            out.add(barChart("Drop value per " + bucket, dropSeries, dropSeries.coins(), ValueFormat.COINS, null));
             out.add(new Pair(itemsTable(view, t, key, runs), new Breakdown("Drop value by item",
                     DashboardTabs.slices(view.breakdown(ITEMS), DashboardTabs::coins,
                             r -> Format.count(Math.round(DashboardTabs.amount(r))) + " dropped"),
                     ValueFormat.COINS, "No drops")));
         } else {
+            out.add(new Heading(capital(t.runWord) + " by " + t.keyLabel.toLowerCase(Locale.ROOT)));
             out.add(sinceKeysTable(view, t));
         }
         if (view.eventsTruncated(RUN_EVENTS) || view.eventsTruncated(DROP_EVENTS)) {
