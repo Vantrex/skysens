@@ -4,11 +4,11 @@ import com.google.gson.annotations.Expose;
 import de.vantrex.skysens.client.bi.BiRecorder;
 import de.vantrex.skysens.client.config.annotation.ConfirmEnable;
 import de.vantrex.skysens.client.config.annotation.LiveDescription;
+import net.fabricmc.loader.api.FabricLoader;
 import io.github.notenoughupdates.moulconfig.annotations.Accordion;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorButton;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorSlider;
-import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorText;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigOption;
 
 /**
@@ -32,11 +32,18 @@ public class BiCategory {
     @Expose
     public boolean enabled = false;
 
-    @ConfigOption(name = "Backend URL", desc = "SkySens backend that receives the events, e.g. https://bi.example.com. "
-            + "Only scheme, host and port are used")
-    @ConfigEditorText
+    /** The production backend. Its origin is part of the Mojang login hash and must equal the server's public origin. */
+    public static final String PRODUCTION_URL = "https://backend.skysens.vantrex.de";
+
+    /** What a dev client talks to: {@code :backend:bootRun}. Also the old default of every install. */
+    public static final String LOCAL_URL = "http://localhost:8080";
+
+    /**
+     * Backend address. Not shown in the config screen (only editable in {@code config.json}); a release jar uses the
+     * production backend, the dev client a local one. Persisted name, never rename.
+     */
     @Expose
-    public String backendUrl = "http://localhost:8080";
+    public String backendUrl = FabricLoader.getInstance().isDevelopmentEnvironment() ? LOCAL_URL : PRODUCTION_URL;
 
     /** Share with co-op members (T011, bi.md#co-op-sharing). Persisted name, never rename. */
     @ConfigOption(name = "Share with Co-op", desc = "Let your co-op members see your BI data in their dashboard "
