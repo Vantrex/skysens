@@ -159,6 +159,28 @@ first successful fetch; before that `hasPerk` says false), `getDataVersion()` (i
 ministerPerks)` with the perk names in their original spelling. Consumers: `DianaTracker`, the slayer RNG meter and the macro
 Mayor condition.
 
+### Compaction recipes
+
+`skyblock/recipe/CompactionRecipeService.getInstance()` keeps the recipes "n of one item -> 1 item" (160 Ancient Claw ->
+1 Enchanted Ancient Claw), which the Personal Compactors apply inside the sacks. Source: the item files of the
+NotEnoughUpdates item repo, downloaded as the GitHub zip of its master branch
+(`https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/archive/refs/heads/master.zip`, about 22 MB, read as a
+stream, only `items/*.json`). SkySens had no item repo before; this is the only use, no dependency on another mod.
+
+- `refreshIfNeeded()` is time-guarded and never blocks (`DropService` calls it each tick on SkyBlock); the work runs on
+  a background thread. First the cache file `config/skysens/cache/compaction-recipes.json` is read (keys `fetchedAt`,
+  `etag`, `recipes` -> `output`, `input`, `amount`; persisted names, but only a cache: deleting it downloads again).
+  The repo is downloaded when there is no cache or it is older than 7 days, with `If-None-Match` so an unchanged
+  archive is not transferred again. On failure (offline) the cached recipes stay in use and it retries after 30 minutes.
+- `getRecipes()` returns the immutable `CompactionRecipes` (`EMPTY` until something is loaded); consumers must work
+  without it. `CompactionRecipes` (pure, unit tested) parses the repo: a crafting recipe (`recipe`, or a `recipes` entry
+  of type `crafting`) counts when all filled slots hold the same item, at least 2 in total, and it makes exactly 1
+  item. No list of compactor outputs is kept (it would go stale); other single-ingredient crafts this lets in only
+  matter when a sack summary removes exactly that input and adds that output. Items are matched by display name
+  without colour codes, symbols and case (Hypixel's sack hover has names, and the id `ENCHANTED_GOLD` is named
+  "Enchanted Gold Ingot").
+- Consumer: `SackDropResolver`, see [Drops](bi.md#drops-t027).
+
 ### Transfer cooldown
 
 `TransferCooldownTracker` (`skyblock/server/`, registered as a feature, always on): Hypixel blocks transfer commands
