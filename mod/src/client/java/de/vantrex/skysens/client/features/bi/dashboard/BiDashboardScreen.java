@@ -50,7 +50,8 @@ import java.util.concurrent.CompletableFuture;
  * Every number comes from the backend through {@link BiQueryService} (requests run off the client thread; this
  * screen only polls futures), except the "Session" range, which reads the local {@code BiSessionCache} and says so.
  * The screen never blocks: with BI off, the backend down or no login it shows that state instead of data.
- * It only displays: nothing here sends anything to Hypixel.
+ * The one exception to "BI off = no network" is the Collections tab ({@link CollectionsTab}): it logs in and asks the
+ * backend, which reads the Hypixel API. The mod itself never talks to Hypixel.
  */
 public final class BiDashboardScreen extends Screen {
 
@@ -106,6 +107,11 @@ public final class BiDashboardScreen extends Screen {
     private @Nullable List<Block> blocks;
     private long blocksBuiltAt;
     private @Nullable QueryException problem;
+    /** Collections tab: ask the backend if the last answer allows it (tab opened, screen opened, Refresh). */
+    private boolean collectionsWanted = true;
+    /** The {@link CollectionsTab.State#version()} the shown blocks were built from, -1 = none. */
+    private int collectionsVersion = -1;
+    private @Nullable CollectionsTab.State collections;
 
     private boolean profileMenuOpen;
     private boolean memberMenuOpen;
@@ -188,6 +194,8 @@ public final class BiDashboardScreen extends Screen {
         blocks = null;
         profiles = null;
         coopState = null;
+        collectionsWanted = true;
+        collectionsVersion = -1;
     }
 
     @Override
@@ -234,6 +242,10 @@ public final class BiDashboardScreen extends Screen {
             // another tracker or key was picked: its own requests
             trackerVersion = TrackersTab.version();
             reload();
+        }
+        if (tab == DashboardTabs.COLLECTIONS) {
+            updateCollectionsTab(now);
+            return;
         }
         if (tab == DashboardTabs.COOP && range.local()) {
             if (blocks == null) {
@@ -320,6 +332,38 @@ public final class BiDashboardScreen extends Screen {
         }
     }
 
+    /**
+     * The Collections tab: its own request through the shared backend login, also with BI off ({@link CollectionsTab}).
+     * Range and member don't apply; the profile list (for the dropdown) only loads with BI on.
+     */
+    private void updateCollectionsTab(long now) {
+        final BiQueryService queries = queries();
+        if (queries != null && SkysensConfig.getInstance().biCategory.enabled && (profiles == null
+                || (profiles.isCompletedExceptionally() && now - loadStartedAt > CHEAP_RETRY_MS))) {
+            profiles = queries.profiles();
+            loadStartedAt = now;
+        }
+        final CollectionsTab.State state = CollectionsTab.poll(collectionsProfile(), collectionsWanted, now);
+        collectionsWanted = false;
+        collections = state;
+        problem = null;
+        // rebuilt every second too: the notes count down to the next ask
+        if (state.version() != collectionsVersion || now - blocksBuiltAt > LOCAL_REFRESH_MS) {
+            collectionsVersion = state.version();
+            blocks = CollectionsTab.build(state, SkysensConfig.getInstance().biCategory.enabled, now);
+            blocksBuiltAt = now;
+        }
+    }
+
+    /** The profile the Collections tab asks for: the selected one, else the one played now, else Hypixel's selected. */
+    private @Nullable String collectionsProfile() {
+        if (isProfileId(profile)) {
+            return profile;
+        }
+        final String current = ProfileService.getInstance().getCurrentProfileId();
+        return isProfileId(current) ? current : null;
+    }
+
     private static boolean isProfileId(@Nullable String id) {
         return id != null && EventValidator.isUuid(id);
     }
@@ -387,10 +431,15 @@ public final class BiDashboardScreen extends Screen {
         coopLoad = null;
         blocks = null;
         problem = null;
+        collectionsVersion = -1;
         scroll = scrollTarget = 0;
     }
 
     private void refresh() {
+        if (tab == DashboardTabs.COLLECTIONS) {
+            collectionsWanted = true; // asks only if the last answer allows it
+            return;
+        }
         final BiQueryService queries = queries();
         if (queries != null) {
             queries.refresh();
@@ -425,6 +474,9 @@ public final class BiDashboardScreen extends Screen {
     }
 
     private String profileLabel(@Nullable String id) {
+        if (tab == DashboardTabs.COLLECTIONS && !isProfileId(id)) {
+            return "Current profile";
+        }
         if (id == null) {
             return "All profiles";
         }
@@ -581,7 +633,7 @@ public final class BiDashboardScreen extends Screen {
         UiText.draw(g, UiText.ellipsize(tab.title(), maxText, UiText.Weight.DISPLAY), hx, winY + 8, Theme.TEXT,
                 UiText.Weight.DISPLAY);
         UiText.draw(g, UiText.ellipsize(tab.description(), maxText), hx, winY + 26, Theme.TEXT_MUTED);
-        if (!range.local()) {
+        if (!range.local() || tab == DashboardTabs.COLLECTIONS) {
             button(g, bx, by, bw, 18, refresh, false, mouseX, mouseY, this::refresh);
         }
         RenderUtil.rect(g, vx, winY + Theme.HEADER_HEIGHT, vw, 1, lineColour());
@@ -589,6 +641,10 @@ public final class BiDashboardScreen extends Screen {
 
     /** Range segments (the presets, then "Custom") on the left, the profile dropdown on the right. */
     private void renderToolbar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        if (tab == DashboardTabs.COLLECTIONS) {
+            renderCollectionsToolbar(g, mouseX, mouseY);
+            return;
+        }
         int x = vx + Theme.CONTENT_PADDING;
         final List<DashboardRange> ranges = DashboardRange.PRESETS;
         // the custom segment shows the applied custom range ("Last 14 days", "01.12. - 03.12."), else "Custom..."
@@ -639,6 +695,37 @@ public final class BiDashboardScreen extends Screen {
                 toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, member == null ? Theme.TEXT : Theme.ACCENT);
         UiText.drawRight(g, "v", mx + mw - 7, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2, Theme.TEXT_MUTED);
         hits.add(new Hit(mx, toolbarY, mw, TOOLBAR_H, () -> memberMenuOpen = true));
+    }
+
+    /**
+     * Collections tab: no range (current state only); when the data is from on the left, the profile on the right
+     * (a dropdown with BI on, else the name from the answer).
+     */
+    private void renderCollectionsToolbar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        final int textY = toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1;
+        final int left = vx + Theme.CONTENT_PADDING;
+        final int right = vx + vw - Theme.CONTENT_PADDING;
+        final CollectionsTab.State state = collections;
+        int pw = 0;
+        if (SkysensConfig.getInstance().biCategory.enabled) {
+            pw = Math.min(PROFILE_W, (right - left) / 2);
+            final int px = right - pw;
+            final boolean hover = RenderUtil.inside(mouseX, mouseY, px, toolbarY, pw, TOOLBAR_H);
+            RenderUtil.inputBox(g, px, toolbarY, pw, TOOLBAR_H, 5, profileMenuOpen || hover, Theme.ACCENT,
+                    Theme.BORDER);
+            UiText.draw(g, UiText.ellipsize(profileLabel(profile), pw - 22), px + 7, textY, Theme.TEXT);
+            UiText.drawRight(g, "v", px + pw - 7, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2, Theme.TEXT_MUTED);
+            hits.add(new Hit(px, toolbarY, pw, TOOLBAR_H, () -> profileMenuOpen = true));
+        } else if (state != null && CollectionsTab.profileName(state) != null) {
+            final String name = "Profile: " + CollectionsTab.profileName(state);
+            pw = Math.min(UiText.width(name), (right - left) / 2);
+            UiText.drawRight(g, UiText.ellipsize(name, pw), right, textY, Theme.TEXT_MUTED);
+        }
+        if (state != null) {
+            final String line = CollectionsTab.statusLine(state, System.currentTimeMillis());
+            UiText.draw(g, UiText.ellipsize(line, Math.max(20, right - left - pw - 12)), left, textY,
+                    Theme.TEXT_FAINT);
+        }
     }
 
     /** One segment of the range bar. */
@@ -834,7 +921,9 @@ public final class BiDashboardScreen extends Screen {
         for (ProfileDto dto : profileList()) {
             ids.add(dto.profileId());
         }
-        ids.add(QueryParams.PROFILE_UNKNOWN);
+        if (tab != DashboardTabs.COLLECTIONS) {
+            ids.add(QueryParams.PROFILE_UNKNOWN); // imported events; the Hypixel API has no such profile
+        }
         final int itemH = 16;
         final int w = PROFILE_W + 60;
         final int x = vx + vw - Theme.CONTENT_PADDING - w;
@@ -970,6 +1059,7 @@ public final class BiDashboardScreen extends Screen {
     private void selectTab(DashboardTabs t) {
         if (t != tab) {
             tab = t;
+            collectionsWanted = true;
             reload();
         }
     }

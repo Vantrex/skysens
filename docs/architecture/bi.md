@@ -932,7 +932,7 @@ The in-game dashboard is `features/bi/dashboard/BiDashboardScreen`, opened with 
 button in the BI options (`BiRecorder.openDashboard`; `features/bi/BiCommands.init()` hands the screen to `bi/`, which
 can't depend on features). It uses the config screen's window, sidebar, `Theme` colours and `UiText` fonts.
 
-- **Layout**: the tabs in the sidebar (Overview, Drops & Profit, Trading, Coins, Time, Extras, Trackers, Co-op), the upload
+- **Layout**: the tabs in the sidebar (Overview, Drops & Profit, Trading, Coins, Time, Extras, Trackers, Co-op, Collections), the upload
   status (`BiStatus`) and "Delete my data..." in the sidebar footer. Above the content: the range (Session, Today,
   7 days, 30 days, All time, Custom) and the profile (all profiles, each profile from `/profiles`, "Unknown profile").
   The first time, the profile the player is on is selected if the backend knows it. Range, tab, profile and member
@@ -990,7 +990,8 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   bucket, because their `occurredAt` is only the import time and `overall` already contains the activities. On All
   time they are shown once as **"Before BI"** (KPI note, a row in "Profit by activity" and a note), counted in the
   all-time profit but not in charts or per-hour rates. A specific profile's view never contains them.
-- **States**: BI off (no network at all; buttons to the BI options and the session view), backend URL invalid, not
+- **Collections tab** (T064, `CollectionsTab`): see [Collections and minions](#collections-and-minions), mod side.
+- **States**: BI off (no network at all, except the Collections tab; buttons to the BI options and the session view), backend URL invalid, not
   logged in / logging in / login failed (the uploader's `BiStatus`), backend unreachable, loading, and "no data in
   this range". `BiQueryService` never logs in: without a valid token a query fails with `NOT_LOGGED_IN` and the
   uploader's login (one login path) is waited for; a 401 drops the token and wakes the uploader. Cheap states are
@@ -1010,7 +1011,8 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   member (profit, active time, profit per hour) from `breakdown groupBy=member` with `member=ALL`. With `member=ALL`
   the coverage has intervals per member: the "not tracked" hatching uses their union, `trackedMs` is the sum (member
   hours, like `time.active`).
-- The dashboard only displays. It never sends anything to Hypixel ([Hypixel rules](#hypixel-rules)).
+- The dashboard only displays. It never sends anything to Hypixel ([Hypixel rules](#hypixel-rules)); the Collections
+  tab asks the SkySens backend, which reads the Hypixel API.
 
 ### Session graph HUD (T033)
 
@@ -1097,6 +1099,29 @@ which every member sees in game too. Not behind premium (Hypixel requires a free
 that lists them as a member; a fetch running at that moment is not stored. Rows not read for `retention` (30 days)
 and cached profiles older than the refresh interval are deleted hourly. The collection/minion lists are kept in
 `hypixel_resource_cache` so a restart doesn't load them again within the hour.
+
+**Mod side** (T064, `features/bi/dashboard/CollectionsTab`, the dashboard's Collections tab):
+
+- **Works with BI off.** It doesn't use `BiQueryService` (which fails with `BI_OFF` and never logs in) but logs in
+  through the shared `BackendAuth` itself, like the premium check, and runs its request on the `SkysensBackend`
+  worker. With BI off the tab says so in a note: opening it logs in and sends one request with the Minecraft UUID.
+- **Profile**: the dashboard's selected profile if it is one profile, else the one played now
+  (`ProfileService`), else none (the backend takes the one selected in game). With BI on the toolbar has the profile
+  dropdown ("Current profile" for the default); with BI off it shows the profile name from the answer. No range and
+  no member selector: current state only.
+- **When it asks** (state is static per backend, account and profile, so reopening the screen or switching tabs
+  doesn't ask again): when the tab is opened or Refresh is pressed, but only once the last answer allows it
+  (`nextRefreshAt` of `FRESH` data, `retryAfterSeconds`, `Retry-After` of a 429, 10 minutes after a 404, 30 s after
+  a network error). On its own only while a fetch is pending (`QUEUED`, `REFRESHING`, `UNAVAILABLE` with a retry
+  time), only while the tab is shown, and never faster than `retryAfterSeconds` (at least 2 s). `FRESH` data is
+  never re-asked automatically; `UNAVAILABLE` without a retry time (no key) and refusals wait for Refresh.
+- **Shows**: when the data is from and when it is asked again (toolbar), notes for the status (queued, updating,
+  unavailable with the reason, and the last failure: unreachable, login failed, 429, 404, keeping the last data
+  below), "Collections API is off" and "co-op totals incomplete"; KPIs (profile, maxed collections, unique minions,
+  minion slots and the next slot); "Closest to the next tier" (top 8 by total / next tier amount); one table per
+  category with tier, total and next tier, on co-ops the co-op total, the own amount and up to two sharing members'
+  amounts; minion types with tiers still to craft (`1-3, 5` runs), complete types only counted. Bars are the share of
+  the next tier's amount (the DTO has no previous threshold).
 
 ## Co-op sharing
 
