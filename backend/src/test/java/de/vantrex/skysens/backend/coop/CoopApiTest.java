@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.vantrex.skysens.backend.BiApiTestSupport;
+import de.vantrex.skysens.backend.coop.application.port.out.NameLookup;
+import de.vantrex.skysens.backend.coop.domain.CoopMember;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import de.vantrex.skysens.shared.bi.api.BreakdownResponse;
@@ -54,14 +56,14 @@ class CoopApiTest extends BiApiTestSupport {
 
     @BeforeEach
     void namesResolveToTheTestPlayers() {
-        Map<String, CoopShareRepository.Member> known = Map.of(
-                nameOf(owner).toLowerCase(), new CoopShareRepository.Member(owner, nameOf(owner)),
-                nameOf(member).toLowerCase(), new CoopShareRepository.Member(member, nameOf(member)),
-                nameOf(outsider).toLowerCase(), new CoopShareRepository.Member(outsider, nameOf(outsider)));
+        Map<String, CoopMember> known = Map.of(
+                nameOf(owner).toLowerCase(), new CoopMember(owner, nameOf(owner)),
+                nameOf(member).toLowerCase(), new CoopMember(member, nameOf(member)),
+                nameOf(outsider).toLowerCase(), new CoopMember(outsider, nameOf(outsider)));
         when(names.resolve(any())).thenAnswer(call -> {
-            Map<String, CoopShareRepository.Member> result = new LinkedHashMap<>();
+            Map<String, CoopMember> result = new LinkedHashMap<>();
             for (String name : call.<Collection<String>>getArgument(0)) {
-                CoopShareRepository.Member found = known.get(name.toLowerCase());
+                CoopMember found = known.get(name.toLowerCase());
                 if (found != null) {
                     result.put(name, found);
                 }

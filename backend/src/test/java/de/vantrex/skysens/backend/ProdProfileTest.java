@@ -37,7 +37,7 @@ class ProdProfileTest {
     void startsWithHttpsOriginAndHasNoDevLogin() {
         try (ConfigurableApplicationContext context = startProd("https://bi.example.com")) {
             assertThat(context.isRunning()).isTrue();
-            assertThat(context.getBeanNamesForType(de.vantrex.skysens.backend.auth.DevLoginController.class)).isEmpty();
+            assertThat(context.getBeanNamesForType(de.vantrex.skysens.backend.auth.adapter.in.web.DevLoginController.class)).isEmpty();
         }
     }
 }

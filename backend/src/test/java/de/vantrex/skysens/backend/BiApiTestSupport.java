@@ -2,8 +2,8 @@ package de.vantrex.skysens.backend;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import de.vantrex.skysens.backend.auth.MojangSessionClient;
-import de.vantrex.skysens.backend.auth.TokenService;
+import de.vantrex.skysens.backend.auth.application.port.out.SessionServer;
+import de.vantrex.skysens.backend.auth.application.port.out.TokenService;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import de.vantrex.skysens.shared.bi.api.EventBatch;
 import de.vantrex.skysens.shared.bi.api.EventDto;
@@ -40,7 +40,7 @@ public abstract class BiApiTestSupport {
     @Autowired
     protected MutableClock clock;
     @MockitoBean
-    MojangSessionClient sessionServer;
+    SessionServer sessionServer;
 
     /** A fresh player per test, so tests sharing the in-memory database don't see each other's events. */
     protected final UUID player = UUID.randomUUID();

@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.vantrex.skysens.backend.BiApiTestSupport;
+import de.vantrex.skysens.backend.query.domain.TimeBuckets;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import de.vantrex.skysens.shared.bi.api.BreakdownResponse;
@@ -252,12 +253,12 @@ class StatsApiTest extends BiApiTestSupport {
     void dayBucketsAcrossDstSpringForward() {
         // Europe/Berlin 2026-03-29 has 23 hours.
         java.time.ZoneId berlin = java.time.ZoneId.of("Europe/Berlin");
-        assertThat(StatsRepository.bucketStart(Instant.parse("2026-03-29T21:59:00Z"),
+        assertThat(TimeBuckets.bucketStart(Instant.parse("2026-03-29T21:59:00Z"),
                 de.vantrex.skysens.shared.bi.api.SeriesBucket.DAY, berlin)).isEqualTo(utc("2026-03-28T23:00:00Z"));
-        assertThat(StatsRepository.bucketStart(Instant.parse("2026-03-29T22:00:00Z"),
+        assertThat(TimeBuckets.bucketStart(Instant.parse("2026-03-29T22:00:00Z"),
                 de.vantrex.skysens.shared.bi.api.SeriesBucket.DAY, berlin)).isEqualTo(utc("2026-03-29T22:00:00Z"));
         // 01:30 UTC is 03:30 CEST; the hour 02:00 local doesn't exist.
-        assertThat(StatsRepository.bucketStart(Instant.parse("2026-03-29T01:30:00Z"),
+        assertThat(TimeBuckets.bucketStart(Instant.parse("2026-03-29T01:30:00Z"),
                 de.vantrex.skysens.shared.bi.api.SeriesBucket.HOUR, berlin)).isEqualTo(utc("2026-03-29T01:00:00Z"));
     }
 
