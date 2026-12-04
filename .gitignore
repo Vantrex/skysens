@@ -1,7 +1,9 @@
 # Gradle
 .gradle/
 build/
-out/
+# IDE output at the root and in modules only: a bare out/ would also hide the backend's port/out and adapter/out packages
+/out/
+/*/out/
 bin/
 
 # IntelliJ IDEA
