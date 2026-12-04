@@ -130,6 +130,31 @@ class SkyblockProgressApiTest extends BiApiTestSupport {
     }
 
     @Test
+    void coopMemberReusesTheFetchAndTheListsAreStored() throws Exception {
+        progress("");
+        service.work();
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM skyblock_profile_cache WHERE profile_id = :id").param("id", profile)
+                .query(Long.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM hypixel_resource_cache WHERE name = 'catalogs'")
+                .query(Long.class).single()).isEqualTo(1);
+
+        String body = mvc.perform(get(ApiPaths.ME_SKYBLOCK_PROGRESS + "?profile=" + profile)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        SkyblockProgressDto reused = json.readValue(body, SkyblockProgressDto.class);
+        assertThat(reused.status()).isEqualTo(SkyblockProgressStatus.FRESH);
+        assertThat(reused.progress().collections().getFirst().own()).isEqualTo(30);
+        verify(hypixel, never()).profiles(member);
+
+        // the member deletes their data: the cached profile lists them and goes too
+        mvc.perform(delete(ApiPaths.ME_DATA).header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM skyblock_profile_cache WHERE profile_id = :id").param("id", profile)
+                .query(Long.class).single()).isZero();
+        assertThat(rows()).as("the other player's own row stays").isEqualTo(1);
+    }
+
+    @Test
     void deleteMyDataRemovesTheStoredFetch() throws Exception {
         progress("");
         service.work();

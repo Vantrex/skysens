@@ -37,7 +37,7 @@ de.vantrex.skysens.backend
 | `query` | `GET /stats/*`, `GET /events`: scopes, member resolution (`ResolveScopeUseCase`, the only access decision of the read endpoints: its 403 comes before other parameters' 400 as it always did), aggregates, coverage, paging |
 | `coop` | `coop_share` grants, Mojang name lookup, `GET /coop/{profileId}`, `PUT /coop/{profileId}/share` |
 | `premium` | `premium_player` (read only), `shared_player_scale`, `GET /me`, `PUT/DELETE /me/player-scale`, `GET /public/player-scales` |
-| `progress` | `skyblock_progress`, `GET /me/skyblock/progress`: collections and crafted minions from the Hypixel API (backend key, request budget, queue, worker), see [bi.md](bi.md#collections-and-minions) |
+| `progress` | `skyblock_progress`, `skyblock_profile_cache`, `hypixel_resource_cache`, `GET /me/skyblock/progress`: collections and crafted minions from the Hypixel API (backend key, request budget, queue, worker), see [bi.md](bi.md#collections-and-minions) |
 | `status` | `GET /api/status` (including `hypixelApi` from progress's `HypixelStatusQuery`) |
 
 The REST API types (request and response DTOs, error codes, paths, validators) live in the `shared` module
@@ -83,9 +83,10 @@ express the statement:
 | Where | Why native |
 |---|---|
 | `EventPersistenceAdapter.insertIfAbsent` | `INSERT ... ON CONFLICT (player_uuid, event_id) DO NOTHING`: the idempotent ingest, its update count is the duplicate count ([bi.md](bi.md#idempotent-ingest)). JPA has no insert-if-absent; `persist` of an existing key fails and aborts the transaction on PostgreSQL |
-| `PlayerPersistenceAdapter.upsert`, `ProfilePersistenceAdapter.touch`, `PlayerScalePersistenceAdapter.put`, `ProgressPersistenceAdapter.save` | Atomic `INSERT ... ON CONFLICT DO UPDATE`, safe against concurrent requests. A JPA `save` with an assigned id reads then writes (a race) and would overwrite `first_seen`; `touch` widens first/last seen and keeps the newer profile name in one statement |
+| `PlayerPersistenceAdapter.upsert`, `ProfilePersistenceAdapter.touch`, `PlayerScalePersistenceAdapter.put`, `ProgressPersistenceAdapter.save`, `CatalogPersistenceAdapter.save` | Atomic `INSERT ... ON CONFLICT DO UPDATE`, safe against concurrent requests. A JPA `save` with an assigned id reads then writes (a race) and would overwrite `first_seen`; `touch` widens first/last seen and keeps the newer profile name in one statement |
 | `StatsPersistenceAdapter.seriesSlices`, `newestReadings`, `latest` | Time buckets (`EXTRACT(EPOCH ...)` into 15-minute slices) and window functions (`ROW_NUMBER() OVER ...`) |
 | `CoveragePersistenceAdapter` | Sessions with `HAVING` over aggregates joined back to their events |
+| `ProgressPersistenceAdapter.delete` | `data -> 'profile' -> 'members' @> '[{"uuid": ...}]'`: JSONB containment finds the cached profiles that list the player as a member |
 | `JdbcDatabaseProbe` | `SELECT 1` for `/api/status` |
 
 Everything else is JPQL: lookups, the profile list, co-op grants, premium checks, deletes (bulk `DELETE` queries),
@@ -100,6 +101,23 @@ Transactions: use cases that write more than one table are `@Transactional` (`In
 the share in `CoopService` via `TransactionTemplate`); the read services are `@Transactional(readOnly = true)`. The
 bulk `DELETE` queries of the Spring Data repositories are `@Transactional` themselves, so they also work from a
 service without a transaction (`PlayerScaleService`).
+
+## Hypixel API caching (`progress`)
+
+Every Hypixel request costs budget of one shared key (300 per 5 minutes), so `SkyblockProgressService` caches
+strictly. Each rule has a test in `SkyblockProgressServiceTest` (no Spring) and, where the database is involved, in
+`SkyblockProgressApiTest`.
+
+| Rule | How |
+|---|---|
+| 1. A player's fetch is reused for `min-refresh` (60 min) | One row per player in `skyblock_progress`. While it is younger, the answer comes from it and nothing is queued, whatever the request asks: an unknown `profile` is 404 until the next refresh, so a client can't force a fetch |
+| 2. Co-op members reuse each other's fetch | Every fetch also writes each of its profiles to `skyblock_profile_cache` (one row per profile id, never replaced by an older fetch). A member asking for that profile id within `min-refresh` is answered from it, if the cached copy lists them as a current member. A queued fetch whose asked-for profiles were cached by another member meanwhile is dropped before it costs a request. Without a profile id the player needs their own fetch (only it tells which profile is selected) |
+| 3. Single flight | A player is queued or being fetched at most once (concurrent requests share it). A member asking for a profile that a queued or running fetch is expected to return (that player's known profiles and the one they asked for) waits for it instead of queueing their own |
+| 4. Negative results are cached shorter | A fetch with no SkyBlock profile, or with the player's Collections API off on their selected profile, is reused for `negative-refresh` (10 min) instead of 60. Decided by the stored data, never by the request. A request Hypixel refused (400, 422) blocks that player for `error-retry` (5 min, in memory) |
+| 5. The keyless lists at most once per `resources-ttl` (24 h) | Kept in memory and in `hypixel_resource_cache` (row `catalogs`); after a restart (every deploy) the worker reads them from there and only asks Hypixel when they are older than a day. A failed load is retried after a minute |
+
+`skyblock_profile_cache` rows are deleted after `min-refresh` (nobody may reuse them later) by the hourly cleanup,
+and with `DELETE /me/data` of any member they list. Players' rows go after 30 days unread.
 
 ## Tests
 

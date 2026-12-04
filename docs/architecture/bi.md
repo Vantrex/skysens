@@ -1036,9 +1036,12 @@ environment). The mod never talks to Hypixel. Backend code: feature `progress` (
 stats earned in-game to offer a history", including session tracking, and asks for long caching. So:
 
 - A fetch happens only when the player asks (`GET /api/v1/me/skyblock/progress`, i.e. opens the tab) and their stored
-  data is older than `skysens.hypixel.min-refresh` (default 60 minutes). No background polling, no fetch while nobody
-  looks, no events and no time series from API data.
-- The backend keeps **one row per player** (`skyblock_progress`, JSONB, Flyway V5), overwritten by each fetch.
+  data is older than `skysens.hypixel.min-refresh` (default 60 minutes; negative results such as "no SkyBlock
+  profile" or "Collections API off" 10 minutes). No background polling, no fetch while nobody looks, no events and no
+  time series from API data.
+- The backend keeps **one row per player** (`skyblock_progress`, JSONB, Flyway V5), overwritten by each fetch, plus
+  the latest copy of each profile (`skyblock_profile_cache`), which co-op members reuse within the refresh interval
+  instead of costing their own request. The caching rules are in [backend.md](backend.md#hypixel-api-caching-progress).
 - Placed minions (fuel, storage, upgrades) are not in the API; only crafted minion tiers and the slot upgrade are.
 
 **Hypixel requests.** One keyed request per fetch: `GET /v2/skyblock/profiles?uuid=<token subject>`, with the key in
@@ -1065,7 +1068,8 @@ test fixture of the profiles answer is constructed (no key was available), see `
   `UNAVAILABLE` with a reason (`DISABLED` no key, `KEY_INVALID`, `DOWN`, `ERROR` Hypixel refused this player's request).
   Pending answers carry `retryAfterSeconds` (at least 2, from the queue position and the budget); the mod asks again
   then.
-- Single flight: a player is in the queue or being fetched at most once. The queue holds at most `queue-size` (200)
+- Single flight: a player is in the queue or being fetched at most once, and a member asking for a profile that a
+  pending fetch will return waits for it. The queue holds at most `queue-size` (200)
   players; beyond that the call gets 429 `rate_limited` with `Retry-After`. Calls per player are limited
   (`player-requests`, 60 per 10 minutes).
 - One worker (`@Scheduled`, every second) loads the lists when due and fetches queued players one at a time while the
@@ -1089,8 +1093,10 @@ tiers. **Privacy**: another member's own amounts appear only if that member shar
 [co-op sharing](#co-op-sharing) (a `coop_share` grant), with their last known name; others are only in the totals,
 which every member sees in game too. Not behind premium (Hypixel requires a free tier for API content).
 
-**Deletion and retention.** `DELETE /me/data` (all or one profile) deletes the row; a fetch running at that moment is
-not stored. Rows not read for `retention` (30 days) are deleted hourly.
+**Deletion and retention.** `DELETE /me/data` (all or one profile) deletes the player's row and every cached profile
+that lists them as a member; a fetch running at that moment is not stored. Rows not read for `retention` (30 days)
+and cached profiles older than the refresh interval are deleted hourly. The collection/minion lists are kept in
+`hypixel_resource_cache` so a restart doesn't load them again within 24 h.
 
 ## Co-op sharing
 
@@ -1243,7 +1249,7 @@ These become permanent with the first release that contains them. Never rename; 
 | Shared player scale | Config keys `visualsCategory.playerScale.shareOwnScale`, `showSharedScales`; tables `premium_player`, `shared_player_scale` (see [shared-player-scale.md](shared-player-scale.md)) |
 | Auth | `JoinHash` prefix `skysens-bi-v1` (changing it breaks login between old mods and a new backend) |
 | API | `/api/v1/...` paths, query parameter names (`QueryParams`, e.g. `last`, `attr`) and JSON field names of the shared DTOs |
-| Database | Table and column names (changed only through Flyway migrations); the JSON field names of `skyblock_progress.data` (`ProgressJson`, `SkyblockProfile`; a change that can't read old rows raises its `v`, old rows are then fetched again) |
+| Database | Table and column names (changed only through Flyway migrations); the JSON field names of `skyblock_progress.data`, `skyblock_profile_cache.data` and `hypixel_resource_cache.data` (`ProgressJson`, `ProfileCacheJson`, `CatalogsJson`, `SkyblockProfile`, `Catalogs`; a change that can't read old rows raises its `v`, old rows are then fetched again) |
 | Collections and minions | `SkyblockProgressStatus` values (status and reasons) |
 | `key` values | Hypixel item ids and SkySens enum constant names used as keys (`ActivityType`, `DungeonClass`, ...) |
 

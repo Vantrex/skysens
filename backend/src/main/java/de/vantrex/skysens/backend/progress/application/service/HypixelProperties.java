@@ -16,7 +16,10 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param rateLimitRequests requests per window granted to the key; Hypixel's {@code RateLimit-Limit} header wins
  * @param rateLimitWindow   length of Hypixel's rate-limit window
  * @param budgetShare       share of the limit this feature may use, (0, 1]
- * @param minRefresh        how old a player's data must be before it is fetched again
+ * @param minRefresh        how old a player's (or a co-op member's) data must be before Hypixel is asked again
+ * @param negativeRefresh   the same for negative results (no SkyBlock profile, Collections API off on the selected
+ *                          profile): shorter, so a new profile or a changed setting shows up sooner; at most
+ *                          {@link #minRefresh}
  * @param queueSize         players waiting for a fetch at most; beyond that 429
  * @param playerRequests    calls of the endpoint per player and {@link #playerWindow}
  * @param playerWindow      window of {@link #playerRequests}
@@ -35,6 +38,7 @@ public record HypixelProperties(
         @DefaultValue("5m") Duration rateLimitWindow,
         @DefaultValue("0.8") double budgetShare,
         @DefaultValue("60m") Duration minRefresh,
+        @DefaultValue("10m") Duration negativeRefresh,
         @DefaultValue("200") int queueSize,
         @DefaultValue("60") int playerRequests,
         @DefaultValue("10m") Duration playerWindow,
@@ -45,6 +49,9 @@ public record HypixelProperties(
 
     public HypixelProperties {
         apiKey = apiKey == null ? "" : apiKey.strip();
+        if (negativeRefresh.compareTo(minRefresh) > 0) {
+            negativeRefresh = minRefresh;
+        }
     }
 
     /** Whether a key is set. */
@@ -57,6 +64,7 @@ public record HypixelProperties(
     public String toString() {
         return "HypixelProperties[apiKey=" + (hasKey() ? "<set>" : "<none>") + ", baseUrl=" + baseUrl
                 + ", rateLimit=" + rateLimitRequests + "/" + rateLimitWindow + ", budgetShare=" + budgetShare
-                + ", minRefresh=" + minRefresh + ", queueSize=" + queueSize + "]";
+                + ", minRefresh=" + minRefresh + ", negativeRefresh=" + negativeRefresh
+                + ", queueSize=" + queueSize + "]";
     }
 }

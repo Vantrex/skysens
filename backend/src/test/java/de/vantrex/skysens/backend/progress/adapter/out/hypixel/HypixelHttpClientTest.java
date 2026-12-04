@@ -167,10 +167,11 @@ class HypixelHttpClientTest {
         assertThat(client.configured()).isTrue();
 
         HypixelProperties properties = new HypixelProperties(" " + KEY + " ", BASE, Duration.ofSeconds(5),
-                Duration.ofSeconds(20), 300, Duration.ofMinutes(5), 0.8, Duration.ofMinutes(60), 200, 60,
+                Duration.ofSeconds(20), 300, Duration.ofMinutes(5), 0.8, Duration.ofMinutes(60), Duration.ofMinutes(90), 200, 60,
                 Duration.ofMinutes(10), Duration.ofMinutes(30), Duration.ofMinutes(5), Duration.ofHours(24),
                 Duration.ofDays(30));
         assertThat(properties.apiKey()).isEqualTo(KEY);
+        assertThat(properties.negativeRefresh()).as("never longer than min-refresh").isEqualTo(Duration.ofMinutes(60));
         assertThat(properties.toString()).doesNotContain(KEY).contains("<set>");
     }
 }

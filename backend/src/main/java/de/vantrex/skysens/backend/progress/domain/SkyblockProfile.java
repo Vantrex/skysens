@@ -23,6 +23,19 @@ public record SkyblockProfile(UUID profileId, String name, boolean selected, Str
         members = List.copyOf(members);
     }
 
+    /** Whether {@code player} is a current member. */
+    public boolean hasMember(UUID player) {
+        return members.stream().anyMatch(m -> m.uuid().equals(player));
+    }
+
+    /**
+     * Whether this profile is a negative result for {@code player}: not a member, or their Collections API setting is
+     * off. Negative results are reused for a shorter time, so a changed setting shows up sooner.
+     */
+    public boolean negativeFor(UUID player) {
+        return members.stream().noneMatch(m -> m.uuid().equals(player) && m.collection() != null);
+    }
+
     /**
      * One member of a profile.
      *

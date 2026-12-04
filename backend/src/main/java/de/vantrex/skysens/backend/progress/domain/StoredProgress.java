@@ -18,6 +18,15 @@ public record StoredProgress(List<SkyblockProfile> profiles, Instant fetchedAt) 
         profiles = List.copyOf(profiles);
     }
 
+    /**
+     * Whether this fetch is a negative result: Hypixel knows no profile of the player, or the player's Collections API
+     * setting is off on their selected profile. Decided by the stored data alone, never by what a request asks for, so
+     * no request can shorten the refresh interval (asking for an unknown profile id is a 404 until the next refresh).
+     */
+    public boolean negativeFor(UUID player) {
+        return profile(null).map(p -> p.negativeFor(player)).orElse(true);
+    }
+
     /** {@code profileId}'s profile, or, for {@code null}, the selected one (else the first). */
     public Optional<SkyblockProfile> profile(UUID profileId) {
         if (profileId != null) {

@@ -7,21 +7,25 @@ import de.vantrex.skysens.backend.player.application.port.in.PlayerNamesQuery;
 import de.vantrex.skysens.backend.progress.application.port.in.DeleteSkyblockProgressUseCase;
 import de.vantrex.skysens.backend.progress.application.port.in.GetSkyblockProgressUseCase;
 import de.vantrex.skysens.backend.progress.application.port.in.HypixelStatusQuery;
+import de.vantrex.skysens.backend.progress.application.port.out.CatalogStore;
 import de.vantrex.skysens.backend.progress.application.port.out.HypixelApi;
 import de.vantrex.skysens.backend.progress.application.port.out.HypixelApi.ProfilesResult;
 import de.vantrex.skysens.backend.progress.application.port.out.ProgressStore;
+import de.vantrex.skysens.backend.progress.domain.CachedProfile;
 import de.vantrex.skysens.backend.progress.domain.Catalogs;
 import de.vantrex.skysens.backend.progress.domain.HypixelAvailability;
 import de.vantrex.skysens.backend.progress.domain.HypixelGate;
 import de.vantrex.skysens.backend.progress.domain.ProgressCalculator;
 import de.vantrex.skysens.backend.progress.domain.RateLimitInfo;
 import de.vantrex.skysens.backend.progress.domain.SkyblockProfile;
+import de.vantrex.skysens.backend.progress.domain.StoredCatalogs;
 import de.vantrex.skysens.backend.progress.domain.StoredProgress;
 import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.SkyblockProgressDto;
 import de.vantrex.skysens.shared.bi.api.SkyblockProgressDto.ProfileProgressDto;
 import de.vantrex.skysens.shared.bi.api.SkyblockProgressStatus;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -40,10 +44,24 @@ import org.springframework.stereotype.Service;
  * Collections and crafted minions from the Hypixel API, on demand and current state only (see
  * {@code docs/architecture/bi.md#collections-and-minions}).
  *
- * <p>A request never waits for Hypixel: it answers with the stored fetch and, when that is older than
- * {@code min-refresh}, puts the player in the queue. One worker ({@link #work()}) takes players from the queue as
- * the {@link HypixelGate} budget allows, one request at a time. A player is in the queue or being fetched at most once
- * (single flight); the queue is bounded, beyond it the request gets 429.
+ * <p>Caching, strictly (every rule is a test in {@code SkyblockProgressServiceTest}):
+ * <ol>
+ *     <li>A player's stored fetch younger than {@code min-refresh} is answered as it is: no Hypixel request, whatever
+ *     profile is asked for (an unknown one is 404 until the next refresh).</li>
+ *     <li>A profile fetched by any of its members within {@code min-refresh} is reused for every other member who asks
+ *     for that profile ({@code skyblock_profile_cache}): no request of their own.</li>
+ *     <li>Single flight: a player is queued or being fetched at most once, and a member asking for a profile that a
+ *     queued or running fetch will return waits for that fetch instead of queueing another one.</li>
+ *     <li>Negative results (no SkyBlock profile, Collections API off on the selected profile) are reused for the
+ *     shorter {@code negative-refresh}; a request Hypixel refused (400, 422) blocks that player for
+ *     {@code error-retry}.</li>
+ *     <li>The collection and minion lists are loaded at most once per {@code resources-ttl}, also across restarts
+ *     ({@code hypixel_resource_cache}).</li>
+ * </ol>
+ *
+ * <p>A request never waits for Hypixel: it answers with the stored data and, when it must be fetched, puts the player
+ * in the queue. One worker ({@link #work()}) takes players from the queue as the {@link HypixelGate} budget allows,
+ * one request at a time. The queue is bounded, beyond it the request gets 429.
  */
 @Service
 public class SkyblockProgressService implements GetSkyblockProgressUseCase, DeleteSkyblockProgressUseCase,
@@ -57,6 +75,7 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
 
     private final HypixelApi api;
     private final ProgressStore store;
+    private final CatalogStore catalogStore;
     private final CoopGrantQuery grants;
     private final PlayerNamesQuery names;
     private final Clock clock;
@@ -64,23 +83,37 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
     private final HypixelGate gate;
     private final RateLimiter playerLimiter;
 
-    /** Guards the queue, the in-flight and discard sets and the failures. */
+    /** Guards the queue, the in-flight and discard sets, the covered profiles and the failures. */
     private final Object lock = new Object();
     private final SequencedSet<UUID> queue = new LinkedHashSet<>();
     private final Set<UUID> inFlight = new HashSet<>();
+    /**
+     * Per queued or running player: the profiles their fetch is expected to return (their known profiles and the one
+     * they asked for). Other members asking for one of these wait for that fetch.
+     */
+    private final Map<UUID, Set<UUID>> covers = new HashMap<>();
+    /**
+     * Queued players who only asked for specific profiles (a player who asked without a profile is not here: they
+     * need their own fetch to know which profile is selected). If another member's fetch caches all of them first,
+     * the queued fetch is skipped.
+     */
+    private final Map<UUID, Set<UUID>> askedProfiles = new HashMap<>();
     /** Players whose data was deleted while their fetch ran: the result is not stored. */
     private final Set<UUID> discard = new HashSet<>();
     /** Players whose last fetch Hypixel refused (400, 422): no new fetch before the time. */
     private final Map<UUID, Long> failedUntil = new HashMap<>();
 
     private volatile Catalogs catalogs = Catalogs.EMPTY;
+    /** Epoch millis the current lists were loaded from Hypixel, -1 before the first load (or database read). */
     private volatile long catalogsLoadedAt = -1;
     private volatile long catalogsRetryAt;
+    private volatile boolean catalogsReadFromStore;
 
-    SkyblockProgressService(HypixelApi api, ProgressStore store, CoopGrantQuery grants, PlayerNamesQuery names,
-            Clock clock, HypixelProperties properties) {
+    SkyblockProgressService(HypixelApi api, ProgressStore store, CatalogStore catalogStore, CoopGrantQuery grants,
+            PlayerNamesQuery names, Clock clock, HypixelProperties properties) {
         this.api = api;
         this.store = store;
+        this.catalogStore = catalogStore;
         this.grants = grants;
         this.names = names;
         this.clock = clock;
@@ -99,35 +132,74 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
         long now = clock.millis();
         Optional<StoredProgress> stored = store.read(player, clock.instant());
         boolean fresh = stored.isPresent()
-                && now < stored.get().fetchedAt().toEpochMilli() + properties.minRefresh().toMillis();
+                && isFresh(stored.get().fetchedAt(), stored.get().negativeFor(player), now);
 
-        String status;
-        String reason = null;
-        Integer retryAfter = null;
         if (!api.configured()) {
-            status = SkyblockProgressStatus.UNAVAILABLE;
-            reason = SkyblockProgressStatus.REASON_DISABLED;
-        } else if (fresh) {
-            status = SkyblockProgressStatus.FRESH;
-        } else {
-            Pending pending = request(player, now);
-            retryAfter = pending.retryAfterSeconds();
-            if (pending.unavailableReason() != null) {
-                status = SkyblockProgressStatus.UNAVAILABLE;
-                reason = pending.unavailableReason();
-            } else {
-                status = stored.isPresent() ? SkyblockProgressStatus.REFRESHING : SkyblockProgressStatus.QUEUED;
+            return answer(player, profileId, stored.orElse(null), false, SkyblockProgressStatus.UNAVAILABLE,
+                    SkyblockProgressStatus.REASON_DISABLED, null);
+        }
+        if (fresh) {
+            return answer(player, profileId, stored.get(), true, SkyblockProgressStatus.FRESH, null, null);
+        }
+        if (profileId != null) {
+            // Rule 2: another member fetched this profile within the refresh interval.
+            Optional<CachedProfile> cached = freshCachedProfile(player, profileId, now);
+            if (cached.isPresent()) {
+                return fromCachedProfile(player, stored.orElse(null), cached.get());
             }
         }
+        Pending pending = request(player, profileId, stored.orElse(null), now);
+        String status;
+        if (pending.unavailableReason() != null) {
+            status = SkyblockProgressStatus.UNAVAILABLE;
+        } else {
+            status = stored.isPresent() ? SkyblockProgressStatus.REFRESHING : SkyblockProgressStatus.QUEUED;
+        }
+        return answer(player, profileId, stored.orElse(null), false, status, pending.unavailableReason(),
+                pending.retryAfterSeconds());
+    }
 
+    private boolean isFresh(Instant fetchedAt, boolean negative, long now) {
+        long ttl = (negative ? properties.negativeRefresh() : properties.minRefresh()).toMillis();
+        return now < fetchedAt.toEpochMilli() + ttl;
+    }
+
+    /** {@code profileId} as another member's fetch cached it, if fresh and if the player is a member of it. */
+    private Optional<CachedProfile> freshCachedProfile(UUID player, UUID profileId, long now) {
+        return store.cachedProfile(profileId)
+                .filter(c -> c.profile().hasMember(player))
+                .filter(c -> isFresh(c.fetchedAt(), c.profile().negativeFor(player), now));
+    }
+
+    private SkyblockProgressDto fromCachedProfile(UUID player, StoredProgress stored, CachedProfile cached) {
+        ProfileProgressDto progress = ProgressCalculator.progress(cached.profile(), player,
+                sharingMembers(player, cached.profile()), catalogs);
+        // "selected" in the cached copy is the fetching member's selection; the player's own is only in their row.
+        Boolean selected = stored == null ? null : stored.profile(cached.profile().profileId())
+                .map(SkyblockProfile::selected).orElse(null);
+        progress = new ProfileProgressDto(progress.profileId(), progress.profileName(), selected, progress.gameMode(),
+                progress.members(), progress.collectionsApiEnabled(), progress.membersWithoutCollectionsApi(),
+                progress.collections(), progress.minions());
+        long fetchedAt = cached.fetchedAt().toEpochMilli();
+        return new SkyblockProgressDto(SkyblockProgressStatus.FRESH, null, fetchedAt,
+                fetchedAt + properties.minRefresh().toMillis(), null, progress);
+    }
+
+    /**
+     * The answer from the player's own stored fetch.
+     *
+     * @param fresh whether that fetch is within its refresh interval: then a missing profile is 404
+     */
+    private SkyblockProgressDto answer(UUID player, UUID profileId, StoredProgress stored, boolean fresh,
+            String status, String reason, Integer retryAfter) {
         ProfileProgressDto progress = null;
         Long fetchedAt = null;
         Long nextRefreshAt = null;
-        if (stored.isPresent()) {
-            StoredProgress data = stored.get();
-            fetchedAt = data.fetchedAt().toEpochMilli();
-            nextRefreshAt = fetchedAt + properties.minRefresh().toMillis();
-            Optional<SkyblockProfile> profile = data.profile(profileId);
+        if (stored != null) {
+            fetchedAt = stored.fetchedAt().toEpochMilli();
+            boolean negative = stored.negativeFor(player);
+            nextRefreshAt = fetchedAt + (negative ? properties.negativeRefresh() : properties.minRefresh()).toMillis();
+            Optional<SkyblockProfile> profile = stored.profile(profileId);
             if (profile.isPresent()) {
                 progress = ProgressCalculator.progress(profile.get(), player, sharingMembers(player, profile.get()),
                         catalogs);
@@ -163,8 +235,11 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
     private record Pending(String unavailableReason, int retryAfterSeconds) {
     }
 
-    /** Puts the player in the queue unless they are in it or being fetched. */
-    private Pending request(UUID player, long now) {
+    /**
+     * Makes sure a fetch is pending that answers the request: the player's own (queued unless already queued or
+     * running), or another member's that returns the asked profile (rule 3).
+     */
+    private Pending request(UUID player, UUID profileId, StoredProgress stored, long now) {
         synchronized (lock) {
             HypixelAvailability availability = gate.availability(now);
             if (availability == HypixelAvailability.KEY_INVALID) {
@@ -175,6 +250,9 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
                 return new Pending(SkyblockProgressStatus.REASON_ERROR, seconds(failed - now));
             }
             int position = position(player);
+            if (position < 0 && profileId != null) {
+                position = positionOfFetchCovering(profileId);
+            }
             if (position < 0) {
                 if (queue.size() >= properties.queueSize()) {
                     throw new ApiException(ApiException.Status.TOO_MANY_REQUESTS, ApiErrorCodes.RATE_LIMITED,
@@ -184,9 +262,32 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
                 queue.addLast(player);
                 position = queue.size();
             }
+            if (queue.contains(player) || inFlight.contains(player)) {
+                remember(player, profileId, stored);
+            }
             int retry = seconds(gate.waitMillis(now) + (long) position * gate.millisPerRequest());
             return new Pending(availability == HypixelAvailability.DOWN ? SkyblockProgressStatus.REASON_DOWN : null,
                     retry);
+        }
+    }
+
+    /** Records which profiles the player's pending fetch covers and which they asked for. Call with the lock held. */
+    private void remember(UUID player, UUID profileId, StoredProgress stored) {
+        Set<UUID> covered = covers.computeIfAbsent(player, k -> new HashSet<>());
+        if (stored != null) {
+            stored.profiles().forEach(p -> covered.add(p.profileId()));
+        }
+        if (profileId == null) {
+            askedProfiles.put(player, null); // needs its own fetch: only that tells the selected profile
+        } else {
+            covered.add(profileId);
+            if (!askedProfiles.containsKey(player)) {
+                askedProfiles.put(player, new HashSet<>());
+            }
+            Set<UUID> asked = askedProfiles.get(player);
+            if (asked != null) {
+                asked.add(profileId);
+            }
         }
     }
 
@@ -205,6 +306,20 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
         return -1;
     }
 
+    /** Position of a running or queued fetch expected to return {@code profileId}, or -1. Lock held. */
+    private int positionOfFetchCovering(UUID profileId) {
+        int best = -1;
+        for (Map.Entry<UUID, Set<UUID>> entry : covers.entrySet()) {
+            if (entry.getValue().contains(profileId)) {
+                int position = position(entry.getKey());
+                if (position >= 0 && (best < 0 || position < best)) {
+                    best = position;
+                }
+            }
+        }
+        return best;
+    }
+
     private static int seconds(long millis) {
         return (int) Math.max(MIN_RETRY_SECONDS, Math.min(Integer.MAX_VALUE, (millis + 999) / 1000));
     }
@@ -213,6 +328,8 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
     public void delete(UUID player) {
         synchronized (lock) {
             queue.remove(player);
+            covers.remove(player);
+            askedProfiles.remove(player);
             failedUntil.remove(player);
             if (inFlight.contains(player)) {
                 discard.add(player);
@@ -238,15 +355,30 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
         }
     }
 
+    /** Rule 5: the lists from the database if they are young enough, else from Hypixel (then stored). */
     private void loadCatalogsIfDue() {
         long now = clock.millis();
+        if (!catalogsReadFromStore) {
+            catalogsReadFromStore = true;
+            try {
+                Optional<StoredCatalogs> saved = catalogStore.load();
+                if (saved.isPresent()) {
+                    catalogs = saved.get().catalogs();
+                    catalogsLoadedAt = saved.get().fetchedAt().toEpochMilli();
+                }
+            } catch (RuntimeException e) {
+                LOG.warn("Stored Hypixel collection/minion lists not readable: {}", e.getClass().getSimpleName());
+            }
+        }
         boolean due = catalogsLoadedAt < 0 || now - catalogsLoadedAt >= properties.resourcesTtl().toMillis();
         if (!due || now < catalogsRetryAt) {
             return;
         }
         try {
-            catalogs = api.catalogs();
+            Catalogs loaded = api.catalogs();
+            catalogs = loaded;
             catalogsLoadedAt = now;
+            catalogStore.save(loaded, clock.instant());
         } catch (HypixelApi.HypixelUnavailableException e) {
             catalogsRetryAt = now + CATALOG_RETRY_MILLIS;
             LOG.warn("Hypixel collection/minion lists not loaded: {}", e.getMessage());
@@ -256,11 +388,29 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
     /** Fetches the first queued player; false when nothing was fetched (queue empty or no budget). */
     private boolean fetchNext() {
         UUID player;
+        Set<UUID> asked;
         synchronized (lock) {
-            if (queue.isEmpty() || !gate.tryAcquire(clock.millis())) {
+            if (queue.isEmpty()) {
                 return false;
             }
-            player = queue.removeFirst();
+            player = queue.getFirst();
+            asked = askedProfiles.get(player);
+        }
+        // Rule 2 also for the queue: everything the player asked for was cached by another member meanwhile.
+        if (asked != null && !asked.isEmpty() && allCachedFor(player, asked)) {
+            synchronized (lock) {
+                if (queue.remove(player)) {
+                    covers.remove(player);
+                    askedProfiles.remove(player);
+                }
+            }
+            return true;
+        }
+        synchronized (lock) {
+            if (queue.isEmpty() || !queue.getFirst().equals(player) || !gate.tryAcquire(clock.millis())) {
+                return false;
+            }
+            queue.removeFirst();
             inFlight.add(player);
         }
         ProfilesResult result;
@@ -273,6 +423,11 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
         return true;
     }
 
+    private boolean allCachedFor(UUID player, Set<UUID> profileIds) {
+        long now = clock.millis();
+        return profileIds.stream().allMatch(id -> freshCachedProfile(player, id, now).isPresent());
+    }
+
     private void handle(UUID player, ProfilesResult result) {
         long now = clock.millis();
         gate.onHeaders(now, result.rateLimit());
@@ -283,8 +438,9 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
                 case ProfilesResult.Ok ok -> {
                     gate.onSuccess();
                     failedUntil.remove(player);
+                    forget(player);
                     if (!deleted) {
-                        // Under the lock, so a delete either comes before (discard) or after (deletes the row).
+                        // Under the lock, so a delete either comes before (discard) or after (deletes the rows).
                         store.save(player, ok.profiles(), clock.instant());
                     }
                 }
@@ -305,30 +461,44 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
                 }
                 case ProfilesResult.Rejected rejected -> {
                     failedUntil.put(player, now + properties.errorRetry().toMillis());
+                    forget(player);
                     LOG.warn("Hypixel refused a profiles request with HTTP {}", rejected.status());
                 }
             }
         }
     }
 
-    /** Puts a player whose fetch didn't happen back at the front. Call with the lock held. */
+    /** Drops what was recorded for a pending fetch that is done. Lock held. */
+    private void forget(UUID player) {
+        covers.remove(player);
+        askedProfiles.remove(player);
+    }
+
+    /** Puts a player whose fetch didn't happen back at the front. Lock held. */
     private void requeue(UUID player, boolean deleted) {
-        if (!deleted) {
+        if (deleted) {
+            forget(player);
+        } else {
             queue.addFirst(player);
         }
     }
 
-    /** Deletes data nobody read within the retention, and forgets expired limits and failures. */
+    /**
+     * Deletes data nobody read within the retention and cached profiles past the refresh interval (nobody may reuse
+     * them any more), and forgets expired limits and failures.
+     */
     @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT1H")
     public void cleanup() {
-        int deleted = store.deleteUnreadBefore(clock.instant().minus(properties.retention()));
+        Instant now = clock.instant();
+        int deleted = store.deleteUnreadBefore(now.minus(properties.retention()));
         if (deleted > 0) {
             LOG.info("Deleted {} unread SkyBlock progress rows", deleted);
         }
+        store.deleteProfilesFetchedBefore(now.minus(properties.minRefresh()));
         playerLimiter.purgeExpired();
-        long now = clock.millis();
+        long millis = clock.millis();
         synchronized (lock) {
-            failedUntil.values().removeIf(until -> until <= now);
+            failedUntil.values().removeIf(until -> until <= millis);
         }
     }
 }
