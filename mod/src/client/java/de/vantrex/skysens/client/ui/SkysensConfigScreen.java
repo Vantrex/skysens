@@ -7,6 +7,7 @@ import de.vantrex.skysens.client.ui.model.CategoryNode;
 import de.vantrex.skysens.client.ui.model.ConfigTree;
 import de.vantrex.skysens.client.ui.model.OptionKind;
 import de.vantrex.skysens.client.ui.model.OptionNode;
+import de.vantrex.skysens.client.ui.preview.PreviewPanel;
 import de.vantrex.skysens.client.ui.render.Animated;
 import de.vantrex.skysens.client.ui.render.RenderUtil;
 import de.vantrex.skysens.client.ui.render.Theme;
@@ -88,6 +89,8 @@ public class SkysensConfigScreen extends Screen {
     private final Map<String, List<OptionWidget>> categoryWidgets = new HashMap<>();
     private final SearchField searchField;
     private final ThemePicker themePicker = new ThemePicker();
+    /** Live preview next to an open section that has one (T067). */
+    private final PreviewPanel previewPanel = new PreviewPanel();
     private final Animated indicatorY = new Animated(0f, 160f);
     /** Grows the active category's sub-item group open (0..1). */
     private final Animated groupAnim = new Animated(1f, 180f);
@@ -726,10 +729,12 @@ public class SkysensConfigScreen extends Screen {
 
     private void layoutContent() {
         int x = vx + Theme.CONTENT_PADDING;
-        int w = Math.max(40, vw - 2 * Theme.CONTENT_PADDING);
+        int contentW = Math.max(40, vw - 2 * Theme.CONTENT_PADDING);
+        List<OptionWidget> widgets = currentWidgets();
+        int w = Math.max(40, contentW - previewPanel.reserve(widgets, searching(), contentW,
+                vh - 2 * Theme.CONTENT_PADDING, vy, vh));
         int y = vy + Theme.CONTENT_PADDING - Math.round(scroll);
         int total = Theme.CONTENT_PADDING;
-        List<OptionWidget> widgets = currentWidgets();
         hasToolbar = toolbarVisible();
         toolbarY = y;
         if (hasToolbar) {
@@ -749,6 +754,7 @@ public class SkysensConfigScreen extends Screen {
         }
         contentHeight = total;
         maxScroll = Math.max(0, contentHeight - vh);
+        previewPanel.place(vx + vw - Theme.CONTENT_PADDING, vy, vh, Theme.CONTENT_PADDING);
     }
 
     /**
@@ -929,6 +935,7 @@ public class SkysensConfigScreen extends Screen {
                         w.height(), radius, Theme.ACCENT);
             }
         }
+        previewPanel.render(g, hx, hy);
         if (widgets.isEmpty()) {
             renderEmptyState(g);
         }
@@ -1308,6 +1315,9 @@ public class SkysensConfigScreen extends Screen {
                 OptionWidget.playClick();
                 return true;
             }
+            if (previewPanel.mouseClicked(mx, my, button)) {
+                return true;
+            }
             for (OptionWidget w : currentWidgets()) {
                 if (w.mouseClicked(mx, my, button)) {
                     return true;
@@ -1336,6 +1346,7 @@ public class SkysensConfigScreen extends Screen {
         }
         double mx = e.x() / UiScale.factor();
         double my = e.y() / UiScale.factor();
+        previewPanel.mouseReleased(mx, my, e.button());
         for (OptionWidget w : currentWidgets()) {
             w.mouseReleased(mx, my, e.button());
         }
@@ -1352,6 +1363,9 @@ public class SkysensConfigScreen extends Screen {
         double my = e.y() / f;
         if (draggingBar) {
             dragBarTo(my);
+            return true;
+        }
+        if (previewPanel.mouseDragged(mx, my, e.button(), dragX / f, dragY / f)) {
             return true;
         }
         for (OptionWidget w : currentWidgets()) {

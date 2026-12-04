@@ -41,6 +41,8 @@ Conventions:
   the config screen and its search only while the condition is true; `ConfigTree.build` checks it when the screen
   opens (a hidden accordion hides its children). The value is kept and used while hidden. Used by "Share my scale"
   (premium only, see [shared-player-scale.md](shared-player-scale.md)).
+- `@ConfigPreview(SomePreview.class)` on a top-level `@Accordion` field shows a live preview panel next to that section
+  while it is open (see [Live previews](#live-previews-configpreview)). Not persisted.
 - Read options live: `SkysensConfig.getInstance().<category>.<accordion>.<field>`.
 
 ### Loading safety and migrations
@@ -71,6 +73,49 @@ Conventions:
   them with a breadcrumb.
 - Widgets write straight into the config object, so features see changes at once. The file is written when the
   screen closes (`SkysensConfigScreen.removed()` → `saveToFile()`) and in the shutdown hook.
+
+### Live previews (`@ConfigPreview`)
+
+Like a crosshair preview: while a section with `@ConfigPreview` is open, `ui/preview/PreviewPanel` gives up a column on
+the right of the content (up to 190 wide) and draws the section's `SectionPreview` there, level with the section and
+kept in the viewport while the section scrolls. The column only appears or goes away when such a section opens or
+closes (never on scroll). There is no panel in search mode, when the options would get narrower than 240, or when the
+preview doesn't fit the viewport's height. If two preview sections are open, the more visible one gets the panel.
+
+- A `SectionPreview` (no-argument constructor, one instance per screen opening) only reads the config; view state
+  such as a rotation or the chosen hand lives in the instance, never in the config.
+- 3D content is drawn with a picture-in-picture renderer: the preview submits a `PictureInPictureRenderState` with
+  `g.guiRenderState.addPicturesInPictureState(...)`, and the renderer (registered in
+  `platform/hook/PreviewRendererHooks` through Fabric's `PictureInPictureRendererRegistry`) draws it into its own
+  texture. Render states take GUI coordinates and ignore the pose, so convert the box with `PreviewBox.of(g, ...)`
+  (applies `UiScale.factor()` and takes the current scissor).
+- Current previews (`features/visuals/preview/`):
+  - **Held Item** (`HeldItemPreview`, `HeldItemPreviewRenderer`): the first-person held item with the transform of
+    every active `HeldItemRenderFeature` (the same call as `ItemInHandRendererMixin`), right or left hand. The renderer
+    replaces the box's orthographic projection with the game's hand projection (70°, near 0.05) and the box has the
+    window's aspect, so it is a small copy of the screen; vanilla's at-rest item position (±0.56, -0.52, -0.72), then
+    the item model in the first-person context. The item is the main hand item, else a diamond sword. Without a world
+    no item stack can exist (item components are bound when a world is joined), so the box then says so. With
+    "Enabled" off it shows the vanilla position. Behind the item is the current world view without the hand
+    (`WorldViewSnapshot`): while the preview is shown, `GameRendererMixin` copies the main render target on the GPU
+    after the world pass and before the hand pass (the GUI is drawn later), and the preview blits that copy (V flipped,
+    render targets are bottom-up). Without a world it shows the sky backdrop instead.
+  - **Player Scale** (`ScalePreview`, `ScalePreviewRenderer`): the own model with its final per-axis scale (only while
+    player scaling is on, as in the game) on a row of grass blocks. The model is fitted into the box with T066's
+    `InventoryPreviewScale.fit`, and the blocks (`grass_block_side` texture drawn as 2D GUI blits) use the same pixels
+    per block, so they are the size reference: a 3x player stands on small blocks, a 0.1x player on big ones. The row
+    is one block high but takes at most a quarter of the box (cut off below), or half the box when one block is wider
+    than the box (tiny player), so the big block's grass edge and dirt are seen; the model is fitted into the space
+    above it. The player model is drawn without an entity (like the vanilla skin widget), so it works without a world; the
+    skin is the player's, else the account's. Drag to rotate.
+  - The scale preview, and the held item preview without a world, draw a sky backdrop (`PreviewScenery`, plain GUI
+    drawing, no world needed): a gradient, the sun by day and a strip of clouds. In a world the gradient and cloud tint
+    are the level's environment attributes at the player's eyes (`SKY_COLOR` at the top, `FOG_COLOR` at the horizon,
+    `CLOUD_COLOR`), so they follow the time of day and biome; without a world fixed day colours. The sun
+    (`environment/celestial/sun.png`, additive blend like the game's sky) and clouds (`environment/clouds.png`) come
+    from the active resource packs through the texture manager and follow a pack reload. Custom-sky mods are not
+    reflected. Each preview is clipped to its box (`PreviewBox` scissor), so extreme held
+    item values never draw over the hand switch or other options.
 
 ## Repositories (`persistence/`)
 

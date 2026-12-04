@@ -13,6 +13,7 @@ import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
 import de.vantrex.skysens.client.platform.hook.ChatHandler;
 import de.vantrex.skysens.client.platform.hook.HudHandlers;
+import de.vantrex.skysens.client.platform.hook.PreviewRendererHooks;
 import de.vantrex.skysens.client.platform.hook.KeyHandlers;
 import de.vantrex.skysens.client.platform.hook.TickHandlers;
 import de.vantrex.skysens.client.platform.hook.UseHandlers;
@@ -83,6 +84,7 @@ public class SkysensClient implements ClientModInitializer {
         ChatHandler.register();
         KeyHandlers.register();
         HudHandlers.register();
+        PreviewRendererHooks.register(); // config screen previews (T067)
         ProfitService.getInstance(); // starts counting time on SkyBlock
         de.vantrex.skysens.client.backend.PremiumStatus.getInstance().init(); // premium flag, refreshed on every backend login
         de.vantrex.skysens.client.features.visuals.SharedPlayerScaleService.getInstance().init(); // shared player scales
