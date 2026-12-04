@@ -72,6 +72,8 @@ public class ScalePreview implements SectionPreview {
     private static final float[] LABEL_STEPS = {1f, 2f, 4f, 8f};
     /** Ticks closer than this (virtual units) are hidden; they fade in over the same distance. */
     private static final float TICK_MIN_GAP = 3f;
+    /** The ruler starts this far below the box's top, under the row of the Reset pill and the hover hint. */
+    private static final int RULER_TOP = 4 + RESET_H + 3;
 
     /** Own skin while there is no player (title screen): looked up once per game, default skin until loaded. */
     private static Supplier<PlayerSkin> offlineSkin;
@@ -159,7 +161,9 @@ public class ScalePreview implements SectionPreview {
         // (animated) model needs to stay inside the box, so it follows the model smoothly. Then the user's zoom about
         // the model's middle (zoom 1 = this adaptive view). Ruler, floor grid and model all use the same zppb.
         int floorPx = Math.round(box.height() * FLOOR_SHARE);
-        int topPx = Math.round(box.height() * TOP_SHARE);
+        // room above the head for the Reset row and the height label, so the label never lands on the model
+        int topPx = Math.max(Math.round(box.height() * TOP_SHARE),
+                Math.round((RULER_TOP + UiText.lineHeight() + 3) * f));
         int fitW = box.width() - 2 * Math.round(rulerGutter() * f);
         int fitH = box.height() - floorPx - topPx;
         float ppb = Math.min(pixelsPerBlock(1f, 1f, 1f, fitW, fitH),
@@ -206,7 +210,7 @@ public class ScalePreview implements SectionPreview {
                              int accent, float ty) {
         int lh = UiText.lineHeight();
         int lineX = x + rulerGutter() - 4;
-        int top = y + 4;
+        int top = y + RULER_TOP;
         int bottom = Math.round(Math.min(feetY, y + height - 3f));
         if (bottom - top < 6 || block <= 0f) {
             return;
@@ -254,10 +258,6 @@ public class ScalePreview implements SectionPreview {
         // above the head (the model is 15/16 of 2 blocks tall, a little more than the hitbox), so it never covers it
         float headTop = feetY - 2f * MODEL_SCALE * shownY * block;
         int labelY = Math.max(top, Math.min(my, Math.round(headTop)) - lh - 1);
-        int resetLeft = boxX + boxW - RESET_W - 4;
-        if (labelY < boxY + 4 + RESET_H && lineX + 4 + UiText.width(heightLabel) > resetLeft - 3) {
-            heightLabel = number(HITBOX_HEIGHT * ty); // small box: the number alone, clear of the Reset pill
-        }
         UiText.draw(g, heightLabel, lineX + 4, labelY, TEXT_COLOUR);
     }
 
