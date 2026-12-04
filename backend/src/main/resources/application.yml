@@ -42,3 +42,14 @@ skysens:
   coop:
     # How co-op member names become account UUIDs: mojang (public profile API, no key) or offline (dev only).
     name-lookup: mojang
+  hypixel:
+    # Hypixel API key for collections and minions (docs/architecture/bi.md#collections-and-minions). Only from the
+    # environment, never committed or logged. Empty = the feature is off and the backend starts normally.
+    api-key: ${SKYSENS_HYPIXEL_API_KEY:}
+    # Requests per window granted to the key; Hypixel's RateLimit-Limit header wins once seen.
+    rate-limit-requests: 300
+    rate-limit-window: 5m
+    # Share of the limit this feature may use; the rest is headroom.
+    budget-share: 0.8
+    # A player's data is fetched again only when it is older than this (Hypixel asks for long caching).
+    min-refresh: 60m

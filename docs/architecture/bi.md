@@ -146,9 +146,14 @@ This is the check that v2 needs no schema change. Every v2 category maps onto ex
 | Trophy fish (T024) | `fishing.trophy` | DELTA | fish id | 1 | - | `tier` (`BRONZE`..`DIAMOND`), `item` |
 | Trophy fish (T024) | `fishing.fillet` | DELTA | `TROPHY_FISH` | fish filleted | value of the Magmafish received | |
 | Kuudra (T015) | `kuudra.run` | SPAN | tier (`T5`) | 1 | - | `result`, `phaseTimes` |
-| Collections (T016) | `collection.count` | SNAPSHOT | collection id (`WHEAT`) | total collected | - | `tier` |
-| Minions (T016) | `minion.state` | SNAPSHOT | minion id + slot (`WHEAT_GENERATOR_11#3`) | tier | - | `fuel`, `upgrades`, `storage` |
-| Minions (T016) | `minion.collected` | DELTA | item id | count | value | |
+| Collections (T016, not built) | `collection.count` | SNAPSHOT | collection id (`WHEAT`) | total collected | - | `tier` |
+| Minions (T016, not built) | `minion.state` | SNAPSHOT | minion id + slot (`WHEAT_GENERATOR_11#3`) | tier | - | `fuel`, `upgrades`, `storage` |
+| Minions (T016, not built) | `minion.collected` | DELTA | item id | count | value | |
+
+The three T016 rows were the plan for reading the game's menus; they are not built. Decided 2026-12-04: collections
+and crafted minions come from the Hypixel API through the backend, as current state only and outside the event
+store (see [Collections and minions](#collections-and-minions)). If menu-read history is ever wanted, these rows are
+its starting point.
 
 A future category that doesn't fit `key` + `amount` + `coins` + `durationMs` keeps its extra details in `attributes`
 (display only). If a category ever needs to *aggregate* a second dimension, that is a new optional column and a
@@ -266,6 +271,7 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 | PUT | `/coop/{profileId}/share` | `ShareRequest { members: [name] }` (at most 10) | Replaces the player's share grant for that profile (empty list = stop sharing): `ShareResult { granted: [{ uuid, name }], unresolved: [name] }`, see [Co-op](#co-op-sharing) |
 | GET | `/stats/coverage` | `profile`, `from`, `to`, `member` | Tracked intervals `[{ from, to, member }]`, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | DELETE | `/me/data` | optional `profile` | Deletes the player's events (all, or one profile including its sessions' events recorded before the profile was known) and share grants |
+| GET | `/me/skyblock/progress` | optional `profile` | `SkyblockProgressDto`: the caller's collections and crafted minions from the Hypixel API, current state, see [Collections and minions](#collections-and-minions) |
 | GET | `/me` | | `AccountDto { playerUuid, playerName, premium }`; the mod caches `premium` for 24 h (`PremiumStatus`, see [shared-player-scale.md](shared-player-scale.md#premium-status-t057)) |
 | PUT | `/me/player-scale` | `PlayerScaleRequest { scale, x, y, z }`: all three axes or only `scale` (older builds), each 0.1-3.0 | 204; 403 `not_premium` for non-premium players, see [shared-player-scale.md](shared-player-scale.md) |
 | DELETE | `/me/player-scale` | | 204 (also when nothing was shared) |
@@ -1020,6 +1026,72 @@ player moves it (`moved` false) it sits in the top right corner with its right e
 other SkySens HUDs (Trophy Frogs and Year of the Witch on the left, the action bar at the bottom); once moved, `x`/`y`
 in percent of the screen. Reset in the HUD editor puts it back in the corner.
 
+## Collections and minions
+
+T016 (design), T063 (backend), T064 (mod tab). Decided 2026-12-04: the data comes from the **Hypixel API through the
+backend**, with the key of the registered SkySens application (`SKYSENS_HYPIXEL_API_KEY`, only in the server
+environment). The mod never talks to Hypixel. Backend code: feature `progress` ([backend.md](backend.md)).
+
+**Current state only, on demand.** Hypixel's API policy forbids "continuous polling of player data for detection of
+stats earned in-game to offer a history", including session tracking, and asks for long caching. So:
+
+- A fetch happens only when the player asks (`GET /api/v1/me/skyblock/progress`, i.e. opens the tab) and their stored
+  data is older than `skysens.hypixel.min-refresh` (default 60 minutes). No background polling, no fetch while nobody
+  looks, no events and no time series from API data.
+- The backend keeps **one row per player** (`skyblock_progress`, JSONB, Flyway V5), overwritten by each fetch.
+- Placed minions (fuel, storage, upgrades) are not in the API; only crafted minion tiers and the slot upgrade are.
+
+**Hypixel requests.** One keyed request per fetch: `GET /v2/skyblock/profiles?uuid=<token subject>`, with the key in
+the `API-Key` header only. It returns every profile of the player with every member, so it answers "which profile"
+and "is the caller a member" at once. The adapter (`HypixelHttpClient`, `HypixelJson`) reads only
+`profile_id`, `cute_name`, `selected`, `game_mode`, `community_upgrades.upgrade_states` (tier of `minion_slots`) and per
+member `collection` (missing = the member's Collections API setting is off), `player_data.crafted_generators` and
+`profile.deletion_notice` (members who left are dropped; a profile the caller left is not theirs). Inventories,
+banking and everything else are skipped while parsing and never stored. Names, categories and tier thresholds come
+from `/v2/resources/skyblock/collections`, minion types and max tiers from the minion items (`generator`,
+`generator_tier`) of `/v2/resources/skyblock/items`: both need no key, cost no budget and are reused for 24 h. The
+test fixture of the profiles answer is constructed (no key was available), see `backend/src/test/resources/hypixel/`.
+
+**Budget and queue** (`HypixelGate`, `SkyblockProgressService`):
+
+- The key has 300 requests per 5 minutes (configurable, `rate-limit-requests` / `rate-limit-window`); the feature
+  uses at most `budget-share` (0.8), i.e. 240 per 5 minutes, sliding window. Hypixel's `RateLimit-Limit` header
+  replaces the configured limit once seen; when `RateLimit-Remaining` shows the key used up its share (all users of the
+  key together, also before a restart), fetches pause until `RateLimit-Reset`.
+- With the 60-minute refresh every player costs at most one request per hour: up to about 2,880 distinct players per
+  hour before requests have to wait.
+- The REST call never waits for Hypixel. It answers at once with the stored data and a status: `FRESH` (younger than
+  the refresh interval), `REFRESHING` (older, a fetch is queued), `QUEUED` (no data yet, a fetch is queued) or
+  `UNAVAILABLE` with a reason (`DISABLED` no key, `KEY_INVALID`, `DOWN`, `ERROR` Hypixel refused this player's request).
+  Pending answers carry `retryAfterSeconds` (at least 2, from the queue position and the budget); the mod asks again
+  then.
+- Single flight: a player is in the queue or being fetched at most once. The queue holds at most `queue-size` (200)
+  players; beyond that the call gets 429 `rate_limited` with `Retry-After`. Calls per player are limited
+  (`player-requests`, 60 per 10 minutes).
+- One worker (`@Scheduled`, every second) loads the lists when due and fetches queued players one at a time while the
+  budget allows.
+
+**Failures.** No key: the backend starts normally, nothing is requested, every answer is `UNAVAILABLE`/`DISABLED`
+(merges deploy automatically, so this is the state until the key is set). 403: the key is refused, all fetches pause
+for `key-invalid-pause` (30 min), one warning in the log (never the key). 429 (own limit or `global` throttle): pause
+until Hypixel's reset (60 s without one), the player stays first in the queue. Timeouts, connection errors and 5xx:
+pause 30 s, doubling up to 10 minutes, reset by the next success; the answer says `DOWN`. Other refusals (400, 422):
+that player waits `error-retry` (5 min). Stored data is always returned with its `fetchedAt`, also when stale.
+`GET /api/status` shows `hypixelApi`: `ok`, `disabled`, `key_invalid`, `throttled` or `down`.
+
+**What the answer contains** (`SkyblockProgressDto`, built by `ProgressCalculator`): the requested profile (`profile`
+parameter, else the one selected in game; a profile the fresh data doesn't have is 404 `not_found`), every listed
+collection with the profile total (as the game counts it), the caller's own amount, tier, max tier and the amount of the
+next tier, and the number of other members whose Collections API is off (their amounts are missing from the totals).
+Minions: unique crafted tiers of all members together, slots (unique-count table from the SkyBlock wiki in
+`MinionSlots`, unverified, plus the `minion_slots` community upgrade), the next slot, and per minion type the crafted
+tiers. **Privacy**: another member's own amounts appear only if that member shares the profile with the caller through
+[co-op sharing](#co-op-sharing) (a `coop_share` grant), with their last known name; others are only in the totals,
+which every member sees in game too. Not behind premium (Hypixel requires a free tier for API content).
+
+**Deletion and retention.** `DELETE /me/data` (all or one profile) deletes the row; a fetch running at that moment is
+not stored. Rows not read for `retention` (30 days) are deleted hourly.
+
 ## Co-op sharing
 
 Decided: each member opts in; an opted-in member shares everything; views are the co-op total and each member.
@@ -1171,7 +1243,8 @@ These become permanent with the first release that contains them. Never rename; 
 | Shared player scale | Config keys `visualsCategory.playerScale.shareOwnScale`, `showSharedScales`; tables `premium_player`, `shared_player_scale` (see [shared-player-scale.md](shared-player-scale.md)) |
 | Auth | `JoinHash` prefix `skysens-bi-v1` (changing it breaks login between old mods and a new backend) |
 | API | `/api/v1/...` paths, query parameter names (`QueryParams`, e.g. `last`, `attr`) and JSON field names of the shared DTOs |
-| Database | Table and column names (changed only through Flyway migrations) |
+| Database | Table and column names (changed only through Flyway migrations); the JSON field names of `skyblock_progress.data` (`ProgressJson`, `SkyblockProfile`; a change that can't read old rows raises its `v`, old rows are then fetched again) |
+| Collections and minions | `SkyblockProgressStatus` values (status and reasons) |
 | `key` values | Hypixel item ids and SkySens enum constant names used as keys (`ActivityType`, `DungeonClass`, ...) |
 
 ## Hypixel rules
@@ -1195,13 +1268,17 @@ that risk. These are **hard rules for all BI code** (mod and backend). A change 
   trading.
 - **Mojang auth goes to Mojang's session server, not to Hypixel.** `joinServer` is a call to Mojang's API like a normal
   server join; it sends nothing to Hypixel.
-- Hypixel API calls, if ever needed (co-op option B, T016), are made by the backend with its own key, never by the mod
-  with an embedded key.
+- Hypixel API calls are made by the backend with its own key, never by the mod with an embedded key. Today only
+  [collections and minions](#collections-and-minions) do (on demand, for the logged-in player only, no history);
+  co-op option B would be the next.
 
 ### Privacy
 
 - What leaves the client: the events above, the player's UUID and name (from the handshake), and nothing else. No
   chat logs, no other players' data except co-op member names/UUIDs in a share grant.
+- Collections and minions: the backend asks Hypixel for the logged-in player's own profiles only (there is no player
+  parameter) and keeps one extracted row per player (no inventories, purse or skills), deleted by `DELETE /me/data`
+  and after 30 days unread. Other members' amounts are returned only to members they share with (co-op sharing).
 - The player can turn BI off at any time and delete their data on the backend (`DELETE /me/data`, button in the BI
   category, T012).
 

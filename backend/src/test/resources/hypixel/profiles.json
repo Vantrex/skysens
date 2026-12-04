@@ -1,0 +1,78 @@
+{
+  "success": true,
+  "profiles": [
+    {
+      "profile_id": "5e5e5e5e5e5e4e5e8e5e5e5e5e5e5e5e",
+      "cute_name": "Lemon",
+      "selected": true,
+      "community_upgrades": {
+        "currently_upgrading": null,
+        "upgrade_states": [
+          {"upgrade": "minion_slots", "tier": 1, "started_ms": 1700000000000, "started_by": "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b", "claimed_ms": 1700100000000, "claimed_by": "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b", "fasttracked": false},
+          {"upgrade": "island_size", "tier": 1, "started_ms": 1700200000000, "started_by": "2a2a2a2a2a2a4a2a8a2a2a2a2a2a2a2a", "claimed_ms": 1700300000000, "claimed_by": "2a2a2a2a2a2a4a2a8a2a2a2a2a2a2a2a", "fasttracked": false},
+          {"upgrade": "minion_slots", "tier": 2, "started_ms": 1700400000000, "started_by": "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b", "claimed_ms": 1700500000000, "claimed_by": "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b", "fasttracked": false}
+        ]
+      },
+      "banking": {"balance": 123456.7, "transactions": [{"timestamp": 1700000000000, "action": "DEPOSIT", "initiator_name": "Someone", "amount": 1000.0}]},
+      "members": {
+        "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b": {
+          "player_id": "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b",
+          "profile": {"first_join": 1690000000000, "personal_bank_upgrade": 1},
+          "collection": {"WHEAT": 1200, "INK_SACK:3": 80, "COBBLESTONE": 30000},
+          "player_data": {"crafted_generators": ["WHEAT_1", "WHEAT_2", "COBBLESTONE_1"], "experience": {"SKILL_FARMING": 12345.6}},
+          "inventory": {"inv_contents": {"type": 0, "data": "H4sIAAAAAAAA/constructed-not-real"}},
+          "currencies": {"coin_purse": 4242.0}
+        },
+        "2a2a2a2a2a2a4a2a8a2a2a2a2a2a2a2a": {
+          "player_id": "2a2a2a2a2a2a4a2a8a2a2a2a2a2a2a2a",
+          "profile": {"first_join": 1691000000000},
+          "collection": {"WHEAT": 300, "COBBLESTONE": 15000},
+          "player_data": {"crafted_generators": ["WHEAT_1", "WHEAT_3", "COBBLESTONE_2"]}
+        },
+        "3c3c3c3c3c3c4c3c8c3c3c3c3c3c3c3c": {
+          "player_id": "3c3c3c3c3c3c4c3c8c3c3c3c3c3c3c3c",
+          "profile": {"first_join": 1692000000000},
+          "player_data": {"crafted_generators": ["COBBLESTONE_1", "COBBLESTONE_3"]}
+        },
+        "4d4d4d4d4d4d4d4d8d4d4d4d4d4d4d4d": {
+          "player_id": "4d4d4d4d4d4d4d4d8d4d4d4d4d4d4d4d",
+          "profile": {"first_join": 1689000000000, "deletion_notice": {"timestamp": 1695000000000}},
+          "collection": {"WHEAT": 999999},
+          "player_data": {"crafted_generators": ["WHEAT_12"]}
+        }
+      }
+    },
+    {
+      "profile_id": "6f6f6f6f6f6f4f6f8f6f6f6f6f6f6f6f",
+      "cute_name": "Apple",
+      "selected": false,
+      "game_mode": "ironman",
+      "community_upgrades": {"upgrade_states": []},
+      "members": {
+        "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b": {
+          "player_id": "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b",
+          "profile": {"first_join": 1693000000000},
+          "collection": {"WHEAT": 10},
+          "player_data": {}
+        }
+      }
+    },
+    {
+      "profile_id": "7a7a7a7a7a7a4a7a8a7a7a7a7a7a7a7a",
+      "cute_name": "Kiwi",
+      "selected": false,
+      "members": {
+        "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b": {
+          "player_id": "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b",
+          "profile": {"first_join": 1680000000000, "deletion_notice": {"timestamp": 1681000000000}},
+          "collection": {"WHEAT": 5}
+        },
+        "2a2a2a2a2a2a4a2a8a2a2a2a2a2a2a2a": {
+          "player_id": "2a2a2a2a2a2a4a2a8a2a2a2a2a2a2a2a",
+          "profile": {"first_join": 1680000000000},
+          "collection": {"WHEAT": 7}
+        }
+      }
+    }
+  ]
+}

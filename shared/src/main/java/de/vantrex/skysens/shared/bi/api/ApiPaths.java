@@ -44,6 +44,11 @@ public final class ApiPaths {
      * {@code DELETE}: stop sharing it (204).
      */
     public static final String ME_PLAYER_SCALE = ME + "/player-scale";
+    /**
+     * {@code GET}: the caller's current SkyBlock collections and crafted-minion progress from the Hypixel API
+     * ({@link SkyblockProgressDto}); optional {@link QueryParams#PROFILE} (else the profile selected in game).
+     */
+    public static final String ME_SKYBLOCK_PROGRESS = ME + "/skyblock/progress";
 
     /** Prefix of the v1 paths that need no bearer token besides {@link #AUTH}: public, cacheable reads. */
     public static final String PUBLIC = V1 + "/public";

@@ -6,7 +6,7 @@ import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Minimal endpoint to check that the backend runs and its database answers. */
+/** Minimal endpoint to check that the backend runs, its database answers and whether the Hypixel API is usable. */
 @RestController
 public class StatusController {
 
@@ -21,6 +21,7 @@ public class StatusController {
         return Map.of(
                 "status", "ok",
                 "protocolVersion", SharedInfo.PROTOCOL_VERSION,
-                "database", status.databaseUp() ? "ok" : "unavailable");
+                "database", status.databaseUp() ? "ok" : "unavailable",
+                "hypixelApi", status.hypixelApi());
     }
 }
