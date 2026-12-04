@@ -238,6 +238,7 @@ public final class BiDashboardScreen extends Screen {
     /** Starts (or keeps) the requests for the current tab, range and profile; never waits. */
     private void updateData() {
         final long now = System.currentTimeMillis();
+        applyDefaultProfile();
         if (tab == DashboardTabs.TRACKERS && trackerVersion != TrackersTab.version()) {
             // another tracker or key was picked: its own requests
             trackerVersion = TrackersTab.version();
@@ -456,21 +457,35 @@ public final class BiDashboardScreen extends Screen {
             return List.of();
         }
         final List<ProfileDto> list = future.join();
-        if (!profileChosen && !profileDefaultApplied && list != null) {
-            // until the player picks one themselves: show the profile they are on, if the backend knows it
-            final String current = ProfileService.getInstance().getCurrentProfileId();
-            profileDefaultApplied = true;
-            if (current != null) {
-                for (ProfileDto dto : list) {
-                    if (current.equalsIgnoreCase(dto.profileId())) {
-                        profile = dto.profileId();
-                        reload();
-                        break;
-                    }
-                }
+        return list == null ? List.of() : list;
+    }
+
+    /**
+     * Until the player picks a profile themselves: select the one they are on, as soon as the profile list has loaded
+     * and the current profile id is known (retried every tick until then).
+     */
+    private void applyDefaultProfile() {
+        if (profileChosen || profileDefaultApplied) {
+            return;
+        }
+        final CompletableFuture<List<ProfileDto>> future = profiles;
+        if (future == null || !future.isDone() || future.isCompletedExceptionally()) {
+            return;
+        }
+        final List<ProfileDto> list = future.join();
+        final String current = ProfileService.getInstance().getCurrentProfileId();
+        if (list == null || current == null) {
+            return;
+        }
+        profileDefaultApplied = true;
+        for (ProfileDto dto : list) {
+            if (current.equalsIgnoreCase(dto.profileId())) {
+                profile = dto.profileId();
+                member = null;
+                reload();
+                break;
             }
         }
-        return list == null ? List.of() : list;
     }
 
     private String profileLabel(@Nullable String id) {
