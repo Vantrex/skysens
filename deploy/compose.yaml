@@ -18,6 +18,8 @@ services:
       SKYSENS_DB_PASSWORD: ${SKYSENS_DB_PASSWORD:?set it in .env}
       SKYSENS_PUBLIC_ORIGIN: ${SKYSENS_PUBLIC_ORIGIN:?set it in .env}
       SKYSENS_JWT_SECRET: ${SKYSENS_JWT_SECRET:?set it in .env}
+      # Optional: the Hypixel API key for collections and minions. Without it that feature is off.
+      SKYSENS_HYPIXEL_API_KEY: ${SKYSENS_HYPIXEL_API_KEY:-}
       # Take the client IP (per-IP rate limits) from the reverse proxy's X-Forwarded-For. Safe only because the
       # port below is bound to loopback and the proxy replaces any X-Forwarded-For a client sent.
       SERVER_FORWARD_HEADERS_STRATEGY: native

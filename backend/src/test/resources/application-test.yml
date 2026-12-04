@@ -10,3 +10,6 @@ skysens:
   auth:
     public-origin: http://localhost:8080
     jwt-secret: test-only-secret-0123456789abcdef0123456789abcdef
+  hypixel:
+    # Never a real key in tests, even if SKYSENS_HYPIXEL_API_KEY is set where they run: tests replace the Hypixel port.
+    api-key: ""
