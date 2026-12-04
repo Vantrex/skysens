@@ -388,13 +388,14 @@ class AuthFlowTest {
 
         // 24 h after the login no renewal, even with a valid token
         String last = renewed;
-        for (int i = 0; i < 23; i++) {
-            clock.advance(Duration.ofMinutes(58));
+        // (renewed was issued 10 min ago and lives 60 min: renew every 45 min)
+        for (int i = 0; i < 30; i++) {
+            clock.advance(Duration.ofMinutes(45));
             last = JsonPath.read(mvc.perform(from(post(ApiPaths.AUTH_REFRESH), ip)
                             .header("Authorization", "Bearer " + last))
                     .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.token");
         }
-        clock.advance(Duration.ofMinutes(60 * 24 - 60 - 23 * 58));
+        clock.advance(Duration.ofMinutes(60 * 24 - 60 - 30 * 45));
         mvc.perform(from(post(ApiPaths.AUTH_REFRESH), ip).header("Authorization", "Bearer " + last))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(ApiErrorCodes.SESSION_EXPIRED));
