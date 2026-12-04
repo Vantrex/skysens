@@ -14,7 +14,7 @@ public interface PlayerScaleUseCase {
 
     /**
      * Shares the caller's shape (per axis, or a uniform scale from older builds). 400 unless the request is
-     * {@linkplain PlayerScaleRequest#isValid() valid} (each value 0.1-3.0), 403 ({@code not_premium}) for players who
+     * {@linkplain PlayerScaleRequest#inRange() valid} (each value 0.1-3.0), 403 ({@code not_premium}) for players who
      * are not premium.
      */
     void share(AuthenticatedPlayer caller, PlayerScaleRequest request);

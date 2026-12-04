@@ -28,16 +28,16 @@ public record PlayerScaleRequest(Float scale, Float x, Float y, Float z) {
     }
 
     /** Valid: all three axes in range (or a valid old-format request). */
-    public boolean isValid() {
+    public boolean inRange() {
         if (LegacyUniformScale.isLegacy(this)) { // legacy uniform scale, remove after T060
             return LegacyUniformScale.isValid(this);
         }
         return isValid(x) && isValid(y) && isValid(z);
     }
 
-    /** The shared shape. Only for a {@linkplain #isValid() valid} request. */
+    /** The shared shape. Only for a {@linkplain #inRange() valid} request. */
     public PlayerShape shape() {
-        if (!isValid()) {
+        if (!inRange()) {
             throw new IllegalStateException("invalid player scale request: " + this);
         }
         if (LegacyUniformScale.isLegacy(this)) { // legacy uniform scale, remove after T060

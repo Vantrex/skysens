@@ -74,7 +74,7 @@ public class PlayerScaleService implements PlayerScaleUseCase, PremiumQuery {
             throw new ApiException(ApiException.Status.FORBIDDEN, ApiErrorCodes.NOT_PREMIUM,
                     "Only premium players can share their player scale");
         }
-        if (request == null || !request.isValid()) {
+        if (request == null || !request.inRange()) {
             throw ApiException.invalid("scale, or all of x, y and z, must be between " + PlayerScaleRequest.MIN_SCALE
                     + " and " + PlayerScaleRequest.MAX_SCALE);
         }

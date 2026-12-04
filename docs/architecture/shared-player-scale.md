@@ -57,7 +57,7 @@ Endpoints (`ApiPaths`, DTOs in `shared/.../bi/api`):
 | Method | Path | Login | Answer |
 |---|---|---|---|
 | GET | `/api/v1/me` | yes | `AccountDto { playerUuid, playerName, premium }` |
-| PUT | `/api/v1/me/player-scale` | yes | `{ scale, x, y, z }`, 204. Either all three axes (builds since T058; `scale` is then ignored) or only `scale` (older builds: the same value on every axis). 403 `not_premium` unless premium; 400 `invalid_request` unless every given value is 0.1-3.0 and the axes are all there or all missing (`PlayerScaleRequest.isValid`). 30 writes per player and minute |
+| PUT | `/api/v1/me/player-scale` | yes | `{ scale, x, y, z }`, 204. Either all three axes (builds since T058; `scale` is then ignored) or only `scale` (older builds: the same value on every axis). 403 `not_premium` unless premium; 400 `invalid_request` unless every given value is 0.1-3.0 and the axes are all there or all missing (`PlayerScaleRequest.inRange`). 30 writes per player and minute |
 | DELETE | `/api/v1/me/player-scale` | yes | 204, also for non-premium players and when nothing was shared |
 | GET | `/api/v1/public/player-scales` | no | `SharedPlayerScales { scales: { uuid: scale }, shapes: { uuid: { x, y, z } } }` |
 

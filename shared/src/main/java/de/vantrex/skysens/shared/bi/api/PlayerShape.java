@@ -12,7 +12,7 @@ package de.vantrex.skysens.shared.bi.api;
 public record PlayerShape(float x, float y, float z) {
 
     /** Whether every axis is a finite value in the allowed range. */
-    public boolean isValid() {
+    public boolean inRange() {
         return PlayerScaleRequest.isValid(x) && PlayerScaleRequest.isValid(y) && PlayerScaleRequest.isValid(z);
     }
 
