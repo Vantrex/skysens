@@ -42,6 +42,18 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // One summary line, so a build log shows whether the database tests ran or were skipped (no Docker).
+    addTestListener(object : TestListener {
+        override fun beforeSuite(suite: TestDescriptor) {}
+        override fun beforeTest(testDescriptor: TestDescriptor) {}
+        override fun afterTest(testDescriptor: TestDescriptor, result: TestResult) {}
+        override fun afterSuite(suite: TestDescriptor, result: TestResult) {
+            if (suite.parent == null) {
+                println("Backend tests: ${result.testCount} run, ${result.skippedTestCount} skipped, " +
+                        "${result.failedTestCount} failed")
+            }
+        }
+    })
 }
 
 tasks.bootRun {
