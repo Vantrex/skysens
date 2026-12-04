@@ -98,6 +98,11 @@ public class PlayerScaleService implements PlayerScaleUseCase, PremiumQuery {
         }
     }
 
+    @Override
+    public void recordRead(String modVersion) {
+        legacyUsage.recordRead(modVersion); // legacy uniform scale, remove after T060
+    }
+
     /** The public list, from the cache when it is fresh. */
     @Override
     public Snapshot shared() {
