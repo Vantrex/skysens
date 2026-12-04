@@ -1,6 +1,8 @@
 package de.vantrex.skysens.client.features.visuals.config;
 
 import de.vantrex.skysens.client.config.annotation.ConfigMasterToggle;
+import de.vantrex.skysens.client.config.annotation.ConfigShownWhen;
+import de.vantrex.skysens.client.features.visuals.SharedPlayerScaleService;
 import com.google.gson.annotations.Expose;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorSlider;
@@ -29,11 +31,28 @@ public class PlayerScaleAccordion {
     @Expose
     public boolean scaleNameTags = false;
 
+    /** Premium only (shown when the backend lists the player as premium). Persisted name, never rename. */
+    @ConfigOption(name = "Share my scale", desc = "Premium: other SkySens players see you at your \"Own scale\". "
+            + "Shared while player scaling is enabled; turn either off to stop sharing")
+    @ConfigEditorBoolean
+    @ConfigShownWhen(SharedPlayerScaleService.OwnPlayerPremium.class)
+    @Expose
+    public boolean shareOwnScale = true;
+
+    /** Persisted name, never rename. */
+    @ConfigOption(name = "Show shared scales", desc = "Show premium SkySens players at the scale they share. They win "
+            + "over \"Other players scale\". Works even when player scaling is off")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean showSharedScales = true;
+
     public void copyFrom(PlayerScaleAccordion other) {
         this.enabled = other.enabled;
         this.selfScale = other.selfScale;
         this.otherPlayersScale = other.otherPlayersScale;
         this.scaleNameTags = other.scaleNameTags;
+        this.shareOwnScale = other.shareOwnScale;
+        this.showSharedScales = other.showSharedScales;
     }
 
     public void clamp() {

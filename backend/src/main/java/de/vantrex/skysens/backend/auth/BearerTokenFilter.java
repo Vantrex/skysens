@@ -16,14 +16,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Requires a valid backend token ({@code Authorization: Bearer <token>}) on every {@code /api/v1/**} request except
- * the auth endpoints, and stores the caller as {@link AuthenticatedPlayer} request attribute. Registered for
- * {@code /api/v1/*} in {@link AuthWebConfig}. The header value is never logged.
+ * the auth endpoints and the public reads (listed one by one, see {@link ApiPaths#PUBLIC}), and stores the caller as
+ * {@link AuthenticatedPlayer} request attribute. Registered for {@code /api/v1/*} in {@link AuthWebConfig}. The header
+ * value is never logged.
  */
 public class BearerTokenFilter extends OncePerRequestFilter {
 
     private static final String BEARER_PREFIX = "Bearer ";
     private static final Set<String> PUBLIC_PATHS =
-            Set.of(ApiPaths.AUTH_CHALLENGE, ApiPaths.AUTH_VERIFY, ApiPaths.AUTH_DEV);
+            Set.of(ApiPaths.AUTH_CHALLENGE, ApiPaths.AUTH_VERIFY, ApiPaths.AUTH_DEV, ApiPaths.PUBLIC_PLAYER_SCALES);
     private static final String UNAUTHORIZED_BODY = "{\"code\":\"" + ApiErrorCodes.UNAUTHORIZED
             + "\",\"message\":\"Missing, invalid or expired token\"}";
 

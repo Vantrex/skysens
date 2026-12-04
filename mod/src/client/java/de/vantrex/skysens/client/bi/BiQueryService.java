@@ -1,5 +1,8 @@
 package de.vantrex.skysens.client.bi;
 
+import de.vantrex.skysens.client.backend.BackendAuth;
+import de.vantrex.skysens.client.backend.BackendClient;
+import de.vantrex.skysens.client.backend.BackendHttpException;
 import com.google.gson.reflect.TypeToken;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
@@ -45,7 +48,7 @@ import java.util.function.Supplier;
 /**
  * Read access to the BI backend for the dashboard ({@code features/bi/}). Every call returns at once with a
  * {@link CompletableFuture}; the HTTP request runs on the query threads ("SkySens BI Query", daemons), never on the
- * client thread, with the timeouts of {@link BiBackendClient}. Results are cached for {@link #CACHE_TTL_MS} per
+ * client thread, with the timeouts of {@link BackendClient}. Results are cached for {@link #CACHE_TTL_MS} per
  * request, so switching tabs back and forth costs no requests; failures are not cached.
  * <p>
  * It never logs in itself: logging in stays with the uploader thread (one login path). Without a valid token a
@@ -104,14 +107,14 @@ public final class BiQueryService {
     private record Cached(CompletableFuture<?> future, long createdAt) {
     }
 
-    private final BiBackendClient client;
-    private final BiAuthService auth;
+    private final BackendClient client;
+    private final BackendAuth auth;
     private final BiUploader uploader;
     private final Supplier<UUID> account;
     private final Map<String, Cached> cache = new ConcurrentHashMap<>();
     private final ExecutorService executor;
 
-    BiQueryService(@NotNull BiBackendClient client, @NotNull BiAuthService auth, @NotNull BiUploader uploader,
+    BiQueryService(@NotNull BackendClient client, @NotNull BackendAuth auth, @NotNull BiUploader uploader,
                    @NotNull Supplier<UUID> account) {
         this.client = client;
         this.auth = auth;
@@ -346,13 +349,13 @@ public final class BiQueryService {
             throw new QueryException(Problem.INVALID_URL, "The backend URL is not a valid http(s) URL");
         }
         final UUID player = account.get();
-        final BiAuthService.Session session = player == null ? null : auth.valid(origin, player);
+        final BackendAuth.Session session = player == null ? null : auth.valid(origin, player);
         if (session == null) {
             throw new QueryException(Problem.NOT_LOGGED_IN, "Not logged in");
         }
         try {
             return client.get(origin, pathAndQuery, session.token(), type);
-        } catch (BiHttpException e) {
+        } catch (BackendHttpException e) {
             if (e.status() == 401) {
                 auth.invalidate();
                 uploader.wake(); // the uploader logs in again

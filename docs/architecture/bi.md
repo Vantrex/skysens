@@ -171,6 +171,15 @@ Flyway migration, which is allowed but expected to be rare.
 Decided: Mojang session-server handshake; the backend issues its own short-lived token. The Minecraft access token
 never leaves the client except to Mojang.
 
+**The login is the mod's general backend login, not BI's** (T053). It lives in `client/backend/`: `SkysensBackend`
+(singleton: one `BackendClient`, one `BackendAuth`, a "SkySens Backend" worker thread for small calls of features),
+`BackendAuth` (handshake, token in memory, single-flight: concurrent callers share one handshake; after Mojang refused
+a login nobody tries again for 10 minutes), `BackendClient` (HTTP) and `BackendHttpException`. BI's uploader and
+query service use it, and so does the [shared player scale](shared-player-scale.md), which works with BI off. The
+backend address is still `biCategory.backendUrl` (a persisted name). Turning BI off no longer drops the token (another
+feature may use it); a 401, another origin or another account do. On the backend nothing changed: the auth endpoints
+and the bearer filter were never BI-specific, and every login (BI or not) upserts the `player` row.
+
 ```
  mod                                  SkySens backend                    Mojang session server
   │  POST /api/v1/auth/challenge          │                                     │
@@ -257,7 +266,13 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 | PUT | `/coop/{profileId}/share` | `ShareRequest { members: [name] }` (at most 10) | Replaces the player's share grant for that profile (empty list = stop sharing): `ShareResult { granted: [{ uuid, name }], unresolved: [name] }`, see [Co-op](#co-op-sharing) |
 | GET | `/stats/coverage` | `profile`, `from`, `to`, `member` | Tracked intervals `[{ from, to, member }]`, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | DELETE | `/me/data` | optional `profile` | Deletes the player's events (all, or one profile including its sessions' events recorded before the profile was known) and share grants |
+| GET | `/me` | | `AccountDto { playerUuid, playerName, premium }` |
+| PUT | `/me/player-scale` | `PlayerScaleRequest { scale }` (0.1-3.0) | 204; 403 `not_premium` for non-premium players, see [shared-player-scale.md](shared-player-scale.md) |
+| DELETE | `/me/player-scale` | | 204 (also when nothing was shared) |
+| GET | `/public/player-scales` | no login | `SharedPlayerScales { scales: { uuid: scale }, premium: [uuid] }` with `ETag` (304 on `If-None-Match`) and `Cache-Control: public, max-age=60` |
 
+- Every path needs a bearer token except `/auth/*` and the `/public/*` paths listed above (each one is listed
+  explicitly in `BearerTokenFilter`).
 - The player is always the token's subject. `member` on the stats endpoints is either the caller, `ALL` (co-op
   total) or another member's UUID, and the backend returns other members' data only within a valid
   [co-op share](#co-op-sharing).
@@ -276,7 +291,7 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
   `time.active` duration of the same range), so the backend needs no per-metric endpoint.
 - Errors use one body: `{ code, message }` (`ApiError`) with HTTP 400 (validation), 401 (token missing/expired), 403 (not shared),
   413 (batch too large), 429 (rate limit, with `Retry-After`), 5xx. The `code` values are constants in
-  `ApiErrorCodes` (`invalid_request`, `unauthorized`, `challenge_invalid`, `not_joined`, `forbidden`, `not_found`,
+  `ApiErrorCodes` (`invalid_request`, `unauthorized`, `challenge_invalid`, `not_joined`, `forbidden`, `not_premium`, `not_found`,
   `rate_limited`, `session_server_unavailable` (502), `unavailable` (503), `internal`); clients branch on `code`, never
   on `message`.
 
@@ -401,9 +416,9 @@ record into it). The dashboard screen and `/skysens bi` commands are T012 and li
 | `BiSessionCache` | In-memory totals of the current session, by type and key (coins, amount, count, duration). Generic over types, so `!profit`, the HUD and the dashboard's "this session" view read it without the backend |
 | `BiQueue` | On-disk upload queue, see below |
 | `BiUploader` | The single BI network thread ("SkySens BI Uploader", daemon): logs in, uploads closed segments, handles retry and backoff, runs `BiMigration` |
-| `BiAuthService` | Handshake, keeps the backend token in memory, dev login in the dev environment |
+| `backend/BackendAuth` | The shared login (not BI-only, see [Auth](#auth)): handshake, keeps the backend token in memory, dev login in the dev environment |
 | `BiDevCommand` | `/bidev join`, `quit`, `record [n]`, `status`, `extras`, `coop <profileId> [names]`, only in the dev environment: fires the SkyBlock join/quit events and records `dev.test` events, so markers and uploads can be tested offline; `coop` sets the co-op the share sync grants (the dev client has no co-op widget) |
-| `BiBackendClient` | `java.net.http.HttpClient` calls (as `DevUpdateService`/`MayorService` do), Gson mapping of the shared DTOs |
+| `backend/BackendClient` | `java.net.http.HttpClient` calls (as `DevUpdateService`/`MayorService` do), Gson mapping of the shared DTOs |
 | `BiQueryService` | The dashboard's read API (`BiRecorder.queries()`): `profiles`, `totals`, `breakdown`, `series`, `latest`, `coverage`, `events`, `eventsUpTo`, `legacyImportEvents`, `deleteMyData`. Returns `CompletableFuture`s; requests run on two "SkySens BI Query" daemon threads, results are cached for 60 s per backend, account and request. Never logs in itself, see [Dashboard](#dashboard-t012) |
 | `BiMigration` | One-time legacy import after the first login, see [Migration](#migration-of-existing-data) |
 | `config/BiCategory` | Options, see below |
@@ -761,7 +776,7 @@ persisted names:
 | Option | Key | Default | Notes |
 |---|---|---|---|
 | Enable BI | `biCategory.enabled` | off | `@ConfirmEnable` with a short text of what is uploaded and where. Off: nothing is queued or sent |
-| Backend URL (hidden) | `biCategory.backendUrl` | `https://backend.skysens.vantrex.de` in a release jar, `http://localhost:8080` in the dev client (T045) | Not shown in the config screen, only editable in `config.json`. Origin used for `JoinHash` and for every request (`JoinHash.normaliseOrigin`: a path is dropped); it must equal the server's `SKYSENS_PUBLIC_ORIGIN`. `BiBackendUrlConfigMigration` moves a saved `http://localhost:8080` (the old default) to production, except in the dev client; other addresses stay. A changed URL is used once it stayed unchanged for 2 s and drops the token; queued events are keyed by account, so they upload to the new address |
+| Backend URL (hidden) | `biCategory.backendUrl` | `https://backend.skysens.vantrex.de` in a release jar, `http://localhost:8080` in the dev client (T045) | Not shown in the config screen, only editable in `config.json`. Origin used for `JoinHash` and for every request (`JoinHash.normaliseOrigin`: a path is dropped); it must equal the server's `SKYSENS_PUBLIC_ORIGIN`. `BiBackendUrlConfigMigration` moves a saved `http://localhost:8080` (the old default) to production, except in the dev client; other addresses stay. A changed URL is used once it stayed unchanged for 2 s and is used with a new token (a token is only valid for its origin); queued events are keyed by account, so they upload to the new address |
 | Share with co-op | `biCategory.shareWithCoop` | off | Per player, with a confirmation that explains what is shared; see [Co-op](#co-op-sharing) |
 | Queue size limit (MB) | `biCategory.queueLimitMb` | 50 | Slider 5-500. When the queue is larger, the oldest segments are dropped (one warning in chat) |
 | Session Graph | `biCategory.sessionGraph` (accordion: `enabled` off, `showPurse` on, `moved`, `x`, `y`, `scale`) | off, top right | Live HUD graph of the session, local only, see [Session graph HUD](#session-graph-hud-t033). Moved in `/skysens hud` |
@@ -983,7 +998,7 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   `BiUploader.requestDelete()` runs it on the uploader thread between two uploads (so no batch is in flight):
   `DELETE /me/data` for all profiles, then **this account's local upload queue is deleted** (`BiQueue.purge`, after
   the lines already submitted), so events recorded before the delete are not uploaded again afterwards. With BI off
-  it logs in once for the request and forgets the token. The `bi.migrated.<uuid>` flag stays, so the legacy import
+  it logs in once for the request (the token stays in memory, the login is shared, see [Auth](#auth)). The `bi.migrated.<uuid>` flag stays, so the legacy import
   is not imported again.
 - **Per member**: on a single profile that someone shares with the player, a member selector left of the profile
   dropdown picks whose data every tab shows: "Only me" (no `member` parameter, the default), "Co-op total"
@@ -1157,6 +1172,7 @@ These become permanent with the first release that contains them. Never rename; 
 | Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb`, `biCategory.sessionGraph` (`enabled`, `showPurse`, `moved`, `x`, `y`, `scale`) |
 | Files | `config/skysens/bi/queue/<playerUuid>/*.jsonl` (open or old) and `*.jsonl.gz` (closed; both suffixes are permanent), key-value entries `bi.migrated.<playerUuid>`, `bi.coopShared.<playerUuid>`, `hint.powdersWidget` and `hint.bestiaryWidget` |
 | Import names | `BiMigration.LegacyImport.name()` of every import (stored in `bi.migrated.<playerUuid>`); renaming one imports it again |
+| Shared player scale | Config keys `visualsCategory.playerScale.shareOwnScale`, `showSharedScales`; tables `premium_player`, `shared_player_scale` (see [shared-player-scale.md](shared-player-scale.md)) |
 | Auth | `JoinHash` prefix `skysens-bi-v1` (changing it breaks login between old mods and a new backend) |
 | API | `/api/v1/...` paths, query parameter names (`QueryParams`, e.g. `last`, `attr`) and JSON field names of the shared DTOs |
 | Database | Table and column names (changed only through Flyway migrations) |
