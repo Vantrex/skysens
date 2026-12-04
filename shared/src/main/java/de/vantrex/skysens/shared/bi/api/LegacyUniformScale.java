@@ -21,11 +21,13 @@ public final class LegacyUniformScale {
     }
 
     /**
-     * The single value an old client renders for {@code shape}: the height, so the player is as tall for everyone and
-     * name tags sit at the same height; width and depth are lost.
+     * The single value an old client renders for {@code shape}: the geometric mean of the three axes (the uniform
+     * scale with the same volume), kept within {@link PlayerScaleRequest#MIN_SCALE}-{@link PlayerScaleRequest#MAX_SCALE}.
+     * A uniform shape gives its own value back.
      */
     public static float of(PlayerShape shape) {
-        return shape.y();
+        final double mean = Math.cbrt((double) shape.x() * shape.y() * shape.z());
+        return (float) Math.clamp(mean, PlayerScaleRequest.MIN_SCALE, PlayerScaleRequest.MAX_SCALE);
     }
 
     /** The shape of an old uniform value: the same scale on every axis. */

@@ -121,17 +121,18 @@ class PlayerScaleApiTest extends BiApiTestSupport {
     @Test
     void perAxisShapeIsSharedWithAUniformScaleForOlderBuilds() throws Exception {
         makePremium(player);
-        share(player, "{\"scale\":1.5,\"x\":2.0,\"y\":1.5,\"z\":0.5}").andExpect(status().isNoContent());
+        share(player, "{\"scale\":1.0,\"x\":2.0,\"y\":1.0,\"z\":0.5}").andExpect(status().isNoContent());
         String key = player.toString();
+        // uniform value = geometric mean: cube root of 2 * 1 * 0.5 = 1
         mvc.perform(get(ApiPaths.PUBLIC_PLAYER_SCALES)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.scales['" + key + "']").value(1.5))
+                .andExpect(jsonPath("$.scales['" + key + "']").value(1.0))
                 .andExpect(jsonPath("$.shapes['" + key + "'].x").value(2.0))
-                .andExpect(jsonPath("$.shapes['" + key + "'].y").value(1.5))
+                .andExpect(jsonPath("$.shapes['" + key + "'].y").value(1.0))
                 .andExpect(jsonPath("$.shapes['" + key + "'].z").value(0.5));
-        // the uniform value is the height, whatever scale the client sent
-        share(player, "{\"scale\":2.9,\"x\":1.0,\"y\":2.0,\"z\":1.0}").andExpect(status().isNoContent());
-        assertThat(list().scales()).containsEntry(key, 2.0f);
-        assertThat(list().shapes()).containsEntry(key, new PlayerShape(1f, 2f, 1f));
+        // the backend derives the uniform value, whatever scale the client sent
+        share(player, "{\"scale\":2.9,\"x\":0.5,\"y\":2.0,\"z\":2.0}").andExpect(status().isNoContent());
+        assertThat(list().scales().get(key)).isCloseTo((float) Math.cbrt(2), org.assertj.core.data.Offset.offset(1e-6f));
+        assertThat(list().shapes()).containsEntry(key, new PlayerShape(0.5f, 2f, 2f));
     }
 
     @Test

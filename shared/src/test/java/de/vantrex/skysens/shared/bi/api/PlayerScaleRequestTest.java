@@ -51,9 +51,9 @@ class PlayerScaleRequestTest {
     }
 
     @Test
-    void requestForAShapeCarriesTheHeightAsUniformScale() {
+    void requestForAShapeCarriesTheGeometricMeanAsUniformScale() {
         PlayerScaleRequest request = PlayerScaleRequest.of(new PlayerShape(2f, 1.5f, 0.5f));
-        assertEquals(1.5f, request.scale());
+        assertEquals((float) Math.cbrt(1.5), request.scale(), 1e-6f);
         assertEquals(new PlayerShape(2f, 1.5f, 0.5f), request.shape());
     }
 
@@ -63,6 +63,11 @@ class PlayerScaleRequestTest {
         assertFalse(new PlayerShape(0f, 1f, 1f).isValid());
         assertTrue(new PlayerShape(1f, 2f, 3f).approximatelyEquals(new PlayerShape(1.00001f, 2f, 3f), 1e-4f));
         assertFalse(new PlayerShape(1f, 2f, 3f).approximatelyEquals(new PlayerShape(1f, 2f, 2.9f), 1e-4f));
-        assertEquals(2f, LegacyUniformScale.of(new PlayerShape(1f, 2f, 3f)));
+        assertEquals((float) Math.cbrt(6), LegacyUniformScale.of(new PlayerShape(1f, 2f, 3f)), 1e-6f);
+        // a uniform shape keeps its value; the mean stays within the allowed range
+        assertEquals(0.4f, LegacyUniformScale.of(LegacyUniformScale.shape(0.4f)), 1e-6f);
+        assertEquals(1f, LegacyUniformScale.of(new PlayerShape(2f, 1f, 0.5f)));
+        assertEquals(3f, LegacyUniformScale.of(new PlayerShape(3f, 3f, 3f)));
+        assertEquals(0.1f, LegacyUniformScale.of(new PlayerShape(0.1f, 0.1f, 0.1f)));
     }
 }

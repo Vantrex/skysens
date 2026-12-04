@@ -50,7 +50,7 @@ Tables (migration `V3__premium_and_player_scale.sql`, schema only, no data rows)
   `V4__player_scale_axes.sql` (T058, additive) adds `scale_x`, `scale_y`, `scale_z REAL`, **nullable**: `NULL` means
   "uniform, use `scale`" (rows from before V4, or written by a backend build before T058 after a rollback, whose
   upsert doesn't know the columns). The upsert since T058 sets all four columns on every share, with
-  `scale` = `scale_y`, so a uniform share from an older mod build replaces an earlier per-axis shape completely.
+  `scale` = the geometric mean of the axes, so a uniform share from an older mod build replaces an earlier per-axis shape completely.
 
 Endpoints (`ApiPaths`, DTOs in `shared/.../bi/api`):
 
@@ -69,13 +69,13 @@ the few places that must stay elsewhere are marked with the comment `legacy unif
 (`grep -rn "remove after T060"`). Deleting the class makes the compiler list the remaining call sites. Usage tracking
 of the old format is T060.
 
-- `scales` in the list: every listed player, one uniform value for old builds: the **height** (final Y,
-  `LegacyUniformScale.of`), so such a player is as tall for everyone and name tags sit at the same height; width and
-  depth are lost there.
-- Old PUT `{ scale }`: the same value on every axis. The mod still sends `scale` = Y next to the axes, so a backend
+- `scales` in the list: every listed player, one uniform value for old builds: the **geometric mean** of the final
+  X, Y and Z (`LegacyUniformScale.of`, cube root of x*y*z, kept within 0.1-3; derived by the backend): the uniform
+  scale with the same volume. A uniform shape gives exactly its value. Name tags on new builds still follow final Y.
+- Old PUT `{ scale }`: the same value on every axis. The mod still sends `scale` = the geometric mean next to the axes, so a backend
   before T058 accepts it.
 - New mod, old backend (no `shapes`): falls back to `scales` (uniform).
-- Database: the NOT NULL `scale` column is still written (= Y), and rows without axes read as uniform. Dropping these
+- Database: the NOT NULL `scale` column is still written (= the geometric mean), and rows without axes read as uniform. Dropping these
   needs a migration that fills `scale_x/y/z` from `scale` first and then drops or relaxes `scale`.
 
 The public list is built by `PlayerScaleService` from one join query at most every 30 s (and right after a write

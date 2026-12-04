@@ -6,7 +6,7 @@ package de.vantrex.skysens.shared.bi.api;
  * share. All three axes are required, except in the old format ({@link LegacyUniformScale}).
  *
  * @param scale legacy uniform scale, remove after T060: what builds before T058 send instead of the axes; builds since
- *              T058 send the height here too, so a backend before T058 accepts the request. Ignored when axes are given
+ *              T058 send {@link LegacyUniformScale#of} (geometric mean) here too, so a backend before T058 accepts the request. Ignored when axes are given
  * @param x     final width scale
  * @param y     final height scale
  * @param z     final depth scale

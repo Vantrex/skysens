@@ -38,14 +38,15 @@ class PlayerScaleServiceTest {
     private final AuthenticatedPlayer caller = new AuthenticatedPlayer(UUID.randomUUID(), "Shaper");
 
     @Test
-    void perAxisShapeIsListedWithTheHeightAsUniformScale() {
+    void perAxisShapeIsListedWithTheGeometricMeanAsUniformScale() {
         premium.add(caller.uuid());
         service.share(caller, new PlayerScaleRequest(1.5f, 2f, 1.5f, 0.5f));
 
         PlayerScaleUseCase.Snapshot snapshot = service.shared();
         String key = caller.uuid().toString();
         assertThat(snapshot.body().shapes()).containsEntry(key, new PlayerShape(2f, 1.5f, 0.5f));
-        assertThat(snapshot.body().scales()).containsEntry(key, 1.5f);
+        // cube root of 2 * 1.5 * 0.5
+        assertThat(snapshot.body().scales().get(key)).isCloseTo((float) Math.cbrt(1.5), org.assertj.core.data.Offset.offset(1e-6f));
     }
 
     @Test
