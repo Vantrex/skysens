@@ -99,6 +99,8 @@ public final class AttributeKeys {
 
     // Activities and extras
     public static final String LABEL = "label";
+    /** {@code kuudra.run}: how the run ended (`COMPLETED`; failures have no known message). */
+    public static final String RESULT = "result";
     public static final String SPAWN_TO_KILL_MS = "spawnToKillMs";
     public static final String RNG_METER = "rngMeter";
     public static final String SCORE = "score";

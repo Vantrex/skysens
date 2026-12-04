@@ -111,6 +111,10 @@ public final class EventTypes {
     public static final String PLAYER_DEATH = "player.death";
     public static final String BITS_BALANCE = "bits.balance";
     public static final String MOTES_BALANCE = "motes.balance";
+    /** DELTA, key = essence type (`WITHER`, `UNDEAD`, `CRIMSON`, ...), amount = essence gained, coins = its bazaar value when known (T015). */
+    public static final String ESSENCE_GAIN = "essence.gain";
+    /** SPAN, key = tier (`T5`), amount 1, duration = Kuudra's Hollow entered to "KUUDRA DOWN!" (T015). */
+    public static final String KUUDRA_RUN = "kuudra.run";
     /** DELTA, key = skill (`FARMING`, `MINING`, ...), amount = XP gained (T014). */
     public static final String SKILL_XP = "skill.xp";
     /** MARK, key = skill, amount = the new level (T014). */

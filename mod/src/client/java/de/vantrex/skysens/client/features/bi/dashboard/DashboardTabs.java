@@ -282,6 +282,18 @@ enum DashboardTabs {
                             + "and your co-op profile to see the co-op total and each member who shares.",
                     NoteKind.INFO));
         }
+    },
+
+    COLLECTIONS("Collections", "Collection tiers and crafted minions from the Hypixel API") {
+        @Override
+        Needs needs() {
+            return Needs.none();
+        }
+
+        /** Not used: the screen loads this tab itself ({@link CollectionsTab}), also with BI off. */
+        @Override
+        void build(DataView view, DashboardRange range, List<Block> out) {
+        }
     };
 
     /** Series id of the purse readings (Coins tab). */

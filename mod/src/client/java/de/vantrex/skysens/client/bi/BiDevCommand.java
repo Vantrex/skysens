@@ -98,6 +98,8 @@ final class BiDevCommand {
         bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.MotesBalanceEvent(6_789));
         bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.SkillXpEvent("FARMING", 10.5));
         bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.SkillLevelUpEvent("FARMING", 15));
+        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.EssenceGainEvent("WITHER", 120));
+        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.KuudraRunCompleteEvent(5, 300_000L));
     }
 
     private static int coop(BiRecorder recorder, String profileId, String names) {
