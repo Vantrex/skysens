@@ -93,6 +93,9 @@ final class BiDevCommand {
         bus.fireEvent(new CoopMemberQuitEvent("DevMember"));
         bus.fireEvent(new CoopMemberAddEvent("DevMember"));
         bus.fireEvent(new CoopMemberRemoveEvent("DevMember"));
+        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.PlayerDeathEvent("fell into the void"));
+        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.BitsBalanceEvent(12_345));
+        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.MotesBalanceEvent(6_789));
     }
 
     private static int coop(BiRecorder recorder, String profileId, String names) {
