@@ -124,7 +124,8 @@ final class DashboardData {
             this.now = now;
             this.zone = ZoneId.systemDefault();
             this.scope = new Scope(profile, range.from(now, zone), range.to(zone), member);
-            final Scope latestScope = new Scope(profile, null, null, member);
+            // the newest reading up to the end of the range (a past custom range: as of its end), however old
+            final Scope latestScope = new Scope(profile, null, range.to(zone), member);
             totals = add(queries.totals(scope, null));
             coverage = add(queries.coverage(scope));
             for (String type : needs.breakdowns()) {

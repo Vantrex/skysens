@@ -148,6 +148,11 @@ final class DashboardRange {
         return kind == Kind.LAST_DAYS || kind == Kind.BETWEEN;
     }
 
+    /** Whether the range has an end before now ({@link #between}); all others run up to now. */
+    boolean ends() {
+        return kind == Kind.BETWEEN;
+    }
+
     /** {@link #lastDays}: N, else 0. */
     int customDays() {
         return kind == Kind.LAST_DAYS ? days : 0;

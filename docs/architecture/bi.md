@@ -928,7 +928,8 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   the segment's label ("Last 14 days", "01.12. - 03.12.") and goes to the backend as the same `from`/`to` (epoch
   millis) as the presets; the backend API did not change (`to` was already accepted and validated). Buckets: hours up
   to 3 days, days up to 120 days, weeks beyond. "From - to" date-times are kept as local date-times and resolved in
-  the zone when loading. Every tab honours it, the Co-op tab too; "Before BI" stays on All time only.
+  the zone when loading. Every tab honours it, the Co-op tab too; "Before BI" stays on All time only. Snapshots
+  (`/stats/latest`, the Coins tab's purse) are read up to the range's end: "last reading in the range".
 - **Tabs are data, not code paths**: `DashboardTabs` says per tab which breakdowns, series and snapshots it needs
   (`DashboardData.Needs`: fixed breakdowns/series/latest plus id-keyed `SeriesQuery`, `BreakdownQuery` and
   `EventsQuery` entries that may carry `attr`) and builds a list of `Blocks` (KPI row, bar chart, line chart,
