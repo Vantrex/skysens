@@ -69,6 +69,14 @@ public final class BackendClient {
                 TokenResponse.class);
     }
 
+    /**
+     * Renews a still valid backend token without Mojang ({@code POST /auth/refresh}, no body). Only the backend's own
+     * token is sent. A backend without the endpoint answers 404 (or 401 for an expired token).
+     */
+    public TokenResponse refresh(@NotNull String origin, @NotNull String token) throws IOException {
+        return send(origin, ApiPaths.AUTH_REFRESH, token, "POST", null, AUTH_TIMEOUT, TokenResponse.class);
+    }
+
     /** Sends one batch. {@code batchJson} is an {@code EventBatch} already serialised. */
     public IngestResult postEvents(@NotNull String origin, @NotNull String token, @NotNull String batchJson) throws IOException {
         return post(origin, ApiPaths.EVENTS, token, batchJson, UPLOAD_TIMEOUT, IngestResult.class);

@@ -11,6 +11,7 @@ import com.nimbusds.jwt.SignedJWT;
 import de.vantrex.skysens.backend.auth.application.port.out.TokenService;
 import de.vantrex.skysens.backend.auth.application.service.AuthProperties;
 import de.vantrex.skysens.backend.auth.domain.AuthenticatedPlayer;
+import de.vantrex.skysens.backend.auth.domain.LoginSession;
 import de.vantrex.skysens.shared.bi.auth.JoinHash;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -31,13 +32,17 @@ import org.springframework.stereotype.Component;
 
 /**
  * Issues and checks the backend's own tokens: JWT, HS256, {@code sub} = player UUID, {@code name}, {@code iss} =
- * public origin, {@code exp} = {@code skysens.auth.token-ttl} (1 hour). The secret comes from
+ * public origin, {@code iat}, {@code exp} = {@code iat} + {@code skysens.auth.token-ttl} (1 hour), {@code auth_time} =
+ * when the login session began (the Mojang or dev login; kept by renewals). A token without {@code auth_time} (issued
+ * before renewals existed) counts as a session that began at its {@code iat}. The secret comes from
  * {@code skysens.auth.jwt-secret}; it is never logged.
  */
 @Component
 public class JwtTokenService implements TokenService {
 
     private static final Logger LOG = LoggerFactory.getLogger(JwtTokenService.class);
+    /** Claim: when the login session began, epoch seconds (the OpenID Connect claim of the same meaning). */
+    static final String AUTH_TIME = "auth_time";
     /** HS256 needs a key of at least 256 bits. */
     static final int MIN_SECRET_BYTES = 32;
 
@@ -115,6 +120,11 @@ public class JwtTokenService implements TokenService {
 
     @Override
     public IssuedToken issue(UUID playerUuid, String playerName) {
+        return issue(playerUuid, playerName, clock.instant());
+    }
+
+    @Override
+    public IssuedToken issue(UUID playerUuid, String playerName, Instant loginAt) {
         Instant now = clock.instant();
         // JWT times have second precision; truncate so expiresAt matches the exp claim exactly.
         Instant expiresAt = now.plus(properties.tokenTtl()).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
@@ -123,6 +133,7 @@ public class JwtTokenService implements TokenService {
                 .claim("name", playerName)
                 .issuer(issuer)
                 .issueTime(Date.from(now))
+                .claim(AUTH_TIME, loginAt.getEpochSecond())
                 .expirationTime(Date.from(expiresAt))
                 .build();
         SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
@@ -134,9 +145,9 @@ public class JwtTokenService implements TokenService {
         return new IssuedToken(jwt.serialize(), expiresAt);
     }
 
-    /** Returns the player if the token is a valid, unexpired HS256 token issued by this backend. */
+    /** Returns the session if the token is a valid, unexpired HS256 token issued by this backend. */
     @Override
-    public Optional<AuthenticatedPlayer> verify(String token) {
+    public Optional<LoginSession> verifySession(String token) {
         if (token == null || token.isEmpty()) {
             return Optional.empty();
         }
@@ -158,8 +169,19 @@ public class JwtTokenService implements TokenService {
             if (claims.getSubject() == null || name == null) {
                 return Optional.empty();
             }
-            return Optional.of(new AuthenticatedPlayer(UUID.fromString(claims.getSubject()), name));
-        } catch (ParseException | JOSEException | IllegalArgumentException e) {
+            Long authTime = claims.getLongClaim(AUTH_TIME);
+            Date issued = claims.getIssueTime();
+            Instant loginAt;
+            if (authTime != null) {
+                loginAt = Instant.ofEpochSecond(authTime);
+            } else if (issued != null) {
+                loginAt = issued.toInstant();
+            } else {
+                return Optional.empty();
+            }
+            return Optional.of(new LoginSession(new AuthenticatedPlayer(UUID.fromString(claims.getSubject()), name),
+                    loginAt));
+        } catch (ParseException | JOSEException | IllegalArgumentException | java.time.DateTimeException e) {
             return Optional.empty();
         }
     }

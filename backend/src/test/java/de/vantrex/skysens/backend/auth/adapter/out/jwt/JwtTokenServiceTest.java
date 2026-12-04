@@ -23,14 +23,16 @@ class JwtTokenServiceTest {
     }
 
     private static AuthProperties properties(String origin, String secret, boolean generate, boolean requireHttps) {
-        return new AuthProperties(origin, secret, generate, "build/tmp/test-jwt-secret", Duration.ofHours(1), Duration.ofSeconds(30),
-                100, false, "https://sessionserver.mojang.com", Duration.ofSeconds(5), requireHttps,
+        return new AuthProperties(origin, secret, generate, "build/tmp/test-jwt-secret", Duration.ofHours(1),
+                Duration.ofHours(24), Duration.ofSeconds(30), 100, false, "https://sessionserver.mojang.com",
+                Duration.ofSeconds(5), requireHttps,
                 new AuthProperties.RateLimit(Duration.ofMinutes(1), 20));
     }
 
     private static AuthProperties devProperties(Path file) {
         return new AuthProperties("http://localhost:8080", "", true, file.toString(), Duration.ofHours(1),
-                Duration.ofSeconds(30), 100, false, "https://sessionserver.mojang.com", Duration.ofSeconds(5), false,
+                Duration.ofHours(24), Duration.ofSeconds(30), 100, false, "https://sessionserver.mojang.com",
+                Duration.ofSeconds(5), false,
                 new AuthProperties.RateLimit(Duration.ofMinutes(1), 20));
     }
 

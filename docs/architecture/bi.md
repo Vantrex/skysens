@@ -178,12 +178,41 @@ never leaves the client except to Mojang.
 
 **The login is the mod's general backend login, not BI's** (T053). It lives in `client/backend/`: `SkysensBackend`
 (singleton: one `BackendClient`, one `BackendAuth`, a "SkySens Backend" worker thread for small calls of features),
-`BackendAuth` (handshake, token in memory, single-flight: concurrent callers share one handshake; after Mojang refused
-a login nobody tries again for 10 minutes), `BackendClient` (HTTP) and `BackendHttpException`. BI's uploader and
+`BackendAuth` (handshake, renewal, token in memory, single-flight: concurrent callers share one handshake or renewal;
+after Mojang refused a login nobody tries again for 10 minutes), `BackendClient` (HTTP) and `BackendHttpException`. BI's uploader and
 query service use it, and so does the [shared player scale](shared-player-scale.md), which works with BI off. The
 backend address is still `biCategory.backendUrl` (a persisted name). Turning BI off no longer drops the token (another
 feature may use it); a 401, another origin or another account do. On the backend nothing changed: the auth endpoints
 and the bearer filter were never BI-specific, and every login (BI or not) upserts the `player` row.
+
+**Login once at game start, then renewal without Mojang** (T069). Mojang's join is needed once per game start:
+- `SkysensBackend.start()` logs in when the game has started (`CLIENT_STARTED`), for **every player**, whatever
+  features are on, on the "SkySens Backend" worker (never the client thread). A keeper task on that worker then keeps
+  the session alive as long as the game runs. Features (BI uploader, premium check, Collections tab, shared player
+  scale) call `BackendAuth.session(origin)` and get that session; they never start a login of their own while it is
+  valid. The `PremiumStatus` login listener refreshes a stale premium answer with the startup token.
+- **Renewal**: once 75 % of the token's lifetime has passed (45 min of 1 h), the keeper sends
+  `POST /api/v1/auth/refresh` with the current, still valid backend token as bearer and gets a fresh token for the same
+  player. **Only the backend's own token is involved; the backend never receives, stores or forwards a Mojang or
+  Microsoft token.** A feature that finds the token at its end (e.g. the keeper was late) renews it in `session()` the
+  same way. A renewal is tried before the "Mojang refused" wait, since it needs no Mojang: a game whose Minecraft
+  session went stale keeps its backend session.
+- The token carries `auth_time`, the time of the session's Mojang (or dev) login; renewals keep it. The backend
+  refuses a renewal once the session is older than `skysens.auth.session-max-age` (**24 h**, 401 `session_expired`);
+  then the normal Mojang login runs. Tokens without `auth_time` (issued before T069) count from their `iat`.
+- Fallback to the Mojang login: the token already expired (PC asleep past expiry, or a 401 on any call), the renewal
+  is refused (401, 403) or the backend doesn't have the endpoint yet (404; then no renewals for that origin for 1 h,
+  the token is used until it runs out). 429, 5xx and network errors keep the still valid token and are retried by the
+  keeper (30 s, doubling up to 10 min).
+- The token's lifetime is read from its own `exp - iat` (both by the backend's clock), so a wrong PC clock doesn't
+  shift the renewal; `expiresAt` minus the PC clock is the fallback.
+- **Mojang refused the join** (authlib `InvalidCredentialsException`, which is what a 403
+  `ForbiddenOperationException` or a 401 from `joinServer` become): the message is "Your Minecraft session is no
+  longer valid: restart the game from your launcher. Your data is kept and uploaded afterwards"
+  (`BackendAuth.SESSION_INVALID_MESSAGE`). It shows as the BI options' upload status ("Login failed ... Last error:")
+  and as the Collections tab's error ("Minecraft session expired"); the premium check only logs. No chat message.
+  Mojang unreachable or 5xx stays a transient "Mojang session server unreachable, retrying".
+- Deleting data (`DELETE /me/data`) never revoked tokens and still doesn't; a renewed token is as valid as a new one.
 
 ```
  mod                                  SkySens backend                    Mojang session server
@@ -223,8 +252,10 @@ and the bearer filter were never BI-specific, and every login (BI or not) upsert
   failing logins in their name. It isn't needed either: the single-use 128-bit nonce can't be guessed, and the load
   on Mojang is bounded by the per-IP limit.
 - **Backend token**: a JWT signed by the backend (HS256, secret from backend config, never in the repo), claims
-  `sub` = player UUID, `name`, `iss` = the backend's normalised public origin, `iat`, `exp` = 1 hour. The mod keeps it **in memory only** and runs the handshake again when
-  it expires or a call returns 401. Nothing auth-related is written to disk by the mod.
+  `sub` = player UUID, `name`, `iss` = the backend's normalised public origin, `iat`, `exp` = `iat` + 1 hour
+  (`skysens.auth.token-ttl`), `auth_time` = the session's login time. The mod keeps it **in memory only**, renews it
+  before it expires and runs the handshake again when it expired, a renewal is refused or a call returns 401. Nothing
+  auth-related is written to disk by the mod.
 - **No Minecraft token is ever accepted**: the backend API has no field for one, and request logging must not log the
   `Authorization` header.
 - The mod calls `joinServer` through Minecraft's session service (authlib's `MinecraftSessionService`), the same path
@@ -233,7 +264,8 @@ and the bearer filter were never BI-specific, and every login (BI or not) upsert
   with `profileId`/`accessToken` from `Minecraft.getUser()`, exactly as `ClientHandshakePacketListenerImpl.authenticateServer`
   does it. It throws `AuthenticationUnavailableException` when Mojang can't be reached (the mod retries with backoff) and
   other `AuthenticationException`s (`InvalidCredentials`, `InsufficientPrivileges`, `UserBanned`,
-  `ForcedUsernameChange`) when Mojang refuses (the mod shows "Login failed" and waits 10 minutes). authlib's own HTTP
+  `ForcedUsernameChange`) when Mojang refuses (the mod shows "Login failed" and waits 10 minutes; for
+  `InvalidCredentials` with the "restart the game" message above). authlib's own HTTP
   timeouts are 5 s connect / 5 s read. The mod requests the challenge first, so a backend that is down never costs a
   Mojang call. The dev client's offline UUID (`UUIDUtil.createOfflinePlayerUUID`) is the one the dev login returns.
 - Calls run off the render thread (a dedicated BI worker thread, not `SkysensClient.SCHEDULER`, which is for short
@@ -260,6 +292,7 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 | POST | `/auth/challenge` | `ChallengeRequest { username }` | `ChallengeResponse { challengeId, nonce, expiresAt }` |
 | POST | `/auth/verify` | `VerifyRequest { challengeId }` | `TokenResponse { token, expiresAt, playerUuid, playerName }` |
 | POST | `/auth/dev` | `{ username }` (local profile only) | `TokenResponse` |
+| POST | `/auth/refresh` | no body; bearer = the current, valid token | `TokenResponse` for the same player and login session; 401 `session_expired` once the session is older than 24 h |
 | POST | `/events` | `EventBatch { schemaVersion, events: [EventDto] }`, max 500 events / 1 MB | `IngestResult { accepted, duplicates, rejected: [RejectedEvent { eventId, reason }] }` |
 | GET | `/profiles` | | The player's known profiles: `[{ profileId, name, firstSeen, lastSeen, coop: bool }]` |
 | GET | `/stats/totals` | `profile`, `from`, `to`, `types` (prefix list, e.g. `profit.,drop.`), `member`, optional `attr` | `SUM(amount)`, `SUM(coins)`, `COUNT`, `SUM(duration)` per `type` |
@@ -277,7 +310,7 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 | DELETE | `/me/player-scale` | | 204 (also when nothing was shared) |
 | GET | `/public/player-scales` | no login | `SharedPlayerScales { scales: { uuid: scale }, shapes: { uuid: { x, y, z } } }` (who is premium is only in `GET /me`) with `ETag` (304 on `If-None-Match`) and `Cache-Control: public, max-age=60` |
 
-- Every path needs a bearer token except `/auth/*` and the `/public/*` paths listed above (each one is listed
+- Every path needs a bearer token except `/auth/*` (but `/auth/refresh` needs one) and the `/public/*` paths listed above (each one is listed
   explicitly in `BearerTokenFilter`).
 - The player is always the token's subject. `member` on the stats endpoints is either the caller, `ALL` (co-op
   total) or another member's UUID, and the backend returns other members' data only within a valid
@@ -418,7 +451,7 @@ record into it). The dashboard screen and `/skysens bi` commands are T012 and li
 | `BiSessionCache` | In-memory totals of the current session, by type and key (coins, amount, count, duration). Generic over types, so `!profit`, the HUD and the dashboard's "this session" view read it without the backend |
 | `BiQueue` | On-disk upload queue, see below |
 | `BiUploader` | The single BI network thread ("SkySens BI Uploader", daemon): logs in, uploads closed segments, handles retry and backoff, runs `BiMigration` |
-| `backend/BackendAuth` | The shared login (not BI-only, see [Auth](#auth)): handshake, keeps the backend token in memory, dev login in the dev environment |
+| `backend/BackendAuth` | The shared login (not BI-only, see [Auth](#auth)): handshake, renewal (`/auth/refresh`), keeps the backend token in memory, dev login in the dev environment. `SkysensBackend` logs in at game start and runs the renewal keeper |
 | `BiDevCommand` | `/bidev join`, `quit`, `record [n]`, `status`, `extras`, `coop <profileId> [names]`, only in the dev environment: fires the SkyBlock join/quit events and records `dev.test` events, so markers and uploads can be tested offline; `coop` sets the co-op the share sync grants (the dev client has no co-op widget) |
 | `backend/BackendClient` | `java.net.http.HttpClient` calls (as `DevUpdateService`/`MayorService` do), Gson mapping of the shared DTOs |
 | `BiQueryService` | The dashboard's read API (`BiRecorder.queries()`): `profiles`, `totals`, `breakdown`, `series`, `latest`, `coverage`, `events`, `eventsUpTo`, `legacyImportEvents`, `deleteMyData`. Returns `CompletableFuture`s; requests run on two "SkySens BI Query" daemon threads, results are cached for 60 s per backend, account and request. Never logs in itself, see [Dashboard](#dashboard-t012) |
@@ -823,10 +856,11 @@ explicit [legacy import](#migration-of-existing-data), which also needs a login.
   400/422 (the backend can't read the batch): split the segment until the unreadable event is alone, then drop that
   event, so it can't block the segments behind it. Other 4xx (403, 404) are retried like a network error and drop
   nothing: they usually mean a wrong URL.
-- The backend token is used for its lifetime measured locally from the login (`expiresAt` minus the PC clock at that
-  moment, on `System.nanoTime()`), not by comparing `expiresAt` with the PC clock on every upload, so a wrong PC
-  clock can't cause a login per segment. If the two clocks disagree so much that the lifetime is not positive, the
-  token is used for 10 minutes; a 401 logs in again either way.
+- The backend token is used for its lifetime measured locally from the login or renewal (the token's `exp - iat`,
+  else `expiresAt` minus the PC clock at that moment, on `System.nanoTime()`), not by comparing `expiresAt` with the
+  PC clock on every upload, so a wrong PC clock can't cause a login per segment. If the lifetime can't be determined,
+  the token is used for 10 minutes; a 401 logs in again either way. It is renewed without Mojang before it runs out,
+  see [Auth](#auth).
 - Cap: `biCategory.queueLimitMb` (default 50 MB of bytes on disk, i.e. compressed size, all accounts together) and 40,000 segment files
   (`BiQueue.MAX_SEGMENTS`, so the directory stays quick to list: listing, sizing and sorting 40,000 files takes about 0.1 s on the queue/uploader thread, never the render thread). Above either the oldest segments are dropped
   with one warning in chat; the lost time shows as "not tracked" on the dashboard because its session markers are

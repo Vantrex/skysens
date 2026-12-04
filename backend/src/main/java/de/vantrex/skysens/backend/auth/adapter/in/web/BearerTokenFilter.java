@@ -19,7 +19,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * Requires a valid backend token ({@code Authorization: Bearer <token>}) on every {@code /api/v1/**} request except
  * the auth endpoints and the public reads (listed one by one, see {@link ApiPaths#PUBLIC}), and stores the caller as
- * {@link AuthenticatedPlayer} request attribute ({@link #REQUEST_ATTRIBUTE}). Registered for {@code /api/v1/*} in
+ * {@link AuthenticatedPlayer} request attribute ({@link #REQUEST_ATTRIBUTE}). {@code /auth/refresh} is not public:
+ * renewing needs a valid token. Registered for {@code /api/v1/*} in
  * {@link AuthWebConfig}. The header value is never logged.
  */
 public class BearerTokenFilter extends OncePerRequestFilter {
@@ -67,7 +68,8 @@ public class BearerTokenFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    private static Optional<String> bearerToken(HttpServletRequest request) {
+    /** The token of the {@code Authorization: Bearer} header, if there is one. */
+    static Optional<String> bearerToken(HttpServletRequest request) {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header == null || header.length() <= BEARER_PREFIX.length()
                 || !header.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {

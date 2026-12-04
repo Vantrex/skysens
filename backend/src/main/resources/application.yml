@@ -39,6 +39,9 @@ skysens:
     jwt-secret: ""
     generate-dev-secret: false
     dev-login: false
+    # Token lifetime, and how long after the Mojang login a token may be renewed without Mojang (POST /auth/refresh).
+    token-ttl: 1h
+    session-max-age: 24h
   coop:
     # How co-op member names become account UUIDs: mojang (public profile API, no key) or offline (dev only).
     name-lookup: mojang

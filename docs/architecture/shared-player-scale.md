@@ -146,8 +146,9 @@ sharing decision and the "Premium" badge next to the title in the SkySens settin
   which does nothing while the cached answer is younger than 24 h; otherwise it logs in (if no valid token) and asks
   `/me` on the "SkySens Backend" worker. The option and the badge appear when the answer arrives.
 - Cache: in memory per session and on disk in `SimpleKeyValueRepository` under `premium.<account uuid>` (value
-  `<0|1>:<epoch ms>`), TTL 24 h. Whenever the mod logs in anyway (BI, sharing) `BackendAuth` notifies
-  `PremiumStatus`, which refreshes a stale answer with that token, so no extra login is spent.
+  `<0|1>:<epoch ms>`), TTL 24 h. Whenever the mod logs in or renews its token (the login at game start, renewals,
+  see [bi.md#auth](bi.md#auth)) `BackendAuth` notifies `PremiumStatus`, which refreshes a stale answer with that
+  token, so no extra login is spent.
 - At most one check in flight. After a failure (backend down, login refused) no new check for 10 minutes, however
   often the settings are opened.
 - Faking the cached flag shows the option but gains nothing: the backend still answers 403 `not_premium`.

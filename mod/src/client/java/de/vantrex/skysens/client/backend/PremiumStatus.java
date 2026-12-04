@@ -25,8 +25,8 @@ import java.util.function.BooleanSupplier;
  *     <li>The answer is cached in memory and on disk ({@code SimpleKeyValueRepository}, key {@code premium.<uuid>}, value
  *     {@code <0|1>:<epoch ms>}). A stale answer still counts for {@link #isPremium()}: sharing keeps working until the
  *     next check says otherwise, and the backend answers 403 for anyone who isn't premium anyway.</li>
- *     <li>Whenever {@link BackendAuth} logs in for another reason (BI, sharing) a stale answer is refreshed with that
- *     token, without a login of its own.</li>
+ *     <li>Whenever {@link BackendAuth} logs in or renews its token (the login at game start, renewals) a stale answer
+ *     is refreshed with that token, without a login of its own.</li>
  *     <li>One check at a time; after a failure no new check for {@link #FAILURE_BACKOFF_MS}.</li>
  * </ul>
  */

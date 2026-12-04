@@ -188,7 +188,9 @@ final class CollectionsTab {
         } catch (BackendAuth.LoginException e) {
             retryMs = e.isTransient() ? ERROR_RETRY_MS : Long.MAX_VALUE;
             earliestMs = ERROR_RETRY_MS;
-            problem = new Problem("Not logged in", "The login to the SkySens backend failed: " + e.getMessage()
+            problem = e.isMinecraftSessionInvalid()
+                    ? new Problem("Minecraft session expired", e.getMessage() + ".", true)
+                    : new Problem("Not logged in", "The login to the SkySens backend failed: " + e.getMessage()
                     + (e.isTransient() ? "." : ". Try again later with Refresh."), !e.isTransient());
         } catch (HttpTimeoutException e) {
             retryMs = earliestMs = ERROR_RETRY_MS;
