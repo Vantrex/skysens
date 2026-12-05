@@ -89,6 +89,35 @@ public final class SkysensBackend {
         return JoinHash.normaliseOrigin(Objects.requireNonNullElse(SkysensConfig.getInstance().biCategory.backendUrl, ""));
     }
 
+    /** Whether a manual retry (settings banner) is running. */
+    private final java.util.concurrent.atomic.AtomicBoolean retrying = new java.util.concurrent.atomic.AtomicBoolean();
+
+    public boolean isRetrying() {
+        return retrying.get();
+    }
+
+    /**
+     * Tries the login again right now, in the background (the "Retry" link of the settings banner). Ignored while a
+     * retry runs. The outcome shows in {@link BackendAuth#isMinecraftSessionInvalid()}.
+     */
+    public void retryLogin() {
+        if (!retrying.compareAndSet(false, true)) {
+            return;
+        }
+        executor.execute(() -> {
+            try {
+                auth.clearRefusal();
+                auth.session(origin());
+            } catch (BackendAuth.LoginException | IOException | IllegalArgumentException e) {
+                LOGGER.info("[SkySens] Backend login retry failed: {}", e.getMessage());
+            } catch (RuntimeException e) {
+                LOGGER.warn("[SkySens] Backend login retry failed", e);
+            } finally {
+                retrying.set(false);
+            }
+        });
+    }
+
     /** The keeper: one run on the worker, then it schedules the next one. Never throws. */
     private void keep() {
         long waitMs;

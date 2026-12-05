@@ -1,7 +1,9 @@
 package de.vantrex.skysens.client.ui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import de.vantrex.skysens.client.backend.BackendAuth;
 import de.vantrex.skysens.client.backend.PremiumStatus;
+import de.vantrex.skysens.client.backend.SkysensBackend;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.ui.model.CategoryNode;
 import de.vantrex.skysens.client.ui.model.ConfigTree;
@@ -112,7 +114,12 @@ public class SkysensConfigScreen extends Screen {
     private int winX, winY, winW, winH;
     private int sidebarW = Theme.SIDEBAR_WIDTH;
     private int searchW = SEARCH_W;
-    private int vx, vy, vw, vh; // content viewport
+    private int vx, vy, vw, vh; // content viewport (below the session banner, when there is one)
+    private int baseVy, baseVh; // content viewport without the banner
+    /** Session-invalid banner (T073): height of the strip at the top of the content, 0 when not shown. */
+    private int bannerH;
+    private List<FormattedCharSequence> bannerLines = List.of();
+    private int[] retryRect = new int[4];
 
     // scrolling
     private float scroll;
@@ -253,9 +260,11 @@ public class SkysensConfigScreen extends Screen {
         // narrow screens (high GUI scale): shrink the sidebar and search box so nothing overlaps
         sidebarW = Mth.clamp(winW / 4, 100, Theme.SIDEBAR_WIDTH);
         vx = winX + 2 + sidebarW;
-        vy = winY + Theme.HEADER_HEIGHT + 1;
+        baseVy = winY + Theme.HEADER_HEIGHT + 1;
+        vy = baseVy;
         vw = winX + winW - 1 - vx;
-        vh = winY + winH - 1 - vy;
+        baseVh = winY + winH - 1 - baseVy;
+        vh = baseVh;
         searchW = Mth.clamp(vw - 2 * Theme.CONTENT_PADDING - 80 - PICKER_SLOT, 60, SEARCH_W);
         searchField.layout(winX + winW - 12 - searchW, winY + (Theme.HEADER_HEIGHT - SEARCH_H) / 2,
                 searchW, SEARCH_H);
@@ -885,6 +894,7 @@ public class SkysensConfigScreen extends Screen {
         int mouseY = resetAllOpen ? -10000 : realMouseY;
         Theme.update();
         reopenWhenPremiumChanged();
+        layoutBanner();
         if (navSearching != searching()) {
             rebuildNav();
             if (!searching()) {
@@ -916,6 +926,9 @@ public class SkysensConfigScreen extends Screen {
         int hx = (inViewport && !blockHover) ? mouseX : -10000;
         int hy = (inViewport && !blockHover) ? mouseY : -10000;
 
+        if (bannerH > 0) {
+            renderBanner(g, mouseX, mouseY);
+        }
         List<OptionWidget> widgets = currentWidgets();
         RenderUtil.scissor(g, vx, vy, vw, vh);
         if (hasToolbar) {
@@ -956,6 +969,53 @@ public class SkysensConfigScreen extends Screen {
             renderResetAllDialog(g, realMouseX, realMouseY);
         }
         g.pose().popMatrix();
+    }
+
+    private static String bannerRetryLabel() {
+        return SkysensBackend.getInstance().isRetrying() ? "Retrying..." : "Retry";
+    }
+
+    /**
+     * Shows the "restart your game" strip while Mojang refuses the backend login, on every category and whatever BI
+     * is set to. Only reads the state; opening the settings never starts a login. Shrinks the content viewport.
+     */
+    private void layoutBanner() {
+        vy = baseVy;
+        vh = baseVh;
+        bannerH = 0;
+        if (!SkysensBackend.getInstance().auth().isMinecraftSessionInvalid()) {
+            return;
+        }
+        int pad = 6;
+        int retryW = UiText.width(bannerRetryLabel(), UiText.Weight.SEMIBOLD);
+        int textW = Math.max(40, vw - 2 * pad - retryW - 10);
+        bannerLines = UiText.wrap(BackendAuth.SESSION_INVALID_MESSAGE + ".", textW);
+        int lh = UiText.lineHeight();
+        bannerH = bannerLines.size() * (lh + 1) - 1 + 2 * 4;
+        vy = baseVy + bannerH;
+        vh = Math.max(0, baseVh - bannerH);
+        retryRect = new int[]{vx + vw - pad - retryW - 2, baseVy + (bannerH - lh) / 2 - 2, retryW + 4, lh + 4};
+    }
+
+    private void renderBanner(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        RenderUtil.rect(g, vx, baseVy, vw, bannerH, RenderUtil.withAlpha(Theme.DANGER, 0.18f));
+        RenderUtil.rect(g, vx, baseVy + bannerH - 1, vw, 1, RenderUtil.withAlpha(Theme.DANGER, 0.5f));
+        int lh = UiText.lineHeight();
+        int ty = baseVy + 4;
+        for (FormattedCharSequence line : bannerLines) {
+            UiText.drawLine(g, line, vx + 6, ty, Theme.TEXT);
+            ty += lh + 1;
+        }
+        boolean busy = SkysensBackend.getInstance().isRetrying();
+        boolean hover = !busy && RenderUtil.inside(mouseX, mouseY, retryRect[0], retryRect[1], retryRect[2], retryRect[3]);
+        int colour = busy ? Theme.TEXT_MUTED : hover ? Theme.ACCENT_HOVER : Theme.ACCENT;
+        String label = bannerRetryLabel();
+        int lx = retryRect[0] + 2;
+        int ly = retryRect[1] + 2;
+        UiText.draw(g, label, lx, ly, colour, UiText.Weight.SEMIBOLD);
+        if (!busy) {
+            RenderUtil.rect(g, lx, ly + lh, UiText.width(label, UiText.Weight.SEMIBOLD), 1, colour);
+        }
     }
 
     /** Small right-aligned "Expand all" / "Collapse all" button above the first section. */
@@ -1291,6 +1351,14 @@ public class SkysensConfigScreen extends Screen {
                     }
                 }
             }
+            return true;
+        }
+
+        // 3b. banner retry link
+        if (button == 0 && bannerH > 0 && !SkysensBackend.getInstance().isRetrying()
+                && RenderUtil.inside(mx, my, retryRect[0], retryRect[1], retryRect[2], retryRect[3])) {
+            SkysensBackend.getInstance().retryLogin();
+            OptionWidget.playClick();
             return true;
         }
 
