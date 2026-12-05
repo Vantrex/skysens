@@ -20,8 +20,8 @@ import java.util.zip.ZipInputStream;
 
 /**
  * The crafting materials of every minion tier ({@code WHEAT_GENERATOR_5}) by item id, read from the item files of the
- * NotEnoughUpdates item repo. The previous tier of the same minion, which every tier above 1 takes as an input, is not
- * a material and left out. Immutable and pure (no Minecraft, no I/O of its own).
+ * NotEnoughUpdates item repo. The minion every tier above 1 takes as an input (the previous tier, or another minion type for
+ * the special ones) is not a material and left out. Immutable and pure (no Minecraft, no I/O of its own).
  */
 public final class MinionRecipes {
 
@@ -84,7 +84,7 @@ public final class MinionRecipes {
                     final JsonObject item = json.getAsJsonObject();
                     final String id = item.get("internalname") == null ? null : item.get("internalname").getAsString();
                     if (id != null && item.get("recipe") instanceof JsonObject recipe) {
-                        final List<Material> materials = materials(id, recipe);
+                        final List<Material> materials = materials(recipe);
                         if (!materials.isEmpty()) {
                             byMinion.put(id, materials);
                         }
@@ -97,10 +97,8 @@ public final class MinionRecipes {
         return of(byMinion);
     }
 
-    /** The materials of one crafting grid, same ids added up; the previous tier of the minion itself is left out. */
-    static @NotNull List<Material> materials(@NotNull String minionId, @NotNull JsonObject recipe) {
-        final java.util.regex.Matcher self = GENERATOR_ID.matcher(minionId);
-        final String previous = self.matches() ? self.group(1) + "_GENERATOR_" + (Integer.parseInt(self.group(2)) - 1) : "";
+    /** The materials of one crafting grid, same ids added up; minions used as input are left out. */
+    static @NotNull List<Material> materials(@NotNull JsonObject recipe) {
         final Map<String, Integer> amounts = new LinkedHashMap<>();
         for (final String slot : SLOTS) {
             final JsonElement element = recipe.get(slot);
@@ -111,7 +109,7 @@ public final class MinionRecipes {
             final int colon = value.lastIndexOf(':');
             final String id = colon < 0 ? value : value.substring(0, colon);
             final int amount = colon < 0 ? 1 : (int) Double.parseDouble(value.substring(colon + 1));
-            if (id.equals(previous) || amount <= 0) {
+            if (GENERATOR_ID.matcher(id).matches() || amount <= 0) {
                 continue;
             }
             amounts.merge(id, amount, Integer::sum);
