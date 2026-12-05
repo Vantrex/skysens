@@ -4,6 +4,9 @@ import de.vantrex.skysens.client.backend.BackendAuth;
 import de.vantrex.skysens.client.backend.BackendHttpException;
 import de.vantrex.skysens.client.backend.SkysensBackend;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Block;
+import de.vantrex.skysens.client.config.SkysensConfig;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chip;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chips;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Heading;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Kpi;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.KpiRow;
@@ -520,15 +523,73 @@ final class CollectionsTab {
         }
         open.sort(Comparator.comparingInt((MinionTypeDto t) -> missing(t).size())
                 .thenComparing(t -> Objects.requireNonNullElse(t.name(), "")));
+        MinionCosts.request();
+        final boolean insta = SkysensConfig.getInstance().biCategory.minionCostInstaBuy;
         final List<Row> rows = new ArrayList<>();
+        double total = 0;
+        boolean totalPartial = false;
+        boolean totalPending = false;
+        final java.util.Set<String> unpriced = new java.util.TreeSet<>();
         for (MinionTypeDto type : open) {
-            final int crafted = type.maxTier() - missing(type).size();
+            final List<Integer> missing = missing(type);
+            final int crafted = type.maxTier() - missing.size();
+            final MinionCosts.Cost next = MinionCosts.cost(type.id(), missing.subList(0, 1), insta);
+            final MinionCosts.Cost all = MinionCosts.cost(type.id(), missing, insta);
+            if (all == null) {
+                totalPending = true;
+            } else {
+                total += all.coins();
+                totalPartial |= all.partial();
+                unpriced.addAll(all.unpriced());
+            }
             rows.add(new Row(List.of(Objects.requireNonNullElse(type.name(), type.id()),
-                    crafted + " / " + type.maxTier(), runs(missing(type))), (float) crafted / type.maxTier()));
+                    crafted + " / " + type.maxTier(), runs(missing), costText(next), costText(all)),
+                    (float) crafted / type.maxTier()));
         }
+        final String totalText = totalPending ? "..." : MinionCosts.format(new MinionCosts.Cost(total, totalPartial,
+                unpriced));
         out.add(new Heading("Minions"));
-        out.add(new Table("Tiers still to craft  (" + complete + " of " + known + " minions complete)",
-                List.of("Minion", "Crafted", "Missing tiers"), rows, "Every minion tier is crafted."));
+        out.add(new Chips("Minion prices", List.of(
+                new Chip("Buy order", !insta, () -> setInstaBuy(false)),
+                new Chip("Insta buy", insta, () -> setInstaBuy(true)))));
+        out.add(new Table("Tiers still to craft  (" + complete + " of " + known + " minions complete)  -  all missing: "
+                + totalText, List.of("Minion", "Crafted", "Missing tiers", "Next tier", "All missing"), rows,
+                "Every minion tier is crafted."));
+        if (MinionCosts.recipesMissing()) {
+            out.add(new Note("Minion costs", MinionCosts.recipesLoading()
+                    ? "Loading the minion recipes from the NotEnoughUpdates item repo (a one-time download of about "
+                    + "22 MB)..." : "The minion recipes could not be loaded yet (NotEnoughUpdates item repo "
+                    + "unreachable); SkySens tries again.", NoteKind.INFO));
+        } else if (!MinionCosts.pricesReady()) {
+            out.add(new Note("Minion costs", "Loading bazaar prices...", NoteKind.INFO));
+        } else {
+            final String names = unpriced.size() > 8 ? String.join(", ", new ArrayList<>(unpriced).subList(0, 8))
+                    + " and " + (unpriced.size() - 8) + " more" : String.join(", ", unpriced);
+            out.add(new Note("Minion costs", "Recipe materials of the missing tiers only; the minion of the tier "
+                    + "before is assumed in hand. " + (insta ? "Insta buy = lowest sell offer." : "Buy order = "
+                    + "highest buy order.") + (unpriced.isEmpty() ? "" : " Costs marked ≥ or ? miss a price for: "
+                    + names + "."), unpriced.isEmpty() ? NoteKind.INFO : NoteKind.WARNING));
+        }
+    }
+
+    private static String costText(MinionCosts.@Nullable Cost cost) {
+        return cost == null ? "..." : MinionCosts.format(cost);
+    }
+
+    private static int costVersion;
+
+    /** Bumped when the price mode changes, so the screen rebuilds the blocks at once. */
+    static int costVersion() {
+        return costVersion;
+    }
+
+    private static void setInstaBuy(boolean insta) {
+        final SkysensConfig config = SkysensConfig.getInstance();
+        if (config.biCategory.minionCostInstaBuy != insta) {
+            config.biCategory.minionCostInstaBuy = insta;
+            config.saveNow();
+            costVersion++;
+        }
     }
 
     private static List<Integer> missing(MinionTypeDto type) {

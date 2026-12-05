@@ -63,6 +63,14 @@ public class BiCategory {
     @Expose
     public boolean shareWithCoop = false;
 
+    /**
+     * Collections tab: price minion upgrade costs at the instant buy price (lowest sell offer) instead of the buy order
+     * price (highest buy order). Set by the switch in the tab, not shown in the config screen. Persisted name, never
+     * rename.
+     */
+    @Expose
+    public boolean minionCostInstaBuy = false;
+
     @ConfigOption(name = "Queue Size Limit (MB)", desc = "Events wait on disk until they are uploaded (e.g. while the "
             + "backend is down). Above this size the oldest are dropped, with one warning in chat")
     @ConfigEditorSlider(minValue = 5f, maxValue = 500f, minStep = 5f)

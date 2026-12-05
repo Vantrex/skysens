@@ -111,6 +111,7 @@ public final class BiDashboardScreen extends Screen {
     private boolean collectionsWanted = true;
     /** The {@link CollectionsTab.State#version()} the shown blocks were built from, -1 = none. */
     private int collectionsVersion = -1;
+    private int collectionsCostVersion = CollectionsTab.costVersion();
     private @Nullable CollectionsTab.State collections;
 
     private boolean profileMenuOpen;
@@ -349,8 +350,10 @@ public final class BiDashboardScreen extends Screen {
         collections = state;
         problem = null;
         // rebuilt every second too: the notes count down to the next ask
-        if (state.version() != collectionsVersion || now - blocksBuiltAt > LOCAL_REFRESH_MS) {
+        if (state.version() != collectionsVersion || collectionsCostVersion != CollectionsTab.costVersion()
+                || now - blocksBuiltAt > LOCAL_REFRESH_MS) {
             collectionsVersion = state.version();
+            collectionsCostVersion = CollectionsTab.costVersion();
             blocks = CollectionsTab.build(state, SkysensConfig.getInstance().biCategory.enabled, now);
             blocksBuiltAt = now;
         }
