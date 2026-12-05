@@ -126,6 +126,8 @@ public final class BackendAuth {
     /** {@code System.nanoTime()} before which a refused login is not tried again; guarded by {@code this}. */
     private long refusedUntilNanos;
     private @Nullable LoginException refused;
+    /** True while the last login ended with "Mojang refused the join" (session invalid); read by the settings screen. */
+    private volatile boolean minecraftSessionInvalid;
     /** Origin whose backend has no {@code /auth/refresh}, and until when that is believed; guarded by {@code this}. */
     private @Nullable String noRenewalOrigin;
     private long noRenewalUntilNanos;
@@ -141,6 +143,19 @@ public final class BackendAuth {
      */
     public void addLoginListener(@NotNull Consumer<Session> listener) {
         loginListeners.add(listener);
+    }
+
+    /**
+     * Whether the last login attempt was refused by Mojang because the game's session is no longer valid (only a game
+     * restart helps). False after a successful login and after transient errors. Never starts a login.
+     */
+    public boolean isMinecraftSessionInvalid() {
+        return minecraftSessionInvalid;
+    }
+
+    /** Lifts the wait after a refused login, so the next {@link #session} call asks Mojang again. */
+    synchronized void clearRefusal() {
+        refused = null;
     }
 
     /** The current token if it is still valid for this origin and account, otherwise null. */
@@ -264,10 +279,12 @@ public final class BackendAuth {
         try {
             final Session fresh = handshake(origin, account);
             refused = null;
+            minecraftSessionInvalid = false;
             LOGGER.info("[SkySens] Logged in to the backend {} as {}", origin, fresh.playerName());
             notifyListeners(fresh);
             return fresh;
         } catch (LoginException e) {
+            minecraftSessionInvalid = e.isMinecraftSessionInvalid();
             if (!e.isTransient()) {
                 refused = e;
                 refusedUntilNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(REFUSED_WAIT_MS);
