@@ -11,6 +11,8 @@ public final class ApiErrorCodes {
     public static final String CHALLENGE_INVALID = "challenge_invalid";
     /** 401: Mojang says the player did not join with the derived serverId. */
     public static final String NOT_JOINED = "not_joined";
+    /** 401 on {@code /auth/refresh}: the login session is too old to renew; log in with Mojang again. */
+    public static final String SESSION_EXPIRED = "session_expired";
     /** 403: the caller may not do this (e.g. dev login from a non-loopback address). */
     public static final String FORBIDDEN = "forbidden";
     /** 403: only premium players may do this (e.g. share their player scale). */

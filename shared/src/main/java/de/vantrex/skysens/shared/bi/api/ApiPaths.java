@@ -9,13 +9,19 @@ public final class ApiPaths {
     /** Prefix of every v1 path. */
     public static final String V1 = "/api/" + ApiVersion.V1;
 
-    /** Prefix of the auth endpoints, which need no bearer token (like {@link #PUBLIC}). */
+    /** Prefix of the auth endpoints, which need no bearer token (like {@link #PUBLIC}), except {@link #AUTH_REFRESH}. */
     public static final String AUTH = V1 + "/auth";
 
     public static final String AUTH_CHALLENGE = AUTH + "/challenge";
     public static final String AUTH_VERIFY = AUTH + "/verify";
     /** Dev login, only on a backend with {@code skysens.auth.dev-login=true} and only from loopback. */
     public static final String AUTH_DEV = AUTH + "/dev";
+    /**
+     * {@code POST}, no body, bearer = the current, still valid backend token: a fresh token for the same player and
+     * login session, without Mojang. Refused (401 {@link ApiErrorCodes#SESSION_EXPIRED}) once the session's Mojang
+     * login is older than the backend's maximum session age.
+     */
+    public static final String AUTH_REFRESH = AUTH + "/refresh";
 
     /** {@code POST}: ingest an {@link EventBatch}. {@code GET}: raw events, paged ({@link EventPage}). */
     public static final String EVENTS = V1 + "/events";

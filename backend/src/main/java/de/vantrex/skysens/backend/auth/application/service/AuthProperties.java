@@ -16,6 +16,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param devSecretFile       file the generated dev secret is saved to and reused from (relative to the working
  *                             directory, i.e. {@code backend/data/jwt-secret} for bootRun)
  * @param tokenTtl             lifetime of an issued token
+ * @param sessionMaxAge        how long after the Mojang login a token may still be renewed without Mojang
+ *                             ({@code POST /auth/refresh}); after that the client logs in with Mojang again
  * @param challengeTtl         how long a challenge can be verified
  * @param maxPendingChallenges upper bound of challenges held in memory
  * @param devLogin             enables {@code POST /api/v1/auth/dev} (loopback only). Only the local profile sets it
@@ -31,6 +33,7 @@ public record AuthProperties(
         @DefaultValue("false") boolean generateDevSecret,
         @DefaultValue("./data/jwt-secret") String devSecretFile,
         @DefaultValue("1h") Duration tokenTtl,
+        @DefaultValue("24h") Duration sessionMaxAge,
         @DefaultValue("30s") Duration challengeTtl,
         @DefaultValue("10000") int maxPendingChallenges,
         @DefaultValue("false") boolean devLogin,

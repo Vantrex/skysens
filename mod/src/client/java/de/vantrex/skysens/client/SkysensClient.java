@@ -86,6 +86,7 @@ public class SkysensClient implements ClientModInitializer {
         HudHandlers.register();
         PreviewRendererHooks.register(); // config screen previews (T067)
         ProfitService.getInstance(); // starts counting time on SkyBlock
+        de.vantrex.skysens.client.backend.SkysensBackend.getInstance().start(); // backend login at game start, renewals
         de.vantrex.skysens.client.backend.PremiumStatus.getInstance().init(); // premium flag, refreshed on every backend login
         de.vantrex.skysens.client.features.visuals.SharedPlayerScaleService.getInstance().init(); // shared player scales
         BiRecorder.getInstance().init(); // BI: session cache always, queue/upload only when enabled

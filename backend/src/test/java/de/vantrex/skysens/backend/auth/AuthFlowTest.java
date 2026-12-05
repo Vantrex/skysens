@@ -357,6 +357,51 @@ class AuthFlowTest {
     }
 
     @Test
+    void refreshRenewsAValidTokenUntilTheSessionIsTooOld() throws Exception {
+        UUID uuid = UUID.randomUUID();
+        String token = tokens.issue(uuid, "Renewer").token();
+
+        // no or a broken token: the bearer filter refuses before the endpoint
+        mvc.perform(from(post(ApiPaths.AUTH_REFRESH), ip))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(ApiErrorCodes.UNAUTHORIZED));
+        mvc.perform(from(post(ApiPaths.AUTH_REFRESH), ip).header("Authorization", "Bearer not-a-jwt"))
+                .andExpect(status().isUnauthorized());
+
+        clock.advance(Duration.ofMinutes(50));
+        String renewedJson = mvc.perform(from(post(ApiPaths.AUTH_REFRESH), ip).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.playerUuid").value(uuid.toString()))
+                .andExpect(jsonPath("$.playerName").value("Renewer"))
+                .andReturn().getResponse().getContentAsString();
+        String renewed = JsonPath.read(renewedJson, "$.token");
+        long expiresAt = ((Number) JsonPath.read(renewedJson, "$.expiresAt")).longValue();
+        assertThat(expiresAt).isBetween(clock.millis() + 3_599_000, clock.millis() + 3_600_000);
+        verify(sessionServer, never()).hasJoined(anyString(), anyString());
+
+        // the old token expires as before; the renewed one works for protected paths
+        clock.advance(Duration.ofMinutes(10));
+        mvc.perform(from(post(ApiPaths.AUTH_REFRESH), ip).header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(from(get(ApiPaths.V1 + "/events"), ip).header("Authorization", "Bearer " + renewed))
+                .andExpect(status().isOk());
+
+        // 24 h after the login no renewal, even with a valid token
+        String last = renewed;
+        // (renewed was issued 10 min ago and lives 60 min: renew every 45 min)
+        for (int i = 0; i < 30; i++) {
+            clock.advance(Duration.ofMinutes(45));
+            last = JsonPath.read(mvc.perform(from(post(ApiPaths.AUTH_REFRESH), ip)
+                            .header("Authorization", "Bearer " + last))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.token");
+        }
+        clock.advance(Duration.ofMinutes(60 * 24 - 60 - 30 * 45));
+        mvc.perform(from(post(ApiPaths.AUTH_REFRESH), ip).header("Authorization", "Bearer " + last))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(ApiErrorCodes.SESSION_EXPIRED));
+    }
+
+    @Test
     void devLoginDoesNotExistWhenDisabled() throws Exception {
         mvc.perform(from(post(ApiPaths.AUTH_DEV).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"Dev\"}"), "127.0.0.1"))
