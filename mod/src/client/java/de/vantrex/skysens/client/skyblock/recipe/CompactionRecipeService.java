@@ -7,16 +7,10 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.InputStream;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -33,12 +27,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class CompactionRecipeService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("skysens");
-    private static final String REPO_ZIP_URL = "https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/archive/refs/heads/master.zip";
     /** Recipes change with SkyBlock updates only; the archive is big. */
     static final long REFRESH_INTERVAL_MS = 7L * 24 * 60 * 60 * 1000;
     static final long RETRY_INTERVAL_MS = 30L * 60 * 1000;
-    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
-            .followRedirects(HttpClient.Redirect.NORMAL).build();
 
     @Getter
     private static final CompactionRecipeService instance = new CompactionRecipeService();
@@ -104,34 +95,21 @@ public final class CompactionRecipeService {
     }
 
     private void download() throws Exception {
-        final HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(REPO_ZIP_URL))
-                .timeout(Duration.ofMinutes(5))
-                .header("User-Agent", "SkySens")
-                .GET();
-        final String knownEtag = this.etag;
-        if (knownEtag != null && !this.recipes.isEmpty()) {
-            request.header("If-None-Match", knownEtag);
-        }
-        final HttpResponse<InputStream> response = HTTP.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
-        try (InputStream body = response.body()) {
-            if (response.statusCode() == 304) {
-                this.fetchedAt = System.currentTimeMillis();
-                this.writeCache();
-                return;
-            }
-            if (response.statusCode() != 200) {
-                throw new IllegalStateException("HTTP " + response.statusCode());
-            }
-            final CompactionRecipes fresh = CompactionRecipes.readRepoZip(body);
-            if (fresh.isEmpty()) {
-                throw new IllegalStateException("no recipes in the archive");
-            }
-            this.recipes = fresh;
+        final NeuRepoDownloader.Repo repo = NeuRepoDownloader.fetch(this.recipes.isEmpty() ? null : this.etag);
+        if (repo == null) { // 304: unchanged
             this.fetchedAt = System.currentTimeMillis();
-            this.etag = response.headers().firstValue("ETag").orElse(null);
             this.writeCache();
-            LOGGER.info("Compaction recipes: {} loaded from the NEU repo", fresh.size());
+            return;
         }
+        final CompactionRecipes fresh = repo.compaction();
+        if (fresh.isEmpty()) {
+            throw new IllegalStateException("no recipes in the archive");
+        }
+        this.recipes = fresh;
+        this.fetchedAt = System.currentTimeMillis();
+        this.etag = repo.etag();
+        this.writeCache();
+        LOGGER.info("Compaction recipes: {} loaded from the NEU repo", fresh.size());
     }
 
     private void writeCache() {

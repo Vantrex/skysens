@@ -6,17 +6,12 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.jetbrains.annotations.NotNull;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 /**
  * The crafting materials of every minion tier ({@code WHEAT_GENERATOR_5}) by item id, read from the item files of the
@@ -31,7 +26,6 @@ public final class MinionRecipes {
     private static final Pattern ITEM_FILE = Pattern.compile("^[^/]+/items/[A-Z0-9_]+_GENERATOR_\\d+\\.json$");
     private static final Pattern GENERATOR_ID = Pattern.compile("^([A-Z0-9_]+)_GENERATOR_(\\d+)$");
     private static final String[] SLOTS = {"A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3"};
-    private static final int MAX_ITEM_FILE_BYTES = 1024 * 1024;
 
     /** {@code amount} of the item {@code id}. */
     public record Material(@NotNull String id, int amount) {
@@ -66,35 +60,26 @@ public final class MinionRecipes {
         return this.byMinion;
     }
 
-    /** Reads the repo's zip archive; only the minion item files are parsed. Does not close the stream. */
-    public static @NotNull MinionRecipes readRepoZip(@NotNull InputStream in) throws IOException {
-        final Map<String, List<Material>> byMinion = new LinkedHashMap<>();
-        final ZipInputStream zip = new ZipInputStream(in, StandardCharsets.UTF_8);
-        for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
-            if (entry.isDirectory() || !ITEM_FILE.matcher(entry.getName()).matches()) {
-                continue;
-            }
-            final byte[] bytes = readLimited(zip);
-            if (bytes == null) {
-                continue;
-            }
-            try {
-                final JsonElement json = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8));
-                if (json.isJsonObject()) {
-                    final JsonObject item = json.getAsJsonObject();
-                    final String id = item.get("internalname") == null ? null : item.get("internalname").getAsString();
-                    if (id != null && item.get("recipe") instanceof JsonObject recipe) {
-                        final List<Material> materials = materials(recipe);
-                        if (!materials.isEmpty()) {
-                            byMinion.put(id, materials);
-                        }
+    /** Adds the recipe of a repo item file ({@code entryName}, its {@code bytes}) if it is a minion's; never throws. */
+    static void collect(@NotNull String entryName, byte @NotNull [] bytes, @NotNull Map<String, List<Material>> into) {
+        if (!ITEM_FILE.matcher(entryName).matches()) {
+            return;
+        }
+        try {
+            final JsonElement json = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8));
+            if (json.isJsonObject()) {
+                final JsonObject item = json.getAsJsonObject();
+                final String id = item.get("internalname") == null ? null : item.get("internalname").getAsString();
+                if (id != null && item.get("recipe") instanceof JsonObject recipe) {
+                    final List<Material> materials = materials(recipe);
+                    if (!materials.isEmpty()) {
+                        into.put(id, materials);
                     }
                 }
-            } catch (RuntimeException ignored) {
-                // one broken item file must not cost the rest
             }
+        } catch (RuntimeException ignored) {
+            // one broken item file must not cost the rest
         }
-        return of(byMinion);
     }
 
     /** The materials of one crafting grid, same ids added up; minions used as input are left out. */
@@ -146,20 +131,6 @@ public final class MinionRecipes {
             byMinion.put(entry.getKey(), list);
         }
         return of(byMinion);
-    }
-
-    private static byte[] readLimited(InputStream in) throws IOException {
-        final ByteArrayOutputStream out = new ByteArrayOutputStream();
-        final byte[] buffer = new byte[8192];
-        int total = 0;
-        for (int read = in.read(buffer); read >= 0; read = in.read(buffer)) {
-            total += read;
-            if (total > MAX_ITEM_FILE_BYTES) {
-                return null;
-            }
-            out.write(buffer, 0, read);
-        }
-        return out.toByteArray();
     }
 
 }
