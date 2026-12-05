@@ -165,6 +165,10 @@ public final class CompactionRecipes {
         return fromItems(items);
     }
 
+    static boolean isItemFile(String entryName) {
+        return ITEM_FILE.matcher(entryName).matches();
+    }
+
     /** The recipes of the given repo item objects ({@code internalname}, {@code displayname}, {@code recipe(s)}). */
     public static @NotNull CompactionRecipes fromItems(@NotNull List<JsonObject> items) {
         final Map<String, String> names = new HashMap<>();
@@ -238,7 +242,7 @@ public final class CompactionRecipes {
     }
 
     /** Keeps only what {@link #fromItems} reads, so 9,000 item files don't stay in memory with their lore. */
-    private static JsonObject slim(JsonObject item) {
+    static JsonObject slim(JsonObject item) {
         final JsonObject slim = new JsonObject();
         for (final String key : new String[]{"internalname", "displayname", "recipe", "recipes"}) {
             if (item.has(key)) {
@@ -256,7 +260,7 @@ public final class CompactionRecipes {
         return element != null && element.isJsonPrimitive() ? element.getAsString() : null;
     }
 
-    private static byte @Nullable [] readLimited(InputStream in) throws IOException {
+    static byte @Nullable [] readLimited(InputStream in) throws IOException {
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         final byte[] buffer = new byte[8192];
         int total = 0;

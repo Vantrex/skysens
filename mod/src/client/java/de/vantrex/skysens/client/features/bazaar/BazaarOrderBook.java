@@ -68,6 +68,11 @@ public final class BazaarOrderBook {
         return id == null ? null : this.products.get(id);
     }
 
+    /** Best prices of a product by its bazaar id ({@code ENCHANTED_COBBLESTONE}), null if it is not on the bazaar. */
+    public @Nullable Prices findById(@NotNull String id) {
+        return this.products.get(id);
+    }
+
     private @Nullable String resolveId(String itemName) {
         final String name = ChatFormatting.stripFormatting(itemName);
         final String clean = (name == null ? itemName : name).trim();
