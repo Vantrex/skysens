@@ -26,11 +26,13 @@ import java.util.function.Supplier;
  * Preview of the Player Scale section (T067, studio look T068): the own model with its final per-axis scale ("Own
  * scale" times "Own X/Y/Z") in a dark studio ({@link StudioScenery}) on a glowing floor disc, with a size readout.
  * <p>
- * The model is fitted into the box with T066's fit ({@link InventoryPreviewScale#fit}). Scale changes animate
- * smoothly, the disc pulses when a value changes, the model breathes and turns slowly when left alone. Drag to rotate,
- * scroll to zoom (may crop), double-click or the reset button to restore the fitted view. All of it is view state of
- * this instance; the config is only read. While player scaling is off the model is drawn at 1, as in the game.
- * Animation runs off the clock inside {@link #render}, so nothing runs while the preview is not drawn.
+ * The model is drawn true to a block ruler (T071): the view is sized for a default player, so a smaller scale shows
+ * a smaller model against the same ruler and floor grid. Only when the model would leave the box (T066's fit,
+ * {@link InventoryPreviewScale#fit}) does the view zoom out, following the animated model so it never jumps. Scale
+ * changes animate smoothly, the disc pulses when a value changes, the model breathes and turns slowly when left alone.
+ * Drag to rotate, scroll to zoom (may crop), double-click or the reset button to restore the adaptive view. All of it
+ * is view state of this instance; the config is only read. While player scaling is off the model is drawn at 1, as in
+ * the game. Animation runs off the clock inside {@link #render}, so nothing runs while the preview is not drawn.
  */
 public class ScalePreview implements SectionPreview {
 
@@ -65,6 +67,13 @@ public class ScalePreview implements SectionPreview {
     private static final int TEXT_COLOUR = 0xE6FFFFFF;
     private static final int TEXT_FAINT = 0x99FFFFFF;
     private static final int LINE_COLOUR = 0xB3FFFFFF;
+    /** Ruler ticks (blocks, nested: each a multiple of the one before) and the ones with numbers. */
+    private static final float[] TICK_STEPS = {0.5f, 1f, 2f, 4f, 8f};
+    private static final float[] LABEL_STEPS = {1f, 2f, 4f, 8f};
+    /** Ticks closer than this (virtual units) are hidden; they fade in over the same distance. */
+    private static final float TICK_MIN_GAP = 3f;
+    /** The ruler starts this far below the box's top, under the row of the Reset pill and the hover hint. */
+    private static final int RULER_TOP = 4 + RESET_H + 3;
 
     /** Own skin while there is no player (title screen): looked up once per game, default skin until loaded. */
     private static Supplier<PlayerSkin> offlineSkin;
@@ -148,11 +157,17 @@ public class ScalePreview implements SectionPreview {
             }
         }
 
-        // fit (GUI pixels): the model into the space between the top margin and the floor, then zoom about the
-        // model's middle, so zooming in crops evenly and zoom 1 is exactly the fit
+        // scale of the view (GUI pixels per block): sized for a default player; zoomed out only as far as the
+        // (animated) model needs to stay inside the box, so it follows the model smoothly. Then the user's zoom about
+        // the model's middle (zoom 1 = this adaptive view). Ruler, floor grid and model all use the same zppb.
         int floorPx = Math.round(box.height() * FLOOR_SHARE);
-        int topPx = Math.round(box.height() * TOP_SHARE);
-        float ppb = pixelsPerBlock(shownX, shownY, shownZ, box.width(), box.height() - floorPx - topPx);
+        // room above the head for the Reset row and the height label, so the label never lands on the model
+        int topPx = Math.max(Math.round(box.height() * TOP_SHARE),
+                Math.round((RULER_TOP + UiText.lineHeight() + 3) * f));
+        int fitW = box.width() - 2 * Math.round(rulerGutter() * f);
+        int fitH = box.height() - floorPx - topPx;
+        float ppb = Math.min(pixelsPerBlock(1f, 1f, 1f, fitW, fitH),
+                pixelsPerBlock(shownX, shownY, shownZ, fitW, fitH));
         float modelH = 2f * MODEL_SCALE * shownY; // blocks, feet to top of the head
         float middle = floorPx + modelH * ppb / 2f;
         float zppb = ppb * zoom;
@@ -161,10 +176,11 @@ public class ScalePreview implements SectionPreview {
         // floor disc, its pulse and the shadow, under the feet (virtual units)
         float cx = x + width / 2f;
         float feetY = y + height - baselinePx / f;
-        float footprint = Math.max(0.5f * shownX, 0.25f * shownZ) * MODEL_SCALE * zppb / f;
+        float block = zppb / f; // one block in virtual units
+        float footprint = Math.max(0.5f * shownX, 0.25f * shownZ) * MODEL_SCALE * block;
         float pulse = pulse(now);
         float discW = Math.min(width * 0.86f, Math.max(width * 0.62f, footprint * 3.2f));
-        StudioScenery.floor(g, cx, feetY, discW, discW * 0.24f, zppb / f, pulse, accent);
+        StudioScenery.floor(g, cx, feetY, discW, discW * 0.24f, block, pulse, accent);
         StudioScenery.glow(g, cx, feetY, footprint * 2.6f, footprint * 0.7f, ARGB.color(190, 0x000000));
 
         PlayerSkin own = ownSkin();
@@ -173,7 +189,8 @@ public class ScalePreview implements SectionPreview {
                 baselinePx / zppb, yaw, now / 50f, box.x0(), box.y0(), box.x1(), box.y1(), zppb, box.scissor()));
 
         StudioScenery.particles(g, x, y, width, height, seconds, accent);
-        renderReadout(g, x, y, width, height, cx, feetY, modelH * zppb / f, footprint, tx, ty, tz);
+        renderRuler(g, x, y, height, cx, feetY, block, accent, ty);
+        renderWidthReadout(g, x, y, width, height, cx, feetY, modelH * block, tx, tz);
 
         boolean inside = RenderUtil.inside(mouseX, mouseY, x, y, width, height);
         renderReset(g, mouseX, mouseY, inside);
@@ -184,34 +201,104 @@ public class ScalePreview implements SectionPreview {
     }
 
     /**
-     * Measuring line next to the model (height in blocks, before and after the scale) and the X/Z width under the
-     * floor disc. Labels use the target values, the line follows the animated model.
+     * The block ruler along the left edge (T071): it starts at the floor, has ticks every half block and numbers at
+     * whole blocks, both thinned out smoothly (fading, never popping) when the view zooms out, and a marker at the
+     * model's height (the hitbox, as in the game) with its label, e.g. "0.9 blocks". The marker follows the animated
+     * model, the label shows the target value. One block is {@code block} virtual units, as for the model and grid.
      */
-    private void renderReadout(GuiGraphicsExtractor g, int x, int y, int width, int height, float cx, float feetY,
-                               float modelHeight, float footprint, float tx, float ty, float tz) {
+    private void renderRuler(GuiGraphicsExtractor g, int x, int y, int height, float cx, float feetY, float block,
+                             int accent, float ty) {
         int lh = UiText.lineHeight();
-        String heightLabel = change(HITBOX_HEIGHT, HITBOX_HEIGHT * ty) + " blocks";
-        int labelW = UiText.width(heightLabel);
-
-        // the label sits above the line's top end, below the reset button
-        int top = Math.round(Math.max(y + 4f + RESET_H + 4f + lh + 2f, feetY - modelHeight));
-        int bottom = Math.round(Math.min(y + height - 3f, feetY));
-        if (bottom - top >= 6) {
-            int lineX = Math.round(cx + footprint * 1.35f + 6f);
-            boolean right = lineX + 8 <= x + width - 4;
-            if (!right) {
-                lineX = Math.round(cx - footprint * 1.35f - 6f);
+        int lineX = x + rulerGutter() - 4;
+        int top = y + RULER_TOP;
+        int bottom = Math.round(Math.min(feetY, y + height - 3f));
+        if (bottom - top < 6 || block <= 0f) {
+            return;
+        }
+        g.fill(lineX, top, lineX + 1, bottom, LINE_COLOUR);
+        int maxValue = (int) Math.ceil((feetY - top) / (block * TICK_STEPS[0])) + 1;
+        for (int i = 1; i <= maxValue; i++) {
+            float value = i * TICK_STEPS[0];
+            int ty0 = Math.round(feetY - value * block);
+            if (ty0 < top || ty0 > bottom) {
+                continue;
             }
-            lineX = Mth.clamp(lineX, x + 4, x + width - 5);
-            g.fill(lineX, top, lineX + 1, bottom, LINE_COLOUR);
-            g.fill(lineX - 2, top, lineX + 3, top + 1, LINE_COLOUR);
-            g.fill(lineX - 2, bottom - 1, lineX + 3, bottom, LINE_COLOUR);
-            int labelX = Mth.clamp(right ? lineX - labelW + 3 : lineX - 2, x + 3, x + width - 3 - labelW);
-            UiText.draw(g, heightLabel, labelX, top - lh - 2, TEXT_COLOUR);
+            float tick = levelAlpha(value, TICK_STEPS, block, TICK_MIN_GAP, TICK_MIN_GAP);
+            if (tick > 0.02f) {
+                boolean whole = value == Math.rint(value);
+                g.fill(lineX - (whole ? 2 : 0), ty0, lineX + (whole ? 4 : 3), ty0 + 1,
+                        ARGB.color(Math.round(ARGB.alpha(LINE_COLOUR) * tick), LINE_COLOUR & 0xFFFFFF));
+            }
+            float label = levelAlpha(value, LABEL_STEPS, block, lh * 1.1f, lh * 0.9f);
+            int alpha = Math.round(ARGB.alpha(TEXT_FAINT) * label);
+            if (alpha >= 8 && ty0 - lh / 2 >= top - 1) {
+                UiText.drawRight(g, Integer.toString((int) value), lineX - 3, ty0 - lh / 2,
+                        ARGB.color(alpha, TEXT_FAINT & 0xFFFFFF));
+            }
         }
 
+        // the model's height: a marker across to the model and the value above it
+        int markerColour = ARGB.color(235, accent);
+        String heightLabel = number(HITBOX_HEIGHT * ty) + " blocks";
+        float modelTop = feetY - HITBOX_HEIGHT * shownY * block;
+        if (modelTop < top) {
+            // zoomed in past the head: the value at the top, on a dark pill since it lies over the model
+            String up = "↑ " + heightLabel;
+            RenderUtil.roundedRect(g, lineX + 2, top - 1, UiText.width(up) + 5, lh + 2, (lh + 2) / 2, 0xB0000000);
+            UiText.draw(g, up, lineX + 5, top, TEXT_COLOUR);
+            return;
+        }
+        int my = Math.round(Math.min(modelTop, bottom));
+        float head = (float) Math.hypot(0.25f * shownX, 0.25f * shownZ) * MODEL_SCALE * block;
+        int markerEnd = Math.max(lineX + 6, Math.round(cx - head - 2f));
+        g.fill(lineX - 2, my, lineX + 4, my + 1, markerColour);
+        for (int mx = lineX + 6; mx < markerEnd; mx += 4) { // dashed guide to the model
+            g.fill(mx, my, Math.min(mx + 2, markerEnd), my + 1, ARGB.color(150, accent));
+        }
+        // above the head (the model is 15/16 of 2 blocks tall, a little more than the hitbox), so it never covers it
+        float headTop = feetY - 2f * MODEL_SCALE * shownY * block;
+        int labelY = Math.max(top, Math.min(my, Math.round(headTop)) - lh - 1);
+        UiText.draw(g, heightLabel, lineX + 4, labelY, TEXT_COLOUR);
+    }
+
+    /**
+     * How visible the ruler mark at {@code value} is: the finest step of {@code steps} it lies on that is at least
+     * {@code minGap} apart (in virtual units), fading in over {@code fade}. Nested steps, so fewer marks stay a subset.
+     */
+    private static float levelAlpha(float value, float[] steps, float block, float minGap, float fade) {
+        float best = 0f;
+        for (float step : steps) {
+            float q = value / step;
+            if (Math.abs(q - Math.rint(q)) < 1e-3f) {
+                best = Math.max(best, Mth.clamp((step * block - minGap) / fade, 0f, 1f));
+            }
+        }
+        return best;
+    }
+
+    /** Width reserved for the ruler on each side of the model (virtual units), so the model never covers it. */
+    private static int rulerGutter() {
+        return UiText.width("88") + 10;
+    }
+
+    /**
+     * The X/Z width under the floor disc. Fades out while the (zoomed) model reaches down into its row, so it never
+     * covers the model.
+     */
+    private void renderWidthReadout(GuiGraphicsExtractor g, int x, int y, int width, int height, float cx,
+                                    float feetY, float modelHeight, float tx, float tz) {
+        int lh = UiText.lineHeight();
+        int rowY = y + height - lh - 3;
+        // the model covers feetY - modelHeight .. feetY; the row is rowY .. rowY + lh
+        float overlap = Math.min(feetY, rowY + lh + 2f) - Math.max(feetY - modelHeight, rowY - 2f);
+        float visible = Mth.clamp(1f - overlap / 4f, 0f, 1f);
+        int alpha = Math.round(ARGB.alpha(TEXT_FAINT) * visible);
+        if (alpha < 8) {
+            return;
+        }
         String widthLabel = "X " + change(HITBOX_WIDTH, HITBOX_WIDTH * tx) + "   Z " + change(HITBOX_WIDTH, HITBOX_WIDTH * tz);
-        UiText.drawCentered(g, UiText.ellipsize(widthLabel, width - 6), Math.round(cx), y + height - lh - 3, TEXT_FAINT);
+        UiText.drawCentered(g, UiText.ellipsize(widthLabel, width - 6), Math.round(cx), rowY,
+                ARGB.color(alpha, TEXT_FAINT & 0xFFFFFF));
     }
 
     private void renderReset(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean insidePreview) {

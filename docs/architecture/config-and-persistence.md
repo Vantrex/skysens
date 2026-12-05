@@ -103,14 +103,19 @@ preview doesn't fit the viewport's height. If two preview sections are open, the
   - **Player Scale** (`ScalePreview`, `ScalePreviewRenderer`, `StudioScenery`; studio look T068): the own model with
     its final per-axis scale (only while player scaling is on, as in the game) in a dark "studio": a rounded card with
     a vignette, a light drifting slowly across it and faint dust rising through it, on a glowing floor disc in the
-    theme's accent colour with a soft shadow under the feet. The model is fitted with T066's
-    `InventoryPreviewScale.fit` into the space between a top margin and the floor. The disc carries a grid of
-    one-block cells at the model's pixels per block, so it is the size reference (a 3x player stands on small cells).
+    theme's accent colour with a soft shadow under the feet. The model is drawn true to a block ruler (T071): the view
+    is sized for a default player (the scale-1 fit into the space between a top margin and the floor, minus a gutter
+    for the ruler on each side), so smaller scales show a smaller model; only when the model would leave the box
+    (T066's `InventoryPreviewScale.fit`) does the view zoom out. The zoom is computed from the animated scale, so it
+    follows the model smoothly. Ruler, model and the disc's grid of one-block cells share the same pixels per block.
     The model is drawn at the player renderer's 15/16 size with the game's idle arm sway; scale changes ease in
     (exponential smoothing), the disc pulses when a value changes, and after a few seconds without input the model
-    turns slowly. A measuring line next to the model shows the height in blocks (hitbox, e.g. "1.8 → 5.4 blocks") and
-    a line under the disc the X/Z width. Drag to rotate, scroll to zoom (about the model's middle, up to 4x; may crop),
-    double-click or the Reset pill to restore the fitted view. All of it is view state of the preview instance.
+    turns slowly. The ruler on the left has ticks every half block and numbers at whole blocks; when zoomed out they
+    thin out to every 1/2/4/8 blocks, fading instead of popping. An accent marker on the ruler shows the model's
+    height (hitbox, so the head reaches slightly above it, as in the game) with its value, e.g. "0.9 blocks", and a
+    dashed guide to the model, so even a tiny model is easy to find. A line under the disc shows the X/Z width; it
+    fades out while a zoomed-in model reaches into it. Drag to rotate, scroll to zoom (about the model's middle, up to
+    4x; may crop), double-click or the Reset pill to restore the adaptive view. All of it is view state of the preview instance.
     Motion is computed from the clock while the preview is drawn (frame-rate independent; a long gap between frames
     snaps instead of animating), so nothing runs while it is hidden. The backdrop is drawn from two small generated
     textures (a radial glow and the disc) plus the card baked at the box's pixel size, rebuilt only on resize or theme
