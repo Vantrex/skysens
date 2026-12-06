@@ -18,7 +18,7 @@ de.vantrex.skysens.backend
 │   ├── ratelimit/              RateLimiter, ClientAddresses (IPv6 per /64)
 │   ├── validation/             Params: request values parsed into 400 invalid_request
 │   └── web/                    ApiExceptionHandler
-└── <feature>/                  auth, player, event, query, coop, premium, progress, status
+└── <feature>/                  auth, player, event, query, coop, premium, progress, prices, status
     ├── domain/                 plain Java: the feature's types and rules
     ├── application/
     │   ├── port/in/            use cases: what other code may ask of the feature
@@ -38,6 +38,7 @@ de.vantrex.skysens.backend
 | `coop` | `coop_share` grants, Mojang name lookup, `GET /coop/{profileId}`, `PUT /coop/{profileId}/share` |
 | `premium` | `premium_player` (read only), `shared_player_scale`, `GET /me`, `PUT/DELETE /me/player-scale`, `GET /public/player-scales` |
 | `progress` | `skyblock_progress`, `skyblock_profile_cache`, `hypixel_resource_cache`, `GET /me/skyblock/progress`: collections and crafted minions from the Hypixel API (backend key, request budget, queue, worker), see [bi.md](bi.md#collections-and-minions) |
+| `prices` | `price_feed`, `GET /prices/market`, `GET /prices/catalog`: SkyHelper's market prices (every 5 minutes) and Hypixel's keyless items resource (hourly, reduced to the networth catalog), downloaded by a scheduler and served to logged-in players, see [networth.md](networth.md#price-feed-backend) |
 | `status` | `GET /api/status` (including `hypixelApi` from progress's `HypixelStatusQuery`) |
 
 The REST API types (request and response DTOs, error codes, paths, validators) live in the `shared` module
@@ -68,7 +69,7 @@ Where new code goes: a new endpoint is a controller method in `adapter/in/web` c
 ## Persistence
 
 PostgreSQL in every profile (production, local development, tests). **Flyway owns the schema**
-(`backend/src/main/resources/db/migration/`, `V1`..`V5`; never edit an applied migration, add a new one).
+(`backend/src/main/resources/db/migration/`, `V1`..`V6`; never edit an applied migration, add a new one).
 Hibernate only checks at startup that the entities match it (`spring.jpa.hibernate.ddl-auto: validate`), and
 `spring.jpa.open-in-view` is off.
 
@@ -83,7 +84,7 @@ express the statement:
 | Where | Why native |
 |---|---|
 | `EventPersistenceAdapter.insertIfAbsent` | `INSERT ... ON CONFLICT (player_uuid, event_id) DO NOTHING`: the idempotent ingest, its update count is the duplicate count ([bi.md](bi.md#idempotent-ingest)). JPA has no insert-if-absent; `persist` of an existing key fails and aborts the transaction on PostgreSQL |
-| `PlayerPersistenceAdapter.upsert`, `ProfilePersistenceAdapter.touch`, `PlayerScalePersistenceAdapter.put`, `ProgressPersistenceAdapter.save`, `CatalogPersistenceAdapter.save` | Atomic `INSERT ... ON CONFLICT DO UPDATE`, safe against concurrent requests. A JPA `save` with an assigned id reads then writes (a race) and would overwrite `first_seen`; `touch` widens first/last seen and keeps the newer profile name in one statement |
+| `PlayerPersistenceAdapter.upsert`, `ProfilePersistenceAdapter.touch`, `PlayerScalePersistenceAdapter.put`, `ProgressPersistenceAdapter.save`, `CatalogPersistenceAdapter.save`, `PriceFeedPersistenceAdapter.save` | Atomic `INSERT ... ON CONFLICT DO UPDATE`, safe against concurrent requests. A JPA `save` with an assigned id reads then writes (a race) and would overwrite `first_seen`; `touch` widens first/last seen and keeps the newer profile name in one statement |
 | `StatsPersistenceAdapter.seriesSlices`, `newestReadings`, `latest` | Time buckets (`EXTRACT(EPOCH ...)` into 15-minute slices) and window functions (`ROW_NUMBER() OVER ...`) |
 | `CoveragePersistenceAdapter` | Sessions with `HAVING` over aggregates joined back to their events |
 | `ProgressPersistenceAdapter.delete` | `data -> 'profile' -> 'members' @> '[{"uuid": ...}]'`: JSONB containment finds the cached profiles that list the player as a member |
@@ -140,3 +141,7 @@ set, as on GitHub Actions) they are never skipped: there a missing Docker fails 
   `src/test/resources/hypixel/`, see their README: the profiles fixture is constructed, not captured).
 - `SkyblockProgressApiTest` replaces the Hypixel port with a mock (`@MockitoBean HypixelApi`): no test ever calls
   Hypixel, and `application-test.yml` sets an empty key.
+- The price feed never downloads in tests (`skysens.prices.enabled: false` in `application-test.yml`).
+  `PriceFeedServiceTest` checks the refresh rules with fakes, `PriceFeedHttpClientsTest` both downloads against a fake
+  HTTP server (fixture `src/test/resources/prices/items.json`, see its README), and `PriceFeedApiTest` mocks the two
+  sources (`@MockitoBean SkyHelperPrices`, `HypixelItemsResource`).

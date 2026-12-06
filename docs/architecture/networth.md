@@ -84,6 +84,33 @@ reading of any resolved owner).
 The price feeds are authenticated and not under `/public`: SkyHelper's list has no license file, so it is served only
 to our own logged-in players.
 
+## Price feed (backend)
+
+Backend feature `prices` (hexagon, [backend.md](backend.md)), table `price_feed` (Flyway V6): one row per feed with
+the last good download, gzipped, its `ETag` and `fetched_at`.
+
+| Feed | Source | Interval | Accepted when |
+|---|---|---|---|
+| `market` | SkyHelper's `pricesV2.json` (GitHub `SkyHelperBot/Prices`) | 5 min (`skysens.prices.market-interval`) | a flat JSON object `id -> number`, at least 5,000 entries, every price finite and not negative |
+| `catalog` | Hypixel's `/v2/resources/skyblock/items`, **no key** | 1 h (`skysens.prices.catalog-interval`) | `success: true`, at least 2,000 items |
+
+- **A broken download never replaces a good copy.** A failed or refused download keeps the served copy and is
+  retried after a minute; the first failure is logged as a warning, recovery as info.
+- **Restarts**: the stored copies are served at once, and a feed is downloaded only when it is older than its
+  interval (checked every 30 s).
+- **Market body**: re-written from the parsed map (sorted keys, whole numbers without a fraction), so nothing but
+  `id -> price` is ever served. **Catalog body**: `NetworthCatalogResponse` with Hypixel's fields 1:1 per item id
+  (see the REST table: `NetworthCatalogItem`, `NetworthGemstoneSlot`, `NetworthPrestige`, `NetworthItemCost`); a
+  gemstone slot without `costs` is free, `soulboundType` is Hypixel's `SOLO`/`COOP`. Absent values are left out.
+- **ETag**: the first 128 bits of the SHA-256 of the content (for the catalog: of the items alone). A download with
+  unchanged content keeps the body and the ETag and only moves `fetched_at` (the `X-SkySens-Fetched-At` header), so
+  the mod's `If-None-Match` keeps getting 304. The catalog body's `fetchedAt` is the first download of that content.
+- **Serving**: gzip as stored (`Content-Encoding: gzip`) when the request accepts it, plain otherwise;
+  `Cache-Control: private, no-cache`, `Vary: Accept-Encoding`; 503 `unavailable` (`Retry-After: 60`) until the first
+  good download. Login required.
+- T063's `progress` feature downloads the same items resource for minions; the two stay separate for now (two keyless
+  calls an hour).
+
 ## Prices (mod)
 
 In order: bazaar items by the price mode (as T072: buy order = highest buy order, insta buy = lowest sell offer);

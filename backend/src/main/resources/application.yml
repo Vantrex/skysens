@@ -56,3 +56,8 @@ skysens:
     budget-share: 0.8
     # A player's data is fetched again only when it is older than this (Hypixel asks for long caching).
     min-refresh: 60m
+  prices:
+    # Price feed for networth (docs/architecture/networth.md#price-feed-backend): SkyHelper's market prices and
+    # Hypixel's public items resource (no key), downloaded on these intervals and served to logged-in players.
+    market-interval: 5m
+    catalog-interval: 1h
