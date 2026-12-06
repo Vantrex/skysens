@@ -76,7 +76,7 @@ co-op grants: members who share see each other's totals and item lists).
 | GET | `/networth/series` | `profile`, `member`, `from`, `to`, `bucket`, `tz` | `NetworthSeriesResponse`: per bucket and category the 8 numbers at the end of the bucket (carried forward) |
 | GET | `/networth/items` | `profile`, `member`, `mode` (`BO`/`IB`), `nonCosmetic`, `noSoulbound`, `container`, `limit` (at most 500), `offset` | `NetworthItemsResponse`: current item set sorted by the selected value, plus the unpriced items |
 | GET | `/prices/market` | - | Flat JSON `id -> price` (SkyHelper's `pricesV2.json`), gzip, `ETag` / `If-None-Match` (304), `X-SkySens-Fetched-At` |
-| GET | `/prices/catalog` | - | `NetworthCatalogResponse`: per item category, NPC sell price, soulbound, gemstone slots, upgrade costs, prestige; same caching |
+| GET | `/prices/catalog` | - | `NetworthCatalogResponse`: per item category, NPC sell price, soulbound, gemstone slots, upgrade costs, prestige; since T077 also name, tier and the cost objects as Hypixel has them (`gemstoneSlotCosts`, `upgradeCostDetails`, `prestigeCosts`, records `NetworthGemstoneSlot`, `NetworthItemCost`); same caching |
 
 **Co-op total:** the sum over the resolved owners, except `BANK_COOP`, which is one balance per profile (the newest
 reading of any resolved owner).
@@ -89,6 +89,53 @@ to our own logged-in players.
 In order: bazaar items by the price mode (as T072: buy order = highest buy order, insta buy = lowest sell offer);
 everything else SkyHelper's price from the backend feed (or the cached copy); then our existing lowest BIN; then the
 NPC sell price from the catalog; else 0 and `unpriced`. The mode only matters for bazaar items.
+
+The first three are one `PriceBook` (`NetworthPriceBook`, one per mode; the mod supplies the three sources). The NPC
+sell price is **not** in that book: SkyHelper's rules use "has a price" as a signal (prestige expansion, fragged
+starred items, skins, Midas weapons), so the engine uses the catalog's NPC sell price only for an item's base when
+nothing else priced it (`npcPriced`), and marks the item `unpriced` when that is missing too.
+
+## Valuation engine (`shared/.../networth`, T077)
+
+A Java port of [SkyHelper-Networth](https://github.com/Altpapier/SkyHelper-Networth) (MIT, ported at commit
+`2d01661`), pure Java, no Minecraft types. One Java class per SkyHelper module with the same name, so upstream changes
+can be followed file by file; each ported file has a header naming its source. License notice:
+`shared/src/main/resources/META-INF/licenses/SkyHelper-Networth-LICENSE` (shaded into the mod jar) and
+`licenses/THIRD_PARTY_LICENSES.md`.
+
+| Package | Content |
+|---|---|
+| `model` | `NwItem` (input), `NetworthInput`, `ItemValue`, `Calculation`, `CategoryValue`, `NetworthResult` |
+| `price` | `PriceBook`, `BazaarPrices`, `NetworthPriceBook` (bazaar by mode, market, lowest BIN), `PriceSource` |
+| `catalog` | `ItemCatalog`, `CatalogItem`, `ItemCost`, `GemstoneSlot`: what the rules need of Hypixel's items resource; `CatalogItems.fromFeed` builds it from the backend's catalog feed |
+| `calculator` | `ProfileNetworthCalculator` (entry point), `ItemNetworthCalculator` (picks the calculator), `SkyBlockItem`/`SkyBlockItemNetworthCalculator`, `Pet`/`PetNetworthCalculator`, `BasicItemNetworthCalculator`, `EssenceStarCosts`, `Handlers` (order) |
+| `calculator/handlers` | The 36 item handlers and 4 pet handlers, in SkyHelper's order |
+| `constants` | `ApplicationWorth`, `MiscConstants`, `PetConstants`, `Prestiges`, `Reforges` |
+| `util` | `Js` (JavaScript value semantics the rules rely on), `Json` (for `petInfo`) |
+
+Use: `new ProfileNetworthCalculator(catalog).calculate(input, priceBook, nonCosmetic)`, four times per reading. Stateless
+and thread-safe; a broken item becomes an unpriced item, never an exception.
+
+**Input (`NwItem`).** Hypixel id, count, display name and lore (formatting codes allowed), the `ExtraAttributes`
+tree as plain Java values (`LinkedHashMap` in NBT order, `Long`/`Double`/`String`/`Boolean`/`List`/`Map`), and an
+opaque `identity` that comes back on the result. The calculator is picked by shape: `petInfo` (map or the JSON string
+from the NBT) is a pet; no attributes is a basic id x count item (sacks, essence); anything else a SkyBlock item. The
+mod must decode `new_year_cake_bag_data` into `new_year_cake_bag_years` itself (no NBT reader in shared).
+
+**Differences to SkyHelper, on purpose:** items are not stacked (the recorder diffs per item identity); unpriced items
+stay in the list with value 0 and `unpriced`; the NPC fallback above; no Hypixel profile API parsing. SkyHelper has no
+uuid duplicate pass: removing an item seen in two containers is the snapshot store's job (N2). Kept: per-category
+totals and soulbound parts (`soulboundValue` = the whole price of a soulbound item, else the soulbound portion such as
+a museum-donated rod part), purse and banks as coins, and the profile-wide dedupe of `SAFARI_BELT` modifiers. Kept
+as SkyHelper does it: in the all run an item priced by its skin (`<ID>_SKINNED_<SKIN>`) gets `cosmetic = true`; the
+non-cosmetic run is a second run that drops cosmetic items, dyes, runes and skins, but keeps skinned pets at their
+unskinned price.
+
+**Tests** (`shared/src/test/.../networth`): SkyHelper's own handler test tables for all 40 handlers, replayed against
+the port (`skyhelper-handler-cases.json`); their constants (`skyhelper-constants.json`); a hand-made profile valued by
+their `ProfileNetworthCalculator` once, compared in both runs (`skyhelper-profile.json`); plus the SkySens additions.
+After porting a newer upstream commit, regenerate the three fixtures with `scripts/skyhelper-networth/` (Node.js and a
+clone of their repository, nothing is fetched) and update the commit in the file headers.
 
 ## Hypixel rules
 
