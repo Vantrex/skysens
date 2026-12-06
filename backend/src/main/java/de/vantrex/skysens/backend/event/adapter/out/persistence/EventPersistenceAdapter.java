@@ -3,14 +3,17 @@ package de.vantrex.skysens.backend.event.adapter.out.persistence;
 import de.vantrex.skysens.backend.event.application.port.out.EventRepository;
 import de.vantrex.skysens.backend.event.domain.EventRecord;
 import de.vantrex.skysens.backend.event.domain.ProfileFilter;
+import de.vantrex.skysens.shared.bi.event.EventValidator;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
@@ -117,6 +120,26 @@ class EventPersistenceAdapter implements EventRepository {
                     doomed.subList(i, Math.min(i + DELETE_CHUNK, doomed.size())));
         }
         return deleted;
+    }
+
+    /**
+     * Native: JPQL has no {@code LIMIT} in a {@code DELETE}. The types are written as SQL literals (they are valid type
+     * names, {@code [a-z0-9_.]}, checked here), so PostgreSQL can match the partial index
+     * {@code event_networth_items_time} (V7) also for a generic plan.
+     */
+    @Override
+    public int deleteOlderThan(Collection<String> types, Instant cutoff, int limit) {
+        String typeList = types.stream().map(t -> {
+            if (!EventValidator.isValidType(t)) {
+                throw new IllegalArgumentException("not a valid event type: " + t);
+            }
+            return "'" + t + "'";
+        }).collect(Collectors.joining(", "));
+        return jdbc.sql("DELETE FROM event WHERE (player_uuid, event_id) IN (SELECT player_uuid, event_id FROM event "
+                        + "WHERE type IN (" + typeList + ") AND occurred_at < :cutoff LIMIT :limit)")
+                .param("cutoff", utc(cutoff))
+                .param("limit", limit)
+                .update();
     }
 
     private static OffsetDateTime utc(Instant instant) {

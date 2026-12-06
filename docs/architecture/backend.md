@@ -18,7 +18,7 @@ de.vantrex.skysens.backend
 │   ├── ratelimit/              RateLimiter, ClientAddresses (IPv6 per /64)
 │   ├── validation/             Params: request values parsed into 400 invalid_request
 │   └── web/                    ApiExceptionHandler
-└── <feature>/                  auth, player, event, query, coop, premium, progress, status
+└── <feature>/                  auth, player, event, query, coop, premium, progress, networth, status
     ├── domain/                 plain Java: the feature's types and rules
     ├── application/
     │   ├── port/in/            use cases: what other code may ask of the feature
@@ -33,11 +33,12 @@ de.vantrex.skysens.backend
 |---|---|
 | `auth` | Mojang login handshake (challenge, verify), dev login, JWT issue/verify, the bearer token filter |
 | `player` | `player` and `profile` tables, `GET /profiles`, `DELETE /me/data` (deletes across features through their use cases) |
-| `event` | `POST /events` (validation, clock skew, idempotent insert), deleting events |
-| `query` | `GET /stats/*`, `GET /events`: scopes, member resolution (`ResolveScopeUseCase`, the only access decision of the read endpoints: its 403 comes before other parameters' 400 as it always did), aggregates, coverage, paging |
+| `event` | `POST /events` (validation, clock skew, idempotent insert; hands inserted `networth.*` events to networth's projection), deleting events, pruning by age (`PruneEventsUseCase`, networth's item events only) |
+| `query` | `GET /stats/*`, `GET /events`, `SnapshotReadingsQuery` (newest SNAPSHOT readings of a scope, for networth): scopes, member resolution (`ResolveScopeUseCase`, the only access decision of the read endpoints: its 403 comes before other parameters' 400 as it always did), aggregates, coverage, paging |
 | `coop` | `coop_share` grants, Mojang name lookup, `GET /coop/{profileId}`, `PUT /coop/{profileId}/share` |
 | `premium` | `premium_player` (read only), `shared_player_scale`, `GET /me`, `PUT/DELETE /me/player-scale`, `GET /public/player-scales` |
 | `progress` | `skyblock_progress`, `skyblock_profile_cache`, `hypixel_resource_cache`, `GET /me/skyblock/progress`: collections and crafted minions from the Hypixel API (backend key, request budget, queue, worker), see [bi.md](bi.md#collections-and-minions) |
+| `networth` | `networth_item`, `networth_sync`: the item set projected on ingest, `GET /networth/latest`, `/series`, `/items`, the daily 90-day prune of item events, see [networth.md](networth.md#backend-t079) |
 | `status` | `GET /api/status` (including `hypixelApi` from progress's `HypixelStatusQuery`) |
 
 The REST API types (request and response DTOs, error codes, paths, validators) live in the `shared` module
@@ -68,7 +69,7 @@ Where new code goes: a new endpoint is a controller method in `adapter/in/web` c
 ## Persistence
 
 PostgreSQL in every profile (production, local development, tests). **Flyway owns the schema**
-(`backend/src/main/resources/db/migration/`, `V1`..`V5`; never edit an applied migration, add a new one).
+(`backend/src/main/resources/db/migration/`, `V1`..`V7`; never edit an applied migration, add a new one).
 Hibernate only checks at startup that the entities match it (`spring.jpa.hibernate.ddl-auto: validate`), and
 `spring.jpa.open-in-view` is off.
 
@@ -87,6 +88,9 @@ express the statement:
 | `StatsPersistenceAdapter.seriesSlices`, `newestReadings`, `latest` | Time buckets (`EXTRACT(EPOCH ...)` into 15-minute slices) and window functions (`ROW_NUMBER() OVER ...`) |
 | `CoveragePersistenceAdapter` | Sessions with `HAVING` over aggregates joined back to their events |
 | `ProgressPersistenceAdapter.delete` | `data -> 'profile' -> 'members' @> '[{"uuid": ...}]'`: JSONB containment finds the cached profiles that list the player as a member |
+| `SnapshotReadingPersistenceAdapter.newest`, `.newestPerSlice` | Window functions (`ROW_NUMBER() OVER ...`): the newest SNAPSHOT per member, type and key (and 15-minute slice), for networth |
+| `EventPersistenceAdapter.deleteOlderThan` | `DELETE ... WHERE (player_uuid, event_id) IN (SELECT ... LIMIT :n)`: JPQL has no limit in a delete; chunks keep the daily prune from holding one long lock |
+| `NetworthItemPersistenceAdapter.upsert`, `.remove`, `.retainReading`, `NetworthSyncPersistenceAdapter.find`, `.save` | The projection on ingest: atomic upserts, and all of it native because it runs under a JDBC savepoint, where managed JPA entities would neither see the native writes nor be rolled back with the savepoint |
 | `JdbcDatabaseProbe` | `SELECT 1` for `/api/status` |
 
 Everything else is JPQL: lookups, the profile list, co-op grants, premium checks, deletes (bulk `DELETE` queries),
@@ -96,6 +100,11 @@ read-only entity `EventView` (`@Immutable`); the event feature, which owns the t
 `ScopeSql` is the one place that turns an `EventScope` (owners, profile, time range, types, attribute) into a
 condition, as native SQL or as JPQL on `EventView`. The owner filter `player_uuid IN (:owners)` is the only access
 control of the read endpoints, so no query may build its own.
+
+Savepoints: the networth projection runs inside the ingest's transaction, and on PostgreSQL one failing statement
+aborts the whole transaction. Its work runs under a JDBC savepoint (`networth`'s `Savepoints` port, `JdbcSavepoints`)
+on the transaction's connection; Spring's `PROPAGATION_NESTED` can't be used, because the `JpaTransactionManager` only
+nests through the JPA dialect and Hibernate's has no savepoints.
 
 Transactions: use cases that write more than one table are `@Transactional` (`IngestService`, `PlayerDataService`,
 the share in `CoopService` via `TransactionTemplate`); the read services are `@Transactional(readOnly = true)`. The
@@ -131,7 +140,11 @@ set, as on GitHub Actions) they are never skipped: there a missing Docker fails 
 
 - API tests (`*ApiTest`, `AuthFlowTest`, `DevLoginTest`) go through MockMvc and the real database; Mojang's session
   server is a `@MockitoBean`.
-- Persistence adapter tests (`PlayerPersistenceAdapterTest`, `EventPersistenceAdapterTest`) check the native SQL.
+- Persistence adapter tests (`PlayerPersistenceAdapterTest`, `EventPersistenceAdapterTest`) check the native SQL;
+  `JdbcSavepointsTest` checks that a failed statement under a savepoint leaves the JPA transaction usable.
+- `NetworthApiTest` covers the networth projection (full list, changes, duplicates, gaps, malformed events), the three
+  endpoints with co-op access, deletion and the 90-day prune; the rules themselves are unit tested without a database
+  (`NetworthProjectionServiceTest` with in-memory stores, `NetworthLedgerTest`, `SyncStateTest`, `ItemChangeTest`).
 - `SkysensBackendApplicationTests` starts the context, so Flyway runs every migration and Hibernate validates the
   entities against them.
 - `ArchitectureTest` checks the dependency rules above; plain unit tests cover the domain (`CoverageCalculatorTest`,
