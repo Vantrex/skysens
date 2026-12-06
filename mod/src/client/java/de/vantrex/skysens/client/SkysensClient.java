@@ -175,6 +175,7 @@ public class SkysensClient implements ClientModInitializer {
                     .then(MacroCommands.node())
                     .then(de.vantrex.skysens.client.features.bi.BiCommands.node())
                     .then(de.vantrex.skysens.client.features.diana.DianaCommands.node())
+                    .then(de.vantrex.skysens.client.features.networth.NetworthCommands.node())
                     .then(ClientCommands.literal("hud")
                             .executes(context -> {
                                 HudEditorScreen.open();
