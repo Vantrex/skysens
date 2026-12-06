@@ -33,11 +33,10 @@ public final class CatalogItems {
                 item.tier(),
                 item.npcSellPrice(),
                 Boolean.TRUE.equals(item.soulbound()),
-                item.gemstoneSlotCosts() == null ? null : item.gemstoneSlotCosts().stream().map(CatalogItems::slot).toList(),
-                item.upgradeCostDetails() == null ? null
-                        : item.upgradeCostDetails().stream().map(CatalogItems::costs).toList(),
-                item.prestige(),
-                costs(item.prestigeCosts()));
+                item.gemstoneSlots() == null ? null : item.gemstoneSlots().stream().map(CatalogItems::slot).toList(),
+                item.upgradeCosts() == null ? null : item.upgradeCosts().stream().map(CatalogItems::costs).toList(),
+                item.prestige() == null ? null : item.prestige().itemId(),
+                item.prestige() == null ? null : costs(item.prestige().costs()));
     }
 
     private static GemstoneSlot slot(NetworthGemstoneSlot slot) {

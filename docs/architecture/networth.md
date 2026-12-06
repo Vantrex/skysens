@@ -76,7 +76,7 @@ co-op grants: members who share see each other's totals and item lists).
 | GET | `/networth/series` | `profile`, `member`, `from`, `to`, `bucket`, `tz` | `NetworthSeriesResponse`: per bucket and category the 8 numbers at the end of the bucket (carried forward) |
 | GET | `/networth/items` | `profile`, `member`, `mode` (`BO`/`IB`), `nonCosmetic`, `noSoulbound`, `container`, `limit` (at most 500), `offset` | `NetworthItemsResponse`: current item set sorted by the selected value, plus the unpriced items |
 | GET | `/prices/market` | - | Flat JSON `id -> price` (SkyHelper's `pricesV2.json`), gzip, `ETag` / `If-None-Match` (304), `X-SkySens-Fetched-At` |
-| GET | `/prices/catalog` | - | `NetworthCatalogResponse`: per item category, NPC sell price, soulbound, gemstone slots, upgrade costs, prestige; since T077 also name, tier and the cost objects as Hypixel has them (`gemstoneSlotCosts`, `upgradeCostDetails`, `prestigeCosts`, records `NetworthGemstoneSlot`, `NetworthItemCost`); same caching |
+| GET | `/prices/catalog` | - | `NetworthCatalogResponse`: per item (`NetworthCatalogItem`, Hypixel's items resource 1:1) category, NPC sell price, soulbound (+ `SOLO`/`COOP`), name, tier, gemstone slots with unlock costs (`NetworthGemstoneSlot`), upgrade costs per star, prestige (`NetworthPrestige`: item id + costs); every cost is a `NetworthItemCost` (`ESSENCE`/`ITEM`/`COINS`); absent values `null`; same caching |
 
 **Co-op total:** the sum over the resolved owners, except `BANK_COOP`, which is one balance per profile (the newest
 reading of any resolved owner).

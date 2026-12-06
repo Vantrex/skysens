@@ -3,6 +3,7 @@ package de.vantrex.skysens.shared.networth;
 import de.vantrex.skysens.shared.bi.api.NetworthCatalogItem;
 import de.vantrex.skysens.shared.bi.api.NetworthGemstoneSlot;
 import de.vantrex.skysens.shared.bi.api.NetworthItemCost;
+import de.vantrex.skysens.shared.bi.api.NetworthPrestige;
 import de.vantrex.skysens.shared.networth.catalog.CatalogItem;
 import de.vantrex.skysens.shared.networth.catalog.CatalogItems;
 import de.vantrex.skysens.shared.networth.catalog.ItemCatalog;
@@ -20,12 +21,11 @@ class CatalogItemsTest {
 
     @Test
     void convertsTheFeedItem() {
-        NetworthCatalogItem dto = new NetworthCatalogItem("SWORD", 100.0, null, List.of("COMBAT"), null,
-                "NEXT_SWORD", "Sword", "LEGENDARY",
+        NetworthCatalogItem dto = new NetworthCatalogItem("SWORD", 100.0, null, null, "Sword", "LEGENDARY",
                 List.of(new NetworthGemstoneSlot("COMBAT", List.of(new NetworthItemCost("COINS", null, null, null, 250000.0))),
                         new NetworthGemstoneSlot("JADE", null)),
                 List.of(List.of(new NetworthItemCost("ESSENCE", "WITHER", null, 150, null))),
-                List.of(new NetworthItemCost("ITEM", null, "KUUDRA_TEETH", 80, null)));
+                new NetworthPrestige("NEXT_SWORD", List.of(new NetworthItemCost("ITEM", null, "KUUDRA_TEETH", 80, null))));
 
         ItemCatalog catalog = CatalogItems.fromFeed(Map.of("SWORD", dto));
         CatalogItem item = catalog.find("SWORD").orElseThrow();
@@ -44,11 +44,14 @@ class CatalogItemsTest {
     }
 
     @Test
-    void oldFeedItemsWithoutTheStructuredFields() {
-        CatalogItem item = CatalogItems.fromDto("X", new NetworthCatalogItem("COSMETIC", null, true, null, null, null));
+    void absentFieldsStayNull() {
+        CatalogItem item = CatalogItems.fromDto("X",
+                new NetworthCatalogItem("COSMETIC", null, true, "SOLO", null, null, null, null, null));
         assertEquals("COSMETIC", item.category());
         assertTrue(item.soulbound());
         assertNull(item.upgradeCosts());
         assertNull(item.gemstoneSlots());
+        assertNull(item.prestigeItem());
+        assertNull(item.prestigeCosts());
     }
 }
