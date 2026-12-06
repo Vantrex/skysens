@@ -1,0 +1,440 @@
+{
+ "success": true,
+ "lastUpdated": 1796233080325,
+ "items": [
+  {
+   "material": "SKULL_ITEM",
+   "durability": 3,
+   "name": "Helmet of Divan",
+   "category": "HELMET",
+   "tier": "LEGENDARY",
+   "stats": {
+    "DEFENSE": 130,
+    "HEALTH": 100,
+    "MINING_FORTUNE": 30,
+    "MINING_SPEED": 80,
+    "HEAT_RESISTANCE": 10
+   },
+   "requirements": [
+    {
+     "type": "HEART_OF_THE_MOUNTAIN",
+     "tier": 6
+    }
+   ],
+   "gemstone_slots": [
+    {
+     "slot_type": "AMBER",
+     "costs": [
+      {
+       "type": "ITEM",
+       "item_id": "GEMSTONE_CHAMBER",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "slot_type": "JADE",
+     "costs": [
+      {
+       "type": "ITEM",
+       "item_id": "GEMSTONE_CHAMBER",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "slot_type": "AMBER",
+     "costs": [
+      {
+       "type": "ITEM",
+       "item_id": "GEMSTONE_CHAMBER",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "slot_type": "JADE",
+     "costs": [
+      {
+       "type": "ITEM",
+       "item_id": "GEMSTONE_CHAMBER",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "slot_type": "TOPAZ",
+     "costs": [
+      {
+       "type": "ITEM",
+       "item_id": "GEMSTONE_CHAMBER",
+       "amount": 1
+      }
+     ]
+    }
+   ],
+   "museum_data": {
+    "category": "MINING",
+    "parent": {},
+    "armor_set_donation_xp": {
+     "DIVAN": 20
+    },
+    "game_stage": "PROFESSIONAL"
+   },
+   "id": "DIVAN_HELMET"
+  },
+  {
+   "material": "SKULL_ITEM",
+   "durability": 3,
+   "name": "Terror Helmet",
+   "category": "HELMET",
+   "tier": "LEGENDARY",
+   "stats": {
+    "WALK_SPEED": 12,
+    "DEFENSE": 50,
+    "HEALTH": 160,
+    "CRITICAL_DAMAGE": 50,
+    "INTELLIGENCE": 15
+   },
+   "requirements": [
+    {
+     "type": "SKILL",
+     "skill": "COMBAT",
+     "level": 22
+    },
+    {
+     "type": "KUUDRA_COMPLETION",
+     "kuudra_tier": "NONE"
+    }
+   ],
+   "upgrade_costs": [
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "CRIMSON",
+      "amount": 30
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "CRIMSON",
+      "amount": 35
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "CRIMSON",
+      "amount": 40
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "CRIMSON",
+      "amount": 45
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "CRIMSON",
+      "amount": 50
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "CRIMSON",
+      "amount": 55
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "CRIMSON",
+      "amount": 60
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "CRIMSON",
+      "amount": 70
+     },
+     {
+      "type": "ITEM",
+      "item_id": "HEAVY_PEARL",
+      "amount": 2
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "CRIMSON",
+      "amount": 80
+     },
+     {
+      "type": "ITEM",
+      "item_id": "HEAVY_PEARL",
+      "amount": 3
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "CRIMSON",
+      "amount": 90
+     },
+     {
+      "type": "ITEM",
+      "item_id": "HEAVY_PEARL",
+      "amount": 4
+     }
+    ]
+   ],
+   "prestige": {
+    "item_id": "HOT_TERROR_HELMET",
+    "costs": [
+     {
+      "type": "ESSENCE",
+      "essence_type": "CRIMSON",
+      "amount": 150
+     },
+     {
+      "type": "ITEM",
+      "item_id": "KUUDRA_TEETH",
+      "amount": 10
+     }
+    ]
+   },
+   "gemstone_slots": [
+    {
+     "slot_type": "COMBAT",
+     "costs": [
+      {
+       "type": "COINS",
+       "coins": 250000
+      },
+      {
+       "type": "ITEM",
+       "item_id": "FLAWLESS_JASPER_GEM",
+       "amount": 1
+      },
+      {
+       "type": "ITEM",
+       "item_id": "FLAWLESS_SAPPHIRE_GEM",
+       "amount": 1
+      },
+      {
+       "type": "ITEM",
+       "item_id": "FLAWLESS_RUBY_GEM",
+       "amount": 1
+      },
+      {
+       "type": "ITEM",
+       "item_id": "FLAWLESS_AMETHYST_GEM",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "slot_type": "COMBAT",
+     "costs": [
+      {
+       "type": "COINS",
+       "coins": 250000
+      },
+      {
+       "type": "ITEM",
+       "item_id": "FLAWLESS_JASPER_GEM",
+       "amount": 1
+      },
+      {
+       "type": "ITEM",
+       "item_id": "FLAWLESS_SAPPHIRE_GEM",
+       "amount": 1
+      },
+      {
+       "type": "ITEM",
+       "item_id": "FLAWLESS_RUBY_GEM",
+       "amount": 1
+      },
+      {
+       "type": "ITEM",
+       "item_id": "FLAWLESS_AMETHYST_GEM",
+       "amount": 1
+      }
+     ]
+    }
+   ],
+   "museum_data": {
+    "category": "COMBAT",
+    "parent": {},
+    "armor_set_donation_xp": {
+     "TERROR": 10
+    },
+    "game_stage": "PROFESSIONAL"
+   },
+   "id": "TERROR_HELMET"
+  },
+  {
+   "material": "LEATHER_BOOTS",
+   "color": "139,0,0",
+   "name": "Arachne's Boots",
+   "category": "BOOTS",
+   "tier": "RARE",
+   "npc_sell_price": 2000,
+   "stats": {
+    "defense": 30,
+    "health": 45
+   },
+   "rarity_salvageable": true,
+   "salvages": [
+    {
+     "type": "ESSENCE",
+     "essence_type": "SPIDER",
+     "amount": 5
+    }
+   ],
+   "dungeon_item_conversion_cost": {
+    "essence_type": "SPIDER",
+    "amount": 30
+   },
+   "upgrade_costs": [
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "SPIDER",
+      "amount": 15
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "SPIDER",
+      "amount": 25
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "SPIDER",
+      "amount": 35
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "SPIDER",
+      "amount": 45
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "SPIDER",
+      "amount": 65
+     }
+    ]
+   ],
+   "soulbound": "COOP",
+   "museum_data": {
+    "category": "COMBAT",
+    "parent": {},
+    "armor_set_donation_xp": {
+     "ARACHNE": 4
+    },
+    "game_stage": "INTERMEDIATE"
+   },
+   "id": "ARACHNE_BOOTS"
+  },
+  {
+   "material": "SPRUCE_WOOD_STAIRS",
+   "name": "Spruce Stairs",
+   "npc_sell_price": 0.5,
+   "id": "SPRUCE_WOOD_STAIRS"
+  },
+  {
+   "material": "PAPER",
+   "force_wipe_recomb": true,
+   "item_model": "hypixel_skyblock:item/power_stones/mandraa",
+   "name": "Mandraa",
+   "category": "REFORGE_STONE",
+   "tier": "RARE",
+   "npc_sell_price": 1,
+   "id": "MANDRAA"
+  },
+  {
+   "material": "LEATHER_BOOTS",
+   "color": "191,188,178",
+   "name": "Adaptive Boots",
+   "category": "BOOTS",
+   "tier": "EPIC",
+   "stats": {
+    "DEFENSE": 55,
+    "HEALTH": 100,
+    "STRENGTH": 15,
+    "INTELLIGENCE": 15
+   },
+   "npc_sell_price": 20000,
+   "upgrade_costs": [
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "WITHER",
+      "amount": 10
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "WITHER",
+      "amount": 25
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "WITHER",
+      "amount": 50
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "WITHER",
+      "amount": 100
+     }
+    ],
+    [
+     {
+      "type": "ESSENCE",
+      "essence_type": "WITHER",
+      "amount": 150
+     }
+    ]
+   ],
+   "gear_score": 50,
+   "requirements": [
+    {
+     "type": "DUNGEON_TIER",
+     "dungeon_type": "CATACOMBS",
+     "tier": 3
+    }
+   ],
+   "dungeon_item": true,
+   "gemstone_slots": [
+    {
+     "slot_type": "COMBAT"
+    }
+   ],
+   "id": "STARRED_ADAPTIVE_BOOTS"
+  },
+  {
+   "material": "STONE",
+   "name": "No id"
+  }
+ ]
+}
