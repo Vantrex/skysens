@@ -1,0 +1,1244 @@
+{
+ "_source": "Input written for SkySens; expected values from running SkyHelper-Networth (https://github.com/Altpapier/SkyHelper-Networth, commit 2d01661, MIT License, Copyright (c) 2022 Altpapier) ProfileNetworthCalculator on it.",
+ "input": {
+  "coins": {
+   "purse": 1000000,
+   "bank": 2000000,
+   "personalBank": 500
+  },
+  "catalog": [
+   {
+    "id": "HYPERION",
+    "name": "Hyperion",
+    "tier": "LEGENDARY",
+    "category": "SWORD",
+    "gemstone_slots": [
+     {
+      "slot_type": "COMBAT",
+      "costs": [
+       {
+        "type": "COINS",
+        "coins": 250000
+       },
+       {
+        "type": "ITEM",
+        "item_id": "FLAWLESS_JASPER_GEM",
+        "amount": 1
+       }
+      ]
+     }
+    ],
+    "upgrade_costs": [
+     [
+      {
+       "type": "ESSENCE",
+       "essence_type": "WITHER",
+       "amount": 150
+      }
+     ],
+     [
+      {
+       "type": "ESSENCE",
+       "essence_type": "WITHER",
+       "amount": 300
+      }
+     ],
+     [
+      {
+       "type": "ESSENCE",
+       "essence_type": "WITHER",
+       "amount": 500
+      }
+     ],
+     [
+      {
+       "type": "ESSENCE",
+       "essence_type": "WITHER",
+       "amount": 900
+      }
+     ],
+     [
+      {
+       "type": "ESSENCE",
+       "essence_type": "WITHER",
+       "amount": 1500
+      }
+     ]
+    ]
+   },
+   {
+    "id": "WITHER_GOGGLES",
+    "name": "Wither Goggles",
+    "tier": "EPIC",
+    "category": "HELMET"
+   },
+   {
+    "id": "DYE_PURE_BLACK",
+    "name": "Pure Black Dye",
+    "tier": "EPIC",
+    "category": "COSMETIC"
+   },
+   {
+    "id": "SAFARI_BELT",
+    "name": "Safari Belt",
+    "tier": "RARE",
+    "category": "BELT"
+   },
+   {
+    "id": "INFERNAL_CRIMSON_CHESTPLATE",
+    "name": "Infernal Crimson Chestplate",
+    "tier": "MYTHIC",
+    "category": "CHESTPLATE",
+    "upgrade_costs": [
+     [
+      {
+       "type": "ESSENCE",
+       "essence_type": "CRIMSON",
+       "amount": 10000
+      }
+     ],
+     [
+      {
+       "type": "ESSENCE",
+       "essence_type": "CRIMSON",
+       "amount": 11000
+      }
+     ]
+    ]
+   },
+   {
+    "id": "FIERY_CRIMSON_CHESTPLATE",
+    "name": "Fiery Crimson Chestplate",
+    "tier": "MYTHIC",
+    "category": "CHESTPLATE",
+    "upgrade_costs": [
+     [
+      {
+       "type": "ESSENCE",
+       "essence_type": "CRIMSON",
+       "amount": 5000
+      }
+     ],
+     [
+      {
+       "type": "ESSENCE",
+       "essence_type": "CRIMSON",
+       "amount": 5600
+      }
+     ]
+    ],
+    "prestige": {
+     "item_id": "INFERNAL_CRIMSON_CHESTPLATE",
+     "costs": [
+      {
+       "type": "ESSENCE",
+       "essence_type": "CRIMSON",
+       "amount": 25500
+      },
+      {
+       "type": "ITEM",
+       "item_id": "KUUDRA_TEETH",
+       "amount": 80
+      }
+     ]
+    }
+   },
+   {
+    "id": "ENCHANTED_DIAMOND",
+    "name": "Enchanted Diamond",
+    "tier": "UNCOMMON"
+   },
+   {
+    "id": "ENCHANTED_COBBLESTONE",
+    "name": "Enchanted Cobblestone",
+    "tier": "UNCOMMON"
+   },
+   {
+    "id": "BEASTMASTER_CREST_RARE",
+    "name": "Beastmaster Crest",
+    "tier": "RARE",
+    "category": "ACCESSORY"
+   }
+  ],
+  "prices": {
+   "HYPERION": 900000000,
+   "ENCHANTMENT_SHARPNESS_6": 2000000,
+   "ENCHANTMENT_ULTIMATE_WISE_5": 3000000,
+   "ENCHANTMENT_ENDER_SLAYER_7": 25000000,
+   "ENDSTONE_IDOL": 1500000,
+   "HOT_POTATO_BOOK": 80000,
+   "FUMING_POTATO_BOOK": 1200000,
+   "RECOMBOBULATOR_3000": 6000000,
+   "WITHER_BLOOD": 900000,
+   "IMPLOSION_SCROLL": 250000000,
+   "SHADOW_WARP_SCROLL": 260000000,
+   "WITHER_SHIELD_SCROLL": 240000000,
+   "PERFECT_SAPPHIRE_GEM": 16000000,
+   "THE_ART_OF_WAR": 9000000,
+   "ESSENCE_WITHER": 3500,
+   "FIRST_MASTER_STAR": 8000000,
+   "SECOND_MASTER_STAR": 16000000,
+   "WITHER_GOGGLES": 30000000,
+   "WITHER_GOGGLES_SKINNED_WITHER_GOGGLES_CELESTIAL": 90000000,
+   "DYE_PURE_BLACK": 400000000,
+   "DYE_NADESHIKO": 20000000,
+   "RUNE_MUSIC_3": 5000000,
+   "RUNE_MUSIC_1": 400000,
+   "BONZO_STAFF": 2000000,
+   "LIVID_DAGGER": 7000000,
+   "ROD_OF_THE_SEA": 4000000,
+   "TITAN_LINE": 9000000,
+   "HOTSPOT_HOOK": 3000000,
+   "ENCHANTMENT_ULTIMATE_LEGION_5": 40000000,
+   "ENCHANTMENT_PROTECTION_7": 9000000,
+   "ENCHANTMENT_GROWTH_7": 12000000,
+   "ENCHANTED_DIAMOND": 1500,
+   "SAFARI_BELT": 5000000,
+   "ENCHANTMENT_GREEN_THUMB_5": 2500000,
+   "ESSENCE_CRIMSON": 1500,
+   "KUUDRA_TEETH": 12000,
+   "FIERY_CRIMSON_CHESTPLATE": 60000000,
+   "MIDAS_SWORD": 30000000,
+   "MIDAS_SWORD_50M": 70000000,
+   "PICKONIMBUS": 2000000,
+   "CROWN_OF_AVARICE": 20000000,
+   "CROWN_OF_AVARICE_1B": 600000000,
+   "BEASTMASTER_CREST_RARE": 1000000,
+   "TALISMAN_ENRICHMENT_MAGIC_FIND": 300000,
+   "TALISMAN_ENRICHMENT_DEFENSE": 250000,
+   "LVL_1_LEGENDARY_ENDER_DRAGON": 500000000,
+   "LVL_100_LEGENDARY_ENDER_DRAGON": 650000000,
+   "DWARF_TURTLE_SHELLAC": 3000000,
+   "LVL_1_EPIC_BLAZE": 1000000,
+   "LVL_100_EPIC_BLAZE": 15000000,
+   "LVL_1_EPIC_BLAZE_SKINNED_BLAZE_FROZEN": 50000000,
+   "LVL_100_EPIC_BLAZE_SKINNED_BLAZE_FROZEN": 70000000,
+   "LVL_1_LEGENDARY_GOLDEN_DRAGON": 700000000,
+   "LVL_100_LEGENDARY_GOLDEN_DRAGON": 800000000,
+   "LVL_200_LEGENDARY_GOLDEN_DRAGON": 1200000000,
+   "LVL_1_LEGENDARY_GRANDMA_WOLF": 1000000,
+   "LVL_100_LEGENDARY_GRANDMA_WOLF": 3000000,
+   "PET_SKIN_GRANDMA_WOLF_REAL": 20000000,
+   "LVL_1_LEGENDARY_ELEPHANT": 2000000,
+   "LVL_100_LEGENDARY_ELEPHANT": 25000000,
+   "PET_ITEM_FARMING_SKILL_BOOST_EPIC": 1500000,
+   "LVL_1_EPIC_SHEEP": 100000,
+   "LVL_100_EPIC_SHEEP": 2000000,
+   "ENCHANTED_COBBLESTONE": 160,
+   "ESSENCE_DRAGON": 1100
+  },
+  "items": {
+   "inventory": [
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§dWithered Hyperion §6✪✪✪✪✪§c➋",
+       "Lore": [
+        "§7Gear Score: §d1000",
+        "§d§l§ka§r §d§lMYTHIC DUNGEON SWORD §d§l§ka"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "HYPERION",
+       "modifier": "withered",
+       "rarity_upgrades": 1,
+       "hot_potato_count": 15,
+       "art_of_war_count": 1,
+       "upgrade_level": 7,
+       "enchantments": {
+        "sharpness": 6,
+        "ultimate_wise": 5,
+        "ender_slayer": 7
+       },
+       "ability_scroll": [
+        "IMPLOSION_SCROLL",
+        "SHADOW_WARP_SCROLL",
+        "WITHER_SHIELD_SCROLL"
+       ],
+       "gems": {
+        "COMBAT_0": "PERFECT",
+        "COMBAT_0_gem": "SAPPHIRE",
+        "unlocked_slots": [
+         "COMBAT_0"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§5Wither Goggles",
+       "Lore": [
+        "§5§lEPIC DUNGEON HELMET"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "WITHER_GOGGLES",
+       "skin": "WITHER_GOGGLES_CELESTIAL",
+       "dye_item": "DYE_NADESHIKO"
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§5Pure Black Dye",
+       "Lore": [
+        "§5§lEPIC COSMETIC"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "DYE_PURE_BLACK"
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§9◆ Music Rune III",
+       "Lore": [
+        "§9§lRARE COSMETIC"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "RUNE",
+       "runes": {
+        "MUSIC": 3
+       }
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§9Bonzo's Staff",
+       "Lore": [
+        "§8§l* §8Co-op Soulbound §8§l*",
+        "§9§lRARE DUNGEON SWORD"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "BONZO_STAFF"
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§5Livid Dagger",
+       "Lore": [
+        "§5§lEPIC DUNGEON SWORD"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "LIVID_DAGGER",
+       "donated_museum": 1
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§9Rod of the Sea",
+       "Lore": [
+        "§9§lRARE FISHING ROD"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "ROD_OF_THE_SEA",
+       "line": {
+        "part": "titan_line",
+        "donated_museum": 1
+       },
+       "hook": {
+        "part": "hotspot_hook"
+       }
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§9Enchanted Book",
+       "Lore": [
+        "§9§lRARE"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "ENCHANTED_BOOK",
+       "enchantments": {
+        "ultimate_legion": 5
+       }
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§9Enchanted Book",
+       "Lore": [
+        "§9§lRARE"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "ENCHANTED_BOOK",
+       "enchantments": {
+        "protection": 7,
+        "growth": 7
+       }
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§fMystery Thing",
+       "Lore": [
+        "§f§lCOMMON"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "UNPRICED_THING"
+      }
+     }
+    },
+    {
+     "Count": 64,
+     "tag": {
+      "display": {
+       "Name": "§aEnchanted Diamond",
+       "Lore": [
+        "§a§lUNCOMMON"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "ENCHANTED_DIAMOND"
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§dInfernal Crimson Chestplate",
+       "Lore": [
+        "§d§lMYTHIC CHESTPLATE"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "INFERNAL_CRIMSON_CHESTPLATE",
+       "upgrade_level": 1
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§6Midas' Sword",
+       "Lore": [
+        "§6§lLEGENDARY SWORD"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "MIDAS_SWORD",
+       "winning_bid": 48000000,
+       "additional_coins": 2000000
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§5Pickonimbus 2000",
+       "Lore": [
+        "§5§lEPIC PICKAXE"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "PICKONIMBUS",
+       "pickonimbus_durability": 500
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§6Crown of Avarice",
+       "Lore": [
+        "§6§lLEGENDARY HELMET"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "CROWN_OF_AVARICE",
+       "collected_coins": 250000000
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§6[Lvl 100] Elephant",
+       "Lore": [
+        "§6§lLEGENDARY"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "PET",
+       "petInfo": "{\"type\":\"ELEPHANT\",\"active\":false,\"exp\":30000000.5,\"tier\":\"LEGENDARY\",\"hideInfo\":false,\"heldItem\":\"PET_ITEM_FARMING_SKILL_BOOST_EPIC\",\"candyUsed\":0}"
+      }
+     }
+    }
+   ],
+   "accessories": [
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§9Safari Belt",
+       "Lore": [
+        "§9§lRARE BELT"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "SAFARI_BELT",
+       "rarity_upgrades": 1,
+       "enchantments": {
+        "green_thumb": 5
+       }
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§9Safari Belt",
+       "Lore": [
+        "§9§lRARE BELT"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "SAFARI_BELT",
+       "rarity_upgrades": 1,
+       "enchantments": {
+        "green_thumb": 5
+       }
+      }
+     }
+    },
+    {
+     "Count": 1,
+     "tag": {
+      "display": {
+       "Name": "§9Beastmaster Crest",
+       "Lore": [
+        "§9§lRARE ACCESSORY"
+       ]
+      },
+      "ExtraAttributes": {
+       "id": "BEASTMASTER_CREST_RARE",
+       "talisman_enrichment": "magic_find",
+       "rarity_upgrades": 1,
+       "modifier": "hurtful"
+      }
+     }
+    }
+   ],
+   "pets": [
+    {
+     "type": "ENDER_DRAGON",
+     "tier": "LEGENDARY",
+     "exp": 25353230,
+     "heldItem": "DWARF_TURTLE_SHELLAC",
+     "candyUsed": 0
+    },
+    {
+     "type": "BLAZE",
+     "tier": "EPIC",
+     "exp": 500000,
+     "skin": "BLAZE_FROZEN",
+     "candyUsed": 0
+    },
+    {
+     "type": "GOLDEN_DRAGON",
+     "tier": "LEGENDARY",
+     "exp": 60000000,
+     "candyUsed": 0
+    },
+    {
+     "type": "GRANDMA_WOLF",
+     "tier": "LEGENDARY",
+     "exp": 1000000,
+     "skin": "GRANDMA_WOLF_REAL",
+     "candyUsed": 0
+    },
+    {
+     "type": "SHEEP",
+     "tier": "EPIC",
+     "exp": 2000000,
+     "candyUsed": 3
+    }
+   ],
+   "sacks": [
+    {
+     "id": "ENCHANTED_COBBLESTONE",
+     "amount": 1000
+    },
+    {
+     "id": "RUNE_MUSIC_1",
+     "amount": 2
+    },
+    {
+     "id": "NO_PRICE_ITEM",
+     "amount": 5
+    }
+   ],
+   "essence": [
+    {
+     "id": "ESSENCE_WITHER",
+     "amount": 5000
+    },
+    {
+     "id": "ESSENCE_DRAGON",
+     "amount": 300
+    }
+   ]
+  }
+ },
+ "expected": {
+  "all": {
+   "networth": 4349216759.280358,
+   "unsoulboundNetworth": 4314137873.868125,
+   "types": {
+    "inventory": {
+     "total": 2711762250,
+     "unsoulboundTotal": 2693762250,
+     "items": [
+      {
+       "name": "Withered Hyperion ✪✪✪✪✪➋",
+       "id": "HYPERION",
+       "customId": "HYPERION",
+       "price": 1740993750,
+       "basePrice": 900000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Wither Goggles",
+       "id": "WITHER_GOGGLES",
+       "customId": "WITHER_GOGGLES_SKINNED_WITHER_GOGGLES_CELESTIAL",
+       "price": 108000000,
+       "basePrice": 90000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": true,
+       "count": 1
+      },
+      {
+       "name": "Pure Black Dye",
+       "id": "DYE_PURE_BLACK",
+       "customId": "DYE_PURE_BLACK",
+       "price": 400000000,
+       "basePrice": 400000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": true,
+       "count": 1
+      },
+      {
+       "name": "◆ Music Rune III",
+       "id": "RUNE",
+       "customId": "RUNE_MUSIC_3",
+       "price": 5000000,
+       "basePrice": 5000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": true,
+       "count": 1
+      },
+      {
+       "name": "Bonzo's Staff",
+       "id": "BONZO_STAFF",
+       "customId": "BONZO_STAFF",
+       "price": 2000000,
+       "basePrice": 2000000,
+       "soulboundPortion": 0,
+       "soulbound": true,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Livid Dagger",
+       "id": "LIVID_DAGGER",
+       "customId": "LIVID_DAGGER",
+       "price": 7000000,
+       "basePrice": 7000000,
+       "soulboundPortion": 0,
+       "soulbound": true,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Rod of the Sea",
+       "id": "ROD_OF_THE_SEA",
+       "customId": "ROD_OF_THE_SEA",
+       "price": 16000000,
+       "basePrice": 4000000,
+       "soulboundPortion": 9000000,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Ultimate Legion",
+       "id": "ENCHANTED_BOOK",
+       "customId": "ENCHANTED_BOOK",
+       "price": 40000000,
+       "basePrice": 40000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Enchanted Book",
+       "id": "ENCHANTED_BOOK",
+       "customId": "ENCHANTED_BOOK",
+       "price": 17850000,
+       "basePrice": 17850000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Enchanted Diamond",
+       "id": "ENCHANTED_DIAMOND",
+       "customId": "ENCHANTED_DIAMOND",
+       "price": 96000,
+       "basePrice": 96000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 64
+      },
+      {
+       "name": "Infernal Crimson Chestplate",
+       "id": "INFERNAL_CRIMSON_CHESTPLATE",
+       "customId": "INFERNAL_CRIMSON_CHESTPLATE",
+       "price": 112822500,
+       "basePrice": 0,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Midas' Sword",
+       "id": "MIDAS_SWORD",
+       "customId": "MIDAS_SWORD",
+       "price": 70000000,
+       "basePrice": 70000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Pickonimbus 2000",
+       "id": "PICKONIMBUS",
+       "customId": "PICKONIMBUS",
+       "price": 500000,
+       "basePrice": 2000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Crown of Avarice",
+       "id": "CROWN_OF_AVARICE",
+       "customId": "CROWN_OF_AVARICE",
+       "price": 165000000,
+       "basePrice": 165000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "[Lvl 100] Legendary Elephant",
+       "id": "ELEPHANT",
+       "customId": "LVL_100_LEGENDARY_ELEPHANT",
+       "price": 26500000,
+       "basePrice": 25000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      }
+     ]
+    },
+    "accessories": {
+     "total": 22850000,
+     "unsoulboundTotal": 22850000,
+     "items": [
+      {
+       "name": "Safari Belt",
+       "id": "SAFARI_BELT",
+       "customId": "SAFARI_BELT",
+       "price": 11925000,
+       "basePrice": 5000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Safari Belt",
+       "id": "SAFARI_BELT",
+       "customId": "SAFARI_BELT",
+       "price": 5000000,
+       "basePrice": 5000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Beastmaster Crest (Rare)",
+       "id": "BEASTMASTER_CREST_RARE",
+       "customId": "BEASTMASTER_CREST_RARE",
+       "price": 5925000,
+       "basePrice": 1000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      }
+     ]
+    },
+    "pets": {
+     "total": 1592814009.280358,
+     "unsoulboundTotal": 1575735123.8681247,
+     "items": [
+      {
+       "name": "[Lvl 100] Legendary Ender Dragon",
+       "id": "ENDER_DRAGON",
+       "customId": "LVL_100_LEGENDARY_ENDER_DRAGON",
+       "price": 653000000,
+       "basePrice": 650000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "[Lvl 52] Epic Blaze ✦",
+       "id": "BLAZE",
+       "customId": "LVL_100_EPIC_BLAZE_SKINNED_BLAZE_FROZEN",
+       "price": 50537388.82768627,
+       "basePrice": 50537388.82768627,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": true,
+       "count": 1
+      },
+      {
+       "name": "[Lvl 118] Legendary Golden Dragon",
+       "id": "GOLDEN_DRAGON",
+       "customId": "LVL_200_LEGENDARY_GOLDEN_DRAGON",
+       "price": 872000000,
+       "basePrice": 872000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "[Lvl 56] Legendary Grandma Wolf ✦",
+       "id": "GRANDMA_WOLF",
+       "customId": "LVL_100_LEGENDARY_GRANDMA_WOLF_SKINNED_GRANDMA_WOLF_REAL",
+       "price": 17078885.412233472,
+       "basePrice": 1078885.412233471,
+       "soulboundPortion": 0,
+       "soulbound": true,
+       "cosmetic": true,
+       "count": 1
+      },
+      {
+       "name": "[Lvl 69] Epic Sheep",
+       "id": "SHEEP",
+       "customId": "LVL_100_EPIC_SHEEP",
+       "price": 197735.0404385093,
+       "basePrice": 304207.75452078355,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      }
+     ]
+    },
+    "sacks": {
+     "total": 960000,
+     "unsoulboundTotal": 960000,
+     "items": [
+      {
+       "name": "Enchanted Cobblestone",
+       "id": "ENCHANTED_COBBLESTONE",
+       "price": 160000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1000
+      },
+      {
+       "name": "Rune Music 1",
+       "id": "RUNE_MUSIC_1",
+       "price": 800000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 2
+      }
+     ]
+    },
+    "essence": {
+     "total": 17830000,
+     "unsoulboundTotal": 17830000,
+     "items": [
+      {
+       "name": "Wither Essence",
+       "id": "ESSENCE_WITHER",
+       "price": 17500000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 5000
+      },
+      {
+       "name": "Dragon Essence",
+       "id": "ESSENCE_DRAGON",
+       "price": 330000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 300
+      }
+     ]
+    }
+   }
+  },
+  "nonCosmetic": {
+   "networth": 3800255542.6320524,
+   "unsoulboundNetworth": 3781176657.219819,
+   "types": {
+    "inventory": {
+     "total": 2228762250,
+     "unsoulboundTotal": 2210762250,
+     "items": [
+      {
+       "name": "Withered Hyperion ✪✪✪✪✪➋",
+       "id": "HYPERION",
+       "customId": "HYPERION",
+       "price": 1740993750,
+       "basePrice": 900000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Wither Goggles",
+       "id": "WITHER_GOGGLES",
+       "customId": "WITHER_GOGGLES",
+       "price": 30000000,
+       "basePrice": 30000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Bonzo's Staff",
+       "id": "BONZO_STAFF",
+       "customId": "BONZO_STAFF",
+       "price": 2000000,
+       "basePrice": 2000000,
+       "soulboundPortion": 0,
+       "soulbound": true,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Livid Dagger",
+       "id": "LIVID_DAGGER",
+       "customId": "LIVID_DAGGER",
+       "price": 7000000,
+       "basePrice": 7000000,
+       "soulboundPortion": 0,
+       "soulbound": true,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Rod of the Sea",
+       "id": "ROD_OF_THE_SEA",
+       "customId": "ROD_OF_THE_SEA",
+       "price": 16000000,
+       "basePrice": 4000000,
+       "soulboundPortion": 9000000,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Ultimate Legion",
+       "id": "ENCHANTED_BOOK",
+       "customId": "ENCHANTED_BOOK",
+       "price": 40000000,
+       "basePrice": 40000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Enchanted Book",
+       "id": "ENCHANTED_BOOK",
+       "customId": "ENCHANTED_BOOK",
+       "price": 17850000,
+       "basePrice": 17850000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Enchanted Diamond",
+       "id": "ENCHANTED_DIAMOND",
+       "customId": "ENCHANTED_DIAMOND",
+       "price": 96000,
+       "basePrice": 96000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 64
+      },
+      {
+       "name": "Infernal Crimson Chestplate",
+       "id": "INFERNAL_CRIMSON_CHESTPLATE",
+       "customId": "INFERNAL_CRIMSON_CHESTPLATE",
+       "price": 112822500,
+       "basePrice": 0,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Midas' Sword",
+       "id": "MIDAS_SWORD",
+       "customId": "MIDAS_SWORD",
+       "price": 70000000,
+       "basePrice": 70000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Pickonimbus 2000",
+       "id": "PICKONIMBUS",
+       "customId": "PICKONIMBUS",
+       "price": 500000,
+       "basePrice": 2000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Crown of Avarice",
+       "id": "CROWN_OF_AVARICE",
+       "customId": "CROWN_OF_AVARICE",
+       "price": 165000000,
+       "basePrice": 165000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "[Lvl 100] Legendary Elephant",
+       "id": "ELEPHANT",
+       "customId": "LVL_100_LEGENDARY_ELEPHANT",
+       "price": 26500000,
+       "basePrice": 25000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      }
+     ]
+    },
+    "accessories": {
+     "total": 22850000,
+     "unsoulboundTotal": 22850000,
+     "items": [
+      {
+       "name": "Safari Belt",
+       "id": "SAFARI_BELT",
+       "customId": "SAFARI_BELT",
+       "price": 11925000,
+       "basePrice": 5000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Safari Belt",
+       "id": "SAFARI_BELT",
+       "customId": "SAFARI_BELT",
+       "price": 5000000,
+       "basePrice": 5000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "Beastmaster Crest (Rare)",
+       "id": "BEASTMASTER_CREST_RARE",
+       "customId": "BEASTMASTER_CREST_RARE",
+       "price": 5925000,
+       "basePrice": 1000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      }
+     ]
+    },
+    "pets": {
+     "total": 1527652792.6320522,
+     "unsoulboundTotal": 1526573907.2198188,
+     "items": [
+      {
+       "name": "[Lvl 100] Legendary Ender Dragon",
+       "id": "ENDER_DRAGON",
+       "customId": "LVL_100_LEGENDARY_ENDER_DRAGON",
+       "price": 653000000,
+       "basePrice": 650000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "[Lvl 52] Epic Blaze ✦",
+       "id": "BLAZE",
+       "customId": "LVL_100_EPIC_BLAZE_SKINNED_BLAZE_FROZEN",
+       "price": 1376172.1793803908,
+       "basePrice": 1376172.1793803908,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": true,
+       "count": 1
+      },
+      {
+       "name": "[Lvl 118] Legendary Golden Dragon",
+       "id": "GOLDEN_DRAGON",
+       "customId": "LVL_200_LEGENDARY_GOLDEN_DRAGON",
+       "price": 872000000,
+       "basePrice": 872000000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      },
+      {
+       "name": "[Lvl 56] Legendary Grandma Wolf ✦",
+       "id": "GRANDMA_WOLF",
+       "customId": "LVL_100_LEGENDARY_GRANDMA_WOLF_SKINNED_GRANDMA_WOLF_REAL",
+       "price": 1078885.412233471,
+       "basePrice": 1078885.412233471,
+       "soulboundPortion": 0,
+       "soulbound": true,
+       "cosmetic": true,
+       "count": 1
+      },
+      {
+       "name": "[Lvl 69] Epic Sheep",
+       "id": "SHEEP",
+       "customId": "LVL_100_EPIC_SHEEP",
+       "price": 197735.0404385093,
+       "basePrice": 304207.75452078355,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1
+      }
+     ]
+    },
+    "sacks": {
+     "total": 160000,
+     "unsoulboundTotal": 160000,
+     "items": [
+      {
+       "name": "Enchanted Cobblestone",
+       "id": "ENCHANTED_COBBLESTONE",
+       "price": 160000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 1000
+      }
+     ]
+    },
+    "essence": {
+     "total": 17830000,
+     "unsoulboundTotal": 17830000,
+     "items": [
+      {
+       "name": "Wither Essence",
+       "id": "ESSENCE_WITHER",
+       "price": 17500000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 5000
+      },
+      {
+       "name": "Dragon Essence",
+       "id": "ESSENCE_DRAGON",
+       "price": 330000,
+       "soulboundPortion": 0,
+       "soulbound": false,
+       "cosmetic": false,
+       "count": 300
+      }
+     ]
+    }
+   }
+  }
+ }
+}

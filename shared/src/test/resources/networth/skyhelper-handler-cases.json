@@ -1,0 +1,6093 @@
+{
+ "_source": "Generated from SkyHelper-Networth tests/handlers/*.test.js (https://github.com/Altpapier/SkyHelper-Networth, commit 2d01661). MIT License, Copyright (c) 2022 Altpapier. See META-INF/licenses/SkyHelper-Networth-LICENSE.",
+ "cases": {
+  "AbilityScrolls": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "HYPERION",
+     "extraAttributes": {
+      "ability_scroll": [
+       "WITHER_SHIELD_SCROLL",
+       "IMPLOSION_SCROLL"
+      ]
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "WITHER_SHIELD_SCROLL": 280000000,
+     "IMPLOSION_SCROLL": 300000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 580000000,
+    "expectedCalculation": [
+     {
+      "id": "WITHER_SHIELD_SCROLL",
+      "type": "ABILITY_SCROLL",
+      "price": 280000000,
+      "count": 1
+     },
+     {
+      "id": "IMPLOSION_SCROLL",
+      "type": "ABILITY_SCROLL",
+      "price": 300000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "HYPERION",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "ArtOfPeace": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "LEATHER_CHESTPLATE",
+     "extraAttributes": {
+      "artOfPeaceApplied": 1
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "THE_ART_OF_PEACE": 50000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 40000000,
+    "expectedCalculation": [
+     {
+      "id": "THE_ART_OF_PEACE",
+      "type": "THE_ART_OF_PEACE",
+      "price": 40000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "LEATHER_CHESTPLATE",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "ArtOfWar": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {
+      "art_of_war_count": 1
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "THE_ART_OF_WAR": 20000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 12000000,
+    "expectedCalculation": [
+     {
+      "id": "THE_ART_OF_WAR",
+      "type": "THE_ART_OF_WAR",
+      "price": 12000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "AvariceCoinsCollected": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "CROWN_OF_AVARICE",
+     "extraAttributes": {
+      "collected_coins": 500000000
+     },
+     "basePrice": 100,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "CROWN_OF_AVARICE": 250000000,
+     "CROWN_OF_AVARICE_1B": 4500000000
+    },
+    "shouldApply": true,
+    "expectedNewBasePrice": 2375000000,
+    "expectedCalculation": [
+     {
+      "id": "CROWN_OF_AVARICE",
+      "type": "CROWN_OF_AVARICE",
+      "price": 2375000000,
+      "count": 500000000
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly when maxed",
+    "item": {
+     "itemId": "CROWN_OF_AVARICE",
+     "extraAttributes": {
+      "collected_coins": 1000000000
+     },
+     "basePrice": 100,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "CROWN_OF_AVARICE": 250000000,
+     "CROWN_OF_AVARICE_1B": 4500000000
+    },
+    "shouldApply": true,
+    "expectedNewBasePrice": 4500000000,
+    "expectedCalculation": [
+     {
+      "id": "CROWN_OF_AVARICE",
+      "type": "CROWN_OF_AVARICE",
+      "price": 4500000000,
+      "count": 1000000000
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly when over max",
+    "item": {
+     "itemId": "CROWN_OF_AVARICE",
+     "extraAttributes": {
+      "collected_coins": 10000000000
+     },
+     "basePrice": 100,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "CROWN_OF_AVARICE": 250000000,
+     "CROWN_OF_AVARICE_1B": 4500000000
+    },
+    "shouldApply": true,
+    "expectedNewBasePrice": 4500000000,
+    "expectedCalculation": [
+     {
+      "id": "CROWN_OF_AVARICE",
+      "type": "CROWN_OF_AVARICE",
+      "price": 4500000000,
+      "count": 1000000000
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly BigInt",
+    "item": {
+     "itemId": "CROWN_OF_AVARICE",
+     "extraAttributes": {
+      "collected_coins": 1000000000000
+     },
+     "basePrice": 100,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "CROWN_OF_AVARICE": 250000000,
+     "CROWN_OF_AVARICE_1B": 4500000000
+    },
+    "shouldApply": true,
+    "expectedNewBasePrice": 4500000000,
+    "expectedCalculation": [
+     {
+      "id": "CROWN_OF_AVARICE",
+      "type": "CROWN_OF_AVARICE",
+      "price": 4500000000,
+      "count": 1000000000
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply with 0 coins collected",
+    "item": {
+     "itemId": "CROWN_OF_AVARICE",
+     "extraAttributes": {
+      "collected_coins": 0
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "Booster": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "FIGSTONE_AXE",
+     "extraAttributes": {
+      "booster_tiers": {
+       "sweep": 2
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "SWEEP_BOOSTER": 100000,
+     "SWEEP_BOOSTER_UNCOMMON": 1000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 880000,
+    "expectedCalculation": [
+     {
+      "id": "SWEEP_BOOSTER",
+      "type": "BOOSTER",
+      "price": 80000,
+      "count": 1
+     },
+     {
+      "id": "SWEEP_BOOSTER_UNCOMMON",
+      "type": "BOOSTER",
+      "price": 800000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly (old)",
+    "item": {
+     "itemId": "FIGSTONE_AXE",
+     "extraAttributes": {
+      "boosters": [
+       "sweep"
+      ]
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "SWEEP_BOOSTER": 100000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 80000,
+    "expectedCalculation": [
+     {
+      "id": "SWEEP_BOOSTER",
+      "type": "BOOSTER",
+      "price": 80000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "FIGSTONE_AXE",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "DivanPowderCoating": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "DIVAN_DRILL",
+     "extraAttributes": {
+      "divan_powder_coating": 1
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "DIVAN_POWDER_COATING": 100000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 80000000,
+    "expectedCalculation": [
+     {
+      "id": "DIVAN_POWDER_COATING",
+      "type": "DIVAN_POWDER_COATING",
+      "price": 80000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "DIVAN_DRILL",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "DrillParts": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "TITANIUM_DRILL_1",
+     "extraAttributes": {
+      "drill_part_engine": "amber_polished_drill_engine",
+      "drill_part_fuel_tank": "perfectly_cut_fuel_tank"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "AMBER_POLISHED_DRILL_ENGINE": 250000000,
+     "PERFECTLY_CUT_FUEL_TANK": 100000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 350000000,
+    "expectedCalculation": [
+     {
+      "id": "PERFECTLY_CUT_FUEL_TANK",
+      "type": "DRILL_PART",
+      "price": 100000000,
+      "count": 1
+     },
+     {
+      "id": "AMBER_POLISHED_DRILL_ENGINE",
+      "type": "DRILL_PART",
+      "price": 250000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "TITANIUM_DRILL_1",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "DroneMods": [
+   {
+    "description": "Applies 2 mods correctly",
+    "item": {
+     "petData": {
+      "type": "PRECURSOR_DRONE",
+      "extra": {
+       "mining_off_camera_mod": false,
+       "grungle_mod": true,
+       "contraband_mod": true
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "GRUNGLE": 200000,
+     "CONTRABAND": 100000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 300000,
+    "expectedCalculation": [
+     {
+      "id": "GRUNGLE",
+      "type": "DRONE_MOD",
+      "price": 200000,
+      "count": 1
+     },
+     {
+      "id": "CONTRABAND",
+      "type": "DRONE_MOD",
+      "price": 100000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies 1 mod correctly",
+    "item": {
+     "petData": {
+      "type": "PRECURSOR_DRONE",
+      "extra": {
+       "mining_off_camera_mod": true
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "MINING_OFF_CAMERA": 200000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 200000,
+    "expectedCalculation": [
+     {
+      "id": "MINING_OFF_CAMERA",
+      "type": "DRONE_MOD",
+      "price": 200000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies but no calculation",
+    "item": {
+     "petData": {
+      "type": "PRECURSOR_DRONE",
+      "extra": {
+       "abc_mod": true
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": true,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply to a Precursor Drone without extra data",
+    "item": {
+     "petData": {
+      "type": "PRECURSOR_DRONE"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply to a Precursor Drone with null extra data",
+    "item": {
+     "petData": {
+      "type": "PRECURSOR_DRONE",
+      "extra": null
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "petData": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "Dye": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "POWER_WITHER_LEGGINGS",
+     "extraAttributes": {
+      "dye_item": "DYE_WARDEN"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "DYE_WARDEN": 90000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 81000000,
+    "expectedCalculation": [
+     {
+      "id": "DYE_WARDEN",
+      "type": "DYE",
+      "price": 81000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "POWER_WITHER_LEGGINGS",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "EnchantedBook": [
+   {
+    "description": "Applies correctly with single enchantment",
+    "item": {
+     "itemId": "ENCHANTED_BOOK",
+     "extraAttributes": {
+      "enchantments": {
+       "ultimate_legion": 7
+      }
+     },
+     "basePrice": 0,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ENCHANTMENT_ULTIMATE_LEGION_7": 50000000
+    },
+    "shouldApply": true,
+    "expectedNewBasePrice": 50000000,
+    "expectedCalculation": [
+     {
+      "id": "ULTIMATE_LEGION_7",
+      "type": "ENCHANT",
+      "price": 50000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with mutliple enchantment",
+    "item": {
+     "itemId": "ENCHANTED_BOOK",
+     "extraAttributes": {
+      "enchantments": {
+       "ultimate_legion": 7,
+       "smite": 7
+      }
+     },
+     "basePrice": 0,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ENCHANTMENT_ULTIMATE_LEGION_7": 50000000,
+     "ENCHANTMENT_SMITE_7": 4000000
+    },
+    "shouldApply": true,
+    "expectedNewBasePrice": 45900000,
+    "expectedCalculation": [
+     {
+      "id": "ULTIMATE_LEGION_7",
+      "type": "ENCHANT",
+      "price": 42500000,
+      "count": 1
+     },
+     {
+      "id": "SMITE_7",
+      "type": "ENCHANT",
+      "price": 3400000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with no price",
+    "item": {
+     "itemId": "ENCHANTED_BOOK",
+     "extraAttributes": {
+      "enchantments": {
+       "smite": 5
+      }
+     },
+     "basePrice": 0,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": true,
+    "expectedNewBasePrice": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {
+      "enchantments": {
+       "sharpness": 5
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "ENCHANTED_BOOK",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "Enrichment": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "ARTIFACT_OF_CONTROL",
+     "extraAttributes": {
+      "talisman_enrichment": "magic_find"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "TALISMAN_ENRICHMENT_MAGIC_FIND": 9000000,
+     "TALISMAN_ENRICHMENT_CRITICAL_CHANCE": 8000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 4000000,
+    "expectedCalculation": [
+     {
+      "id": "MAGIC_FIND",
+      "type": "TALISMAN_ENRICHMENT",
+      "price": 4000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "ARTIFACT_OF_CONTROL",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "EssenceStars": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "HYPERION",
+     "skyblockItem": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 10
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 20
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 30
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 40
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 50
+        }
+       ]
+      ]
+     },
+     "extraAttributes": {
+      "dungeon_item_level": "3b"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ESSENCE_WITHER": 100
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 4500,
+    "expectedCalculation": [
+     {
+      "id": "WITHER_ESSENCE",
+      "type": "STAR",
+      "price": 750,
+      "count": 10,
+      "star": 1
+     },
+     {
+      "id": "WITHER_ESSENCE",
+      "type": "STAR",
+      "price": 1500,
+      "count": 20,
+      "star": 2
+     },
+     {
+      "id": "WITHER_ESSENCE",
+      "type": "STAR",
+      "price": 2250,
+      "count": 30,
+      "star": 3
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly when no prices",
+    "item": {
+     "itemId": "HYPERION",
+     "skyblockItem": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 10
+        }
+       ]
+      ]
+     },
+     "extraAttributes": {
+      "dungeon_item_level": "1b"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly when above range",
+    "item": {
+     "itemId": "HYPERION",
+     "skyblockItem": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 10
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 20
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 30
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 40
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 50
+        }
+       ]
+      ]
+     },
+     "extraAttributes": {
+      "upgrade_level": 10
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ESSENCE_WITHER": 100
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 11250,
+    "expectedCalculation": [
+     {
+      "id": "WITHER_ESSENCE",
+      "type": "STAR",
+      "price": 750,
+      "count": 10,
+      "star": 1
+     },
+     {
+      "id": "WITHER_ESSENCE",
+      "type": "STAR",
+      "price": 1500,
+      "count": 20,
+      "star": 2
+     },
+     {
+      "id": "WITHER_ESSENCE",
+      "type": "STAR",
+      "price": 2250,
+      "count": 30,
+      "star": 3
+     },
+     {
+      "id": "WITHER_ESSENCE",
+      "type": "STAR",
+      "price": 3000,
+      "count": 40,
+      "star": 4
+     },
+     {
+      "id": "WITHER_ESSENCE",
+      "type": "STAR",
+      "price": 3750,
+      "count": 50,
+      "star": 5
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply 1",
+    "item": {
+     "itemId": "HYPERION",
+     "skyblockItem": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 10
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 20
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 30
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 40
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 50
+        }
+       ]
+      ]
+     },
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply 2",
+    "item": {
+     "itemId": "GENERALS_ARMOR_OF_THE_RESISTANCE_LEGGINGS",
+     "skyblockItem": {},
+     "extraAttributes": {
+      "dungeon_item_level": "1b"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply 3",
+    "item": {
+     "itemId": "HYPERION",
+     "skyblockItem": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 10
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 20
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 30
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 40
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 50
+        }
+       ]
+      ]
+     },
+     "extraAttributes": {
+      "upgrade_level": 0
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "EtherwarpConduit": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "ASPECT_OF_THE_VOID",
+     "extraAttributes": {
+      "ethermerge": "1b"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ETHERWARP_CONDUIT": 15000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 15000000,
+    "expectedCalculation": [
+     {
+      "id": "ETHERWARP_CONDUIT",
+      "type": "ETHERWARP_CONDUIT",
+      "price": 15000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "ASPECT_OF_THE_END",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "FarmingForDummies": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "THEORETICAL_HOE_CARROT_3",
+     "extraAttributes": {
+      "farming_for_dummies_count": 5
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "FARMING_FOR_DUMMIES": 2000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 5000000,
+    "expectedCalculation": [
+     {
+      "id": "FARMING_FOR_DUMMIES",
+      "type": "FARMING_FOR_DUMMIES",
+      "price": 5000000,
+      "count": 5
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "THEORETICAL_HOE_CARROT_3",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "GemstonePowerScroll": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "FLORID_ZOMBIE_SWORD",
+     "extraAttributes": {
+      "power_ability_scroll": "RUBY_POWER_SCROLL"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "RUBY_POWER_SCROLL": 650000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 325000,
+    "expectedCalculation": [
+     {
+      "id": "RUBY_POWER_SCROLL",
+      "type": "GEMSTONE_POWER_SCROLL",
+      "price": 325000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "FLORID_ZOMBIE_SWORD",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "Gemstones": [
+   {
+    "description": "Applies correctly v1",
+    "item": {
+     "baseItemId": "HYPERION",
+     "skyblockItem": {
+      "gemstone_slots": [
+       {
+        "slot_type": "SAPPHIRE",
+        "costs": [
+         {
+          "type": "COINS",
+          "coins": 250000
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_SAPPHIRE_GEM",
+          "amount": 4
+         }
+        ]
+       },
+       {
+        "slot_type": "COMBAT",
+        "costs": [
+         {
+          "type": "COINS",
+          "coins": 250000
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_JASPER_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_SAPPHIRE_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_RUBY_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_AMETHYST_GEM",
+          "amount": 1
+         }
+        ]
+       }
+      ]
+     },
+     "extraAttributes": {
+      "gems": {
+       "COMBAT_0": {
+        "quality": "PERFECT"
+       },
+       "unlocked_slots": [
+        "SAPPHIRE_0",
+        "COMBAT_0"
+       ],
+       "COMBAT_0_gem": "SAPPHIRE",
+       "SAPPHIRE_0": {
+        "quality": "PERFECT"
+       }
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "PERFECT_SAPPHIRE_GEM": 16000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 32000000,
+    "expectedCalculation": [
+     {
+      "id": "PERFECT_SAPPHIRE_GEM",
+      "type": "GEMSTONE",
+      "price": 16000000,
+      "count": 1
+     },
+     {
+      "id": "PERFECT_SAPPHIRE_GEM",
+      "type": "GEMSTONE",
+      "price": 16000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly v2",
+    "item": {
+     "baseItemId": "HYPERION",
+     "skyblockItem": {
+      "gemstone_slots": [
+       {
+        "slot_type": "SAPPHIRE",
+        "costs": [
+         {
+          "type": "COINS",
+          "coins": 250000
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_SAPPHIRE_GEM",
+          "amount": 4
+         }
+        ]
+       },
+       {
+        "slot_type": "COMBAT",
+        "costs": [
+         {
+          "type": "COINS",
+          "coins": 250000
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_JASPER_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_SAPPHIRE_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_RUBY_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_AMETHYST_GEM",
+          "amount": 1
+         }
+        ]
+       }
+      ]
+     },
+     "extraAttributes": {
+      "gems": {
+       "COMBAT_0": "FINE",
+       "COMBAT_0_gem": "SAPPHIRE",
+       "UNIVERSAL_0": "FLAWLESS",
+       "UNIVERSAL_0_gem": "SAPPHIRE",
+       "SAPPHIRE_0": "FINE"
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "FINE_SAPPHIRE_GEM": 30000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 60000,
+    "expectedCalculation": [
+     {
+      "id": "FINE_SAPPHIRE_GEM",
+      "type": "GEMSTONE",
+      "price": 30000,
+      "count": 1
+     },
+     {
+      "id": "FINE_SAPPHIRE_GEM",
+      "type": "GEMSTONE",
+      "price": 30000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly simple",
+    "item": {
+     "baseItemId": "ADAPTIVE_BOOTS",
+     "skyblockItem": {
+      "gemstone_slots": [
+       {
+        "slot_type": "COMBAT"
+       }
+      ]
+     },
+     "extraAttributes": {
+      "gems": {
+       "COMBAT_0": "FINE",
+       "COMBAT_0_gem": "JASPER"
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "FINE_JASPER_GEM": 90000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 90000,
+    "expectedCalculation": [
+     {
+      "id": "FINE_JASPER_GEM",
+      "type": "GEMSTONE",
+      "price": 90000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with pre-parsed",
+    "item": {
+     "baseItemId": "HYPERION",
+     "skyblockItem": {
+      "gemstone_slots": [
+       {
+        "slot_type": "SAPPHIRE",
+        "costs": [
+         {
+          "type": "COINS",
+          "coins": 250000
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_SAPPHIRE_GEM",
+          "amount": 4
+         }
+        ]
+       },
+       {
+        "slot_type": "COMBAT",
+        "costs": [
+         {
+          "type": "COINS",
+          "coins": 250000
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_JASPER_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_SAPPHIRE_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_RUBY_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_AMETHYST_GEM",
+          "amount": 1
+         }
+        ]
+       }
+      ]
+     },
+     "extraAttributes": {
+      "gems": {
+       "formatted": true,
+       "unlockedSlots": [
+        "SAPPHIRE",
+        "COMBAT"
+       ],
+       "gems": [
+        {
+         "type": "SAPPHIRE",
+         "tier": "PERFECT",
+         "slotType": "SAPPHIRE"
+        },
+        {
+         "type": "SAPPHIRE",
+         "tier": "PERFECT",
+         "slotType": "COMBAT"
+        }
+       ]
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "PERFECT_SAPPHIRE_GEM": 16000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 32000000,
+    "expectedCalculation": [
+     {
+      "id": "PERFECT_SAPPHIRE_GEM",
+      "type": "GEMSTONE",
+      "price": 16000000,
+      "count": 1
+     },
+     {
+      "id": "PERFECT_SAPPHIRE_GEM",
+      "type": "GEMSTONE",
+      "price": 16000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with divan",
+    "item": {
+     "baseItemId": "DIVAN_CHESTPLATE",
+     "skyblockItem": {
+      "gemstone_slots": [
+       {
+        "slot_type": "AMBER",
+        "costs": [
+         {
+          "type": "ITEM",
+          "item_id": "GEMSTONE_CHAMBER",
+          "amount": 1
+         }
+        ]
+       },
+       {
+        "slot_type": "JADE",
+        "costs": [
+         {
+          "type": "ITEM",
+          "item_id": "GEMSTONE_CHAMBER",
+          "amount": 1
+         }
+        ]
+       },
+       {
+        "slot_type": "AMBER",
+        "costs": [
+         {
+          "type": "ITEM",
+          "item_id": "GEMSTONE_CHAMBER",
+          "amount": 1
+         }
+        ]
+       },
+       {
+        "slot_type": "JADE",
+        "costs": [
+         {
+          "type": "ITEM",
+          "item_id": "GEMSTONE_CHAMBER",
+          "amount": 1
+         }
+        ]
+       },
+       {
+        "slot_type": "TOPAZ",
+        "costs": [
+         {
+          "type": "ITEM",
+          "item_id": "GEMSTONE_CHAMBER",
+          "amount": 1
+         }
+        ]
+       }
+      ]
+     },
+     "extraAttributes": {
+      "gems": {
+       "JADE_1": {
+        "quality": "PERFECT"
+       },
+       "JADE_0": {
+        "quality": "PERFECT"
+       },
+       "unlocked_slots": [
+        "TOPAZ_0",
+        "JADE_1",
+        "JADE_0",
+        "AMBER_0",
+        "AMBER_1"
+       ],
+       "AMBER_0": {
+        "quality": "PERFECT"
+       },
+       "AMBER_1": {
+        "quality": "PERFECT"
+       },
+       "TOPAZ_0": {
+        "quality": "PERFECT"
+       }
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "GEMSTONE_CHAMBER": 7000000,
+     "PERFECT_AMBER_GEM": 15000000,
+     "PERFECT_JADE_GEM": 16000000,
+     "PERFECT_TOPAZ_GEM": 17500000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 111000000,
+    "expectedCalculation": [
+     {
+      "id": "AMBER",
+      "type": "GEMSTONE_SLOT",
+      "price": 6300000,
+      "count": 1
+     },
+     {
+      "id": "JADE",
+      "type": "GEMSTONE_SLOT",
+      "price": 6300000,
+      "count": 1
+     },
+     {
+      "id": "AMBER",
+      "type": "GEMSTONE_SLOT",
+      "price": 6300000,
+      "count": 1
+     },
+     {
+      "id": "JADE",
+      "type": "GEMSTONE_SLOT",
+      "price": 6300000,
+      "count": 1
+     },
+     {
+      "id": "TOPAZ",
+      "type": "GEMSTONE_SLOT",
+      "price": 6300000,
+      "count": 1
+     },
+     {
+      "id": "PERFECT_AMBER_GEM",
+      "type": "GEMSTONE",
+      "price": 15000000,
+      "count": 1
+     },
+     {
+      "id": "PERFECT_JADE_GEM",
+      "type": "GEMSTONE",
+      "price": 16000000,
+      "count": 1
+     },
+     {
+      "id": "PERFECT_AMBER_GEM",
+      "type": "GEMSTONE",
+      "price": 15000000,
+      "count": 1
+     },
+     {
+      "id": "PERFECT_JADE_GEM",
+      "type": "GEMSTONE",
+      "price": 16000000,
+      "count": 1
+     },
+     {
+      "id": "PERFECT_TOPAZ_GEM",
+      "type": "GEMSTONE",
+      "price": 17500000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with divan unlocked and no gems",
+    "item": {
+     "baseItemId": "DIVAN_CHESTPLATE",
+     "skyblockItem": {
+      "gemstone_slots": [
+       {
+        "slot_type": "AMBER",
+        "costs": [
+         {
+          "type": "ITEM",
+          "item_id": "GEMSTONE_CHAMBER",
+          "amount": 1
+         }
+        ]
+       },
+       {
+        "slot_type": "JADE",
+        "costs": [
+         {
+          "type": "ITEM",
+          "item_id": "GEMSTONE_CHAMBER",
+          "amount": 1
+         }
+        ]
+       },
+       {
+        "slot_type": "AMBER",
+        "costs": [
+         {
+          "type": "ITEM",
+          "item_id": "GEMSTONE_CHAMBER",
+          "amount": 1
+         }
+        ]
+       },
+       {
+        "slot_type": "JADE",
+        "costs": [
+         {
+          "type": "ITEM",
+          "item_id": "GEMSTONE_CHAMBER",
+          "amount": 1
+         }
+        ]
+       },
+       {
+        "slot_type": "TOPAZ",
+        "costs": [
+         {
+          "type": "ITEM",
+          "item_id": "GEMSTONE_CHAMBER",
+          "amount": 1
+         }
+        ]
+       }
+      ]
+     },
+     "extraAttributes": {
+      "gems": {
+       "unlocked_slots": [
+        "TOPAZ_0",
+        "JADE_1",
+        "JADE_0",
+        "AMBER_0",
+        "AMBER_1"
+       ]
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "GEMSTONE_CHAMBER": 7000000,
+     "PERFECT_AMBER_GEM": 15000000,
+     "PERFECT_JADE_GEM": 16000000,
+     "PERFECT_TOPAZ_GEM": 17500000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 31500000,
+    "expectedCalculation": [
+     {
+      "id": "AMBER",
+      "type": "GEMSTONE_SLOT",
+      "price": 6300000,
+      "count": 1
+     },
+     {
+      "id": "JADE",
+      "type": "GEMSTONE_SLOT",
+      "price": 6300000,
+      "count": 1
+     },
+     {
+      "id": "AMBER",
+      "type": "GEMSTONE_SLOT",
+      "price": 6300000,
+      "count": 1
+     },
+     {
+      "id": "JADE",
+      "type": "GEMSTONE_SLOT",
+      "price": 6300000,
+      "count": 1
+     },
+     {
+      "id": "TOPAZ",
+      "type": "GEMSTONE_SLOT",
+      "price": 6300000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with kuudra",
+    "item": {
+     "baseItemId": "INFERNAL_AURORA_CHESTPLATE",
+     "skyblockItem": {
+      "gemstone_slots": [
+       {
+        "slot_type": "COMBAT",
+        "costs": [
+         {
+          "type": "COINS",
+          "coins": 250000
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_JASPER_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_SAPPHIRE_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_RUBY_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_AMETHYST_GEM",
+          "amount": 1
+         }
+        ]
+       },
+       {
+        "slot_type": "COMBAT",
+        "costs": [
+         {
+          "type": "COINS",
+          "coins": 250000
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_JASPER_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_SAPPHIRE_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_RUBY_GEM",
+          "amount": 1
+         },
+         {
+          "type": "ITEM",
+          "item_id": "FLAWLESS_AMETHYST_GEM",
+          "amount": 1
+         }
+        ]
+       }
+      ]
+     },
+     "extraAttributes": {
+      "gems": {
+       "COMBAT_0": "PERFECT",
+       "unlocked_slots": [
+        "COMBAT_0",
+        "COMBAT_1"
+       ],
+       "COMBAT_1_gem": "SAPPHIRE",
+       "COMBAT_0_gem": "SAPPHIRE",
+       "COMBAT_1": "PERFECT"
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "FLAWLESS_JASPER_GEM": 7500000,
+     "FLAWLESS_SAPPHIRE_GEM": 2500000,
+     "FLAWLESS_RUBY_GEM": 2000000,
+     "FLAWLESS_AMETHYST_GEM": 2250000,
+     "PERFECT_SAPPHIRE_GEM": 16000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 49400000,
+    "expectedCalculation": [
+     {
+      "id": "COMBAT",
+      "type": "GEMSTONE_SLOT",
+      "price": 8700000,
+      "count": 1
+     },
+     {
+      "id": "COMBAT",
+      "type": "GEMSTONE_SLOT",
+      "price": 8700000,
+      "count": 1
+     },
+     {
+      "id": "PERFECT_SAPPHIRE_GEM",
+      "type": "GEMSTONE",
+      "price": 16000000,
+      "count": 1
+     },
+     {
+      "id": "PERFECT_SAPPHIRE_GEM",
+      "type": "GEMSTONE",
+      "price": 16000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "baseItemId": "HYPERION",
+     "skyblockItem": {
+      "gemstone_slots": [
+       {
+        "slot_type": "SAPPHIRE",
+        "costs": [
+         {
+          "type": "COINS",
+          "coins": 250000
+         }
+        ]
+       }
+      ]
+     },
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "ItemEnchantments": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "ROTTEN_LEGGINGS",
+     "extraAttributes": {
+      "enchantments": {
+       "true_protection": 1,
+       "ultimate_legion": 5,
+       "rejuvenate": 5,
+       "growth": 6,
+       "protection": 5
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ENCHANTMENT_TRUE_PROTECTION_1": 1000000,
+     "ENCHANTMENT_ULTIMATE_LEGION_5": 40000000,
+     "ENCHANTMENT_REJUVENATE_5": 450000,
+     "ENCHANTMENT_GROWTH_6": 3000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 37782500,
+    "expectedCalculation": [
+     {
+      "id": "TRUE_PROTECTION_1",
+      "type": "ENCHANTMENT",
+      "price": 850000,
+      "count": 1
+     },
+     {
+      "id": "ULTIMATE_LEGION_5",
+      "type": "ENCHANTMENT",
+      "price": 34000000,
+      "count": 1
+     },
+     {
+      "id": "REJUVENATE_5",
+      "type": "ENCHANTMENT",
+      "price": 382500,
+      "count": 1
+     },
+     {
+      "id": "GROWTH_6",
+      "type": "ENCHANTMENT",
+      "price": 2550000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with blocked item-specific enchantment",
+    "item": {
+     "itemId": "ADVANCED_GARDENING_HOE",
+     "extraAttributes": {
+      "enchantments": {
+       "replenish": 1,
+       "turbo_cane": 1
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ENCHANTMENT_REPLENISH_1": 1500000,
+     "ENCHANTMENT_TURBO_CANE_1": 5000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 4250,
+    "expectedCalculation": [
+     {
+      "id": "TURBO_CANE_1",
+      "type": "ENCHANTMENT",
+      "price": 4250,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with ignored enchantment",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {
+      "enchantments": {
+       "scavenger": 5,
+       "smite": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ENCHANTMENT_SCAVENGER_5": 300000,
+     "ENCHANTMENT_SMITE_6": 10
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 8.5,
+    "expectedCalculation": [
+     {
+      "id": "SMITE_6",
+      "type": "ENCHANTMENT",
+      "price": 8.5,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with stacking enchantment",
+    "item": {
+     "itemId": "DIVAN_DRILL",
+     "extraAttributes": {
+      "enchantments": {
+       "compact": 10
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ENCHANTMENT_COMPACT_1": 6000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 5100000,
+    "expectedCalculation": [
+     {
+      "id": "COMPACT_1",
+      "type": "ENCHANTMENT",
+      "price": 5100000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without silex",
+    "item": {
+     "itemId": "DIAMOND_PICKAXE",
+     "extraAttributes": {
+      "enchantments": {
+       "efficiency": 5
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "SIL_EX": 4500000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with silex",
+    "item": {
+     "itemId": "DIAMOND_PICKAXE",
+     "extraAttributes": {
+      "enchantments": {
+       "efficiency": 10
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "SIL_EX": 4500000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 16875000,
+    "expectedCalculation": [
+     {
+      "id": "SIL_EX",
+      "type": "SILEX",
+      "price": 16875000,
+      "count": 5
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly stonk without silex",
+    "item": {
+     "itemId": "STONK_PICKAXE",
+     "extraAttributes": {
+      "enchantments": {
+       "efficiency": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "SIL_EX": 4500000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly stonk with silex",
+    "item": {
+     "itemId": "STONK_PICKAXE",
+     "extraAttributes": {
+      "enchantments": {
+       "efficiency": 10
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "SIL_EX": 4500000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 13500000,
+    "expectedCalculation": [
+     {
+      "id": "SIL_EX",
+      "type": "SILEX",
+      "price": 13500000,
+      "count": 4
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly promising spade without silex",
+    "item": {
+     "itemId": "PROMISING_SPADE",
+     "extraAttributes": {
+      "enchantments": {
+       "efficiency": 10
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "SIL_EX": 4500000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without golden bounty",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {
+      "enchantments": {
+       "scavenger": 5
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "GOLDEN_BOUNTY": 30000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with golden bounty",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {
+      "enchantments": {
+       "scavenger": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "GOLDEN_BOUNTY": 30000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 24000000,
+    "expectedCalculation": [
+     {
+      "id": "GOLDEN_BOUNTY",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 24000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without pesthunting guide",
+    "item": {
+     "itemId": "FERMENTO_LEGGINGS",
+     "extraAttributes": {
+      "enchantments": {
+       "pesterminator": 5
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "PESTHUNTING_GUIDE": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with pesthunting guide",
+    "item": {
+     "itemId": "FERMENTO_LEGGINGS",
+     "extraAttributes": {
+      "enchantments": {
+       "pesterminator": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "PESTHUNTING_GUIDE": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 8000000,
+    "expectedCalculation": [
+     {
+      "id": "PESTHUNTING_GUIDE",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 8000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without gold bottle cap",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {
+      "enchantments": {
+       "luck_of_the_sea": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "GOLD_BOTTLE_CAP": 28000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with gold bottle cap",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {
+      "enchantments": {
+       "luck_of_the_sea": 7
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "GOLD_BOTTLE_CAP": 28000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 22400000,
+    "expectedCalculation": [
+     {
+      "id": "GOLD_BOTTLE_CAP",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 22400000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without troubled bubble",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {
+      "enchantments": {
+       "piscary": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "TROUBLED_BUBBLE": 150000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with troubled bubble",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {
+      "enchantments": {
+       "piscary": 7
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "TROUBLED_BUBBLE": 150000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 120000000,
+    "expectedCalculation": [
+     {
+      "id": "TROUBLED_BUBBLE",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 120000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without severed pincer",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {
+      "enchantments": {
+       "frail": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "SEVERED_PINCER": 4000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with severed pincer",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {
+      "enchantments": {
+       "frail": 7
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "SEVERED_PINCER": 4000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 3200000,
+    "expectedCalculation": [
+     {
+      "id": "SEVERED_PINCER",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 3200000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without octopus tendril",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {
+      "enchantments": {
+       "spiked_hook": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "OCTOPUS_TENDRIL": 4500000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with octopus tendril",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {
+      "enchantments": {
+       "spiked_hook": 7
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "OCTOPUS_TENDRIL": 4500000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 3600000,
+    "expectedCalculation": [
+     {
+      "id": "OCTOPUS_TENDRIL",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 3600000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without chain of the end times",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {
+      "enchantments": {
+       "charm": 5
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "CHAIN_END_TIMES": 2000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with chain of the end times",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {
+      "enchantments": {
+       "charm": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "CHAIN_END_TIMES": 2000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 1600000,
+    "expectedCalculation": [
+     {
+      "id": "CHAIN_END_TIMES",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 1600000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without chain of the end times",
+    "item": {
+     "itemId": "HYPERION",
+     "extraAttributes": {
+      "enchantments": {
+       "venomous": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "FATEFUL_STINGER": 1000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with chain of the end times",
+    "item": {
+     "itemId": "HYPERION",
+     "extraAttributes": {
+      "enchantments": {
+       "venomous": 7
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "FATEFUL_STINGER": 1000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 800000,
+    "expectedCalculation": [
+     {
+      "id": "FATEFUL_STINGER",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 800000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without severed hand",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {
+      "enchantments": {
+       "smite": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "SEVERED_HAND": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with severed hand",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {
+      "enchantments": {
+       "smite": 7
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "SEVERED_HAND": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 8000000,
+    "expectedCalculation": [
+     {
+      "id": "SEVERED_HAND",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 8000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without end stone idol",
+    "item": {
+     "itemId": "HYPERION",
+     "extraAttributes": {
+      "enchantments": {
+       "ender_slayer": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ENDSTONE_IDOL": 62000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with end stone idol",
+    "item": {
+     "itemId": "HYPERION",
+     "extraAttributes": {
+      "enchantments": {
+       "ender_slayer": 7
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ENDSTONE_IDOL": 62000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 49600000,
+    "expectedCalculation": [
+     {
+      "id": "ENDSTONE_IDOL",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 49600000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without ensnared snail",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {
+      "enchantments": {
+       "bane_of_arthropods": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ENSNARED_SNAIL": 4000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with ensnared snail",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {
+      "enchantments": {
+       "bane_of_arthropods": 7
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ENSNARED_SNAIL": 4000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 3200000,
+    "expectedCalculation": [
+     {
+      "id": "ENSNARED_SNAIL",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 3200000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without turbo gourd",
+    "item": {
+     "itemId": "THEORETICAL_HOE_WHEAT_3",
+     "extraAttributes": {
+      "enchantments": {
+       "turbo_wheat": 5
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "TURBO_GOURD": 2000000,
+     "ENCHANTED_TURBO_GOURD": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with turbo gourd",
+    "item": {
+     "itemId": "THEORETICAL_HOE_WHEAT_3",
+     "extraAttributes": {
+      "enchantments": {
+       "turbo_wheat": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "TURBO_GOURD": 2000000,
+     "ENCHANTED_TURBO_GOURD": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 1600000,
+    "expectedCalculation": [
+     {
+      "id": "TURBO_GOURD",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 1600000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with enchanted turbo gourd",
+    "item": {
+     "itemId": "THEORETICAL_HOE_WHEAT_3",
+     "extraAttributes": {
+      "enchantments": {
+       "turbo_wheat": 7
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "TURBO_GOURD": 2000000,
+     "ENCHANTED_TURBO_GOURD": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 9600000,
+    "expectedCalculation": [
+     {
+      "id": "TURBO_GOURD",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 1600000,
+      "count": 1
+     },
+     {
+      "id": "ENCHANTED_TURBO_GOURD",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 8000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies turbo crop upgrades once per item",
+    "item": {
+     "itemId": "THEORETICAL_HOE_WHEAT_3",
+     "extraAttributes": {
+      "enchantments": {
+       "turbo_wheat": 7,
+       "turbo_cane": 7
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "TURBO_GOURD": 2000000,
+     "ENCHANTED_TURBO_GOURD": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 9600000,
+    "expectedCalculation": [
+     {
+      "id": "TURBO_GOURD",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 1600000,
+      "count": 1
+     },
+     {
+      "id": "ENCHANTED_TURBO_GOURD",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 8000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without prickly creeper",
+    "item": {
+     "itemId": "ROTTEN_LEGGINGS",
+     "extraAttributes": {
+      "enchantments": {
+       "thorns": 3
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "PRICKLY_CREEPER": 9000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with prickly creeper",
+    "item": {
+     "itemId": "ROTTEN_LEGGINGS",
+     "extraAttributes": {
+      "enchantments": {
+       "thorns": 4
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "PRICKLY_CREEPER": 9000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 7200000,
+    "expectedCalculation": [
+     {
+      "id": "PRICKLY_CREEPER",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 7200000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly without vibrant coral",
+    "item": {
+     "itemId": "DIVER_HELMET",
+     "extraAttributes": {
+      "enchantments": {
+       "scuba": 5
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "VIBRANT_CORAL": 3000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with vibrant coral",
+    "item": {
+     "itemId": "DIVER_HELMET",
+     "extraAttributes": {
+      "enchantments": {
+       "scuba": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "VIBRANT_CORAL": 3000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 2400000,
+    "expectedCalculation": [
+     {
+      "id": "VIBRANT_CORAL",
+      "type": "ENCHANTMENT_UPGRADE",
+      "price": 2400000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply enchantment",
+    "item": {
+     "itemId": "ENCHANTED_BOOK",
+     "extraAttributes": {
+      "enchantments": {
+       "fire_protection": 6
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "ENCHANTMENT_FIRE_PROTECTION_6": 1500
+    },
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "JalapenoBook": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "SOS_FLARE",
+     "extraAttributes": {
+      "jalapeno_count": 1
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "JALAPENO_BOOK": 31000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 24800000,
+    "expectedCalculation": [
+     {
+      "id": "JALAPENO_BOOK",
+      "type": "JALAPENO_BOOK",
+      "price": 24800000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "SOS_FLARE",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "ManaDisintegrator": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "WAND_OF_ATONEMENT",
+     "extraAttributes": {
+      "mana_disintegrator_count": 10
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "MANA_DISINTEGRATOR": 35000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 280000,
+    "expectedCalculation": [
+     {
+      "id": "MANA_DISINTEGRATOR",
+      "type": "MANA_DISINTEGRATOR",
+      "price": 280000,
+      "count": 10
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "WAND_OF_ATONEMENT",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "MasterStars": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "HYPERION",
+     "skyblockItem": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 10
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 20
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 30
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 40
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 50
+        }
+       ]
+      ]
+     },
+     "extraAttributes": {
+      "upgrade_level": 10
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "FIRST_MASTER_STAR": 15000000,
+     "SECOND_MASTER_STAR": 25000000,
+     "THIRD_MASTER_STAR": 50000000,
+     "FOURTH_MASTER_STAR": 90000000,
+     "FIFTH_MASTER_STAR": 100000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 280000000,
+    "expectedCalculation": [
+     {
+      "id": "FIRST_MASTER_STAR",
+      "type": "MASTER_STAR",
+      "price": 15000000,
+      "count": 1
+     },
+     {
+      "id": "SECOND_MASTER_STAR",
+      "type": "MASTER_STAR",
+      "price": 25000000,
+      "count": 1
+     },
+     {
+      "id": "THIRD_MASTER_STAR",
+      "type": "MASTER_STAR",
+      "price": 50000000,
+      "count": 1
+     },
+     {
+      "id": "FOURTH_MASTER_STAR",
+      "type": "MASTER_STAR",
+      "price": 90000000,
+      "count": 1
+     },
+     {
+      "id": "FIFTH_MASTER_STAR",
+      "type": "MASTER_STAR",
+      "price": 100000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "HYPERION",
+     "skyblockItem": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 10
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 20
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 30
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 40
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 50
+        }
+       ]
+      ]
+     },
+     "extraAttributes": {
+      "dungeon_item_level": "6b"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "FIRST_MASTER_STAR": 15000000,
+     "SECOND_MASTER_STAR": 25000000,
+     "THIRD_MASTER_STAR": 50000000,
+     "FOURTH_MASTER_STAR": 90000000,
+     "FIFTH_MASTER_STAR": 100000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 15000000,
+    "expectedCalculation": [
+     {
+      "id": "FIRST_MASTER_STAR",
+      "type": "MASTER_STAR",
+      "price": 15000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "HYPERION",
+     "skyblockItem": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 10
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 20
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 30
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 40
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "WITHER",
+         "amount": 50
+        }
+       ]
+      ]
+     },
+     "extraAttributes": {
+      "upgrade_level": 5
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "MidasWeapon": [
+   {
+    "description": "Applies correctly less than max price paid",
+    "item": {
+     "itemId": "MIDAS_SWORD",
+     "extraAttributes": {
+      "winning_bid": 10000000
+     },
+     "basePrice": 100,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly less than max price paid with additonal coins",
+    "item": {
+     "itemId": "MIDAS_SWORD",
+     "extraAttributes": {
+      "winning_bid": 20000000,
+      "additional_coins": 25000000
+     },
+     "basePrice": 100,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly max price paid",
+    "item": {
+     "itemId": "MIDAS_SWORD",
+     "extraAttributes": {
+      "winning_bid": 50000000
+     },
+     "basePrice": 100,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "MIDAS_SWORD_50M": 300000000
+    },
+    "shouldApply": true,
+    "expectedNewBasePrice": 300000000,
+    "expectedCalculation": [
+     {
+      "id": "MIDAS_SWORD",
+      "type": "MIDAS_SWORD_50M",
+      "price": 300000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly max price paid + additional coins",
+    "item": {
+     "itemId": "MIDAS_STAFF",
+     "extraAttributes": {
+      "winning_bid": 50000000,
+      "additional_coins": 50000000
+     },
+     "basePrice": 100,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "MIDAS_STAFF_100M": 400000000
+    },
+    "shouldApply": true,
+    "expectedNewBasePrice": 400000000,
+    "expectedCalculation": [
+     {
+      "id": "MIDAS_STAFF",
+      "type": "MIDAS_STAFF_100M",
+      "price": 400000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly max price paid",
+    "item": {
+     "itemId": "STARRED_MIDAS_STAFF",
+     "extraAttributes": {
+      "winning_bid": 50000000,
+      "additional_coins": 1000000000000
+     },
+     "basePrice": 100,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "STARRED_MIDAS_STAFF_500M": 580000000
+    },
+    "shouldApply": true,
+    "expectedNewBasePrice": 580000000,
+    "expectedCalculation": [
+     {
+      "id": "STARRED_MIDAS_STAFF",
+      "type": "STARRED_MIDAS_STAFF_500M",
+      "price": 580000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "NewYearCakeBag": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "NEW_YEAR_CAKE_BAG",
+     "extraAttributes": {
+      "new_year_cake_bag_years": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "NEW_YEAR_CAKE_1": 1000000,
+     "NEW_YEAR_CAKE_2": 2000000,
+     "NEW_YEAR_CAKE_3": 3000000,
+     "NEW_YEAR_CAKE_4": 4000000,
+     "NEW_YEAR_CAKE_5": 5000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 15000000,
+    "expectedCalculation": [
+     {
+      "id": "NEW_YEAR_CAKES",
+      "type": "NEW_YEAR_CAKES",
+      "price": 15000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "NEW_YEAR_CAKE_BAG",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "NEW_YEAR_CAKE_BAG",
+     "extraAttributes": {
+      "new_year_cake_bag_years": []
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "Overclocker3000": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "THEORETICAL_HOE_POTATO_3",
+     "extraAttributes": {
+      "levelable_overclocks": 5
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "OVERCLOCKER_3000": 250000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 1125000,
+    "expectedCalculation": [
+     {
+      "id": "OVERCLOCKER_3000",
+      "type": "OVERCLOCKER_3000",
+      "price": 1125000,
+      "count": 5
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "THEORETICAL_HOE_POTATO_3",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "PetCandy": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "petData": {
+      "candyUsed": 10
+     },
+     "level": {
+      "xpMax": 25000000,
+      "level": 100
+     },
+     "basePrice": 100000,
+     "price": 100000,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": true,
+    "expectedPriceChange": -35000,
+    "expectedCalculation": [
+     {
+      "id": "CANDY",
+      "type": "PET_CANDY",
+      "price": -35000,
+      "count": 10
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with cap and level 100",
+    "item": {
+     "petData": {
+      "candyUsed": 10
+     },
+     "level": {
+      "xpMax": 25000000,
+      "level": 100
+     },
+     "basePrice": 100000000,
+     "price": 100000000,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": true,
+    "expectedPriceChange": -5000000,
+    "expectedCalculation": [
+     {
+      "id": "CANDY",
+      "type": "PET_CANDY",
+      "price": -5000000,
+      "count": 10
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with cap and not level 100",
+    "item": {
+     "petData": {
+      "candyUsed": 10
+     },
+     "level": {
+      "xpMax": 25000000,
+      "level": 90
+     },
+     "basePrice": 100000000,
+     "price": 100000000,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": true,
+    "expectedPriceChange": -2500000,
+    "expectedCalculation": [
+     {
+      "id": "CANDY",
+      "type": "PET_CANDY",
+      "price": -2500000,
+      "count": 10
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "petData": {},
+     "level": {
+      "xpMax": 25000000
+     },
+     "basePrice": 50000,
+     "price": 50000,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "petData": {
+      "exp": 35000000,
+      "candyUsed": 10
+     },
+     "level": {
+      "xpMax": 25000000
+     },
+     "basePrice": 50000,
+     "price": 50000,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "PetItem": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "petData": {
+      "heldItem": "PET_ITEM_MINING_SKILL_BOOST_UNCOMMON"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "PET_ITEM_MINING_SKILL_BOOST_UNCOMMON": 200000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 200000,
+    "expectedCalculation": [
+     {
+      "id": "PET_ITEM_MINING_SKILL_BOOST_UNCOMMON",
+      "type": "PET_ITEM",
+      "price": 200000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "petData": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "Pickonimbus": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "PICKONIMBUS",
+     "extraAttributes": {
+      "pickonimbus_durability": 1000
+     },
+     "basePrice": 50000,
+     "price": 50000,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": true,
+    "expectedPriceChange": -25000,
+    "expectedCalculation": [
+     {
+      "id": "PICKONIMBUS_DURABLITY",
+      "type": "PICKONIMBUS",
+      "price": -25000,
+      "count": 1000
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "PICKONIMBUS",
+     "extraAttributes": {},
+     "basePrice": 50000,
+     "price": 50000,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "PICKONIMBUS",
+     "extraAttributes": {
+      "pickonimbus_durability": 2000
+     },
+     "basePrice": 50000,
+     "price": 50000,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "PocketSackInASack": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "LARGE_HUSBANDRY_SACK",
+     "extraAttributes": {
+      "sack_pss": 3
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "POCKET_SACK_IN_A_SACK": 12000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 25200000,
+    "expectedCalculation": [
+     {
+      "id": "POCKET_SACK_IN_A_SACK",
+      "type": "POCKET_SACK_IN_A_SACK",
+      "price": 25200000,
+      "count": 3
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "LARGE_HUSBANDRY_SACK",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "PolarvoidBook": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "TITANIUM_DRILL_2",
+     "extraAttributes": {
+      "polarvoid": 5
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "POLARVOID_BOOK": 2500000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 12500000,
+    "expectedCalculation": [
+     {
+      "id": "POLARVOID_BOOK",
+      "type": "POLARVOID_BOOK",
+      "price": 12500000,
+      "count": 5
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "TITANIUM_DRILL_2",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "PotatoBooks": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {
+      "hot_potato_count": 10
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "HOT_POTATO_BOOK": 80000,
+     "FUMING_POTATO_BOOK": 1400000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 800000,
+    "expectedCalculation": [
+     {
+      "id": "HOT_POTATO_BOOK",
+      "type": "HOT_POTATO_BOOK",
+      "price": 800000,
+      "count": 10
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with Fuming Potato Books",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {
+      "hot_potato_count": 15
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "HOT_POTATO_BOOK": 80000,
+     "FUMING_POTATO_BOOK": 1400000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 5000000,
+    "expectedCalculation": [
+     {
+      "id": "FUMING_POTATO_BOOK",
+      "type": "FUMING_POTATO_BOOK",
+      "price": 4200000,
+      "count": 5
+     },
+     {
+      "id": "HOT_POTATO_BOOK",
+      "type": "HOT_POTATO_BOOK",
+      "price": 800000,
+      "count": 10
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "Prestige": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "INFERNAL_FERVOR_LEGGINGS",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "HEAVY_PEARL": 220000,
+     "ESSENCE_CRIMSON": 1500,
+     "KUUDRA_TEETH": 12000,
+     "BURNING_FERVOR_LEGGINGS": 30000000,
+     "HOT_FERVOR_LEGGINGS": 2000000,
+     "FERVOR_LEGGINGS": 1000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 190340625,
+    "expectedCalculation": [
+     {
+      "id": "FIERY_FERVOR_LEGGINGS",
+      "type": "STARS",
+      "price": 104002500,
+      "count": 10
+     },
+     {
+      "id": "FIERY_FERVOR_LEGGINGS",
+      "type": "PRESTIGE",
+      "price": 29647500,
+      "count": 1
+     },
+     {
+      "id": "BURNING_FERVOR_LEGGINGS",
+      "type": "STARS",
+      "price": 21028125,
+      "count": 10
+     },
+     {
+      "id": "BURNING_FERVOR_LEGGINGS",
+      "type": "PRESTIGE",
+      "price": 5662500,
+      "count": 1
+     },
+     {
+      "id": "BURNING_FERVOR_LEGGINGS",
+      "type": "BASE_PRESTIGE_ITEM",
+      "price": 30000000,
+      "count": 1
+     }
+    ],
+    "catalog": {
+     "FIERY_FERVOR_LEGGINGS": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 5000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 5600
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 6300
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 7000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 8000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 9000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 10200
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 11500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 3
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 13000
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 4
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 14500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 5
+        }
+       ]
+      ],
+      "prestige": {
+       "item_id": "INFERNAL_FERVOR_LEGGINGS",
+       "costs": [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 25500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "KUUDRA_TEETH",
+         "amount": 80
+        }
+       ]
+      }
+     },
+     "BURNING_FERVOR_LEGGINGS": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 900
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1125
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1270
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1450
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1650
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1850
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 2100
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 3
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 2350
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 4
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 2650
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 5
+        }
+       ]
+      ],
+      "prestige": {
+       "item_id": "FIERY_FERVOR_LEGGINGS",
+       "costs": [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 4500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "KUUDRA_TEETH",
+         "amount": 50
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "description": "Applies correctly when only base item has price",
+    "item": {
+     "itemId": "INFERNAL_FERVOR_LEGGINGS",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "HEAVY_PEARL": 220000,
+     "ESSENCE_CRIMSON": 1500,
+     "KUUDRA_TEETH": 12000,
+     "FERVOR_LEGGINGS": 1000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 171450625,
+    "expectedCalculation": [
+     {
+      "id": "FIERY_FERVOR_LEGGINGS",
+      "type": "STARS",
+      "price": 104002500,
+      "count": 10
+     },
+     {
+      "id": "FIERY_FERVOR_LEGGINGS",
+      "type": "PRESTIGE",
+      "price": 29647500,
+      "count": 1
+     },
+     {
+      "id": "BURNING_FERVOR_LEGGINGS",
+      "type": "STARS",
+      "price": 21028125,
+      "count": 10
+     },
+     {
+      "id": "BURNING_FERVOR_LEGGINGS",
+      "type": "PRESTIGE",
+      "price": 5662500,
+      "count": 1
+     },
+     {
+      "id": "HOT_FERVOR_LEGGINGS",
+      "type": "STARS",
+      "price": 6076875,
+      "count": 10
+     },
+     {
+      "id": "HOT_FERVOR_LEGGINGS",
+      "type": "PRESTIGE",
+      "price": 1140000,
+      "count": 1
+     },
+     {
+      "id": "FERVOR_LEGGINGS",
+      "type": "STARS",
+      "price": 2604375,
+      "count": 10
+     },
+     {
+      "id": "FERVOR_LEGGINGS",
+      "type": "PRESTIGE",
+      "price": 288750,
+      "count": 1
+     },
+     {
+      "id": "FERVOR_LEGGINGS",
+      "type": "BASE_PRESTIGE_ITEM",
+      "price": 1000000,
+      "count": 1
+     }
+    ],
+    "catalog": {
+     "FIERY_FERVOR_LEGGINGS": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 5000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 5600
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 6300
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 7000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 8000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 9000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 10200
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 11500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 3
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 13000
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 4
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 14500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 5
+        }
+       ]
+      ],
+      "prestige": {
+       "item_id": "INFERNAL_FERVOR_LEGGINGS",
+       "costs": [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 25500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "KUUDRA_TEETH",
+         "amount": 80
+        }
+       ]
+      }
+     },
+     "BURNING_FERVOR_LEGGINGS": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 900
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1125
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1270
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1450
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1650
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1850
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 2100
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 3
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 2350
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 4
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 2650
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 5
+        }
+       ]
+      ],
+      "prestige": {
+       "item_id": "FIERY_FERVOR_LEGGINGS",
+       "costs": [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 4500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "KUUDRA_TEETH",
+         "amount": 50
+        }
+       ]
+      }
+     },
+     "HOT_FERVOR_LEGGINGS": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 170
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 190
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 215
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 240
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 270
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 300
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 340
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 390
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 3
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 440
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 4
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 5
+        }
+       ]
+      ],
+      "prestige": {
+       "item_id": "BURNING_FERVOR_LEGGINGS",
+       "costs": [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 800
+        },
+        {
+         "type": "ITEM",
+         "item_id": "KUUDRA_TEETH",
+         "amount": 20
+        }
+       ]
+      }
+     },
+     "FERVOR_LEGGINGS": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 30
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 35
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 40
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 45
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 50
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 55
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 60
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 70
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 2
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 80
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 3
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 90
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 4
+        }
+       ]
+      ],
+      "prestige": {
+       "item_id": "HOT_FERVOR_LEGGINGS",
+       "costs": [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 150
+        },
+        {
+         "type": "ITEM",
+         "item_id": "KUUDRA_TEETH",
+         "amount": 10
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "description": "Applies correctly with no prices",
+    "item": {
+     "itemId": "INFERNAL_FERVOR_LEGGINGS",
+     "extraAttributes": {},
+     "price": 350000000,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {
+     "FIERY_FERVOR_LEGGINGS": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 5000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 5600
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 6300
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 7000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 8000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 9000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 10200
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 11500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 3
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 13000
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 4
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 14500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 5
+        }
+       ]
+      ],
+      "prestige": {
+       "item_id": "INFERNAL_FERVOR_LEGGINGS",
+       "costs": [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 25500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "KUUDRA_TEETH",
+         "amount": 80
+        }
+       ]
+      }
+     },
+     "BURNING_FERVOR_LEGGINGS": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 900
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1000
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1125
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1270
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1450
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1650
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 1850
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 2100
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 3
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 2350
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 4
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 2650
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 5
+        }
+       ]
+      ],
+      "prestige": {
+       "item_id": "FIERY_FERVOR_LEGGINGS",
+       "costs": [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 4500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "KUUDRA_TEETH",
+         "amount": 50
+        }
+       ]
+      }
+     },
+     "HOT_FERVOR_LEGGINGS": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 170
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 190
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 215
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 240
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 270
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 300
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 340
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 390
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 3
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 440
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 4
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 500
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 5
+        }
+       ]
+      ],
+      "prestige": {
+       "item_id": "BURNING_FERVOR_LEGGINGS",
+       "costs": [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 800
+        },
+        {
+         "type": "ITEM",
+         "item_id": "KUUDRA_TEETH",
+         "amount": 20
+        }
+       ]
+      }
+     },
+     "FERVOR_LEGGINGS": {
+      "upgrade_costs": [
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 30
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 35
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 40
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 45
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 50
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 55
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 60
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 70
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 2
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 80
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 3
+        }
+       ],
+       [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 90
+        },
+        {
+         "type": "ITEM",
+         "item_id": "HEAVY_PEARL",
+         "amount": 4
+        }
+       ]
+      ],
+      "prestige": {
+       "item_id": "HOT_FERVOR_LEGGINGS",
+       "costs": [
+        {
+         "type": "ESSENCE",
+         "essence_type": "CRIMSON",
+         "amount": 150
+        },
+        {
+         "type": "ITEM",
+         "item_id": "KUUDRA_TEETH",
+         "amount": 10
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "description": "Applies correctly item when has price",
+    "item": {
+     "itemId": "INFERNAL_CRIMSON_BOOTS",
+     "extraAttributes": {},
+     "price": 350000000,
+     "calculation": []
+    },
+    "prices": {
+     "INFERNAL_CRIMSON_BOOTS": 350000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 0,
+    "expectedCalculation": [],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "IRON_SWORD",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "PulseRingThunder": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "PULSE_RING",
+     "extraAttributes": {
+      "thunder_charge": 100000
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "THUNDER_IN_A_BOTTLE": 3000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 4800000,
+    "expectedCalculation": [
+     {
+      "id": "THUNDER_IN_A_BOTTLE",
+      "type": "THUNDER_CHARGE",
+      "price": 4800000,
+      "count": 2
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly when above max",
+    "item": {
+     "itemId": "PULSE_RING",
+     "extraAttributes": {
+      "thunder_charge": 5050000
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "THUNDER_IN_A_BOTTLE": 3000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 240000000,
+    "expectedCalculation": [
+     {
+      "id": "THUNDER_IN_A_BOTTLE",
+      "type": "THUNDER_CHARGE",
+      "price": 240000000,
+      "count": 100
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "PULSE_RING",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "Recombobulator": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": ""
+       },
+       "ExtraAttributes": {
+        "id": "IRON_SWORD",
+        "rarity_upgrades": 1,
+        "enchantments": {
+         "sharpness": 5
+        }
+       }
+      }
+     },
+     "itemName": "",
+     "extraAttributes": {
+      "id": "IRON_SWORD",
+      "rarity_upgrades": 1,
+      "enchantments": {
+       "sharpness": 5
+      }
+     },
+     "itemId": "IRON_SWORD",
+     "skyblockItem": {},
+     "itemLore": [],
+     "count": 1,
+     "baseItemId": "IRON_SWORD",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {
+     "RECOMBOBULATOR_3000": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 8000000,
+    "expectedCalculation": [
+     {
+      "id": "RECOMBOBULATOR_3000",
+      "type": "RECOMBOBULATOR_3000",
+      "price": 8000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with accessory via category",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": ""
+       },
+       "ExtraAttributes": {
+        "id": "HEGEMONY_ARTIFACT",
+        "rarity_upgrades": 1
+       }
+      }
+     },
+     "itemName": "",
+     "extraAttributes": {
+      "id": "HEGEMONY_ARTIFACT",
+      "rarity_upgrades": 1
+     },
+     "itemId": "HEGEMONY_ARTIFACT",
+     "skyblockItem": {
+      "category": "ACCESSORY"
+     },
+     "itemLore": [],
+     "count": 1,
+     "baseItemId": "HEGEMONY_ARTIFACT",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {
+     "RECOMBOBULATOR_3000": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 8000000,
+    "expectedCalculation": [
+     {
+      "id": "RECOMBOBULATOR_3000",
+      "type": "RECOMBOBULATOR_3000",
+      "price": 8000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with accessory",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": "",
+        "Lore": [
+         "MYTHIC ACCESSORY"
+        ]
+       },
+       "ExtraAttributes": {
+        "id": "TEST_ACCESSORY_WITHOUT_SKYBLOCK_ITEM",
+        "rarity_upgrades": 1
+       }
+      }
+     },
+     "itemName": "",
+     "extraAttributes": {
+      "id": "TEST_ACCESSORY_WITHOUT_SKYBLOCK_ITEM",
+      "rarity_upgrades": 1
+     },
+     "itemId": "TEST_ACCESSORY_WITHOUT_SKYBLOCK_ITEM",
+     "skyblockItem": {},
+     "itemLore": [
+      "MYTHIC ACCESSORY"
+     ],
+     "count": 1,
+     "baseItemId": "TEST_ACCESSORY_WITHOUT_SKYBLOCK_ITEM",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {
+     "RECOMBOBULATOR_3000": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 8000000,
+    "expectedCalculation": [
+     {
+      "id": "RECOMBOBULATOR_3000",
+      "type": "RECOMBOBULATOR_3000",
+      "price": 8000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with hatcessory",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": "",
+        "Lore": [
+         "MYTHIC HATCESSORY"
+        ]
+       },
+       "ExtraAttributes": {
+        "id": "TEST_HATCESSORY_WITHOUT_SKYBLOCK_ITEM",
+        "rarity_upgrades": 1
+       }
+      }
+     },
+     "itemName": "",
+     "extraAttributes": {
+      "id": "TEST_HATCESSORY_WITHOUT_SKYBLOCK_ITEM",
+      "rarity_upgrades": 1
+     },
+     "itemId": "TEST_HATCESSORY_WITHOUT_SKYBLOCK_ITEM",
+     "skyblockItem": {},
+     "itemLore": [
+      "MYTHIC HATCESSORY"
+     ],
+     "count": 1,
+     "baseItemId": "TEST_HATCESSORY_WITHOUT_SKYBLOCK_ITEM",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {
+     "RECOMBOBULATOR_3000": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 8000000,
+    "expectedCalculation": [
+     {
+      "id": "RECOMBOBULATOR_3000",
+      "type": "RECOMBOBULATOR_3000",
+      "price": 8000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly due to category",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": ""
+       },
+       "ExtraAttributes": {
+        "id": "MITHRIL_BELT",
+        "rarity_upgrades": 1
+       }
+      }
+     },
+     "itemName": "",
+     "extraAttributes": {
+      "id": "MITHRIL_BELT",
+      "rarity_upgrades": 1
+     },
+     "itemId": "MITHRIL_BELT",
+     "skyblockItem": {
+      "category": "BELT"
+     },
+     "itemLore": [],
+     "count": 1,
+     "baseItemId": "MITHRIL_BELT",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {
+     "RECOMBOBULATOR_3000": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 8000000,
+    "expectedCalculation": [
+     {
+      "id": "RECOMBOBULATOR_3000",
+      "type": "RECOMBOBULATOR_3000",
+      "price": 8000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly due to specific item exception",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": ""
+       },
+       "ExtraAttributes": {
+        "id": "DIVAN_CHESTPLATE",
+        "rarity_upgrades": 1
+       }
+      }
+     },
+     "itemName": "",
+     "extraAttributes": {
+      "id": "DIVAN_CHESTPLATE",
+      "rarity_upgrades": 1
+     },
+     "itemId": "DIVAN_CHESTPLATE",
+     "skyblockItem": {},
+     "itemLore": [],
+     "count": 1,
+     "baseItemId": "DIVAN_CHESTPLATE",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {
+     "RECOMBOBULATOR_3000": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 8000000,
+    "expectedCalculation": [
+     {
+      "id": "RECOMBOBULATOR_3000",
+      "type": "RECOMBOBULATOR_3000",
+      "price": 8000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with bonemerang",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": ""
+       },
+       "ExtraAttributes": {
+        "id": "BONE_BOOMERANG",
+        "rarity_upgrades": 1,
+        "enchantments": {
+         "power": 5
+        }
+       }
+      }
+     },
+     "itemName": "",
+     "extraAttributes": {
+      "id": "BONE_BOOMERANG",
+      "rarity_upgrades": 1,
+      "enchantments": {
+       "power": 5
+      }
+     },
+     "itemId": "BONE_BOOMERANG",
+     "skyblockItem": {},
+     "itemLore": [],
+     "count": 1,
+     "baseItemId": "BONE_BOOMERANG",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {
+     "RECOMBOBULATOR_3000": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 4000000,
+    "expectedCalculation": [
+     {
+      "id": "RECOMBOBULATOR_3000",
+      "type": "RECOMBOBULATOR_3000",
+      "price": 4000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": ""
+       },
+       "ExtraAttributes": {
+        "id": "IRON_SWORD"
+       }
+      }
+     },
+     "itemName": "",
+     "extraAttributes": {
+      "id": "IRON_SWORD"
+     },
+     "itemId": "IRON_SWORD",
+     "skyblockItem": {},
+     "itemLore": [],
+     "count": 1,
+     "baseItemId": "IRON_SWORD",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply due to category",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": ""
+       },
+       "ExtraAttributes": {
+        "id": "RADIANT_POWER_ORB",
+        "rarity_upgrades": 1
+       }
+      }
+     },
+     "itemName": "",
+     "extraAttributes": {
+      "id": "RADIANT_POWER_ORB",
+      "rarity_upgrades": 1
+     },
+     "itemId": "RADIANT_POWER_ORB",
+     "skyblockItem": {
+      "category": "DEPLOYABLE"
+     },
+     "itemLore": [],
+     "count": 1,
+     "baseItemId": "RADIANT_POWER_ORB",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply due to dungeon drop",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": ""
+       },
+       "ExtraAttributes": {
+        "id": "MACHINE_GUN_BOW",
+        "rarity_upgrades": 1,
+        "item_tier": 1,
+        "enchantments": {
+         "power": 5
+        }
+       }
+      }
+     },
+     "itemName": "",
+     "extraAttributes": {
+      "id": "MACHINE_GUN_BOW",
+      "rarity_upgrades": 1,
+      "item_tier": 1,
+      "enchantments": {
+       "power": 5
+      }
+     },
+     "itemId": "MACHINE_GUN_BOW",
+     "skyblockItem": {},
+     "itemLore": [],
+     "count": 1,
+     "baseItemId": "MACHINE_GUN_BOW",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "Reforge": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "SUPERIOR_DRAGON_HELMET",
+     "extraAttributes": {
+      "modifier": "renowned"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "DRAGON_HORN": 10000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 10000000,
+    "expectedCalculation": [
+     {
+      "id": "DRAGON_HORN",
+      "type": "REFORGE",
+      "price": 10000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "IRON_HELMET",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply with accessory",
+    "item": {
+     "itemId": "BAT_TALISMAN",
+     "skyblockItem": {
+      "category": "ACCESSORY"
+     },
+     "extraAttributes": {
+      "modifier": "strong"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "RodParts": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {
+      "line": {
+       "part": "titan_line"
+      },
+      "hook": {
+       "part": "hotspot_hook"
+      },
+      "sinker": {
+       "part": "hotspot_sinker"
+      }
+     },
+     "price": 100,
+     "soulboundPortion": 100,
+     "calculation": []
+    },
+    "prices": {
+     "TITAN_LINE": 220000000,
+     "HOTSPOT_HOOK": 16000000,
+     "HOTSPOT_SINKER": 16000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 252000000,
+    "expectedSoulboundPortionChange": 0,
+    "expectedCalculation": [
+     {
+      "id": "TITAN_LINE",
+      "type": "ROD_PART",
+      "price": 220000000,
+      "count": 1,
+      "soulbound": false
+     },
+     {
+      "id": "HOTSPOT_HOOK",
+      "type": "ROD_PART",
+      "price": 16000000,
+      "count": 1,
+      "soulbound": false
+     },
+     {
+      "id": "HOTSPOT_SINKER",
+      "type": "ROD_PART",
+      "price": 16000000,
+      "count": 1,
+      "soulbound": false
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Applies correctly with soulbound parts",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {
+      "line": {
+       "part": "titan_line"
+      },
+      "hook": {
+       "part": "hotspot_hook",
+       "donated_museum": 1
+      }
+     },
+     "price": 100,
+     "soulboundPortion": 100,
+     "calculation": []
+    },
+    "prices": {
+     "TITAN_LINE": 220000000,
+     "HOTSPOT_HOOK": 16000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 236000000,
+    "expectedSoulboundPortionChange": 16000000,
+    "expectedCalculation": [
+     {
+      "id": "TITAN_LINE",
+      "type": "ROD_PART",
+      "price": 220000000,
+      "count": 1,
+      "soulbound": false
+     },
+     {
+      "id": "HOTSPOT_HOOK",
+      "type": "ROD_PART",
+      "price": 16000000,
+      "count": 1,
+      "soulbound": true
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "ROD_OF_THE_SEA",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "Rune": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "SUPERIOR_DRAGON_HELMET",
+     "extraAttributes": {
+      "runes": {
+       "GRAND_SEARING": 3
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "RUNE_GRAND_SEARING_3": 1200000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 720000000,
+    "expectedCalculation": [
+     {
+      "id": "RUNE_GRAND_SEARING_3",
+      "type": "RUNE",
+      "price": 720000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "IRON_HELMET",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply with rune",
+    "item": {
+     "itemId": "RUNE",
+     "extraAttributes": {
+      "runes": {
+       "GRAND_SEARING": 3
+      }
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "ShensAuction": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "CLOVER_HELMET",
+     "extraAttributes": {
+      "auction": 6,
+      "bid": 6,
+      "price": 2500000000
+     },
+     "basePrice": 100,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": true,
+    "expectedNewBasePrice": 2125000000,
+    "expectedCalculation": [
+     {
+      "id": "CLOVER_HELMET",
+      "type": "SHENS_AUCTION",
+      "price": 2125000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "RANDOM_ITEM",
+     "extraAttributes": {
+      "price": 1000000
+     },
+     "basePrice": 100,
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "SoulboundPetSkin": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "petData": {
+      "type": "GRANDMA_WOLF",
+      "tier": "LEGENDARY",
+      "exp": 0,
+      "skin": "GRANDMA_WOLF_REAL"
+     },
+     "nonCosmetic": false,
+     "skin": "GRANDMA_WOLF_REAL",
+     "basePetId": "LEGENDARY_GRANDMA_WOLF",
+     "petId": "LEGENDARY_GRANDMA_WOLF_SKINNED_GRANDMA_WOLF_REAL",
+     "level": {
+      "level": 1,
+      "xpMax": 25353230,
+      "xpMaxTo100": 25353230,
+      "xp": 0
+     },
+     "petName": "[Lvl 1] Legendary Grandma Wolf ✦",
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0
+    },
+    "prices": {
+     "PET_SKIN_GRANDMA_WOLF_REAL": 65000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 52000000,
+    "expectedCalculation": [
+     {
+      "id": "GRANDMA_WOLF_REAL",
+      "type": "SOULBOUND_PET_SKIN",
+      "price": 52000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "petData": {
+      "type": "BLACK_CAT",
+      "tier": "MYTHIC",
+      "exp": 0
+     },
+     "nonCosmetic": false,
+     "basePetId": "MYTHIC_BLACK_CAT",
+     "petId": "MYTHIC_BLACK_CAT",
+     "level": {
+      "level": 1,
+      "xpMax": 25353230,
+      "xpMaxTo100": 25353230,
+      "xp": 0
+     },
+     "petName": "[Lvl 1] Mythic Black Cat",
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "petData": {
+      "type": "BLACK_CAT",
+      "tier": "MYTHIC",
+      "exp": 0,
+      "skin": "BLACK_CAT_PURRANORMAL"
+     },
+     "nonCosmetic": false,
+     "skin": "BLACK_CAT_PURRANORMAL",
+     "basePetId": "MYTHIC_BLACK_CAT",
+     "petId": "MYTHIC_BLACK_CAT_SKINNED_BLACK_CAT_PURRANORMAL",
+     "level": {
+      "level": 1,
+      "xpMax": 25353230,
+      "xpMaxTo100": 25353230,
+      "xp": 0
+     },
+     "petName": "[Lvl 1] Mythic Black Cat ✦",
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "SoulboundSkin": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": "Diamond Necron Head",
+        "Lore": [
+         "§8§l* §8Co-op Soulbound §8§l*"
+        ]
+       },
+       "ExtraAttributes": {
+        "id": "DIAMOND_NECRON_HEAD",
+        "skin": "NECRON_DIAMOND_KNIGHT"
+       }
+      }
+     },
+     "itemName": "Diamond Necron Head",
+     "extraAttributes": {
+      "id": "DIAMOND_NECRON_HEAD",
+      "skin": "NECRON_DIAMOND_KNIGHT"
+     },
+     "itemId": "DIAMOND_NECRON_HEAD",
+     "skyblockItem": {},
+     "itemLore": [
+      "§8§l* §8Co-op Soulbound §8§l*"
+     ],
+     "count": 1,
+     "baseItemId": "DIAMOND_NECRON_HEAD",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {
+     "NECRON_DIAMOND_KNIGHT": 60000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 48000000,
+    "expectedCalculation": [
+     {
+      "id": "NECRON_DIAMOND_KNIGHT",
+      "type": "SOULBOUND_SKIN",
+      "price": 48000000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply with no skin",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": "Diamond Necron Head"
+       },
+       "ExtraAttributes": {
+        "id": "DIAMOND_NECRON_HEAD"
+       }
+      }
+     },
+     "itemName": "Diamond Necron Head",
+     "extraAttributes": {
+      "id": "DIAMOND_NECRON_HEAD"
+     },
+     "itemId": "DIAMOND_NECRON_HEAD",
+     "skyblockItem": {},
+     "itemLore": [],
+     "count": 1,
+     "baseItemId": "DIAMOND_NECRON_HEAD",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply when not soulbound",
+    "item": {
+     "itemData": {
+      "tag": {
+       "display": {
+        "Name": "Diamond Necron Head"
+       },
+       "ExtraAttributes": {
+        "id": "DIAMOND_NECRON_HEAD",
+        "skin": "NECRON_DIAMOND_KNIGHT"
+       }
+      }
+     },
+     "itemName": "Diamond Necron Head",
+     "extraAttributes": {
+      "id": "DIAMOND_NECRON_HEAD",
+      "skin": "NECRON_DIAMOND_KNIGHT"
+     },
+     "itemId": "DIAMOND_NECRON_HEAD",
+     "skyblockItem": {},
+     "itemLore": [],
+     "count": 1,
+     "baseItemId": "DIAMOND_NECRON_HEAD",
+     "nonCosmetic": false,
+     "calculation": [],
+     "basePrice": 0,
+     "price": 0,
+     "soulboundPortion": 0
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply when already has skin value",
+    "item": {
+     "itemId": "WITHER_GOGGLES_SKINNED_WITHER_GOGGLES_CELESTIAL",
+     "extraAttributes": {
+      "skin": "WITHER_GOGGLES_CELESTIAL"
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "TransmissionTuner": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "ASPECT_OF_THE_END",
+     "extraAttributes": {
+      "tuned_transmission": 4
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "TRANSMISSION_TUNER": 50000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 140000,
+    "expectedCalculation": [
+     {
+      "id": "TRANSMISSION_TUNER",
+      "type": "TRANSMISSION_TUNER",
+      "price": 140000,
+      "count": 4
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "ASPECT_OF_THE_END",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ],
+  "WoodSingularity": [
+   {
+    "description": "Applies correctly",
+    "item": {
+     "itemId": "TACTICIAN_SWORD",
+     "extraAttributes": {
+      "wood_singularity_count": 1
+     },
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {
+     "WOOD_SINGULARITY": 7000000
+    },
+    "shouldApply": true,
+    "expectedPriceChange": 3500000,
+    "expectedCalculation": [
+     {
+      "id": "WOOD_SINGULARITY",
+      "type": "WOOD_SINGULARITY",
+      "price": 3500000,
+      "count": 1
+     }
+    ],
+    "catalog": {}
+   },
+   {
+    "description": "Does not apply",
+    "item": {
+     "itemId": "TACTICIAN_SWORD",
+     "extraAttributes": {},
+     "price": 100,
+     "calculation": []
+    },
+    "prices": {},
+    "shouldApply": false,
+    "catalog": {}
+   }
+  ]
+ }
+}

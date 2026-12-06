@@ -1,0 +1,906 @@
+{
+ "_source": "Generated from SkyHelper-Networth constants/*.js (https://github.com/Altpapier/SkyHelper-Networth, commit 2d01661). MIT License, Copyright (c) 2022 Altpapier. See META-INF/licenses/SkyHelper-Networth-LICENSE.",
+ "applicationWorth": {
+  "enrichment": 0.5,
+  "farmingForDummies": 0.5,
+  "overclocker3000": 0.9,
+  "gemstonePowerScroll": 0.5,
+  "woodSingularity": 0.5,
+  "artOfWar": 0.6,
+  "fumingPotatoBook": 0.6,
+  "gemstoneSlots": 0.6,
+  "runes": 0.6,
+  "tunedTransmission": 0.7,
+  "pocketSackInASack": 0.7,
+  "essence": 0.75,
+  "silex": 0.75,
+  "artOfPeace": 0.8,
+  "divanPowderCoating": 0.8,
+  "enchantmentUpgrades": 0.8,
+  "jalapenoBook": 0.8,
+  "manaDisintegrator": 0.8,
+  "recombobulator": 0.8,
+  "thunderInABottle": 0.8,
+  "enchantments": 0.85,
+  "shensAuctionPrice": 0.85,
+  "booster": 0.8,
+  "dye": 0.9,
+  "gemstoneChambers": 0.9,
+  "rodPart": 1,
+  "drillPart": 1,
+  "etherwarp": 1,
+  "masterStar": 1,
+  "gemstone": 1,
+  "hotPotatoBook": 1,
+  "abilityScroll": 1,
+  "polarvoidBook": 1,
+  "prestigeItem": 1,
+  "reforge": 1,
+  "petCandy": 0.65,
+  "soulboundPetSkins": 0.8,
+  "soulboundSkins": 0.8,
+  "petItem": 1
+ },
+ "enchantmentsWorth": {
+  "COUNTER_STRIKE": 0.2,
+  "BIG_BRAIN": 0.35,
+  "ULTIMATE_INFERNO": 0.35,
+  "OVERLOAD": 0.35,
+  "ULTIMATE_SOUL_EATER": 0.35,
+  "ULTIMATE_FATAL_TEMPO": 0.65
+ },
+ "reforges": {
+  "stiff": "HARDENED_WOOD",
+  "trashy": "OVERFLOWING_TRASH_CAN",
+  "salty": "SALT_CUBE",
+  "aote_stone": "AOTE_STONE",
+  "blazing": "BLAZEN_SPHERE",
+  "waxed": "BLAZE_WAX",
+  "rooted": "BURROWING_SPORES",
+  "calcified": "CALCIFIED_HEART",
+  "candied": "CANDY_CORN",
+  "perfect": "DIAMOND_ATOM",
+  "fleet": "DIAMONITE",
+  "fabled": "DRAGON_CLAW",
+  "spiked": "DRAGON_SCALE",
+  "royal": "DWARVEN_TREASURE",
+  "warped": "ENDSTONE_GEODE",
+  "coldfusion": "ENTROPY_SUPPRESSOR",
+  "blooming": "FLOWERING_BOUQUET",
+  "fanged": "FULL_JAW_FANGING_KIT",
+  "jaded": "JADERALD",
+  "jerry_stone": "JERRY_STONE",
+  "magnetic": "LAPIS_CRYSTAL",
+  "earthy": "LARGE_WALNUT",
+  "groovy": "MANGROVE_GEM",
+  "fortified": "METEOR_SHARD",
+  "gilded": "MIDAS_JEWEL",
+  "cubic": "MOLTEN_CUBE",
+  "moonglade": "MOONGLADE_JEWEL",
+  "lunar": "MOONSTONE",
+  "necrotic": "NECROMANCER_BROOCH",
+  "fruitful": "ONYX",
+  "precise": "OPTICAL_LENS",
+  "mossy": "OVERGROWN_GRASS",
+  "pitchin": "PITCHIN_KOI",
+  "undead": "PREMIUM_FLESH",
+  "blood_soaked": "PRESUMED_GALLON_OF_RED_PAINT",
+  "mithraic": "PURE_MITHRIL",
+  "reinforced": "RARE_DIAMOND",
+  "ridiculous": "RED_NOSE",
+  "loving": "RED_SCARF",
+  "auspicious": "ROCK_GEMSTONE",
+  "treacherous": "RUSTY_ANCHOR",
+  "headstrong": "SALMON_OPAL",
+  "strengthened": "SEARING_STONE",
+  "glistening": "SHINY_PRISM",
+  "bustling": "SKYMART_BROCHURE",
+  "spiritual": "SPIRIT_DECOY",
+  "squeaky": "SQUEAKY_TOY",
+  "sunny": "SUNSTONE",
+  "suspicious": "SUSPICIOUS_VIAL",
+  "snowy": "TERRY_SNOWGLOBE",
+  "dimensional": "TITANIUM_TESSERACT",
+  "ambered": "AMBER_MATERIAL",
+  "beady": "BEADY_EYES",
+  "blessed": "BLESSED_FRUIT",
+  "bulky": "BULKY_STONE",
+  "buzzing": "CLIPPED_WINGS",
+  "erudite": "DAEDALUS_NOTES",
+  "submerged": "DEEP_SEA_ORB",
+  "renowned": "DRAGON_HORN",
+  "festive": "FROZEN_BAUBLE",
+  "giant": "GIANT_TOOTH",
+  "lustrous": "GLEAMING_CRYSTAL",
+  "bountiful": "GOLDEN_BALL",
+  "chomp": "KUUDRA_MANDIBLE",
+  "lucky": "LUCKY_DICE",
+  "mantid": "MANTID_CLAW",
+  "stellar": "PETRIFIED_STARFALL",
+  "scraped": "POCKET_ICEBERG",
+  "ancient": "PRECURSOR_GEAR",
+  "refined": "REFINED_AMBER",
+  "empowered": "SADAN_BROOCH",
+  "withered": "WITHER_BLOOD",
+  "glacial": "FRIGID_HUSK",
+  "heated": "HOT_STUFF",
+  "blood_shot": "SHRIVELED_CORNEA",
+  "overpriced": "OVERPRICED_DRINK",
+  "deep_fried": "HASHBROWN",
+  "geometric": "GEOMETRIC_ODDITY",
+  "thorny": "BLOOMING_THORNS",
+  "sticky": "EXTREMELY_MILD_ADHESIVE",
+  "majestic": "MORNING_DEW",
+  "marshy": "MARSHROOM",
+  "dirty": "DIRT_BOTTLE",
+  "moil": "MOIL_LOG",
+  "toil": "TOIL_LOG",
+  "greater_spook": "BOO_STONE"
+ },
+ "prestiges": {
+  "HOT_CRIMSON_CHESTPLATE": [
+   "CRIMSON_CHESTPLATE"
+  ],
+  "HOT_CRIMSON_HELMET": [
+   "CRIMSON_HELMET"
+  ],
+  "HOT_CRIMSON_LEGGINGS": [
+   "CRIMSON_LEGGINGS"
+  ],
+  "HOT_CRIMSON_BOOTS": [
+   "CRIMSON_BOOTS"
+  ],
+  "BURNING_CRIMSON_CHESTPLATE": [
+   "HOT_CRIMSON_CHESTPLATE",
+   "CRIMSON_CHESTPLATE"
+  ],
+  "BURNING_CRIMSON_HELMET": [
+   "HOT_CRIMSON_HELMET",
+   "CRIMSON_HELMET"
+  ],
+  "BURNING_CRIMSON_LEGGINGS": [
+   "HOT_CRIMSON_LEGGINGS",
+   "CRIMSON_LEGGINGS"
+  ],
+  "BURNING_CRIMSON_BOOTS": [
+   "HOT_CRIMSON_BOOTS",
+   "CRIMSON_BOOTS"
+  ],
+  "FIERY_CRIMSON_CHESTPLATE": [
+   "BURNING_CRIMSON_CHESTPLATE",
+   "HOT_CRIMSON_CHESTPLATE",
+   "CRIMSON_CHESTPLATE"
+  ],
+  "FIERY_CRIMSON_HELMET": [
+   "BURNING_CRIMSON_HELMET",
+   "HOT_CRIMSON_HELMET",
+   "CRIMSON_HELMET"
+  ],
+  "FIERY_CRIMSON_LEGGINGS": [
+   "BURNING_CRIMSON_LEGGINGS",
+   "HOT_CRIMSON_LEGGINGS",
+   "CRIMSON_LEGGINGS"
+  ],
+  "FIERY_CRIMSON_BOOTS": [
+   "BURNING_CRIMSON_BOOTS",
+   "HOT_CRIMSON_BOOTS",
+   "CRIMSON_BOOTS"
+  ],
+  "INFERNAL_CRIMSON_CHESTPLATE": [
+   "FIERY_CRIMSON_CHESTPLATE",
+   "BURNING_CRIMSON_CHESTPLATE",
+   "HOT_CRIMSON_CHESTPLATE",
+   "CRIMSON_CHESTPLATE"
+  ],
+  "INFERNAL_CRIMSON_HELMET": [
+   "FIERY_CRIMSON_HELMET",
+   "BURNING_CRIMSON_HELMET",
+   "HOT_CRIMSON_HELMET",
+   "CRIMSON_HELMET"
+  ],
+  "INFERNAL_CRIMSON_LEGGINGS": [
+   "FIERY_CRIMSON_LEGGINGS",
+   "BURNING_CRIMSON_LEGGINGS",
+   "HOT_CRIMSON_LEGGINGS",
+   "CRIMSON_LEGGINGS"
+  ],
+  "INFERNAL_CRIMSON_BOOTS": [
+   "FIERY_CRIMSON_BOOTS",
+   "BURNING_CRIMSON_BOOTS",
+   "HOT_CRIMSON_BOOTS",
+   "CRIMSON_BOOTS"
+  ],
+  "HOT_TERROR_CHESTPLATE": [
+   "TERROR_CHESTPLATE"
+  ],
+  "HOT_TERROR_HELMET": [
+   "TERROR_HELMET"
+  ],
+  "HOT_TERROR_LEGGINGS": [
+   "TERROR_LEGGINGS"
+  ],
+  "HOT_TERROR_BOOTS": [
+   "TERROR_BOOTS"
+  ],
+  "BURNING_TERROR_CHESTPLATE": [
+   "HOT_TERROR_CHESTPLATE",
+   "TERROR_CHESTPLATE"
+  ],
+  "BURNING_TERROR_HELMET": [
+   "HOT_TERROR_HELMET",
+   "TERROR_HELMET"
+  ],
+  "BURNING_TERROR_LEGGINGS": [
+   "HOT_TERROR_LEGGINGS",
+   "TERROR_LEGGINGS"
+  ],
+  "BURNING_TERROR_BOOTS": [
+   "HOT_TERROR_BOOTS",
+   "TERROR_BOOTS"
+  ],
+  "FIERY_TERROR_CHESTPLATE": [
+   "BURNING_TERROR_CHESTPLATE",
+   "HOT_TERROR_CHESTPLATE",
+   "TERROR_CHESTPLATE"
+  ],
+  "FIERY_TERROR_HELMET": [
+   "BURNING_TERROR_HELMET",
+   "HOT_TERROR_HELMET",
+   "TERROR_HELMET"
+  ],
+  "FIERY_TERROR_LEGGINGS": [
+   "BURNING_TERROR_LEGGINGS",
+   "HOT_TERROR_LEGGINGS",
+   "TERROR_LEGGINGS"
+  ],
+  "FIERY_TERROR_BOOTS": [
+   "BURNING_TERROR_BOOTS",
+   "HOT_TERROR_BOOTS",
+   "TERROR_BOOTS"
+  ],
+  "INFERNAL_TERROR_CHESTPLATE": [
+   "FIERY_TERROR_CHESTPLATE",
+   "BURNING_TERROR_CHESTPLATE",
+   "HOT_TERROR_CHESTPLATE",
+   "TERROR_CHESTPLATE"
+  ],
+  "INFERNAL_TERROR_HELMET": [
+   "FIERY_TERROR_HELMET",
+   "BURNING_TERROR_HELMET",
+   "HOT_TERROR_HELMET",
+   "TERROR_HELMET"
+  ],
+  "INFERNAL_TERROR_LEGGINGS": [
+   "FIERY_TERROR_LEGGINGS",
+   "BURNING_TERROR_LEGGINGS",
+   "HOT_TERROR_LEGGINGS",
+   "TERROR_LEGGINGS"
+  ],
+  "INFERNAL_TERROR_BOOTS": [
+   "FIERY_TERROR_BOOTS",
+   "BURNING_TERROR_BOOTS",
+   "HOT_TERROR_BOOTS",
+   "TERROR_BOOTS"
+  ],
+  "HOT_FERVOR_CHESTPLATE": [
+   "FERVOR_CHESTPLATE"
+  ],
+  "HOT_FERVOR_HELMET": [
+   "FERVOR_HELMET"
+  ],
+  "HOT_FERVOR_LEGGINGS": [
+   "FERVOR_LEGGINGS"
+  ],
+  "HOT_FERVOR_BOOTS": [
+   "FERVOR_BOOTS"
+  ],
+  "BURNING_FERVOR_CHESTPLATE": [
+   "HOT_FERVOR_CHESTPLATE",
+   "FERVOR_CHESTPLATE"
+  ],
+  "BURNING_FERVOR_HELMET": [
+   "HOT_FERVOR_HELMET",
+   "FERVOR_HELMET"
+  ],
+  "BURNING_FERVOR_LEGGINGS": [
+   "HOT_FERVOR_LEGGINGS",
+   "FERVOR_LEGGINGS"
+  ],
+  "BURNING_FERVOR_BOOTS": [
+   "HOT_FERVOR_BOOTS",
+   "FERVOR_BOOTS"
+  ],
+  "FIERY_FERVOR_CHESTPLATE": [
+   "BURNING_FERVOR_CHESTPLATE",
+   "HOT_FERVOR_CHESTPLATE",
+   "FERVOR_CHESTPLATE"
+  ],
+  "FIERY_FERVOR_HELMET": [
+   "BURNING_FERVOR_HELMET",
+   "HOT_FERVOR_HELMET",
+   "FERVOR_HELMET"
+  ],
+  "FIERY_FERVOR_LEGGINGS": [
+   "BURNING_FERVOR_LEGGINGS",
+   "HOT_FERVOR_LEGGINGS",
+   "FERVOR_LEGGINGS"
+  ],
+  "FIERY_FERVOR_BOOTS": [
+   "BURNING_FERVOR_BOOTS",
+   "HOT_FERVOR_BOOTS",
+   "FERVOR_BOOTS"
+  ],
+  "INFERNAL_FERVOR_CHESTPLATE": [
+   "FIERY_FERVOR_CHESTPLATE",
+   "BURNING_FERVOR_CHESTPLATE",
+   "HOT_FERVOR_CHESTPLATE",
+   "FERVOR_CHESTPLATE"
+  ],
+  "INFERNAL_FERVOR_HELMET": [
+   "FIERY_FERVOR_HELMET",
+   "BURNING_FERVOR_HELMET",
+   "HOT_FERVOR_HELMET",
+   "FERVOR_HELMET"
+  ],
+  "INFERNAL_FERVOR_LEGGINGS": [
+   "FIERY_FERVOR_LEGGINGS",
+   "BURNING_FERVOR_LEGGINGS",
+   "HOT_FERVOR_LEGGINGS",
+   "FERVOR_LEGGINGS"
+  ],
+  "INFERNAL_FERVOR_BOOTS": [
+   "FIERY_FERVOR_BOOTS",
+   "BURNING_FERVOR_BOOTS",
+   "HOT_FERVOR_BOOTS",
+   "FERVOR_BOOTS"
+  ],
+  "HOT_HOLLOW_CHESTPLATE": [
+   "HOLLOW_CHESTPLATE"
+  ],
+  "HOT_HOLLOW_HELMET": [
+   "HOLLOW_HELMET"
+  ],
+  "HOT_HOLLOW_LEGGINGS": [
+   "HOLLOW_LEGGINGS"
+  ],
+  "HOT_HOLLOW_BOOTS": [
+   "HOLLOW_BOOTS"
+  ],
+  "BURNING_HOLLOW_CHESTPLATE": [
+   "HOT_HOLLOW_CHESTPLATE",
+   "HOLLOW_CHESTPLATE"
+  ],
+  "BURNING_HOLLOW_HELMET": [
+   "HOT_HOLLOW_HELMET",
+   "HOLLOW_HELMET"
+  ],
+  "BURNING_HOLLOW_LEGGINGS": [
+   "HOT_HOLLOW_LEGGINGS",
+   "HOLLOW_LEGGINGS"
+  ],
+  "BURNING_HOLLOW_BOOTS": [
+   "HOT_HOLLOW_BOOTS",
+   "HOLLOW_BOOTS"
+  ],
+  "FIERY_HOLLOW_CHESTPLATE": [
+   "BURNING_HOLLOW_CHESTPLATE",
+   "HOT_HOLLOW_CHESTPLATE",
+   "HOLLOW_CHESTPLATE"
+  ],
+  "FIERY_HOLLOW_HELMET": [
+   "BURNING_HOLLOW_HELMET",
+   "HOT_HOLLOW_HELMET",
+   "HOLLOW_HELMET"
+  ],
+  "FIERY_HOLLOW_LEGGINGS": [
+   "BURNING_HOLLOW_LEGGINGS",
+   "HOT_HOLLOW_LEGGINGS",
+   "HOLLOW_LEGGINGS"
+  ],
+  "FIERY_HOLLOW_BOOTS": [
+   "BURNING_HOLLOW_BOOTS",
+   "HOT_HOLLOW_BOOTS",
+   "HOLLOW_BOOTS"
+  ],
+  "INFERNAL_HOLLOW_CHESTPLATE": [
+   "FIERY_HOLLOW_CHESTPLATE",
+   "BURNING_HOLLOW_CHESTPLATE",
+   "HOT_HOLLOW_CHESTPLATE",
+   "HOLLOW_CHESTPLATE"
+  ],
+  "INFERNAL_HOLLOW_HELMET": [
+   "FIERY_HOLLOW_HELMET",
+   "BURNING_HOLLOW_HELMET",
+   "HOT_HOLLOW_HELMET",
+   "HOLLOW_HELMET"
+  ],
+  "INFERNAL_HOLLOW_LEGGINGS": [
+   "FIERY_HOLLOW_LEGGINGS",
+   "BURNING_HOLLOW_LEGGINGS",
+   "HOT_HOLLOW_LEGGINGS",
+   "HOLLOW_LEGGINGS"
+  ],
+  "INFERNAL_HOLLOW_BOOTS": [
+   "FIERY_HOLLOW_BOOTS",
+   "BURNING_HOLLOW_BOOTS",
+   "HOT_HOLLOW_BOOTS",
+   "HOLLOW_BOOTS"
+  ],
+  "HOT_AURORA_CHESTPLATE": [
+   "AURORA_CHESTPLATE"
+  ],
+  "HOT_AURORA_HELMET": [
+   "AURORA_HELMET"
+  ],
+  "HOT_AURORA_LEGGINGS": [
+   "AURORA_LEGGINGS"
+  ],
+  "HOT_AURORA_BOOTS": [
+   "AURORA_BOOTS"
+  ],
+  "BURNING_AURORA_CHESTPLATE": [
+   "HOT_AURORA_CHESTPLATE",
+   "AURORA_CHESTPLATE"
+  ],
+  "BURNING_AURORA_HELMET": [
+   "HOT_AURORA_HELMET",
+   "AURORA_HELMET"
+  ],
+  "BURNING_AURORA_LEGGINGS": [
+   "HOT_AURORA_LEGGINGS",
+   "AURORA_LEGGINGS"
+  ],
+  "BURNING_AURORA_BOOTS": [
+   "HOT_AURORA_BOOTS",
+   "AURORA_BOOTS"
+  ],
+  "FIERY_AURORA_CHESTPLATE": [
+   "BURNING_AURORA_CHESTPLATE",
+   "HOT_AURORA_CHESTPLATE",
+   "AURORA_CHESTPLATE"
+  ],
+  "FIERY_AURORA_HELMET": [
+   "BURNING_AURORA_HELMET",
+   "HOT_AURORA_HELMET",
+   "AURORA_HELMET"
+  ],
+  "FIERY_AURORA_LEGGINGS": [
+   "BURNING_AURORA_LEGGINGS",
+   "HOT_AURORA_LEGGINGS",
+   "AURORA_LEGGINGS"
+  ],
+  "FIERY_AURORA_BOOTS": [
+   "BURNING_AURORA_BOOTS",
+   "HOT_AURORA_BOOTS",
+   "AURORA_BOOTS"
+  ],
+  "INFERNAL_AURORA_CHESTPLATE": [
+   "FIERY_AURORA_CHESTPLATE",
+   "BURNING_AURORA_CHESTPLATE",
+   "HOT_AURORA_CHESTPLATE",
+   "AURORA_CHESTPLATE"
+  ],
+  "INFERNAL_AURORA_HELMET": [
+   "FIERY_AURORA_HELMET",
+   "BURNING_AURORA_HELMET",
+   "HOT_AURORA_HELMET",
+   "AURORA_HELMET"
+  ],
+  "INFERNAL_AURORA_LEGGINGS": [
+   "FIERY_AURORA_LEGGINGS",
+   "BURNING_AURORA_LEGGINGS",
+   "HOT_AURORA_LEGGINGS",
+   "AURORA_LEGGINGS"
+  ],
+  "INFERNAL_AURORA_BOOTS": [
+   "FIERY_AURORA_BOOTS",
+   "BURNING_AURORA_BOOTS",
+   "HOT_AURORA_BOOTS",
+   "AURORA_BOOTS"
+  ]
+ },
+ "misc": {
+  "BLOCKED_ENCHANTMENTS": {
+   "BONE_BOOMERANG": [
+    "OVERLOAD",
+    "POWER",
+    "ULTIMATE_SOUL_EATER"
+   ],
+   "DEATH_BOW": [
+    "OVERLOAD",
+    "POWER",
+    "ULTIMATE_SOUL_EATER"
+   ],
+   "GARDENING_AXE": [
+    "REPLENISH"
+   ],
+   "GARDENING_HOE": [
+    "REPLENISH"
+   ],
+   "ADVANCED_GARDENING_AXE": [
+    "REPLENISH"
+   ],
+   "ADVANCED_GARDENING_HOE": [
+    "REPLENISH"
+   ]
+  },
+  "IGNORED_ENCHANTMENTS": {
+   "SCAVENGER": 5
+  },
+  "STACKING_ENCHANTMENTS": [
+   "EXPERTISE",
+   "COMPACT",
+   "ABSORB",
+   "CULTIVATING",
+   "CHAMPION",
+   "HECATOMB",
+   "TOXOPHILITE"
+  ],
+  "IGNORE_SILEX": [
+   "PROMISING_SPADE",
+   "PROMISING_AXE"
+  ],
+  "MASTER_STARS": [
+   "FIRST_MASTER_STAR",
+   "SECOND_MASTER_STAR",
+   "THIRD_MASTER_STAR",
+   "FOURTH_MASTER_STAR",
+   "FIFTH_MASTER_STAR"
+  ],
+  "ALLOWED_RECOMBOBULATED_CATEGORIES": [
+   "ACCESSORY",
+   "NECKLACE",
+   "GLOVES",
+   "BRACELET",
+   "BELT",
+   "CLOAK",
+   "VACUUM"
+  ],
+  "ALLOWED_RECOMBOBULATED_IDS": [
+   "DIVAN_HELMET",
+   "DIVAN_CHESTPLATE",
+   "DIVAN_LEGGINGS",
+   "DIVAN_BOOTS",
+   "FERMENTO_HELMET",
+   "FERMENTO_CHESTPLATE",
+   "FERMENTO_LEGGINGS",
+   "FERMENTO_BOOTS",
+   "SHADOW_ASSASSIN_CLOAK",
+   "STARRED_SHADOW_ASSASSIN_CLOAK"
+  ],
+  "ENRICHMENTS": [
+   "TALISMAN_ENRICHMENT_CRITICAL_CHANCE",
+   "TALISMAN_ENRICHMENT_CRITICAL_DAMAGE",
+   "TALISMAN_ENRICHMENT_DEFENSE",
+   "TALISMAN_ENRICHMENT_HEALTH",
+   "TALISMAN_ENRICHMENT_INTELLIGENCE",
+   "TALISMAN_ENRICHMENT_MAGIC_FIND",
+   "TALISMAN_ENRICHMENT_WALK_SPEED",
+   "TALISMAN_ENRICHMENT_STRENGTH",
+   "TALISMAN_ENRICHMENT_ATTACK_SPEED",
+   "TALISMAN_ENRICHMENT_FEROCITY",
+   "TALISMAN_ENRICHMENT_SEA_CREATURE_CHANCE"
+  ],
+  "SPECIAL_ENCHANTMENT_NAMES": {
+   "aiming": "Dragon Tracer",
+   "pristine": "Prismatic",
+   "counter_strike": "Counter-Strike",
+   "turbo_cacti": "Turbo-Cacti",
+   "turbo_cane": "Turbo-Cane",
+   "turbo_carrot": "Turbo-Carrot",
+   "turbo_cocoa": "Turbo-Cocoa",
+   "turbo_melon": "Turbo-Melon",
+   "turbo_mushrooms": "Turbo-Mushrooms",
+   "turbo_potato": "Turbo-Potato",
+   "turbo_pumpkin": "Turbo-Pumpkin",
+   "turbo_warts": "Turbo-Warts",
+   "turbo_wheat": "Turbo-Wheat",
+   "turbo_rose": "Turbo-Rose",
+   "turbo_moonflower": "Turbo-Moonflower",
+   "turbo_sunflower": "Turbo-Sunflower",
+   "ultimate_reiterate": "Ultimate Duplex",
+   "ultimate_bobbin_time": "Ultimate Bobbin' Time",
+   "arcane": "Woodsplitter",
+   "dragon_hunter": "Gravity",
+   "magmarizer": "Pyroclasm",
+   "triple_strike": "Triple-Strike"
+  },
+  "GEMSTONE_SLOTS": [
+   "COMBAT",
+   "OFFENSIVE",
+   "DEFENSIVE",
+   "MINING",
+   "UNIVERSAL",
+   "CHISEL"
+  ],
+  "NON_COSMETIC_ITEMS": [
+   "ANCIENT_ELEVATOR",
+   "BEDROCK",
+   "CREATIVE_MIND",
+   "DCTR_SPACE_HELM",
+   "DEAD_BUSH_OF_LOVE",
+   "DUECES_BUILDER_CLAY",
+   "GAME_BREAKER",
+   "POTATO_BASKET"
+  ],
+  "ITEMS_WITH_UNIQUE_MODIFIERS": [
+   "SAFARI_BELT"
+  ]
+ },
+ "pets": {
+  "SPECIAL_LEVELS": {
+   "GOLDEN_DRAGON": 200,
+   "JADE_DRAGON": 200,
+   "ROSE_DRAGON": 200
+  },
+  "RARITY_OFFSET": {
+   "COMMON": 0,
+   "UNCOMMON": 6,
+   "RARE": 11,
+   "EPIC": 16,
+   "LEGENDARY": 20,
+   "MYTHIC": 20,
+   "SPECIAL": 16,
+   "VERY_SPECIAL": 20
+  },
+  "LEVELS": [
+   100,
+   110,
+   120,
+   130,
+   145,
+   160,
+   175,
+   190,
+   210,
+   230,
+   250,
+   275,
+   300,
+   330,
+   360,
+   400,
+   440,
+   490,
+   540,
+   600,
+   660,
+   730,
+   800,
+   880,
+   960,
+   1050,
+   1150,
+   1260,
+   1380,
+   1510,
+   1650,
+   1800,
+   1960,
+   2130,
+   2310,
+   2500,
+   2700,
+   2920,
+   3160,
+   3420,
+   3700,
+   4000,
+   4350,
+   4750,
+   5200,
+   5700,
+   6300,
+   7000,
+   7800,
+   8700,
+   9700,
+   10800,
+   12000,
+   13300,
+   14700,
+   16200,
+   17800,
+   19500,
+   21300,
+   23200,
+   25200,
+   27400,
+   29800,
+   32400,
+   35200,
+   38200,
+   41400,
+   44800,
+   48400,
+   52200,
+   56200,
+   60400,
+   64800,
+   69400,
+   74200,
+   79200,
+   84700,
+   90700,
+   97200,
+   104200,
+   111700,
+   119700,
+   128200,
+   137200,
+   146700,
+   156700,
+   167700,
+   179700,
+   192700,
+   206700,
+   221700,
+   237700,
+   254700,
+   272700,
+   291700,
+   311700,
+   333700,
+   357700,
+   383700,
+   411700,
+   441700,
+   476700,
+   516700,
+   561700,
+   611700,
+   666700,
+   726700,
+   791700,
+   861700,
+   936700,
+   1016700,
+   1101700,
+   1191700,
+   1286700,
+   1386700,
+   1496700,
+   1616700,
+   1746700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700,
+   1886700
+  ],
+  "XP_TO_LEVEL_100": {
+   "COMMON": 5624785,
+   "UNCOMMON": 8644220,
+   "RARE": 12626665,
+   "EPIC": 18608500,
+   "LEGENDARY": 25353230,
+   "MYTHIC": 25353230,
+   "SPECIAL": 18608500,
+   "VERY_SPECIAL": 25353230
+  },
+  "BLOCKED_CANDY_REDUCE_PETS": [
+   "ENDER_DRAGON",
+   "GOLDEN_DRAGON",
+   "SCATHA",
+   "JADE_DRAGON",
+   "ROSE_DRAGON"
+  ],
+  "SOULBOUND_PETS": [
+   "GRANDMA_WOLF",
+   "KUUDRA",
+   "BINGO"
+  ],
+  "TIERS": [
+   "COMMON",
+   "UNCOMMON",
+   "RARE",
+   "EPIC",
+   "LEGENDARY",
+   "MYTHIC",
+   "DIVINE",
+   "SPECIAL",
+   "VERY_SPECIAL",
+   "ULTIMATE"
+  ],
+  "CUSTOM_PET_NAMES": {
+   "TYRANNOSAURUS": "T-Rex",
+   "FRACTURED_MONTEZUMA_SOUL": "Montezuma"
+  }
+ }
+}
