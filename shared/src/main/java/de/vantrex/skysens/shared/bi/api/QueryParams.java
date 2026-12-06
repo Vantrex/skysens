@@ -48,6 +48,18 @@ public final class QueryParams {
     /** Opaque {@link EventPage#nextCursor()} of the previous page (events). */
     public static final String CURSOR = "cursor";
 
+    // Networth (T074/T075)
+    /** {@link NetworthPriceMode} name ({@code BO} or {@code IB}) of {@code GET /networth/items}. */
+    public static final String MODE = "mode";
+    /** {@code true}: sort and show the non-cosmetic value (networth items). */
+    public static final String NON_COSMETIC = "nonCosmetic";
+    /** {@code true}: leave soulbound out (networth items). */
+    public static final String NO_SOULBOUND = "noSoulbound";
+    /** Container key filter (networth items). */
+    public static final String CONTAINER = "container";
+    /** Rows to skip (networth items). */
+    public static final String OFFSET = "offset";
+
     /** {@link #PROFILE} value for events without a profile (legacy import, profile not known yet when recorded). */
     public static final String PROFILE_UNKNOWN = "unknown";
     /** {@link #MEMBER} value for the co-op total: the caller plus every member who shares with them. */

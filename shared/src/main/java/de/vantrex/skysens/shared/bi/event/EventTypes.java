@@ -120,6 +120,30 @@ public final class EventTypes {
     /** MARK, key = skill, amount = the new level (T014). */
     public static final String SKILL_LEVELUP = "skill.levelup";
 
+    // Networth (T074/T075, see docs/architecture/networth.md). Values are coins held, not gains: keep them out of sums
+    // over all types. Category totals are SNAPSHOT, key = a NetworthCategories name, amount = buy order value,
+    // coins = insta buy value.
+    /** SNAPSHOT: everything (cosmetics and soulbound included). */
+    public static final String NETWORTH_VALUE = "networth.value";
+    /** SNAPSHOT: the non-cosmetic run. */
+    public static final String NETWORTH_VALUE_NONCOSMETIC = "networth.value.noncosmetic";
+    /** SNAPSHOT: the soulbound part of {@link #NETWORTH_VALUE}. */
+    public static final String NETWORTH_SOULBOUND = "networth.soulbound";
+    /** SNAPSHOT: the soulbound part of {@link #NETWORTH_VALUE_NONCOSMETIC}. */
+    public static final String NETWORTH_SOULBOUND_NONCOSMETIC = "networth.soulbound.noncosmetic";
+    /** SNAPSHOT, key = container key ({@code ENDER_CHEST_3}), amount = item count, coins = buy order value. */
+    public static final String NETWORTH_CONTAINER = "networth.container";
+    /**
+     * MARK, one item change (kept {@link EventLimits#NETWORTH_ITEM_RETENTION_DAYS} days). key = item id, amount = count
+     * (0 for {@code REMOVE}), coins = buy order value.
+     */
+    public static final String NETWORTH_ITEM = "networth.item";
+    /** MARK, closes a reading: seq, base, full, items, changes, unpriced; amount = buy order total, coins = insta buy total. */
+    public static final String NETWORTH_READING = "networth.reading";
+
+    /** Prefix of every networth type. */
+    public static final String NETWORTH_PREFIX = "networth.";
+
     private EventTypes() {
     }
 }

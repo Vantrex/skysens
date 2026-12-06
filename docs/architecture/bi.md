@@ -129,6 +129,10 @@ same API.
 | Extras (T010) | `coop.member.added` / `coop.member.removed` | MARK | member name | - | - | Membership: added to / removed or kicked from the co-op |
 | Extras (T010) | `player.death` | MARK | cause (as parsed) | 1 | - | `island` from the envelope |
 | Extras (T010) | `bits.balance`, `motes.balance` | SNAPSHOT | - | balance | - | |
+| Networth (T074) | `networth.value`, `networth.value.noncosmetic`, `networth.soulbound`, `networth.soulbound.noncosmetic` | SNAPSHOT | category (18, `NetworthCategories`) | buy order value | insta buy value | Value held, not a gain: kept out of sums over all types. `items`, `unpriced`, `lastSeen`, `reading`. See [networth.md](networth.md) |
+| Networth (T074) | `networth.container` | SNAPSHOT | container key (`ENDER_CHEST_3`) | item count | buy order value | "Last seen" per container: `readAt`, `source` |
+| Networth (T074) | `networth.item` | MARK | Hypixel item id | count (0 on `REMOVE`) | buy order value | One item change (`op` `ADD`/`UPDATE`/`REMOVE`, `uid`, ...), **deleted after 90 days**, see [Retention](#database) |
+| Networth (T074) | `networth.reading` | MARK | - | buy order total | insta buy total | Closes a reading: `seq`, `base`, `full`, `items`, `changes`, `unpriced` |
 
 Extras as recorded by `bi/BiExtrasRecorder` (listeners on the existing domain events, registered from `BiRecorder.init()`): `slayer.boss` on a completed quest (key = `SlayerTypeEnum` name + tier as Hypixel shows it: `REVENANT_5`, `TARANTULA_4`, `SVEN_4`, `VOIDGLOOM_4`, `INFERNO_4`, `RIFTSTALKER_5`; duration = quest start to kill, or boss spawn to kill when the start message was not seen; no `rngMeter` yet, the meter is read after the quest ends); `dungeon.run` with `class` = the selected class; `diana.treasure` key `COINS` only (with `coins`, recorded by the Diana tracker, see [Diana tracker](#diana-tracker-t025)); `pet.change` skips despawns and the first tab list reading; `garden.visitor` is recorded when the sidebar visitor count rises (amount = how many; no name, the sidebar has none); `mayor.change` when the election data shows a different mayor than the last reading since start; `coop.member.online`/`offline` are the "X joined/left SkyBlock." presence messages of co-op members; `coop.member.added`/`removed` are real membership changes, diffed from the tab list widget by `CoopMemberTracker` (the first reading after start, rejoin or profile change is a baseline and fires nothing). `player.death` (T018) is the player's own "☠ You ..." chat line outside a dungeon (`DeathLineParser`, `PlayerDeathTracker`; key = the killer for "You were killed by X.", else the phrase, e.g. `fell into the void`; lines about other players and dungeon deaths ("... and became a ghost", the `deaths` attribute of `dungeon.run`) are ignored); `bits.balance` / `motes.balance` (T018) come from `BitsBalanceEvent` / `MotesBalanceEvent` fired by `BitsMotesTracker`, read from the sidebar lines `Bits: n` and `Motes: n` (Rift): the first reading after join/island/profile change, then a changed value at most once a minute. **The formats of all three are taken from SkyHanni's public regexes and are unverified in game** (see the parsers' javadoc). Not recorded because the mod has no event for them: Kuudra tier. (`garden.pest` is recorded since T028.) `skill.xp` / `skill.levelup` (T014) come from `SkillXpEvent` / `SkillLevelUpEvent` fired by `SkillXpTracker`: the action bar segment `+10.5 Farming (1,234/5,000)` (overlay messages; a resent identical bar counts once) and the chat line `SKILL LEVEL UP Farming 14➜15` (`SkillLineParser`; key = skill id, `amount` = XP gained / new level). XP per hour is derived from these plus `time.active`, there is no overlay. **Formats from SkyHanni's public source (`SkillApi.kt` patterns `skillPercentPattern`, `skillMultiplierPattern`; `SkillProgress.kt` for the level-up line), unverified in game.** `essence.gain` / `kuudra.run` (T015): `EssenceTracker` fires `EssenceGainEvent` for each increase of a balance in the tab list's Essence widget (header `Essence:`, lines ` Undead: 28,439`; first reading = baseline, a decrease is spending; SkyHanni `TabWidget.kt` `ESSENCE` and `CurrencyApi.kt` `essenceWidgetPattern`). `KuudraRunTracker` fires `KuudraRunCompleteEvent` on `KUUDRA DOWN!` while the sidebar shows a Kuudra tier (SkyHanni `KuudraApi.kt` `tierPattern`, `completePattern`); the duration runs from the tier first showing, so it includes the lobby wait. **Both unverified in game.** Powder (T028) and fishing/trophy fish (T024) were already recorded by their own trackers, T015 adds nothing there. Dev check: `/bidev extras` fires one sample of each.
 
@@ -305,6 +309,8 @@ sides ignore unknown JSON fields. Path constants and DTOs are in `shared/.../api
 | GET | `/stats/coverage` | `profile`, `from`, `to`, `member` | Tracked intervals `[{ from, to, member }]`, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | DELETE | `/me/data` | optional `profile` | Deletes the player's events (all, or one profile including its sessions' events recorded before the profile was known) and share grants |
 | GET | `/me/skyblock/progress` | optional `profile` | `SkyblockProgressDto`: the caller's collections and crafted minions from the Hypixel API, current state, see [Collections and minions](#collections-and-minions) |
+| GET | `/networth/latest`, `/networth/series`, `/networth/items` | `profile`, `member`, ... | Networth totals per category, history and the current item set, see [networth.md](networth.md#rest-api) |
+| GET | `/prices/market`, `/prices/catalog` | | Price feeds for the networth valuation (gzip, `ETag`), see [networth.md](networth.md#rest-api) |
 | GET | `/me` | | `AccountDto { playerUuid, playerName, premium }`; the mod caches `premium` for 24 h (`PremiumStatus`, see [shared-player-scale.md](shared-player-scale.md#premium-status-t057)) |
 | PUT | `/me/player-scale` | `PlayerScaleRequest { scale, x, y, z }`: all three axes or only `scale` (older builds), each 0.1-3.0 | 204; 403 `not_premium` for non-premium players, see [shared-player-scale.md](shared-player-scale.md) |
 | DELETE | `/me/player-scale` | | 204 (also when nothing was shared) |
@@ -436,6 +442,9 @@ CREATE INDEX coop_share_member ON coop_share (member_uuid, profile_id);
 - **Retention** (decided): raw events are kept indefinitely. A player's data is deleted on request: `DELETE /me/data`,
   reached from the in-game command `/skysens bi delete` (with a confirmation) and a button in the BI category (T012).
   The rollup table above, if added, is a cache and never replaces raw events.
+  **One exception (T074):** `networth.item` and `networth.reading` events are deleted after 90 days (daily backend job),
+  because a full item list is thousands of events. All other networth events (category totals, `networth.container`)
+  are kept indefinitely. See [networth.md](networth.md#retention-the-one-exception).
 
 ## Mod side
 
@@ -1299,7 +1308,7 @@ These become permanent with the first release that contains them. Never rename; 
 
 | What | Names |
 |---|---|
-| Event types | Every string in `EventTypes`, see the tables above |
+| Event types | Every string in `EventTypes`, see the tables above (incl. the 18 `NetworthCategories` as keys of the networth snapshots) |
 | Attribute keys | Every string in `AttributeKeys` and their enumerated values (`signal`: `RARE_DROP`, `PET_DROP`, `COMPACT`, `SACK`, `TREASURE`, `PRISTINE`, `PEST`, `CROP_FEVER`; `activityGroup`: `Mining`, `Garden`, `Ghosts`) |
 | `EventKind` constants | `DELTA`, `SNAPSHOT`, `SPAN`, `MARK` |
 | Config keys | `biCategory`, `biCategory.enabled`, `biCategory.backendUrl`, `biCategory.shareWithCoop`, `biCategory.queueLimitMb`, `biCategory.sessionGraph` (`enabled`, `showPurse`, `moved`, `x`, `y`, `scale`) |
@@ -1374,7 +1383,7 @@ The open questions of the first draft, answered by the user on 2026-12-02. The s
 
 1. **Queue while not logged in**: yes. Events are queued per account while BI is on and login fails, and uploaded
    after the next successful login.
-2. **Retention**: raw events are kept forever; data is deleted on request (`DELETE /me/data`, an in-game command and
+2. **Retention**: raw events are kept forever (exception since T074: `networth.item`/`networth.reading`, 90 days); data is deleted on request (`DELETE /me/data`, an in-game command and
    a button).
 3. **Co-op verification**: option A now (each member's client grants access to the co-op members it sees); option B
    (Hypixel API check with a backend key) later as an additional check. Co-op sharing is in scope; the user accepted

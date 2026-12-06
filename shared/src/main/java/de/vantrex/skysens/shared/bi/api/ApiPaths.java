@@ -63,6 +63,25 @@ public final class ApiPaths {
     /** {@code GET}, no login: {@link SharedPlayerScales}, with {@code ETag} and {@code Cache-Control}. */
     public static final String PUBLIC_PLAYER_SCALES = PUBLIC + "/player-scales";
 
+    /** Prefix of the networth read endpoints (T074). */
+    public static final String NETWORTH = V1 + "/networth";
+    /** {@code GET}: {@link NetworthLatestResponse}; {@link QueryParams#PROFILE} required, {@link QueryParams#MEMBER}, {@link QueryParams#TO}. */
+    public static final String NETWORTH_LATEST = NETWORTH + "/latest";
+    /** {@code GET}: {@link NetworthSeriesResponse}; profile, member, from, to, bucket, tz. */
+    public static final String NETWORTH_SERIES = NETWORTH + "/series";
+    /** {@code GET}: {@link NetworthItemsResponse}; profile, member, mode, nonCosmetic, noSoulbound, container, limit, offset. */
+    public static final String NETWORTH_ITEMS = NETWORTH + "/items";
+
+    /** Prefix of the price feed endpoints (T074), authenticated (not under {@link #PUBLIC}). */
+    public static final String PRICES = V1 + "/prices";
+    /**
+     * {@code GET}: the market price map ({@link PriceFeedHeaders}); gzip body, {@code ETag} / {@code If-None-Match}
+     * (304), {@link PriceFeedHeaders#FETCHED_AT}.
+     */
+    public static final String PRICES_MARKET = PRICES + "/market";
+    /** {@code GET}: {@link NetworthCatalogResponse}; same caching as {@link #PRICES_MARKET}. */
+    public static final String PRICES_CATALOG = PRICES + "/catalog";
+
     /** {@code GET /coop/{profileId}}: the caller's sharing state of that profile ({@link CoopStateDto}). */
     public static final String COOP_PROFILE = V1 + "/coop/{profileId}";
     /**

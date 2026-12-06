@@ -41,6 +41,27 @@ public final class EventLimits {
     public static final int DEFAULT_BREAKDOWN_ROWS = 100;
     public static final int MAX_BREAKDOWN_ROWS = 1000;
 
+    // Networth (T074/T075)
+    /** Days {@code networth.item} and {@code networth.reading} events are kept; the one exception to keeping events forever. */
+    public static final int NETWORTH_ITEM_RETENTION_DAYS = 90;
+    /** A full item list is sent again after this many days (safety net). */
+    public static final int NETWORTH_FULL_LIST_DAYS = 7;
+    /** Most rows of {@code GET /networth/items}. */
+    public static final int MAX_NETWORTH_ITEMS_PAGE = 500;
+    /** Default page size of {@code GET /networth/items}. */
+    public static final int DEFAULT_NETWORTH_ITEMS_PAGE = 100;
+    /** Longest {@code networth.item} identity ({@code u:} + 16 hex, or {@code s:<container>|<id>|<variant>}). */
+    public static final int MAX_NETWORTH_IDENTITY_LENGTH = 64;
+    /** A category is recorded again after a relative change of this fraction (0.5 %)... */
+    public static final double NETWORTH_MIN_CHANGE_FRACTION = 0.005;
+    /** ...or of this many coins... */
+    public static final double NETWORTH_MIN_CHANGE_COINS = 100_000;
+    /** ...or after this many hours without a record. */
+    public static final int NETWORTH_RECORD_INTERVAL_HOURS = 6;
+    /** An item is sent as {@code UPDATE} for a value move of at least this fraction (5 %) and {@link #NETWORTH_ITEM_UPDATE_MIN_COINS}. */
+    public static final double NETWORTH_ITEM_UPDATE_FRACTION = 0.05;
+    public static final double NETWORTH_ITEM_UPDATE_MIN_COINS = 10_000;
+
     private EventLimits() {
     }
 }
