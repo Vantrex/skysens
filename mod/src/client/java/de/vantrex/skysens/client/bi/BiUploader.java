@@ -7,6 +7,7 @@ import de.vantrex.skysens.client.backend.BackendAuth.LoginException;
 import de.vantrex.skysens.client.backend.BackendAuth.Session;
 import de.vantrex.skysens.client.bi.config.BiCategory;
 import de.vantrex.skysens.client.config.SkysensConfig;
+import de.vantrex.skysens.client.skyblock.networth.NetworthSnapshotStore;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import de.vantrex.skysens.shared.bi.api.DeleteResult;
 import de.vantrex.skysens.shared.bi.api.IngestResult;
@@ -288,6 +289,7 @@ final class BiUploader {
                 LOGGER.warn("[SkySens] BI: the local upload queue could not be cleared in time; events recorded "
                         + "before the delete may be uploaded again");
             }
+            NetworthSnapshotStore.getInstance().deleteAccount(player); // this account's local networth snapshots
             refreshQueueSize(player);
             final long count = deleted.deletedEvents() == null ? 0 : deleted.deletedEvents();
             LOGGER.info("[SkySens] BI: deleted {} event(s) on {} and {} local queue file(s)", count, origin,

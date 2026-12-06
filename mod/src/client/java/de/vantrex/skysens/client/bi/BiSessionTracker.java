@@ -6,6 +6,7 @@ import de.vantrex.skysens.client.skyblock.event.ProfileChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
+import de.vantrex.skysens.client.skyblock.networth.NetworthSnapshotStore;
 import de.vantrex.skysens.client.skyblock.player.AfkTracker;
 import de.vantrex.skysens.client.skyblock.player.ProfileService;
 import de.vantrex.skysens.shared.bi.event.AttributeKeys;
@@ -209,6 +210,7 @@ final class BiSessionTracker {
      */
     private void start(String reason) {
         tracking = true;
+        NetworthSnapshotStore.getInstance().setEnabled(true); // the networth readers run only while BI tracks
         pendingStartReason = reason;
         pendingStartAt = System.currentTimeMillis();
         writeStart(false, null);
@@ -250,6 +252,7 @@ final class BiSessionTracker {
                 .attribute(AttributeKeys.MOD_VERSION, modVersion)
                 .attribute(AttributeKeys.REASON, reason));
         tracking = false;
+        NetworthSnapshotStore.getInstance().setEnabled(false);
     }
 
     private void flushActive() {
