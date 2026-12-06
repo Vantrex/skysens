@@ -1,3 +1,8 @@
+/*
+ * Partly ported from SkyHelper-Networth tests/calculatorHelpers/SkyBlockItemNetworthHelper.test.js
+ * (https://github.com/Altpapier/SkyHelper-Networth, commit 2d01661). MIT License, Copyright (c) 2022 Altpapier.
+ * See META-INF/licenses/SkyHelper-Networth-LICENSE.
+ */
 package de.vantrex.skysens.shared.networth;
 
 import de.vantrex.skysens.shared.networth.calculator.Prices;

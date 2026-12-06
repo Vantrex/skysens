@@ -25,4 +25,10 @@ public record NetworthCatalogItem(String category, Double npcSellPrice, Boolean 
         List<String> gemstoneSlots, List<List<String>> upgradeCosts, String prestige, String name, String tier,
         List<NetworthGemstoneSlot> gemstoneSlotCosts, List<List<NetworthItemCost>> upgradeCostDetails,
         List<NetworthItemCost> prestigeCosts) {
+
+    /** The T075 fields only; the T077 fields are {@code null}. */
+    public NetworthCatalogItem(String category, Double npcSellPrice, Boolean soulbound, List<String> gemstoneSlots,
+            List<List<String>> upgradeCosts, String prestige) {
+        this(category, npcSellPrice, soulbound, gemstoneSlots, upgradeCosts, prestige, null, null, null, null, null);
+    }
 }

@@ -45,8 +45,7 @@ class CatalogItemsTest {
 
     @Test
     void oldFeedItemsWithoutTheStructuredFields() {
-        CatalogItem item = CatalogItems.fromDto("X", new NetworthCatalogItem("COSMETIC", null, true, null, null, null,
-                null, null, null, null, null));
+        CatalogItem item = CatalogItems.fromDto("X", new NetworthCatalogItem("COSMETIC", null, true, null, null, null));
         assertEquals("COSMETIC", item.category());
         assertTrue(item.soulbound());
         assertNull(item.upgradeCosts());
