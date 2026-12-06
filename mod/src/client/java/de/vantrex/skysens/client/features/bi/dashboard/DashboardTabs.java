@@ -175,6 +175,18 @@ enum DashboardTabs {
         }
     },
 
+    NETWORTH("Networth", "What you own: coins, items and containers, and how it changes") {
+        @Override
+        Needs needs() {
+            return Needs.none();
+        }
+
+        /** Not used: the screen loads this tab itself ({@link NetworthTab}). */
+        @Override
+        void build(DataView view, DashboardRange range, List<Block> out) {
+        }
+    },
+
     TIME("Time", "Active play time, tracked time and activities") {
         @Override
         Needs needs() {
@@ -243,7 +255,8 @@ enum DashboardTabs {
             for (Map.Entry<String, StatRow> entry : view.totalsByType().entrySet()) {
                 if (!SHOWN_ELSEWHERE.contains(entry.getKey()) && !entry.getKey().startsWith("bazaar.")
                         && !entry.getKey().startsWith("ah.") && !entry.getKey().startsWith("diana.")
-                        && !entry.getKey().startsWith("session.")) {
+                        && !entry.getKey().startsWith("session.")
+                        && !entry.getKey().startsWith(EventTypes.NETWORTH_PREFIX)) {
                     final StatRow row = entry.getValue();
                     other.add(new StatRow(entry.getKey(), row.count(), row.amount(), row.coins(), row.durationMs(),
                             row.coinsIn(), row.coinsOut()));

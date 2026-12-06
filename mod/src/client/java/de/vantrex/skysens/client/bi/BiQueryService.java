@@ -12,6 +12,10 @@ import de.vantrex.skysens.shared.bi.api.CoverageResponse;
 import de.vantrex.skysens.shared.bi.api.EventDto;
 import de.vantrex.skysens.shared.bi.api.EventPage;
 import de.vantrex.skysens.shared.bi.api.LatestResponse;
+import de.vantrex.skysens.shared.bi.api.NetworthItemsResponse;
+import de.vantrex.skysens.shared.bi.api.NetworthLatestResponse;
+import de.vantrex.skysens.shared.bi.api.NetworthPriceMode;
+import de.vantrex.skysens.shared.bi.api.NetworthSeriesResponse;
 import de.vantrex.skysens.shared.bi.api.ProfileDto;
 import de.vantrex.skysens.shared.bi.api.QueryParams;
 import de.vantrex.skysens.shared.bi.api.SeriesBucket;
@@ -201,6 +205,47 @@ public final class BiQueryService {
     /** {@code GET /stats/latest}: the latest SNAPSHOT per key of one type. */
     public CompletableFuture<LatestResponse> latest(@NotNull Scope scope, @NotNull String type) {
         return query(ApiPaths.STATS_LATEST + params(scope).add(QueryParams.TYPE, type), LatestResponse.class);
+    }
+
+    /** {@code GET /networth/latest}: the newest reading per category and container, as of {@code scope.to()}. */
+    public CompletableFuture<NetworthLatestResponse> networthLatest(@NotNull Scope scope) {
+        return query(ApiPaths.NETWORTH_LATEST + new Params().add(QueryParams.PROFILE, scope.profile())
+                .add(QueryParams.MEMBER, scope.member())
+                .add(QueryParams.TO, scope.to() == null ? null : scope.to().toString()), NetworthLatestResponse.class);
+    }
+
+    /** {@code GET /networth/series}: the category values per bucket, in the client's time zone (UTC if refused). */
+    public CompletableFuture<NetworthSeriesResponse> networthSeries(@NotNull Scope scope,
+                                                                    @NotNull SeriesBucket bucket) {
+        final String zone = ZoneId.systemDefault().getId();
+        final String path = ApiPaths.NETWORTH_SERIES + params(scope).add(QueryParams.BUCKET, bucket.name());
+        return cached(path + "#" + zone, () -> {
+            try {
+                return fetch(path + "&" + QueryParams.TZ + "=" + encode(zone), NetworthSeriesResponse.class);
+            } catch (QueryException e) {
+                if (e.problem() != Problem.REFUSED || "UTC".equals(zone)) {
+                    throw e;
+                }
+                return fetch(path + "&" + QueryParams.TZ + "=UTC", NetworthSeriesResponse.class);
+            }
+        });
+    }
+
+    /**
+     * {@code GET /networth/items}: the current items sorted by the value of the selected mode and toggles, one page
+     * ({@code limit}, {@code offset}), plus the separate list of unpriced items. {@code container}: only this one.
+     */
+    public CompletableFuture<NetworthItemsResponse> networthItems(@NotNull Scope scope,
+                                                                  @NotNull NetworthPriceMode mode,
+                                                                  boolean nonCosmetic, boolean noSoulbound,
+                                                                  @Nullable String container, int limit,
+                                                                  int offset) {
+        return query(ApiPaths.NETWORTH_ITEMS + new Params().add(QueryParams.PROFILE, scope.profile())
+                .add(QueryParams.MEMBER, scope.member()).add(QueryParams.MODE, mode.name())
+                .add(QueryParams.NON_COSMETIC, nonCosmetic ? "true" : null)
+                .add(QueryParams.NO_SOULBOUND, noSoulbound ? "true" : null)
+                .add(QueryParams.CONTAINER, container).add(QueryParams.LIMIT, Integer.toString(limit))
+                .add(QueryParams.OFFSET, offset == 0 ? null : Integer.toString(offset)), NetworthItemsResponse.class);
     }
 
     /** {@code GET /stats/coverage}: the tracked intervals of the range. */

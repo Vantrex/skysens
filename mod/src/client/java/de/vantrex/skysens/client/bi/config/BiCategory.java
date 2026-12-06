@@ -71,6 +71,21 @@ public class BiCategory {
     @Expose
     public boolean minionCostInstaBuy = false;
 
+    /**
+     * Networth tab: bazaar items at the instant buy price instead of the buy order price. Set by the chips in the tab,
+     * not shown in the config screen; separate from {@link #minionCostInstaBuy}. Persisted name, never rename.
+     */
+    @Expose
+    public boolean networthInstaBuy = false;
+
+    /** Networth tab: count cosmetic items. Set by the chips in the tab. Persisted name, never rename. */
+    @Expose
+    public boolean networthCosmetics = true;
+
+    /** Networth tab: count soulbound items. Set by the chips in the tab. Persisted name, never rename. */
+    @Expose
+    public boolean networthSoulbound = true;
+
     @ConfigOption(name = "Queue Size Limit (MB)", desc = "Events wait on disk until they are uploaded (e.g. while the "
             + "backend is down). Above this size the oldest are dropped, with one warning in chat")
     @ConfigEditorSlider(minValue = 5f, maxValue = 500f, minStep = 5f)
