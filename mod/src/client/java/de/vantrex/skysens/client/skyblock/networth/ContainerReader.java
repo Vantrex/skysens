@@ -4,8 +4,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.core.feature.AfterTickFeature;
+import de.vantrex.skysens.client.skyblock.event.LocationChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.SackItemsAddedEvent;
 import de.vantrex.skysens.client.skyblock.event.SackItemsRemovedEvent;
+import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.item.HypixelExtraAttributes;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
 import de.vantrex.skysens.client.skyblock.player.ProfileService;
@@ -45,8 +47,9 @@ import java.util.UUID;
  *     <li>Every {@link #POLL_TICKS} ticks the open menu: if its title is a known container ({@link NetworthMenus}),
  *     the content is stored once it was the same on two polls in a row and its frame has loaded, and again after each
  *     change (page flip, items moved).</li>
- *     <li>Every {@link #INVENTORY_TICKS} ticks the player's inventory, armor and purse. Not in the Rift, which has its
- *     own inventory.</li>
+ *     <li>Every {@link #INVENTORY_TICKS} ticks the player's inventory, armor and purse; after joining or a server
+ *     switch not before {@link #SETTLE_TICKS}.</li>
+ *     <li>Nothing in the Rift: it has its own inventory, armor and equipment.</li>
  *     <li>Sack chat deltas ({@code SackTracker}) on top of a sack's menu reading.</li>
  * </ul>
  * See {@code docs/architecture/networth.md#container-readers}.
@@ -58,6 +61,8 @@ public final class ContainerReader implements AfterTickFeature {
 
     private static final int POLL_TICKS = 5;
     private static final int INVENTORY_TICKS = 600;
+    /** After joining or a server switch, the inventory is read no sooner than this. */
+    private static final int SETTLE_TICKS = 100;
     private static final int PLAYER_INVENTORY_SLOTS = 36;
     private static final String RIFT_MODE = "rift";
     /** Source of the purse reading; local only (scalars are not containers, never sent as {@code networth.container}). */
@@ -67,7 +72,7 @@ public final class ContainerReader implements AfterTickFeature {
 
     private final NetworthSnapshotStore store = NetworthSnapshotStore.getInstance();
     private int ticks;
-    private int inventoryTicks;
+    private volatile int inventoryTicks;
     private @Nullable Screen lastScreen;
     private @Nullable String lastSignature;
     private @Nullable String committedSignature;
@@ -77,6 +82,9 @@ public final class ContainerReader implements AfterTickFeature {
                 SackItemsAddedEvent.class);
         EventListenerRegistry.REGISTRY.registerListener(event -> this.onSack(event.getItems(), -1, event.getWindowMs()),
                 SackItemsRemovedEvent.class);
+        // may come from the Mod API's packet thread: only an int is set, read on the client thread
+        EventListenerRegistry.REGISTRY.registerListener(event -> this.delayInventoryRead(), LocationChangeEvent.class);
+        EventListenerRegistry.REGISTRY.registerListener(event -> this.delayInventoryRead(), SkyblockJoinEvent.class);
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> this.store.flushOnShutdown());
     }
 
@@ -90,16 +98,24 @@ public final class ContainerReader implements AfterTickFeature {
         if (++this.ticks % POLL_TICKS != 0 || !this.ready()) {
             return;
         }
+        // the Rift has its own inventory, armor and equipment: reading them would replace the main ones
+        if (RIFT_MODE.equals(LocationService.getInstance().getCurrentMode())) {
+            this.lastSignature = null;
+            return;
+        }
         final Minecraft client = Minecraft.getInstance();
         this.pollMenu(client.gui.screen());
         this.inventoryTicks -= POLL_TICKS;
-        if (this.inventoryTicks <= 0) {
+        if (this.inventoryTicks <= 0 && client.player != null) {
             this.inventoryTicks = INVENTORY_TICKS;
-            if (client.player != null && !RIFT_MODE.equals(LocationService.getInstance().getCurrentMode())) {
-                this.readInventory(client.player);
-                this.readPurse();
-            }
+            this.readInventory(client.player);
+            this.readPurse();
         }
+    }
+
+    /** Joining or switching servers: the inventory may be half sent for a moment, so its next read waits a bit. */
+    private void delayInventoryRead() {
+        this.inventoryTicks = Math.max(this.inventoryTicks, SETTLE_TICKS);
     }
 
     /** The store of the current account and profile is selected and loaded. */

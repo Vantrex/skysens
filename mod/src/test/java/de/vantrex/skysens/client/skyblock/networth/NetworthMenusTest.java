@@ -159,7 +159,7 @@ class NetworthMenusTest {
                 item(12, "SOME_SET", "Some Armor", "Right-click to view armor set!"),
                 button(13, "minecraft:light_gray_stained_glass_pane", " ")), 54);
         assertEquals(List.of("HYPERION"), first.items().stream().map(ItemSnapshot::itemId).toList());
-        assertEquals(List.of("Midas' Sword"), first.notInMuseum());
+        assertTrue(first.notInMuseum().isEmpty(), "not donated (gray) can't remove anything");
 
         // another page of the same category: both stay
         final MenuReading second = NetworthMenus.read(match, List.of(item(10, "GIANTS_SWORD", "Giant's Sword")), 54);
@@ -170,6 +170,16 @@ class NetworthMenusTest {
         final MenuReading retrieved = NetworthMenus.read(match, List.of(button(10, "minecraft:lime_dye", "Hyperion")), 54);
         merged = NetworthMenus.mergeMuseum(merged, retrieved);
         assertEquals(List.of("GIANTS_SWORD"), merged.stream().map(ItemSnapshot::itemId).toList());
+    }
+
+    @Test
+    void notDonatedNeverRemovesADonatedItem() {
+        final MenuMatch match = NetworthMenus.match("Museum ➜ Weapons");
+        final List<ItemSnapshot> stored = NetworthMenus.read(match,
+                List.of(item(10, "STARRED_SHADOW_FURY", "Starred Shadow Fury")), 54).items();
+        final MenuReading page = NetworthMenus.read(match, List.of(button(11, "minecraft:gray_dye", "Shadow Fury")), 54);
+        assertEquals(List.of("STARRED_SHADOW_FURY"),
+                NetworthMenus.mergeMuseum(stored, page).stream().map(ItemSnapshot::itemId).toList());
     }
 
     @Test

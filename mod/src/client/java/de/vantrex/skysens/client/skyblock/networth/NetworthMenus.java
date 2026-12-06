@@ -85,8 +85,8 @@ public final class NetworthMenus {
      * The items read from a menu.
      *
      * @param items         the items to keep
-     * @param notInMuseum   museum only: names of items shown as not donated (gray dye) or donated but not stored, i.e.
-     *                      retrieved (lime dye); empty for other kinds
+     * @param notInMuseum   museum only: names of items shown as donated but not stored, i.e. retrieved (lime dye); empty
+     *                      for other kinds. Not donated items (gray dye) are left out: they can't be in the store
      */
     public record MenuReading(@NotNull List<ItemSnapshot> items, @NotNull List<String> notInMuseum) {
     }
@@ -264,9 +264,12 @@ public final class NetworthMenus {
         final List<String> notInMuseum = new ArrayList<>();
         for (final MenuSlot slot : slots) {
             final String material = slot.material();
-            if (material.endsWith("gray_dye") && !material.endsWith("light_gray_dye") || material.endsWith("lime_dye")) {
-                notInMuseum.add(slot.name());
+            if (material.endsWith("lime_dye")) {
+                notInMuseum.add(slot.name()); // retrieved: counted where the player keeps it
                 continue;
+            }
+            if (material.endsWith("gray_dye")) {
+                continue; // never donated
             }
             // TODO(networth dump): an armor set icon stands for its pieces; expand from NEU's museum data
             if (slot.lore().contains(MUSEUM_ARMOR_SET) || !isItem(slot)) {

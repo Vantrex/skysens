@@ -27,7 +27,7 @@ Package `skyblock/networth/` (mod). Read-only: the readers never click, page or 
 
 | Class | Role |
 |---|---|
-| `ContainerReader` (`AfterTickFeature`, registered in `FeatureService`) | Every 5 ticks: the open menu, if `NetworthMenus` knows its title. Stored once the same content was seen on two polls in a row and the menu's frame has loaded (storage: top row; wardrobe: selector row), and again after each change. Every 30 s: player inventory, armor and the purse (sidebar); not in the Rift (own inventory). Applies sack chat deltas |
+| `ContainerReader` (`AfterTickFeature`, registered in `FeatureService`) | Every 5 ticks: the open menu, if `NetworthMenus` knows its title. Stored once the same content was seen on two polls in a row and the menu's frame has loaded (storage: top row; wardrobe: selector row), and again after each change. Every 30 s: player inventory, armor and the purse (sidebar), not within 5 s of joining or a server switch. Nothing in the Rift (own inventory, armor and equipment). Applies sack chat deltas |
 | `NetworthMenus` (pure, tested) | Title -> `ContainerKind` + container key; which slots hold items. Only items with a SkyBlock id count (pets: `petInfo`); glass panes, buttons and the SkyBlock menu star don't |
 | `ContainerKind` (persisted names) | Kind, its `NetworthCategories` category and whether it is read yet (`isActive`) |
 | `ItemSnapshot`, `ContainerSnapshot`, `ScalarReading` | What is kept: Hypixel id, name, count, custom data as SNBT, SkyBlock uuid, soulbound / co-op soulbound lore flags, last lore line; per container `readAt` ("last seen") and `source` |
@@ -49,7 +49,7 @@ directory (`BiUploader`, after the queue purge). The store is never uploaded.
 | Pets | `Pets`, `(n/m) Pets`, `Pets (n/m)`; slots 10-43 without the side columns | `PETS_<n>` | yes; a search view (`Pets: "..."`) is never stored |
 | Accessory bag | `Accessory Bag`, `(n/m) Accessory Bag`, `Accessory Bag (n/m)` | `ACCESSORY_BAG_<n>` | yes |
 | Sacks | `<name> Sack`, lore `Stored: n/...`; Gemstones Sack: `Rough:`/`Flawed:`/`Fine:` lines, one entry per quality | `SACK_<NAME>` | yes, plus chat deltas (below) |
-| Museum | `Museum ➜ <category>`; gray dye = not donated, lime dye = donated but retrieved | `MUSEUM_<CATEGORY>` | yes, merged per item id across pages (titles have no page number); retrieved items count where they are |
+| Museum | `Museum ➜ <category>`; gray dye = not donated, lime dye = donated but retrieved | `MUSEUM_<CATEGORY>` | yes, merged per item id across pages (titles have no page number); a lime dye removes the stored item whose name contains its name; retrieved items count where they are |
 | Personal vault | `Personal Vault` | `PERSONAL_VAULT` | yes |
 | Quiver | `Quiver` | `QUIVER` | yes |
 | Banks | banker menu, tab list Profile widget | `BANK_COOP`, `BANK_PERSONAL` | **no** (TODO, format unknown) |
