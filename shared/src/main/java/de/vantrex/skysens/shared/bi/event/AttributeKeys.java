@@ -115,6 +115,50 @@ public final class AttributeKeys {
     /** {@code overall} or {@code activity}: imported totals that must not be added up twice. */
     public static final String LEGACY_SCOPE = "legacyScope";
 
+    // networth.item (T074/T075); at most 14 of the 16 attributes. {@link #UNPRICED} is shared with drop.chest.
+    /** One of {@link de.vantrex.skysens.shared.bi.event.NetworthItemOps}. */
+    public static final String NW_OP = "op";
+    /** Item identity (hashed, never a raw item uuid). */
+    public static final String NW_UID = "uid";
+    /** Container key the item is in. */
+    public static final String NW_CONTAINER = "container";
+    /** Stripped display name, cut to {@link EventLimits#MAX_ATTRIBUTE_VALUE_LENGTH}. */
+    public static final String NW_NAME = "name";
+    /** Insta buy value. */
+    public static final String NW_INSTA_BUY = "ib";
+    /** Non-cosmetic buy order value. */
+    public static final String NW_NON_COSMETIC = "nc";
+    /** Non-cosmetic insta buy value. */
+    public static final String NW_NON_COSMETIC_INSTA_BUY = "ncib";
+    /** {@code true}: the whole item is soulbound. */
+    public static final String NW_SOULBOUND = "sb";
+    /** Soulbound portion of a tradeable item, buy order value; absent when 0. */
+    public static final String NW_SOULBOUND_VALUE = "sbv";
+    /** Soulbound portion, insta buy value; absent when 0. */
+    public static final String NW_SOULBOUND_INSTA_BUY = "sbib";
+    /** {@code true}: cosmetic item. */
+    public static final String NW_COSMETIC = "cos";
+    /** Pet level. */
+    public static final String NW_LEVEL = "lvl";
+    /** Sequence number of the reading the event belongs to. */
+    public static final String NW_READING = "reading";
+
+    // networth.reading and networth.container
+    /** Reading sequence per account and profile, +1 per reading. */
+    public static final String NW_SEQ = "seq";
+    /** {@link #NW_SEQ} of the previous sent reading; absent for a full list. */
+    public static final String NW_BASE = "base";
+    /** {@code true} when the reading is a full item list. */
+    public static final String NW_FULL = "full";
+    /** Items in the reading, and (reading marker) {@code changes} sent. */
+    public static final String NW_ITEMS = "items";
+    public static final String NW_CHANGES = "changes";
+    /** Category snapshots: oldest container reading in the category, epoch millis. */
+    public static final String NW_LAST_SEEN = "lastSeen";
+    /** networth.container: epoch millis of the reading and its source ({@code MENU}, {@code INVENTORY}, {@code TAB_LIST}, {@code CHAT_DELTA}). */
+    public static final String NW_READ_AT = "readAt";
+    public static final String NW_SOURCE = "source";
+
     private AttributeKeys() {
     }
 }

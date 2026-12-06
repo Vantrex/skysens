@@ -54,6 +54,7 @@ reference mixins; mixins mostly loop over the feature lists in `FeatureRegistry`
 | `!commands` in party/co-op chat | [docs/architecture/chat-commands.md](docs/architecture/chat-commands.md) |
 | Conditional macros (nodes, conditions, engine, editor) | [docs/architecture/macros.md](docs/architecture/macros.md) |
 | BI / tracker system (event model, backend, auth, upload queue, co-op sharing) | [docs/architecture/bi.md](docs/architecture/bi.md) |
+| Networth (event types, categories, item list sync, price feed, 90-day item retention) | [docs/architecture/networth.md](docs/architecture/networth.md) |
 | Backend code: hexagonal packages, dependency rules (ArchUnit), JPA vs native SQL, backend tests | [docs/architecture/backend.md](docs/architecture/backend.md) |
 | Backend login used by all features, premium players, shared player scale | [docs/architecture/shared-player-scale.md](docs/architecture/shared-player-scale.md), [bi.md#auth](docs/architecture/bi.md#auth) |
 | Production backend: server layout, deploy, database access, backups | [docs/hosting.md](docs/hosting.md) |
