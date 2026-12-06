@@ -57,6 +57,10 @@ directory (`BiUploader`, after the queue purge). The store is never uploaded.
 | Essence | tab widget or `/essence` | `ESSENCE` | **no** (TODO, no exact amounts known) |
 | Sack of Sacks, Runes Sack | | `SACK_OF_SACKS`, `SACK_RUNES` | **no** (TODO); museum armor set icons are skipped (TODO: expand to pieces) |
 
+**Container keys** are persisted. Page and slot numbers in them are 1-based and taken as they appear in the game's
+title: `Ender Chest (3/9)` = `ENDER_CHEST_3`, `... Backpack (Slot #5)` = `BACKPACK_5`, `(2/3) Armor Sets` =
+`WARDROBE_2`; a paged menu whose title shows no page number (single page) is page 1 (`PETS_1`, `ACCESSORY_BAG_1`).
+
 **Sack chat deltas.** `SackItemsAddedEvent` / `SackItemsRemovedEvent` (`SackTracker`) change the count of the sack
 item with the same name in the sack whose title is (or ends with) the sack named in chat, only if that sack has a
 menu reading older than the message's window (a newer menu count may already include it). The "last seen" stays the
