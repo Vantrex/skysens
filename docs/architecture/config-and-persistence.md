@@ -9,6 +9,8 @@ Everything is stored under `<minecraft>/config/skysens/`:
 | `repositories/<ClassName>.json` | `RepositoryRegistry` | `SimpleKeyValueRepository`, `ProfitRepository`, `CoopRepository`, `BazaarOrderRepository`, `DungeonRunRepository`, `SlayerRngRepository`, `TrophyFrogRepository`, `WitchIngredientRepository`, `ActivePetRepository`, `DungeonClassRepository`, `TransferCooldownRepository`, `CompactorRepository`, `MacroRepository`, `RecentRangesRepository` |
 | `repositories/ActivityTracker.json` | `ActivityTracker` | Activity timeline (saved by the tracker itself) |
 | `bi/queue/<playerUuid>/<startMillis>.jsonl` | `BiQueue` | BI upload queue, one event per line, only while BI is on. Append-only, not a repository; see [bi.md](bi.md#upload-queue) |
+| `networth/<playerUuid>/<profileId>.json.gz` | `NetworthSnapshotStore` | Networth snapshot store: the latest reading per container, only while BI tracks; never uploaded, deleted by "Delete my data". Directory, file and JSON field names and `ContainerKind` names are persisted; see [networth.md](networth.md#container-readers-and-snapshot-store-t080) |
+| `networth/dumps/` | `NetworthDumpFeature` | `/skysens networth dump` files (menu and tab list captures) |
 
 ## Options (MoulConfig)
 

@@ -1048,7 +1048,8 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   `/skysens bi delete confirm` within 30 s). The screen's confirmation keeps its button disabled for 5 s.
   `BiUploader.requestDelete()` runs it on the uploader thread between two uploads (so no batch is in flight):
   `DELETE /me/data` for all profiles, then **this account's local upload queue is deleted** (`BiQueue.purge`, after
-  the lines already submitted), so events recorded before the delete are not uploaded again afterwards. With BI off
+  the lines already submitted), so events recorded before the delete are not uploaded again afterwards, and the
+  account's local networth snapshot store (`config/skysens/networth/<playerUuid>/`, see [networth.md](networth.md)) is deleted. With BI off
   it logs in once for the request (the token stays in memory, the login is shared, see [Auth](#auth)). The `bi.migrated.<uuid>` flag stays, so the legacy import
   is not imported again.
 - **Per member**: on a single profile that someone shares with the player, a member selector left of the profile

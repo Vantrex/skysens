@@ -95,6 +95,7 @@ Listeners are matched by exact event class (no inheritance) and run on the firin
 | `SackItemsAddedEvent`, `SackItemsRemovedEvent` | `SackTracker` in `skyblock/sack/` (the "[Sacks] +N items, -N items." chat message, one event per direction) |
 | `SackSummaryEvent` | `SackTracker`, the same message with both directions in one event (fired after the two above) |
 | `ItemDropEvent` | `DropService` in `skyblock/drop/`: every physical drop exactly once (chat drop lines, sack summaries without compaction output and chat-reported items), see [bi.md#drops-t027](bi.md#drops-t027). Drop trackers listen here, not to chat or sack messages |
+| `NetworthSnapshotChangedEvent` | `NetworthSnapshotStore` in `skyblock/networth/` (a container's content or the purse changed; only while BI tracks), see [networth.md](networth.md#container-readers-and-snapshot-store-t080) |
 | `PetChangeEvent`, `PetLevelUpEvent`, `PetsMenuUpdateEvent` | `PetTracker` (chat, autopet, /pets menu, tab list; real changes only) |
 | `DungeonClassChangeEvent`, `DungeonClassLevelUpEvent`, `DungeonPartyClassesUpdateEvent` | `DungeonClassTracker` (own class and the run party's classes; real changes only) |
 | `DianaRitualChangeEvent`, `DianaDoingChangeEvent`, `GriffinBurrowDugEvent`, `MythologicalMobSpawnEvent`, `DianaTreasureEvent` | `DianaTracker` |
