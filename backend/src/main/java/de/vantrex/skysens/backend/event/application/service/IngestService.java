@@ -5,6 +5,8 @@ import de.vantrex.skysens.backend.common.error.ApiException;
 import de.vantrex.skysens.backend.event.application.port.in.IngestEventsUseCase;
 import de.vantrex.skysens.backend.event.application.port.out.EventRepository;
 import de.vantrex.skysens.backend.event.domain.EventRecord;
+import de.vantrex.skysens.backend.networth.application.port.in.ApplyNetworthEventsUseCase;
+import de.vantrex.skysens.backend.networth.application.port.in.NetworthEventInput;
 import de.vantrex.skysens.backend.player.application.port.in.RecordPlayerUseCase;
 import de.vantrex.skysens.backend.player.application.port.in.TrackProfilesUseCase;
 import de.vantrex.skysens.shared.bi.api.EventBatch;
@@ -36,12 +38,15 @@ public class IngestService implements IngestEventsUseCase {
     private final EventRepository events;
     private final RecordPlayerUseCase players;
     private final TrackProfilesUseCase profiles;
+    private final ApplyNetworthEventsUseCase networth;
     private final Clock clock;
 
-    IngestService(EventRepository events, RecordPlayerUseCase players, TrackProfilesUseCase profiles, Clock clock) {
+    IngestService(EventRepository events, RecordPlayerUseCase players, TrackProfilesUseCase profiles,
+            ApplyNetworthEventsUseCase networth, Clock clock) {
         this.events = events;
         this.players = players;
         this.profiles = profiles;
+        this.networth = networth;
         this.clock = clock;
     }
 
@@ -65,6 +70,7 @@ public class IngestService implements IngestEventsUseCase {
         List<RejectedEvent> rejected = new ArrayList<>();
         Map<UUID, Instant[]> profileSpans = new LinkedHashMap<>();
         Map<UUID, NamedAt> profileNames = new LinkedHashMap<>();
+        List<NetworthEventInput> networthEvents = new ArrayList<>();
         List<EventDto> list = batch.events();
         long skewMs = futureSkewMs(list, now);
         for (int i = 0; i < list.size(); i++) {
@@ -80,6 +86,10 @@ public class IngestService implements IngestEventsUseCase {
                 continue;
             }
             accepted++;
+            if (record.type().startsWith(EventTypes.NETWORTH_PREFIX)) {
+                networthEvents.add(new NetworthEventInput(record.profileId(), record.type(), record.occurredAt(),
+                        record.key(), record.amount(), record.coins(), record.attributes()));
+            }
             if (record.profileId() != null) {
                 profileSpans.merge(record.profileId(), new Instant[] {record.occurredAt(), record.occurredAt()},
                         (a, b) -> new Instant[] {min(a[0], b[0]), max(a[1], b[1])});
@@ -95,6 +105,10 @@ public class IngestService implements IngestEventsUseCase {
             profiles.touch(player.uuid(), profile, span[0], span[1],
                     name == null ? null : name.name(), name == null ? null : name.at());
         });
+        if (!networthEvents.isEmpty()) {
+            // Only events inserted now (never a duplicate), in batch order. Never fails the ingest, see the use case.
+            networth.apply(player.uuid(), networthEvents);
+        }
         return new IngestResult(accepted, duplicates, rejected);
     }
 

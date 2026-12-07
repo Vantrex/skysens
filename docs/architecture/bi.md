@@ -434,6 +434,10 @@ CREATE TABLE coop_share (
 CREATE INDEX coop_share_member ON coop_share (member_uuid, profile_id);
 ```
 
+Later tables are described with their feature: `premium_player`, `shared_player_scale`
+([shared-player-scale.md](shared-player-scale.md)), the progress caches ([Collections and minions](#collections-and-minions)), and
+`networth_item`, `networth_sync` (V7, the networth item set projected on ingest, [networth.md](networth.md#backend-t079)).
+
 - Auth challenges live in memory (a `ConcurrentHashMap` with expiry) while the backend is a single instance. A
   table is only needed if it ever runs as several instances.
 - Aggregates are computed from `event` with `GROUP BY` on the indexed columns. If queries get slow, add an hourly
@@ -442,8 +446,9 @@ CREATE INDEX coop_share_member ON coop_share (member_uuid, profile_id);
 - **Retention** (decided): raw events are kept indefinitely. A player's data is deleted on request: `DELETE /me/data`,
   reached from the in-game command `/skysens bi delete` (with a confirmation) and a button in the BI category (T012).
   The rollup table above, if added, is a cache and never replaces raw events.
-  **One exception (T074):** `networth.item` and `networth.reading` events are deleted after 90 days (daily backend job),
-  because a full item list is thousands of events. All other networth events (category totals, `networth.container`)
+  **One exception (T074):** `networth.item` and `networth.reading` events are deleted after 90 days (daily backend job,
+  `NetworthRetentionJob`), because a full item list is thousands of events. `DELETE /me/data` also clears the networth
+  projection tables. All other networth events (category totals, `networth.container`)
   are kept indefinitely. See [networth.md](networth.md#retention-the-one-exception).
 
 ## Mod side

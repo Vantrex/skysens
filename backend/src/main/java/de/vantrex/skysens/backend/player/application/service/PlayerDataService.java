@@ -3,6 +3,7 @@ package de.vantrex.skysens.backend.player.application.service;
 import de.vantrex.skysens.backend.coop.application.port.in.RevokeGrantsUseCase;
 import de.vantrex.skysens.backend.event.application.port.in.DeleteEventsUseCase;
 import de.vantrex.skysens.backend.event.domain.ProfileFilter;
+import de.vantrex.skysens.backend.networth.application.port.in.DeleteNetworthDataUseCase;
 import de.vantrex.skysens.backend.player.application.port.in.DeletePlayerDataUseCase;
 import de.vantrex.skysens.backend.player.application.port.out.ProfileRepository;
 import de.vantrex.skysens.backend.progress.application.port.in.DeleteSkyblockProgressUseCase;
@@ -18,19 +19,23 @@ public class PlayerDataService implements DeletePlayerDataUseCase {
     private final ProfileRepository profiles;
     private final RevokeGrantsUseCase grants;
     private final DeleteSkyblockProgressUseCase progress;
+    private final DeleteNetworthDataUseCase networth;
 
     PlayerDataService(DeleteEventsUseCase events, ProfileRepository profiles, RevokeGrantsUseCase grants,
-            DeleteSkyblockProgressUseCase progress) {
+            DeleteSkyblockProgressUseCase progress, DeleteNetworthDataUseCase networth) {
         this.events = events;
         this.profiles = profiles;
         this.grants = grants;
         this.progress = progress;
+        this.networth = networth;
     }
 
     @Override
     @Transactional
     public long deleteData(UUID player, ProfileFilter filter) {
         long deleted = events.delete(player, filter);
+        // The networth item set and its sync state (no-op for Unknown: they always have a profile).
+        networth.delete(player, filter);
         switch (filter) {
             case ProfileFilter.Any any -> {
                 profiles.deleteAll(player);
