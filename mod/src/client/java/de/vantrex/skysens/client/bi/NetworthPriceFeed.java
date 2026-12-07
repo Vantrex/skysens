@@ -53,7 +53,8 @@ import java.util.zip.GZIPOutputStream;
  *     <li>Refreshed at most every 5 minutes (market, bazaar) and every hour (catalog), a minute after a failure; only
  *     while the recorder runs ({@link #refresh(long)} is called by it).</li>
  * </ul>
- * Only used on the "SkySens Networth" thread.
+ * {@link #refresh(long)} runs on {@code SkysensBackend}'s worker thread (network), {@link #books(long)} on the
+ * recorder's thread; they share only immutable values behind volatile fields.
  */
 final class NetworthPriceFeed {
 
@@ -73,16 +74,18 @@ final class NetworthPriceFeed {
     private static final Pattern ENCHANTMENT = Pattern.compile("ENCHANTMENT_(.+)_(\\d+)");
 
     private final Path dir;
-    private @Nullable Map<String, Double> market;
-    private @Nullable ItemCatalog catalog;
-    private @Nullable BazaarOrderBook bazaar;
+    // written by refresh (backend worker), read by books (networth thread): immutable values behind volatile fields
+    private volatile @Nullable Map<String, Double> market;
+    private volatile @Nullable ItemCatalog catalog;
+    private volatile @Nullable BazaarOrderBook bazaar;
+    private volatile long firstRefreshAt;
+    // backend worker only
     private @Nullable String marketEtag;
     private @Nullable String catalogEtag;
     private long nextMarketAt;
     private long nextCatalogAt;
     private long nextBazaarAt;
     private boolean diskLoaded;
-    private long firstRefreshAt;
     private @Nullable String lastProblem;
 
     /** The price books of one reading. */
@@ -131,7 +134,7 @@ final class NetworthPriceFeed {
             try {
                 final BackendClient.FeedResponse response = client.getFeed(origin, ApiPaths.PRICES_MARKET, token, marketEtag);
                 if (response.body() != null) {
-                    market = parseMarket(new ByteArrayInputStream(response.body()));
+                    market = Map.copyOf(parseMarket(new ByteArrayInputStream(response.body())));
                     save(MARKET_FILE, response.body());
                 }
                 marketEtag = response.etag();
@@ -261,7 +264,7 @@ final class NetworthPriceFeed {
         try {
             final byte[] body = load(MARKET_FILE);
             if (body != null) {
-                market = parseMarket(new ByteArrayInputStream(body));
+                market = Map.copyOf(parseMarket(new ByteArrayInputStream(body)));
             }
         } catch (IOException | RuntimeException e) {
             LOGGER.info("[SkySens] Networth: cached market prices unreadable ({}), waiting for the backend", e.toString());

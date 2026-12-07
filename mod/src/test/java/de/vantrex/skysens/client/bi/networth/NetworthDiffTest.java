@@ -118,6 +118,41 @@ class NetworthDiffTest {
     }
 
     @Test
+    void aReadingWithOnlyCategoryChangesStillEndsWithAMarker() {
+        final SentState sent = NetworthDiff.plan(SentState.empty(), reading(item("u:a", "INVENTORY", 1, 1_000_000)),
+                true, T0, ORIGIN, 0).next();
+        // +4 %: no item UPDATE, but the category moved by more than 0.5 %
+        final NetworthDiff.Plan plan = NetworthDiff.plan(sent, reading(item("u:a", "INVENTORY", 1, 1_040_000)),
+                true, T0 + 60_000, ORIGIN, 0);
+        assertTrue(ofType(plan, EventTypes.NETWORTH_ITEM).isEmpty());
+        assertEquals(4, ofType(plan, EventTypes.NETWORTH_VALUE).size() + ofType(plan, EventTypes.NETWORTH_SOULBOUND).size()
+                + ofType(plan, EventTypes.NETWORTH_VALUE_NONCOSMETIC).size()
+                + ofType(plan, EventTypes.NETWORTH_SOULBOUND_NONCOSMETIC).size());
+        final NetworthDiff.Draft marker = marker(plan);
+        assertEquals("0", marker.attributes().get(AttributeKeys.NW_CHANGES));
+        assertEquals(Long.toString(sent.seq()), marker.attributes().get(AttributeKeys.NW_BASE));
+        assertEquals(Long.toString(sent.seq() + 1), ofType(plan, EventTypes.NETWORTH_VALUE).getFirst().attributes()
+                .get(AttributeKeys.NW_READING));
+        assertEquals(sent.seq() + 1, plan.next().seq());
+    }
+
+    @Test
+    void aFullListResendsCategoriesAndContainers() {
+        final SentState sent = NetworthDiff.plan(SentState.empty(), reading(item("u:a", "INVENTORY", 1, 1_000_000)),
+                true, T0, ORIGIN, 0).next();
+        // nothing changed, but another backend: it needs everything
+        final NetworthDiff.Plan plan = NetworthDiff.plan(sent, reading(item("u:a", "INVENTORY", 1, 1_000_000)),
+                true, T0 + 60_000, "https://other.example", 0);
+        assertTrue(plan.full());
+        assertEquals(1, ofType(plan, EventTypes.NETWORTH_ITEM).size());
+        assertEquals(1, ofType(plan, EventTypes.NETWORTH_VALUE).size());
+        assertEquals(1, ofType(plan, EventTypes.NETWORTH_SOULBOUND_NONCOSMETIC).size());
+        assertEquals(1, ofType(plan, EventTypes.NETWORTH_CONTAINER).size());
+        assertEquals("true", marker(plan).attributes().get(AttributeKeys.NW_FULL));
+        assertEquals("https://other.example", plan.next().origin());
+    }
+
+    @Test
     void valueUpdatesNeedFivePercentAndTenThousand() {
         final SentState sent = NetworthDiff.plan(SentState.empty(),
                 reading(item("u:big", "INVENTORY", 1, 1_000_000), item("u:small", "INVENTORY", 1, 100_000)),

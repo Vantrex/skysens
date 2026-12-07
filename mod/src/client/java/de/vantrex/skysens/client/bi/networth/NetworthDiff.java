@@ -32,12 +32,14 @@ import java.util.Set;
  *     <li><b>Changes</b>: {@code ADD}/{@code REMOVE} by identity, {@code UPDATE} when count, container, name, flags or
  *     pet level changed, or a value moved by at least 5 % and 10k coins. The marker's {@code base} is the previous
  *     marker's seq, which the backend checks against the last seq it applied.</li>
- *     <li>A reading without item changes sends no marker and keeps the seq.</li>
+ *     <li>Every reading that sends anything ends with a marker (also with 0 item changes), so the backend's chain and
+ *     {@code last_reading_at} follow every reading. A reading that sends nothing keeps the seq.</li>
  *     <li>No item list at all (and no full list) while the store has no containers yet: an empty full list would empty
  *     the backend's item set.</li>
  *     <li>Category totals: all 4 types together when any of the category's 8 numbers moved by 0.5 % or 100k coins, or
  *     after 6 hours (the backend takes the newest per type, so they must not drift apart). Purse and banks only send
- *     {@code networth.value}. A category that is gone is recorded once as 0.</li>
+ *     {@code networth.value}. A category that is gone is recorded once as 0. With a full list every category and
+ *     container is sent too (a new backend or a queue gap may lack them).</li>
  * </ul>
  */
 public final class NetworthDiff {
@@ -84,82 +86,86 @@ public final class NetworthDiff {
                                      boolean hasItemContainers, long now, @NotNull String origin, long gapAt) {
         final List<Draft> itemEvents = new ArrayList<>();
         final Map<String, NetworthReading.ItemState> nextItems = new LinkedHashMap<>(previous.items());
-        long seq = previous.seq();
-        long lastFullAt = previous.lastFullAt();
-        String sentOrigin = previous.origin();
-        boolean full = false;
-        int changes = 0;
-        if (hasItemContainers) {
-            full = needsFull(previous, now, origin, gapAt);
-            final long newSeq = nextSeq(previous, now);
-            if (full) {
-                nextItems.clear();
-                for (final NetworthReading.ItemState item : reading.items().values()) {
+        final boolean full = hasItemContainers && needsFull(previous, now, origin, gapAt);
+        final long newSeq = nextSeq(previous, now);
+        if (full) {
+            nextItems.clear();
+            for (final NetworthReading.ItemState item : reading.items().values()) {
+                itemEvents.add(item(NetworthItemOps.ADD, item, newSeq));
+                nextItems.put(item.uid(), item);
+            }
+        } else if (hasItemContainers) {
+            for (final NetworthReading.ItemState item : reading.items().values()) {
+                final NetworthReading.ItemState sent = previous.items().get(item.uid());
+                if (sent == null) {
                     itemEvents.add(item(NetworthItemOps.ADD, item, newSeq));
                     nextItems.put(item.uid(), item);
-                }
-            } else {
-                for (final NetworthReading.ItemState item : reading.items().values()) {
-                    final NetworthReading.ItemState sent = previous.items().get(item.uid());
-                    if (sent == null) {
-                        itemEvents.add(item(NetworthItemOps.ADD, item, newSeq));
-                        nextItems.put(item.uid(), item);
-                    } else if (changed(sent, item)) {
-                        itemEvents.add(item(NetworthItemOps.UPDATE, item, newSeq));
-                        nextItems.put(item.uid(), item);
-                    }
-                }
-                for (final NetworthReading.ItemState sent : previous.items().values()) {
-                    if (!reading.items().containsKey(sent.uid())) {
-                        itemEvents.add(remove(sent, newSeq));
-                        nextItems.remove(sent.uid());
-                    }
+                } else if (changed(sent, item)) {
+                    itemEvents.add(item(NetworthItemOps.UPDATE, item, newSeq));
+                    nextItems.put(item.uid(), item);
                 }
             }
-            changes = itemEvents.size();
-            if (full || changes > 0) {
-                itemEvents.add(marker(reading, newSeq, full ? null : previous.seq(), changes));
-                seq = newSeq;
-                sentOrigin = origin;
-                if (full) {
-                    // queued after the gap was noticed, so it covers it even if the reading was taken before
-                    lastFullAt = Math.max(now, gapAt);
+            for (final NetworthReading.ItemState sent : previous.items().values()) {
+                if (!reading.items().containsKey(sent.uid())) {
+                    itemEvents.add(remove(sent, newSeq));
+                    nextItems.remove(sent.uid());
                 }
             }
         }
-        final Long readingSeq = seq != previous.seq() ? seq : null;
+        final int changes = itemEvents.size();
 
-        final List<Draft> events = new ArrayList<>();
+        // categories and containers: all of them with a full list (a new backend, or a queue gap, may lack them)
         final Map<String, SentState.SentCategory> nextCategories = new LinkedHashMap<>(previous.categories());
+        final List<NetworthReading.CategoryState> dueCategories = new ArrayList<>();
         final Set<String> categories = new LinkedHashSet<>(reading.categories().keySet());
         categories.addAll(previous.categories().keySet());
         for (final String category : categories) {
             final NetworthReading.CategoryState current = reading.categories().get(category);
-            final SentState.SentCategory sent = previous.categories().get(category);
             final NetworthReading.CategoryState values = current != null ? current
                     : NetworthReading.CategoryState.zero(category);
-            if (!categoryDue(sent, values, now)) {
+            if (!full && !categoryDue(previous.categories().get(category), values, now)) {
                 continue;
             }
-            events.addAll(category(values, readingSeq));
+            dueCategories.add(values);
             if (current != null) {
                 nextCategories.put(category, new SentState.SentCategory(values, now));
             } else {
                 nextCategories.remove(category); // recorded once as 0
             }
         }
-
         final Map<String, SentState.SentContainer> nextContainers = new LinkedHashMap<>(previous.containers());
+        final List<Draft> containerEvents = new ArrayList<>();
         for (final NetworthReading.ContainerState container : reading.containers()) {
-            final SentState.SentContainer sent = previous.containers().get(container.key());
-            if (container.key().length() > EventLimits.MAX_KEY_LENGTH || !containerDue(sent, container, now)) {
+            if (container.key().length() > EventLimits.MAX_KEY_LENGTH
+                    || !full && !containerDue(previous.containers().get(container.key()), container, now)) {
                 continue;
             }
-            events.add(container(container));
+            containerEvents.add(container(container));
             nextContainers.put(container.key(), new SentState.SentContainer(container.hash(), container.readAt(), now));
         }
 
+        // every reading that sends anything ends with a marker, once there is a baseline (a full list makes one)
+        final boolean marker = hasItemContainers && (full || changes > 0 || !dueCategories.isEmpty()
+                || !containerEvents.isEmpty());
+        final Long readingSeq = marker ? newSeq : null;
+        final List<Draft> events = new ArrayList<>();
+        for (final NetworthReading.CategoryState values : dueCategories) {
+            events.addAll(category(values, readingSeq));
+        }
+        events.addAll(containerEvents);
         events.addAll(itemEvents);
+        long seq = previous.seq();
+        long lastFullAt = previous.lastFullAt();
+        String sentOrigin = previous.origin();
+        if (marker) {
+            events.add(marker(reading, newSeq, full ? null : previous.seq(), changes));
+            seq = newSeq;
+            sentOrigin = origin;
+            if (full) {
+                // queued after the gap was noticed, so it covers it even if the reading was taken before
+                lastFullAt = Math.max(now, gapAt);
+            }
+        }
         final SentState next = new SentState(SentState.VERSION, sentOrigin, seq, lastFullAt, nextItems,
                 nextCategories, nextContainers);
         return new Plan(events, next, full, changes);

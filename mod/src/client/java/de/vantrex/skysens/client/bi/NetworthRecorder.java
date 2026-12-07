@@ -51,7 +51,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *     and the session's ids. Prices, the four engine runs, the diff, the queueing and the sent set all run on the
  *     daemon thread "SkySens Networth", one reading after another. Events go straight to the upload queue
  *     ({@link BiRecorder#enqueue}), never into {@link BiSessionCache}.</li>
- *     <li><b>Waits</b> without prices (first start, nothing cached): the reading is retried a minute later.</li>
+ *     <li><b>Prices</b> are downloaded on {@code SkysensBackend}'s worker thread ({@link NetworthPriceFeed}); a
+ *     reading without them (first start, nothing cached) is retried a minute later.</li>
  *     <li><b>Sent set</b> per account and profile in {@code config/skysens/networth/<account>/<profile>.sent.json.gz}
  *     ({@link SentStateFile}), written after the reading's events were queued.</li>
  *     <li><b>Gaps</b>: when the upload queue dropped segments ({@link BiQueue#droppedSegments()}) the time is kept in
@@ -71,6 +72,7 @@ final class NetworthRecorder {
     private final BiSessionTracker tracker;
     private final ScheduledExecutorService thread;
     private final Path root = FabricLoader.getInstance().getConfigDir().resolve("skysens").resolve("networth");
+    /** Refreshed on {@code SkysensBackend}'s worker, read by the readings. */
     private final NetworthPriceFeed prices = new NetworthPriceFeed(root);
     private @Nullable BiQueue queue;
 
@@ -120,6 +122,9 @@ final class NetworthRecorder {
         }, NetworthSnapshotChangedEvent.class);
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
         thread.scheduleWithFixedDelay(this::maintain, 5, PRICE_REFRESH_S, TimeUnit.SECONDS);
+        // downloads on the backend worker, so a slow one never holds up a reading (the session's last one above all)
+        SkysensBackend.getInstance().executor().scheduleWithFixedDelay(this::refreshPrices, 5, PRICE_REFRESH_S,
+                TimeUnit.SECONDS);
     }
 
     // ------------------------------------------------------------------ client thread
@@ -133,7 +138,7 @@ final class NetworthRecorder {
         if (tracking != active) {
             active = tracking;
             if (tracking) {
-                thread.execute(this::maintain); // load prices now, not in up to 30 s
+                SkysensBackend.getInstance().executor().execute(this::refreshPrices); // now, not in up to 30 s
             }
         }
         if (!tracking || inFlight.get()) {
@@ -252,15 +257,23 @@ final class NetworthRecorder {
 
     // ------------------------------------------------------------------ networth thread
 
-    /** Price refresh and the queue gap check; every 30 s. */
+    /** The queue gap check; every 30 s, so a gap is noted even without readings. */
     private void maintain() {
         try {
             checkQueueGap(System.currentTimeMillis());
+        } catch (RuntimeException e) {
+            logOnce("maintain", "[SkySens] Networth: queue gap check failed", e);
+        }
+    }
+
+    /** Backend worker thread: fetches the prices that are due, only while a session is tracked. */
+    private void refreshPrices() {
+        try {
             if (active) {
                 prices.refresh(System.currentTimeMillis());
             }
         } catch (RuntimeException e) {
-            logOnce("maintain", "[SkySens] Networth: price refresh failed", e);
+            LOGGER.warn("[SkySens] Networth: price refresh failed", e);
         }
     }
 

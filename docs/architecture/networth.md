@@ -100,9 +100,9 @@ first 8 hex chars of SHA-256 of the item's custom data in a canonical form (keys
 use none). Identical stacks in one container share the identity and are sent as one item with the summed count and
 value. An item id too long to fit is replaced by `#` + the first 16 hex chars of its SHA-256.
 
-**Item list: full once, then changes.** The mod diffs against the last *sent* set. Every reading with item changes
+**Item list: full once, then changes.** The mod diffs against the last *sent* set. Every reading that sends anything
 ends with a `networth.reading` marker (`seq` +1 per account and profile, `base` = previous sent seq, absent for a
-full list; `full` = `true` for a full list); a reading without item changes sends no marker. A full list sends every
+full list; `full` = `true` for a full list), also when it has no item changes (`changes` 0). A full list sends every
 item as `ADD`; when its marker arrives, the backend deletes the profile's rows whose `last_seq` is not the marker's
 seq (T079 checks `!=`, not `<`). A full list is sent the first time, after any local gap
 (queue segments dropped, "Delete my data", changed backend or account) and every 7 days. A reading whose `base` is not
@@ -223,8 +223,11 @@ Package `bi/` (`NetworthRecorder`, `NetworthPriceFeed`) with the pure parts in `
   engine reads), sacks as basic items (id x count). Purse (and banks, once read) as coins. `new_year_cake_bag_data` is
   not decoded yet (cake bags are valued without their cakes).
 - **Waits for prices.** A reading needs the bazaar, SkyHelper's prices or the lowest BIN, and the catalog (after 10
-  minutes without a catalog it runs without one). Otherwise it is retried a minute later.
-- **What is sent** (`NetworthDiff`), in order: category totals, containers, item changes, marker.
+  minutes without a catalog it runs without one). Otherwise it is retried a minute later. The prices are fetched on
+  `SkysensBackend`'s worker thread (every 30 s it checks what is due, only while BI tracks), never on the reading
+  thread, so a slow download can't hold up the last reading of a session.
+- **What is sent** (`NetworthDiff`), in order: category totals, containers, item changes, marker (whenever the reading
+  sends anything and the store has a container; before the first full list there is no baseline).
   - Category totals: all four types of a category together when any of its 8 numbers moved by 0.5 % or 100k coins,
     or after 6 hours (the backend takes the newest event per type, so the four must not drift apart). Purse and banks
     only `networth.value`. A category that disappeared is recorded once as 0. Attributes on `networth.value`:
@@ -236,6 +239,7 @@ Package `bi/` (`NetworthRecorder`, `NetworthPriceFeed`) with the pure parts in `
     `ncib` too, 0 for a cosmetic item, which the backend would otherwise take as the full value). Numbers are plain
     decimals with at most 2 places; `reading`, `seq`, `base` and `lvl` plain integers.
   - No item list while the store has no container at all (an empty full list would empty the backend's set).
+  - A full list also re-sends every category and container (a new backend or a queue gap may lack them).
 - **Full list** when: nothing was sent for this profile (no or a damaged sent file, "Delete my data"), the backend
   origin differs from the one the last list went to, the upload queue dropped segments after the last full list
   (`BiQueue.droppedSegments()`, noted in `queue-gap.txt`), or 7 days passed. The seq of a fresh baseline is the
@@ -256,7 +260,7 @@ sell price is **not** in that book: SkyHelper's rules use "has a price" as a sig
 starred items, skins, Midas weapons), so the engine uses the catalog's NPC sell price only for an item's base when
 nothing else priced it (`npcPriced`), and marks the item `unpriced` when that is missing too.
 
-Sources (`bi/NetworthPriceFeed`, on the recorder's thread, only while BI tracks): `GET /prices/market` every 5
+Sources (`bi/NetworthPriceFeed`, on `SkysensBackend`'s worker thread, only while BI tracks): `GET /prices/market` every 5
 minutes and `GET /prices/catalog` every hour with the shared backend login, `Accept-Encoding: gzip` and
 `If-None-Match` (ETag kept in memory, so the first request after a game start downloads once); a failure is retried
 after a minute (or `Retry-After`) and the last copy stays in use. Both bodies are cached in
