@@ -253,7 +253,7 @@ final class NetworthTab {
             out.add(new Heading("Items"));
             itemsTable(out, itemList, coop, current.members());
             unpricedTable(out, itemList, coop, current.members());
-            containersTable(out, current.containers());
+            containersTable(out, current.containers(), coop, current.members());
             out.add(new Note("About these numbers", "The buy order / insta buy switch only changes bazaar items. "
                     + "Containers keep their last reading until you open them again (the mod never opens anything "
                     + "itself), so a container's age tells how current its value is. Values are frozen at the time "
@@ -498,21 +498,30 @@ final class NetworthTab {
                     : List.of("Item", "Container", "Count"), rows, "None"));
         }
 
-        private void containersTable(List<Block> out, @Nullable List<NetworthContainerDto> containers) {
+        private void containersTable(List<Block> out, @Nullable List<NetworthContainerDto> containers, boolean coop,
+                                     @Nullable List<NetworthMemberDto> members) {
             final List<NetworthContainerDto> sorted = new ArrayList<>(containers == null ? List.of() : containers);
             // oldest first: the stale ones are the ones to open again
             sorted.sort(Comparator.comparingLong(c -> c.lastSeen() == null ? Long.MIN_VALUE : c.lastSeen()));
             final List<Row> rows = new ArrayList<>();
             for (int i = 0; i < Math.min(CONTAINER_ROWS, sorted.size()); i++) {
                 final NetworthContainerDto c = sorted.get(i);
-                rows.add(new Row(List.of(pretty(c.container()), Format.count(c.items() == null ? 0 : c.items()),
-                        c.value() == null ? "-" : Format.compact(c.value()), lastSeen(c)), -1f));
+                final List<String> cells = new ArrayList<>();
+                cells.add(pretty(c.container()));
+                if (coop) {
+                    cells.add(ownerName(c.owner(), members));
+                }
+                cells.add(Format.count(c.items() == null ? 0 : c.items()));
+                cells.add(c.value() == null ? "-" : Format.compact(c.value()));
+                cells.add(lastSeen(c));
+                rows.add(new Row(cells, -1f));
             }
             if (sorted.size() > CONTAINER_ROWS) {
                 rows.add(new Row(List.of("+" + (sorted.size() - CONTAINER_ROWS) + " more"), -2f));
             }
-            out.add(new Table("Containers, oldest reading first", List.of("Container", "Items", "Value (buy order)",
-                    "Last seen"), rows, "No containers read yet"));
+            out.add(new Table("Containers, oldest reading first", coop
+                    ? List.of("Container", "Owner", "Items", "Value (buy order)", "Last seen")
+                    : List.of("Container", "Items", "Value (buy order)", "Last seen"), rows, "No containers read yet"));
         }
 
         private String lastSeen(NetworthContainerDto c) {
