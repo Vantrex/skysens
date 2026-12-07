@@ -13,3 +13,6 @@ skysens:
   hypixel:
     # Never a real key in tests, even if SKYSENS_HYPIXEL_API_KEY is set where they run: tests replace the Hypixel port.
     api-key: ""
+  prices:
+    # No downloads in tests: they call PriceFeedService with mocked sources.
+    enabled: false

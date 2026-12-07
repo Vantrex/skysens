@@ -8,7 +8,7 @@ module declares its own plugins. `gradle.properties` (versions, `mod_version`) s
 | Module | Directory | What it is |
 |---|---|---|
 | `:mod` | `mod/` | The Fabric client mod (Loom). Builds the release jar `mod/build/libs/skysens-<version>.jar` |
-| `:shared` | `shared/` | Plain Java 25 library (`de.vantrex.skysens.shared`) for DTOs and helpers used by both the mod and the backend. No Minecraft, Fabric or Spring dependencies. Shaded (not relocated) into the mod jar |
+| `:shared` | `shared/` | Plain Java 25 library (`de.vantrex.skysens.shared`) for DTOs and helpers used by both the mod and the backend, and the networth valuation engine (`shared/.../networth`, see [networth.md](networth.md#valuation-engine-sharednetworth-t077)). No Minecraft, Fabric or Spring dependencies. Shaded (not relocated) into the mod jar |
 | `:backend` | `backend/` | Spring Boot server (`de.vantrex.skysens.backend`). Built and tested in CI, never published |
 
 Dependencies: `mod` → `shared` ← `backend`. The mod and the backend never depend on each other.

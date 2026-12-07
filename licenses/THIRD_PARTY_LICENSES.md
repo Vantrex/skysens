@@ -1,7 +1,7 @@
 # Third-party licenses
 
 SkySens itself is licensed under the MIT License (see `LICENSE.txt`). The release jar bundles the
-following third-party library, which keeps its own license.
+following third-party library and ported code, which keep their own licenses.
 
 ## MoulConfig
 
@@ -14,3 +14,12 @@ following third-party library, which keeps its own license.
 
 You may replace the bundled MoulConfig with a modified version by rebuilding SkySens from its source
 against your copy of MoulConfig.
+
+## SkyHelper-Networth
+
+- Copyright (c) 2022 Altpapier
+- License: MIT License (`META-INF/licenses/SkyHelper-Networth-LICENSE` in the jar, from
+  `shared/src/main/resources/META-INF/licenses/SkyHelper-Networth-LICENSE`)
+- Source: https://github.com/Altpapier/SkyHelper-Networth
+- Not bundled as a library: its valuation rules are ported to Java in `de.vantrex.skysens.shared.networth`
+  (ported at commit `2d01661`); each ported file names its source file.
