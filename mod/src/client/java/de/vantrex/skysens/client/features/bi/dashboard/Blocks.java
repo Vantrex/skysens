@@ -13,7 +13,7 @@ final class Blocks {
     private Blocks() {
     }
 
-    sealed interface Block permits KpiRow, Chart, LineChart, Breakdown, Chips, Table, Note, Pair, Heading {
+    sealed interface Block permits KpiRow, Chart, LineChart, StackedChart, Breakdown, Chips, Table, Note, Pair, Heading {
     }
 
     /** One headline number. {@code sub}: a small second line (e.g. "per hour", "of 7 days"). */
@@ -73,6 +73,19 @@ final class Blocks {
      */
     record LineChart(String title, List<Bar> grid, List<Line> lines, ValueFormat format, boolean zeroBased,
                      String empty, @Nullable String note) implements Block {
+    }
+
+    /** One stack layer of a {@link StackedChart}: its label and colour. */
+    record Layer(String label, int colour) {
+    }
+
+    /**
+     * A stacked bar chart over time on a {@link Bar} grid (values of the grid are not used): {@code values[layer][bucket]}
+     * is the height of one layer in one bucket, 0 or {@code NaN} = none. Buckets without {@code hasData} are drawn
+     * hatched ("no reading yet"). {@code empty}: the text when there is nothing to draw.
+     */
+    record StackedChart(String title, List<Bar> grid, List<Layer> layers, double[][] values, ValueFormat format,
+                        String empty, @Nullable String note) implements Block {
     }
 
     /** One part of a {@link Breakdown}. */

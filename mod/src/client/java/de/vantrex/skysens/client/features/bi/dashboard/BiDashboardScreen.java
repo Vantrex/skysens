@@ -98,6 +98,9 @@ public final class BiDashboardScreen extends Screen {
     private @Nullable CompletableFuture<List<ProfileDto>> profiles;
     private @Nullable DashboardData.Load load;
     private @Nullable CoopTab.Load coopLoad;
+    private @Nullable NetworthTab.Load networthLoad;
+    /** The {@link NetworthTab#version()} the shown Networth blocks were loaded for. */
+    private int networthVersion = NetworthTab.version();
     /** Sharing state of {@link #coopStateProfile}, for the member selector. */
     private @Nullable CompletableFuture<CoopStateDto> coopState;
     private @Nullable String coopStateProfile;
@@ -192,6 +195,7 @@ public final class BiDashboardScreen extends Screen {
         // cached, so this costs no request when nothing changed)
         load = null;
         coopLoad = null;
+        networthLoad = null;
         blocks = null;
         profiles = null;
         coopState = null;
@@ -249,6 +253,18 @@ public final class BiDashboardScreen extends Screen {
             updateCollectionsTab(now);
             return;
         }
+        if (tab == DashboardTabs.NETWORTH && networthVersion != NetworthTab.version()) {
+            // a switch changed: the item list is asked again, the rest comes from the cache
+            networthVersion = NetworthTab.version();
+            networthLoad = null;
+            blocks = null;
+            problem = null;
+        }
+        if (tab == DashboardTabs.NETWORTH && range.local()) {
+            blocks = NetworthTab.noSession();
+            problem = null;
+            return;
+        }
         if (tab == DashboardTabs.COOP && range.local()) {
             if (blocks == null) {
                 blocks = tab.blocks(new DashboardData.LocalView(BiRecorder.getInstance().cache()), range);
@@ -275,6 +291,10 @@ public final class BiDashboardScreen extends Screen {
             updateCoopTab(queries, now);
             return;
         }
+        if (tab == DashboardTabs.NETWORTH) {
+            updateNetworthTab(queries, now);
+            return;
+        }
         if (load == null) {
             load = new DashboardData.Load(queries, range, profile, effectiveMember(), tab.needs(), now);
             loadStartedAt = now;
@@ -296,6 +316,39 @@ public final class BiDashboardScreen extends Screen {
         if (blocks == null || problem != null) {
             problem = null;
             blocks = tab.blocks(Objects.requireNonNull(state.view()), range);
+        }
+    }
+
+    /** The Networth tab: its own requests for the selected profile and member ({@link NetworthTab}). */
+    private void updateNetworthTab(BiQueryService queries, long now) {
+        if (!isProfileId(profile)) {
+            if (blocks == null) {
+                blocks = NetworthTab.pickProfile();
+                problem = null;
+            }
+            return;
+        }
+        if (networthLoad == null) {
+            networthLoad = new NetworthTab.Load(queries, range, profile, effectiveMember(), coopSize(profile), now);
+            loadStartedAt = now;
+        }
+        final NetworthTab.Result result = networthLoad.poll();
+        if (result.loading()) {
+            return;
+        }
+        if (result.problem() != null) {
+            problem = result.problem();
+            blocks = null;
+            final long wait = problem.problem() == Problem.UNREACHABLE || problem.problem() == Problem.REFUSED
+                    ? UNREACHABLE_RETRY_MS : CHEAP_RETRY_MS;
+            if (now - loadStartedAt > wait) {
+                networthLoad = null;
+            }
+            return;
+        }
+        if (blocks == null || problem != null) {
+            problem = null;
+            blocks = result.blocks();
         }
     }
 
@@ -813,7 +866,7 @@ public final class BiDashboardScreen extends Screen {
     /** Loaded, but the range holds nothing at all (no events, nothing tracked). */
     private boolean isEmpty() {
         final DashboardData.Load current = load;
-        if (current == null || tab == DashboardTabs.COOP) {
+        if (current == null || tab == DashboardTabs.COOP || tab == DashboardTabs.NETWORTH) {
             return false;
         }
         final DashboardData.State state = current.poll();

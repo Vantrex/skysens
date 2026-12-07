@@ -6,6 +6,7 @@ import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Breakdown;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chip;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chips;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Layer;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Line;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.LineChart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Kpi;
@@ -15,6 +16,7 @@ import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Note;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Pair;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Row;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Slice;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.StackedChart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Table;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.ValueFormat;
 import de.vantrex.skysens.client.ui.render.LinePlot;
@@ -109,6 +111,7 @@ final class BlockRenderer {
             case KpiRow row -> KPI_H;
             case Chart chart -> chartHeight(chart.note(), w);
             case LineChart chart -> chartHeight(chart.note(), w);
+            case StackedChart chart -> chartHeight(chart.note(), w);
             case Breakdown breakdown -> PAD + TITLE_H + BREAKDOWN_BAR_H + 6
                     + Math.max(1, breakdown.slices().size()) * ROW_H + PAD - 4;
             case Chips chips -> CHIPS_H;
@@ -149,6 +152,7 @@ final class BlockRenderer {
             case KpiRow row -> renderKpis(g, row, x, y, w);
             case Chart chart -> renderChart(g, chart, x, y, w, mouseX, mouseY, tooltip);
             case LineChart chart -> renderLineChart(g, chart, x, y, w, mouseX, mouseY, tooltip);
+            case StackedChart chart -> renderStackedChart(g, chart, x, y, w, mouseX, mouseY, tooltip);
             case Breakdown breakdown -> renderBreakdown(g, breakdown, x, y, w, height(breakdown, w), mouseX, mouseY,
                     tooltip);
             case Chips chips -> renderChips(g, chips, x, y, w, mouseX, mouseY, tooltip);
@@ -406,6 +410,127 @@ final class BlockRenderer {
             lines.add(Format.percent(tracked) + " tracked");
         }
         return lines;
+    }
+
+    // ------------------------------------------------------------------ stacked chart
+
+    private static void renderStackedChart(GuiGraphicsExtractor g, StackedChart chart, int x, int y, int w,
+                                           int mouseX, int mouseY, Tooltip tooltip) {
+        final int h = chartHeight(chart.note(), w);
+        card(g, x, y, w, h);
+        UiText.draw(g, chart.title(), x + PAD, y + PAD - 1, Theme.TEXT, UiText.Weight.SEMIBOLD);
+        int lx = x + w - PAD;
+        lx = legend(g, lx, y + PAD - 1, "no reading yet", -1);
+        for (int i = chart.layers().size() - 1; i >= 0; i--) {
+            final Layer layer = chart.layers().get(i);
+            if (lx - UiText.width(layer.label()) - 18 < x + PAD + UiText.width(chart.title()) + 12) {
+                break; // no room: the tooltip names every layer
+            }
+            lx = legend(g, lx - 8, y + PAD - 1, layer.label(), layer.colour());
+        }
+        final List<Bar> bars = chart.grid();
+        final int px = x + PAD + AXIS_W;
+        final int py = y + PAD + TITLE_H;
+        final int pw = w - 2 * PAD - AXIS_W;
+        final int ph = PLOT_H;
+        final int axisY = py + ph;
+        double max = 0;
+        for (int b = 0; b < bars.size(); b++) {
+            max = Math.max(max, stackTotal(chart, b));
+        }
+        final boolean empty = max <= 0;
+        if (empty) {
+            max = 1;
+        }
+        final float slot = bars.isEmpty() ? pw : pw / (float) bars.size();
+        for (int i = 0; i < bars.size(); i++) {
+            final Bar bar = bars.get(i);
+            final float x0 = px + i * slot;
+            for (int s = 0; s + 1 < bar.untracked().length; s += 2) {
+                final int a = Math.round(x0 + bar.untracked()[s] * slot);
+                final int b = Math.round(x0 + bar.untracked()[s + 1] * slot);
+                hatch(g, a, py, b - a, ph);
+            }
+        }
+        RenderUtil.rect(g, px, py, pw, 1, RenderUtil.withAlpha(Theme.DIVIDER, 0.6f));
+        RenderUtil.rect(g, px, axisY, pw, 1, Theme.DIVIDER);
+        UiText.drawRight(g, empty ? "" : value(max, chart.format()), px - 4, py - 3, Theme.TEXT_FAINT);
+        UiText.drawRight(g, "0", px - 4, axisY - 4, Theme.TEXT_FAINT);
+        int hovered = -1;
+        if (RenderUtil.inside(mouseX, mouseY, px, py, pw, ph + 12) && !bars.isEmpty()) {
+            hovered = Math.min(bars.size() - 1, (int) ((mouseX - px) / slot));
+        }
+        final int bw = Math.max(1, Math.round(slot * 0.68f));
+        for (int i = 0; i < bars.size(); i++) {
+            final int bx = Math.round(px + i * slot + (slot - bw) / 2f);
+            if (i == hovered) {
+                RenderUtil.rect(g, Math.round(px + i * slot), py, Math.max(1, Math.round(slot)), ph,
+                        Theme.HOVER_OVERLAY);
+            }
+            double below = 0;
+            for (int l = 0; l < chart.layers().size(); l++) {
+                final double v = layerValue(chart, l, i);
+                if (v <= 0) {
+                    continue;
+                }
+                final int y0 = axisY - (int) Math.round(ph * below / max);
+                final int y1 = axisY - (int) Math.round(ph * (below + v) / max);
+                below += v;
+                if (y0 > y1) {
+                    RenderUtil.rect(g, bx, y1, bw, y0 - y1, chart.layers().get(l).colour());
+                }
+            }
+        }
+        if (!bars.isEmpty()) {
+            final int labelW = UiText.width(bars.getFirst().label()) + 8;
+            final int every = Math.max(1, (int) Math.ceil(labelW / slot));
+            for (int i = 0; i < bars.size(); i += every) {
+                UiText.drawCentered(g, bars.get(i).label(), Math.round(px + i * slot + slot / 2f), py + ph + 4,
+                        Theme.TEXT_FAINT);
+            }
+        }
+        if (empty) {
+            UiText.drawCentered(g, chart.empty(), px + pw / 2, py + ph / 2 - 4, Theme.TEXT_FAINT);
+        }
+        if (chart.note() != null) {
+            int ny = py + ph + 16;
+            for (FormattedCharSequence line : UiText.wrap(chart.note(), w - 2 * PAD)) {
+                UiText.drawLine(g, line, x + PAD, ny, Theme.TEXT_FAINT);
+                ny += 10;
+            }
+        }
+        if (hovered >= 0) {
+            final Bar bar = bars.get(hovered);
+            final List<String> lines = new ArrayList<>();
+            lines.add(bar.tooltipLabel());
+            if (bar.future() <= 0f) {
+                lines.add("In the future");
+            } else if (!bar.hasData()) {
+                lines.add("No reading yet");
+            } else {
+                lines.add("Total: " + value(stackTotal(chart, hovered), chart.format()));
+                for (int l = chart.layers().size() - 1; l >= 0; l--) {
+                    final double v = layerValue(chart, l, hovered);
+                    if (v > 0) {
+                        lines.add(chart.layers().get(l).label() + ": " + value(v, chart.format()));
+                    }
+                }
+            }
+            tooltip.set(mouseX, mouseY, lines, px, py, pw, ph);
+        }
+    }
+
+    private static double layerValue(StackedChart chart, int layer, int bucket) {
+        final double v = chart.values()[layer][bucket];
+        return Double.isNaN(v) ? 0 : v;
+    }
+
+    private static double stackTotal(StackedChart chart, int bucket) {
+        double sum = 0;
+        for (int l = 0; l < chart.layers().size(); l++) {
+            sum += Math.max(0, layerValue(chart, l, bucket));
+        }
+        return sum;
     }
 
     // ------------------------------------------------------------------ line chart

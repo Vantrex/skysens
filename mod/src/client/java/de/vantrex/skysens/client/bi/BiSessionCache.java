@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client.bi;
 
 import de.vantrex.skysens.shared.bi.event.EventKind;
+import de.vantrex.skysens.shared.bi.event.EventTypes;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,6 +40,9 @@ public final class BiSessionCache {
 
     synchronized void add(@NotNull String type, @NotNull EventKind kind, @Nullable String key, @Nullable Double amount,
                           @Nullable Double coins, @Nullable Long durationMs) {
+        if (type.startsWith(EventTypes.NETWORTH_PREFIX)) {
+            return; // networth readings are big snapshots with their own tab, never a session total
+        }
         final Map<String, Totals> byKey = totals.computeIfAbsent(type, t -> new LinkedHashMap<>());
         final String k = key == null ? NO_KEY : key;
         final Totals old = byKey.getOrDefault(k, Totals.EMPTY);
