@@ -9,6 +9,7 @@ import de.vantrex.skysens.client.skyblock.location.LocationService;
 import de.vantrex.skysens.client.skyblock.player.ProfileService;
 import de.vantrex.skysens.client.util.ClientUtil;
 import de.vantrex.skysens.shared.bi.api.EventDto;
+import de.vantrex.skysens.shared.bi.event.EventTypes;
 import de.vantrex.skysens.shared.bi.event.EventValidator;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -46,6 +47,8 @@ public final class BiRecorder {
     private static final BiRecorder INSTANCE = new BiRecorder();
     /** How long the game's shutdown may wait for the queue to write its last lines (disk only, no network). */
     private static final long SHUTDOWN_FLUSH_MS = 500L;
+    /** How long the game's shutdown may wait for the last networth reading (local work only). */
+    private static final long NETWORTH_SHUTDOWN_MS = 1_500L;
 
     private final Gson gson = new Gson();
     private final BiStatus status = new BiStatus();
@@ -53,6 +56,7 @@ public final class BiRecorder {
     /** Features that react to recorded events (type, coins), e.g. the purse attribution. Called on the recording thread. */
     private final List<BiConsumer<String, Double>> observers = new CopyOnWriteArrayList<>();
     private final BiSessionTracker tracker = new BiSessionTracker(this);
+    private final NetworthRecorder networth = new NetworthRecorder(this, tracker);
     private final Set<String> invalidTypesLogged = new HashSet<>();
     private @Nullable BiQueue queue;
     private @Nullable BiUploader uploader;
@@ -89,6 +93,7 @@ public final class BiRecorder {
                 BiRecorder::account);
         this.queries = new BiQueryService(client, auth, uploader, BiRecorder::account);
         tracker.register();
+        networth.start(queue);
         new BiExtrasRecorder(this).register();
         new BiDropRecorder(this).register();
         // runs before the shutdown hooks; only local disk work, the upload on quit is best effort
@@ -130,9 +135,12 @@ public final class BiRecorder {
                 event.coins,
                 event.source,
                 event.attributes);
-        cache.add(dto.type(), event.kind, dto.key(), dto.amount(), dto.coins(), dto.durationMs());
-        for (final BiConsumer<String, Double> observer : observers) {
-            observer.accept(dto.type(), dto.coins());
+        // networth.* coins are values held, not gains: never session totals or purse attribution
+        if (!dto.type().startsWith(EventTypes.NETWORTH_PREFIX)) {
+            cache.add(dto.type(), event.kind, dto.key(), dto.amount(), dto.coins(), dto.durationMs());
+            for (final BiConsumer<String, Double> observer : observers) {
+                observer.accept(dto.type(), dto.coins());
+            }
         }
         final BiQueue queue = this.queue;
         if (queue == null || !tracker.isTracking() || session == null) {
@@ -150,6 +158,28 @@ public final class BiRecorder {
             return;
         }
         queue.submit(account, gson.toJson(dto));
+    }
+
+    /**
+     * Queues finished events of the networth recorder as they are, in order: no session cache, no observers (their
+     * {@code coins} are values held). Validated by the caller. Any thread.
+     *
+     * @return false if the queue is not set up yet
+     */
+    boolean enqueue(@NotNull UUID account, @NotNull List<EventDto> events) {
+        final BiQueue queue = this.queue;
+        if (queue == null) {
+            return false;
+        }
+        for (final EventDto event : events) {
+            queue.submit(account, gson.toJson(event));
+        }
+        return true;
+    }
+
+    /** The networth recorder (session end hook, delete my data). */
+    NetworthRecorder networth() {
+        return networth;
     }
 
     /** Registers a callback for every recorded event, also while BI is off. Must not block. */
@@ -261,6 +291,7 @@ public final class BiRecorder {
         } catch (RuntimeException e) {
             LOGGER.warn("[SkySens] BI: could not end the session on shutdown", e);
         }
+        networth.awaitIdle(NETWORTH_SHUTDOWN_MS); // its last reading goes to the queue before it closes
         final BiQueue queue = this.queue;
         if (queue != null) {
             queue.shutdown(SHUTDOWN_FLUSH_MS);

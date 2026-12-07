@@ -67,6 +67,19 @@ public final class ItemPriceService {
         return this.hypixel.priceById(id);
     }
 
+    /**
+     * Lowest BIN of a NEU id from SkySens' own price data, also for soulbound ids (networth fallback). Loads the data
+     * if needed; empty until it is loaded.
+     */
+    public @NotNull OptionalDouble getLowestBin(@NotNull String neuId) {
+        return this.hypixel.lowestBin(neuId);
+    }
+
+    /** Whether {@link #getLowestBin(String)} has data. */
+    public boolean hasLowestBins() {
+        return this.hypixel.hasLowestBins();
+    }
+
     /** Price of an enchanted book, e.g. ("Smoldering", 1); ultimate enchants included. Uses SkySens' own price data. */
     public @NotNull OptionalDouble getBookPrice(@NotNull String enchant, int level) {
         final String id = ItemIdUtil.toId(enchant) + "_" + level;

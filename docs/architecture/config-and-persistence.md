@@ -10,6 +10,9 @@ Everything is stored under `<minecraft>/config/skysens/`:
 | `repositories/ActivityTracker.json` | `ActivityTracker` | Activity timeline (saved by the tracker itself) |
 | `bi/queue/<playerUuid>/<startMillis>.jsonl` | `BiQueue` | BI upload queue, one event per line, only while BI is on. Append-only, not a repository; see [bi.md](bi.md#upload-queue) |
 | `networth/<playerUuid>/<profileId>.json.gz` | `NetworthSnapshotStore` | Networth snapshot store: the latest reading per container, only while BI tracks; never uploaded, deleted by "Delete my data". Directory, file and JSON field names and `ContainerKind` names are persisted; see [networth.md](networth.md#container-readers-and-snapshot-store-t080) |
+| `networth/<playerUuid>/<profileId>.sent.json.gz` | `NetworthRecorder` (`SentStateFile`) | What the networth recorder last sent per account and profile (item set, seq, last full list, category and container records): the baseline of the next item diff. Deleted with the store directory by "Delete my data"; a missing or damaged file means the next item list is sent in full. Field names persisted; see [networth.md](networth.md#recorder-t082) |
+| `networth/prices.json.gz`, `networth/catalog.json.gz` | `NetworthPriceFeed` | Last copy of the backend's networth price feeds (SkyHelper market prices, item catalog), so readings work while the backend is unreachable |
+| `networth/queue-gap.txt` | `NetworthRecorder` | Epoch millis of the last time the BI upload queue dropped segments at its size cap; every profile's next networth item list is then sent in full |
 | `networth/dumps/` | `NetworthDumpFeature` | `/skysens networth dump` files (menu and tab list captures) |
 
 ## Options (MoulConfig)
