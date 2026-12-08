@@ -24,10 +24,9 @@ public final class GemstoneSellHint {
                                               double taxPercent, boolean taxKnown) {
         final double tax = taxPercent / 100;
         final List<GemstoneSellAdvisor.PerRough> perRough = GemstoneSellAdvisor.perRough(stock.gem(), prices, tax);
-        final java.util.Optional<GemstoneSellAdvisor.PerRough> perfect = GemstoneSellAdvisor.perfectBeforeCrystal(stock.gem(), prices, tax);
         final List<GemstoneSellAdvisor.Plan> plans = GemstoneSellAdvisor.plans(stock, prices, tax);
         final List<String> lines = new ArrayList<>();
-        if (perRough.isEmpty() && plans.isEmpty() && perfect.isEmpty()) {
+        if (perRough.isEmpty() && plans.isEmpty()) {
             return lines;
         }
         lines.add("");
@@ -35,27 +34,30 @@ public final class GemstoneSellHint {
         if (!taxKnown) {
             lines.add("§8Base rate: open the Community Shop to read yours");
         }
+        boolean crystalMissing = false;
         if (!perRough.isEmpty()) {
             lines.add("§7Best per Rough gemstone:");
             for (final GemstoneSellAdvisor.PerRough option : perRough) {
                 final String quality = option.target() == GemstoneSellAdvisor.Target.NPC && option.tier() == GemstoneTier.ROUGH
                         ? "any quality" : option.tier().displayName();
-                lines.add(" §a" + option.target().displayName() + "§7: §f" + quality + " §8" + perRough(option.coins()) + "/Rough"
-);
+                lines.add(" §a" + option.target().displayName() + "§7: §f" + quality + (option.crystalMissing() ? "*" : "")
+                        + " §8" + perRough(option.coins()) + "/Rough");
+                crystalMissing |= option.crystalMissing();
             }
-        }
-        if (perfect.isPresent()) {
-            lines.add(" §7Perfect§8: needs a " + title(stock.gem()) + " Crystal (no price), not ranked; "
-                    + perRough(perfect.get().coins()) + "/Rough before the crystal");
         }
         if (!plans.isEmpty()) {
             lines.add("§7With your stock:");
             for (final GemstoneSellAdvisor.Plan plan : plans) {
-                lines.add(" §a" + plan.target().displayName() + "§7: §6" + NumberUtil.formatCoins(plan.coins()) + " coins");
+                lines.add(" §a" + plan.target().displayName() + "§7: §6" + NumberUtil.formatCoins(plan.coins()) + " coins"
+                        + (plan.crystalMissing() ? "*" : ""));
+                crystalMissing |= plan.crystalMissing();
                 for (final String detail : wrap(describe(plan), WIDTH)) {
                     lines.add("   §8" + detail);
                 }
             }
+        }
+        if (crystalMissing) {
+            lines.add("§8* " + title(stock.gem()) + " Crystal has no price: its cost is not included");
         }
         return lines;
     }

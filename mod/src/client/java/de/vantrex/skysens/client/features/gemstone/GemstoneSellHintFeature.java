@@ -51,6 +51,12 @@ public class GemstoneSellHintFeature implements TooltipFeature {
             final Optional<BazaarQuote> quote = ItemPriceService.getInstance().getBazaarQuote(id);
             return quote.isPresent() ? OptionalDouble.of(quote.get().sellOffer()) : OptionalDouble.empty();
         }
+
+        /** The crystal of the Perfect forge recipe ({@code RUBY_CRYSTAL}): lowest BIN from the auction price data. */
+        @Override
+        public @NotNull OptionalDouble crystal(@NotNull String gem) {
+            return ItemPriceService.getInstance().getLowestBin(gem.toUpperCase(java.util.Locale.ROOT) + "_CRYSTAL");
+        }
     };
 
     @Override
