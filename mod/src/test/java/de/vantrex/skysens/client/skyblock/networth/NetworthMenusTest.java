@@ -120,6 +120,18 @@ class NetworthMenusTest {
     }
 
     @Test
+    void petUuidFallsBackToUniqueId() {
+        // petInfo shapes as the pets menu sends them (values made up)
+        final String withUuid = "{\"type\":\"ARMADILLO\",\"tier\":\"COMMON\",\"uuid\":\"uuid-a\",\"uniqueId\":\"unique-a\"}";
+        final String oldPet = "{\"type\":\"KUUDRA\",\"tier\":\"RARE\",\"uniqueId\":\"unique-b\",\"extraData\":{}}";
+        assertEquals("uuid-a", NetworthMenus.petUuid(withUuid), "an existing uuid keeps its identity");
+        assertEquals("unique-b", NetworthMenus.petUuid(oldPet));
+        assertNull(NetworthMenus.petUuid("{\"type\":\"BEE\"}"));
+        assertNull(NetworthMenus.petUuid("not json"));
+        assertNull(NetworthMenus.petUuid(null));
+    }
+
+    @Test
     void petAndAccessoryPagesWithoutItemsAreStillLoading() {
         // the frame arrives before the items: storing it would wipe the stored page (T084)
         final List<MenuSlot> frame = List.of(glass(0), glass(8), button(49, "minecraft:barrier", "Close"),

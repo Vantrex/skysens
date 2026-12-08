@@ -47,7 +47,7 @@ directory (`BiUploader`, after the queue purge). The store is never uploaded.
 | Backpacks | `<Type> Backpack (Slot #n)` (optional `✦`), content from slot 9 | `BACKPACK_<n>` | yes; the `Storage` overview is not read |
 | Wardrobe | `(n/m) Armor Sets`, armor in slots 0-35, selector row 36-44 | `WARDROBE_<n>` | yes; the worn set is deduped by uuid |
 | Equipment wardrobe | `(n/m) Equipment Sets`, same layout as the armor wardrobe (necklace, cloak, belt, gloves) | `EQUIPMENT_WARDROBE_<n>` | yes, category `EQUIPMENT`; the worn set is deduped by uuid against `EQUIPMENT` |
-| Pets | `Pets`, `(n/m) Pets`, `Pets (n/m)`; slots 10-43 without the side columns | `PETS_<n>` | yes; a search view (`Pets: "..."`) is never stored; a page without pets counts as still loading (never stored) |
+| Pets | `Pets`, `(n/m) Pets`, `Pets (n/m)`; slots 10-43 without the side columns | `PETS_<n>` | yes; a search view (`Pets: "..."`) is never stored; a page without pets counts as still loading (never stored); uuid = `petInfo.uuid`, else `petInfo.uniqueId` (old pets), so pets are deduped across pages |
 | Accessory bag | `Accessory Bag`, `(n/m) Accessory Bag`, `Accessory Bag (n/m)` | `ACCESSORY_BAG_<n>` | yes; a page without accessories counts as still loading (never stored) |
 | Sacks | `<name> Sack`, lore `Stored: n/...`; Gemstones Sack: `Rough:`/`Flawed:`/`Fine:` lines, one entry per quality | `SACK_<NAME>` | yes, plus chat deltas (below) |
 | Museum | `Museum ➜ <category>`; gray dye = not donated, lime dye = donated but retrieved | `MUSEUM_<CATEGORY>` | yes, merged per item id across pages (titles have no page number); a lime dye removes the stored item whose name contains its name; retrieved items count where they are |

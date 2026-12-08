@@ -74,8 +74,7 @@ record MenuFixtures(String title, int menuSize, List<MenuSlot> slots) {
             if (extra.get("petInfo") instanceof String info) {
                 pet = true;
                 if (uuid == null) {
-                    final JsonObject petInfo = JsonParser.parseString(info).getAsJsonObject();
-                    uuid = petInfo.has("uuid") ? petInfo.get("uuid").getAsString() : null;
+                    uuid = NetworthMenus.petUuid(info);
                 }
             }
         }

@@ -1,5 +1,7 @@
 package de.vantrex.skysens.client.skyblock.networth;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import de.vantrex.skysens.client.skyblock.item.ItemIdUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -313,6 +315,31 @@ public final class NetworthMenus {
         }
         merged.addAll(reading.items());
         return merged;
+    }
+
+    /**
+     * The uuid of a pet from its {@code petInfo} JSON: {@code uuid}, or for pets that have none (old pets) the
+     * {@code uniqueId}, so they are counted once when they show on several pages or containers. Null if neither.
+     */
+    public static @Nullable String petUuid(@Nullable String petInfoJson) {
+        if (petInfoJson == null || petInfoJson.isBlank()) {
+            return null;
+        }
+        try {
+            final JsonElement element = JsonParser.parseString(petInfoJson);
+            if (!element.isJsonObject()) {
+                return null;
+            }
+            for (final String key : List.of("uuid", "uniqueId")) {
+                final JsonElement value = element.getAsJsonObject().get(key);
+                if (value != null && value.isJsonPrimitive() && !value.getAsString().isBlank()) {
+                    return value.getAsString();
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // not JSON: no uuid
+        }
+        return null;
     }
 
     /** An item snapshot of a slot. */

@@ -1,7 +1,5 @@
 package de.vantrex.skysens.client.skyblock.networth;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.core.feature.AfterTickFeature;
 import de.vantrex.skysens.client.skyblock.event.LocationChangeEvent;
@@ -291,7 +289,7 @@ public final class ContainerReader implements AfterTickFeature {
             if (extra.contains("petInfo")) {
                 pet = true;
                 if (uuid == null) {
-                    uuid = petUuid(extra);
+                    uuid = NetworthMenus.petUuid(extra.getString("petInfo").orElse(null));
                 }
             }
         }
@@ -299,24 +297,6 @@ public final class ContainerReader implements AfterTickFeature {
                 stack.getCount(), ChatUtil.strip(stack.getHoverName().getString()), ItemUtil.strippedLore(stack),
                 skyblockId, pet, custom == null ? "" : custom.copyTag().toString(),
                 uuid == null || uuid.isBlank() ? null : uuid);
-    }
-
-    /** {@code petInfo} is a JSON string; its {@code uuid}, if any. */
-    private static @Nullable String petUuid(@NotNull CompoundTag extra) {
-        final String json = extra.getString("petInfo").orElse(null);
-        if (json == null) {
-            return null;
-        }
-        try {
-            final JsonElement element = JsonParser.parseString(json);
-            if (element.isJsonObject() && element.getAsJsonObject().has("uuid")) {
-                final JsonElement uuid = element.getAsJsonObject().get("uuid");
-                return uuid.isJsonPrimitive() ? uuid.getAsString() : null;
-            }
-        } catch (RuntimeException ignored) {
-            // not JSON: no uuid
-        }
-        return null;
     }
 
     private static @Nullable UUID account() {
