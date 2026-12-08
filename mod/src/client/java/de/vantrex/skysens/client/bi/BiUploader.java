@@ -290,6 +290,7 @@ final class BiUploader {
                         + "before the delete may be uploaded again");
             }
             NetworthSnapshotStore.getInstance().deleteAccount(player); // this account's local networth snapshots
+            BiRecorder.getInstance().networth().onDataDeleted(player); // and what was sent: next list is full
             refreshQueueSize(player);
             final long count = deleted.deletedEvents() == null ? 0 : deleted.deletedEvents();
             LOGGER.info("[SkySens] BI: deleted {} event(s) on {} and {} local queue file(s)", count, origin,

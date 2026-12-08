@@ -92,14 +92,19 @@ by at least 0.5 % or 100k coins since its last record, or after 6 hours (`EventL
 whole item is soulbound), `sbv` / `sbib` (soulbound portion of a tradeable item, absent when 0), `cos` (`true`),
 `unpriced` (`true`), `lvl` (pets), `reading` (seq).
 
-**Identity:** with a SkyBlock uuid, `u:` + the first 16 hex chars of SHA-256(`playerUuid|itemUuid`); raw item uuids
-never leave the client. Without one: `s:<containerKey>|<itemId>|<variant>` (variant = first 8 hex chars of a hash of
-the value-relevant NBT).
+**Identity** (persisted: the backend's rows and the mod's sent set are keyed by it; at most 64 chars,
+`NetworthIdentity`): with a SkyBlock uuid, `u:` + the first 16 hex chars of SHA-256(`<account uuid>|<item uuid>`, both
+lower case); raw item uuids never leave the client. Without one: `s:<container>|<itemId>|<variant>`, where
+`<container>` is the first 8 hex chars of SHA-256(container key) (long sack keys would not fit) and `<variant>` the
+first 8 hex chars of SHA-256 of the item's custom data in a canonical form (keys sorted; `""` hashes for none, sacks
+use none). Identical stacks in one container share the identity and are sent as one item with the summed count and
+value. An item id too long to fit is replaced by `#` + the first 16 hex chars of its SHA-256.
 
 **Item list: full once, then changes.** The mod diffs against the last *sent* set. Every reading that sends anything
 ends with a `networth.reading` marker (`seq` +1 per account and profile, `base` = previous sent seq, absent for a
-full list; `full` = `true` for a full list). A full list sends every item as `ADD`; when its marker arrives, the
-backend deletes the profile's rows with an older `last_seq`. A full list is sent the first time, after any local gap
+full list; `full` = `true` for a full list), also when it has no item changes (`changes` 0). A full list sends every
+item as `ADD`; when its marker arrives, the backend deletes the profile's rows whose `last_seq` is not the marker's
+seq (T079 checks `!=`, not `<`). A full list is sent the first time, after any local gap
 (queue segments dropped, "Delete my data", changed backend or account) and every 7 days. A reading whose `base` is not
 the last applied `seq` marks the profile `OUT_OF_SYNC`; the next full list clears it.
 
@@ -196,6 +201,54 @@ the last good download, gzipped, its `ETag` and `fetched_at`.
 - T063's `progress` feature downloads the same items resource for minions; the two stay separate for now (two keyless
   calls an hour).
 
+## Recorder (T082)
+
+Package `bi/` (`NetworthRecorder`, `NetworthPriceFeed`) with the pure parts in `bi/networth/` (unit tested:
+`NetworthInputs`, `Snbt`, `NetworthIdentity`, `NetworthReading`, `NetworthDiff`, `SentState`/`SentStateFile`).
+
+- **When.** Checked every second on the client thread while BI tracks a session: after a store change
+  (`NetworthSnapshotChangedEvent`) once nothing changed for 10 s, at most once a minute; every 15 minutes for price
+  drift; right after a session starts (so after a profile switch, once the new profile's store is loaded); and once
+  more in `BiSessionTracker.end()` before `session.end` (quit, BI off, profile switch, shutdown), while the store is
+  still on. On shutdown the game waits up to 1.5 s for that last reading before the queue closes. If the profile
+  switch already moved the store to the new profile, the old profile's last reading is skipped (best effort).
+- **Where.** The client thread only takes `NetworthSnapshotStore.view()` (an immutable copy, uuid items counted once)
+  and the account, session id and backend origin. Everything else runs on the daemon thread "SkySens Networth", one
+  reading after another: the four engine runs ({buy order, insta buy} x {all, non-cosmetic}), the diff, the
+  `EventValidator` check, queueing (`BiRecorder.enqueue`: straight into `BiQueue`, never `BiSessionCache` or the
+  record observers) and the sent set. Events get `profileId` from the view, `island`/`zone` none, `source`
+  `skysens`, `occurredAt` = the time the reading was taken.
+- **Engine input.** Each `ItemSnapshot` becomes an `NwItem`: the custom data SNBT read into a plain tree (`Snbt`;
+  an `ExtraAttributes` wrapper is unwrapped), lore = the soulbound line if flagged plus the last lore line (all the
+  engine reads), sacks as basic items (id x count). Purse (and banks, once read) as coins. `new_year_cake_bag_data` is
+  not decoded yet (cake bags are valued without their cakes).
+- **Waits for prices.** A reading needs the bazaar, SkyHelper's prices or the lowest BIN, and the catalog (after 10
+  minutes without a catalog it runs without one). Otherwise it is retried a minute later. The prices are fetched on
+  `SkysensBackend`'s worker thread (every 30 s it checks what is due, only while BI tracks), never on the reading
+  thread, so a slow download can't hold up the last reading of a session.
+- **What is sent** (`NetworthDiff`), in order: category totals, containers, item changes, marker (whenever the reading
+  sends anything and the store has a container; before the first full list there is no baseline).
+  - Category totals: all four types of a category together when any of its 8 numbers moved by 0.5 % or 100k coins,
+    or after 6 hours (the backend takes the newest event per type, so the four must not drift apart). Purse and banks
+    only `networth.value`. A category that disappeared is recorded once as 0. Attributes on `networth.value`:
+    `items`, `unpriced`, `lastSeen`, and `reading` when the reading sent a marker.
+  - `networth.container`: when its content changed, else when it was read again and the last one is an hour old;
+    `amount` = stacks, `coins` = buy order value.
+  - Items: `ADD`/`REMOVE` by identity, `UPDATE` when count, container, name, a flag or the pet level changed, or a
+    value moved by at least 5 % and 10k coins against the value last *sent*. Every value attribute is sent (`nc` and
+    `ncib` too, 0 for a cosmetic item, which the backend would otherwise take as the full value). Numbers are plain
+    decimals with at most 2 places; `reading`, `seq`, `base` and `lvl` plain integers.
+  - No item list while the store has no container at all (an empty full list would empty the backend's set).
+  - A full list also re-sends every category and container (a new backend or a queue gap may lack them).
+- **Full list** when: nothing was sent for this profile (no or a damaged sent file, "Delete my data"), the backend
+  origin differs from the one the last list went to, the upload queue dropped segments after the last full list
+  (`BiQueue.droppedSegments()`, noted in `queue-gap.txt`), or 7 days passed. The seq of a fresh baseline is the
+  reading time in epoch seconds, not 1, so it can't collide with rows of an older reading 1 still on the backend.
+  The account needs no check: the sent file is per account.
+- **Sent set** `config/skysens/networth/<account>/<profile>.sent.json.gz`: written after the reading's events were
+  queued. If an item or marker event fails `EventValidator`, the reading sends nothing (a missing item event would
+  leave the backend's set wrong without a gap); other invalid events are skipped and logged once.
+
 ## Prices (mod)
 
 In order: bazaar items by the price mode (as T072: buy order = highest buy order, insta buy = lowest sell offer);
@@ -206,6 +259,16 @@ The first three are one `PriceBook` (`NetworthPriceBook`, one per mode; the mod 
 sell price is **not** in that book: SkyHelper's rules use "has a price" as a signal (prestige expansion, fragged
 starred items, skins, Midas weapons), so the engine uses the catalog's NPC sell price only for an item's base when
 nothing else priced it (`npcPriced`), and marks the item `unpriced` when that is missing too.
+
+Sources (`bi/NetworthPriceFeed`, on `SkysensBackend`'s worker thread, only while BI tracks): `GET /prices/market` every 5
+minutes and `GET /prices/catalog` every hour with the shared backend login, `Accept-Encoding: gzip` and
+`If-None-Match` (ETag kept in memory, so the first request after a game start downloads once); a failure is retried
+after a minute (or `Retry-After`) and the last copy stays in use. Both bodies are cached in
+`config/skysens/networth/prices.json.gz` / `catalog.json.gz` and read from there first. The bazaar is
+`skyblock/price/BazaarOrderBook` (moved from `features/bazaar/`, fetched every 5 minutes). The lowest BIN comes from
+`ItemPriceService.getLowestBin` (EliteSkyblock, NEU ids, without the soulbound-is-0 rule of `getPriceById`); SkyHelper
+ids are mapped to NEU ids for it: `LVL_<n>_<TIER>_<PET>` to `<PET>;<tier index>` (one price per rarity),
+`RUNE_<TYPE>_<n>` to `<TYPE>_RUNE;<n>`, `ENCHANTMENT_<NAME>_<n>` to `<NAME>;<n>`.
 
 ## Valuation engine (`shared/.../networth`, T077)
 
@@ -259,5 +322,5 @@ existing grants.
 ## Tickets
 
 N0 contract (T075, this page), N1 engine in `shared/networth`, N2 readers and store, N2a menu dump command, N3 mod
-recorder, N4 backend `networth` feature (Flyway V7), N5 Networth tab, N6 backend `prices` feature (Flyway V6). The
+recorder (T082), N4 backend `networth` feature (Flyway V7), N5 Networth tab, N6 backend `prices` feature (Flyway V6). The
 full design is `T074-design.md` in the (private) ticket repository.
