@@ -7,7 +7,8 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 import java.util.OptionalDouble;
 
 /**
@@ -17,8 +18,7 @@ import java.util.OptionalDouble;
  * <p>Two views: {@link #perRough} compares the options per Rough gemstone (in theory), {@link #plans} takes the amounts
  * stored in the sack: crafts as many gems of a quality as the stock allows and sells what is left over at its own quality.
  *
- * <p>A bazaar option is hidden when the NPC pays more for the same (product owner's rule): the NPC is the sure thing,
- * a bazaar option that earns less is no reason to wait for or to bother with.
+ * <p>Only the best options are shown (see {@link #perRough}); a Perfect gem costs a crystal, priced by its lowest BIN.
  */
 public final class GemstoneSellAdvisor {
 
@@ -51,18 +51,28 @@ public final class GemstoneSellAdvisor {
         @NotNull OptionalDouble instaSell(@NotNull String id);
 
         @NotNull OptionalDouble sellOffer(@NotNull String id);
+
+        /** What one {@code <GEM>_CRYSTAL} of {@code gem} ("RUBY") costs to buy (lowest BIN), empty if unknown. */
+        @NotNull OptionalDouble crystal(@NotNull String gem);
     }
 
     /** The best quality for one target, in coins per Rough gemstone. */
-    public record PerRough(@NotNull Target target, @NotNull GemstoneTier tier, double coins) {
+    public record PerRough(@NotNull Target target, @NotNull GemstoneTier tier, double coins, boolean crystalMissing) {
+        public boolean isPerfect() {
+            return this.tier == GemstoneTier.PERFECT;
+        }
     }
 
     /**
      * What to do with the stored gems for one target: sell {@code sold} (the crafted quality, the leftovers of the
-     * lower qualities and any stored higher quality) for {@code coins}. {@code crystals} is the number of crystals a Perfect craft needs.
+     * lower qualities and any stored higher quality) for {@code coins}. {@code crystals} is the number of crystals a Perfect
+     * craft needs; their price is already subtracted from {@code coins} unless {@code crystalMissing} (no price known).
      */
     public record Plan(@NotNull Target target, @NotNull GemstoneTier tier, @NotNull Map<GemstoneTier, Long> sold,
-                       long crystals, double coins) {
+                       long crystals, double coins, boolean crystalMissing) {
+        public boolean isPerfect() {
+            return this.tier == GemstoneTier.PERFECT;
+        }
     }
 
     /** Coins for one gem of {@code tier} on {@code target} after tax, empty if it can't be sold there (or is worth nothing). */
@@ -86,80 +96,94 @@ public final class GemstoneSellAdvisor {
     }
 
     /**
-     * The best quality per target, per Rough gemstone, best first; bazaar options below the NPC's are left out. On equal
-     * value the lower quality wins (no crafting needed). Empty if nothing is priced.
+     * The options worth showing per Rough gemstone, best first: the best instant one (bazaar insta-sell or NPC, any quality)
+     * and the best sell offer, the latter only if it pays more than the instant one. A Perfect gem has the crystal's price
+     * taken off; without a price it is still listed, flagged {@code crystalMissing}. If the best option is a Perfect, the
+     * best option of a lower quality is added. On equal value the lower quality wins (no crafting needed), and the NPC
+     * wins over the bazaar. Empty if nothing is priced.
      */
     public static @NotNull List<PerRough> perRough(@NotNull String gem, @NotNull Prices prices, double tax) {
-        final List<PerRough> best = new ArrayList<>();
+        final OptionalDouble crystal = prices.crystal(gem);
+        final Map<Target, PerRough> all = new EnumMap<>(Target.class);
+        final Map<Target, PerRough> lower = new EnumMap<>(Target.class);
         for (final Target target : Target.values()) {
-            PerRough top = null;
             for (final GemstoneTier tier : GemstoneTier.values()) {
-                final OptionalDouble value = tier.needsCrystal() ? OptionalDouble.empty() : net(gem, tier, target, prices, tax);
+                final OptionalDouble value = net(gem, tier, target, prices, tax);
                 if (value.isEmpty()) {
                     continue;
                 }
-                final double perRough = value.getAsDouble() / tier.roughEquivalent();
-                if (top == null || perRough > top.coins() * (1 + TIE)) {
-                    top = new PerRough(target, tier, perRough);
+                final double coins = tier.needsCrystal() ? value.getAsDouble() - crystal.orElse(0) : value.getAsDouble();
+                if (coins <= 0) {
+                    continue;
+                }
+                final PerRough option = new PerRough(target, tier, coins / tier.roughEquivalent(), tier.needsCrystal() && crystal.isEmpty());
+                keepBetter(all, option, PerRough::target, PerRough::coins);
+                if (!tier.needsCrystal()) {
+                    keepBetter(lower, option, PerRough::target, PerRough::coins);
                 }
             }
-            if (top != null) {
-                best.add(top);
-            }
         }
-        final double npc = best.stream().filter(o -> o.target() == Target.NPC).mapToDouble(PerRough::coins).findFirst().orElse(0);
-        best.removeIf(o -> o.target() != Target.NPC && o.coins() < npc);
-        best.sort(Comparator.comparingDouble(PerRough::coins).reversed());
-        return best;
+        return select(all, lower, PerRough::coins, PerRough::isPerfect);
     }
 
     /**
-     * Perfect gems are not ranked: the crystal of the forge recipe has no price, so there is no total. This is the best
-     * bazaar value of one Perfect per Rough gemstone <em>before</em> the crystal, empty if it isn't priced.
-     */
-    public static @NotNull Optional<PerRough> perfectBeforeCrystal(@NotNull String gem, @NotNull Prices prices, double tax) {
-        PerRough top = null;
-        for (final Target target : new Target[]{Target.INSTA_SELL, Target.SELL_OFFER}) {
-            final OptionalDouble value = net(gem, GemstoneTier.PERFECT, target, prices, tax);
-            if (value.isPresent() && (top == null || value.getAsDouble() / GemstoneTier.PERFECT.roughEquivalent() > top.coins())) {
-                top = new PerRough(target, GemstoneTier.PERFECT, value.getAsDouble() / GemstoneTier.PERFECT.roughEquivalent());
-            }
-        }
-        return Optional.ofNullable(top);
-    }
-
-    /**
-     * The best plan per target for the stored amounts, best first; bazaar plans below the NPC's are left out. Empty if the
-     * sack holds nothing or nothing is priced.
+     * The options worth showing for the stored amounts, best first, by the same rules as {@link #perRough}: best instant
+     * plan, best sell-offer plan if it pays more, plus the best plan without a Perfect craft if the best one crafts Perfect.
+     * Empty if the sack holds nothing or nothing is priced.
      */
     public static @NotNull List<Plan> plans(@NotNull GemstoneSackLore.Stock stock, @NotNull Prices prices, double tax) {
-        final List<Plan> best = new ArrayList<>();
         if (stock.isEmpty()) {
-            return best;
+            return new ArrayList<>();
         }
+        final OptionalDouble crystal = prices.crystal(stock.gem());
+        final Map<Target, Plan> all = new EnumMap<>(Target.class);
+        final Map<Target, Plan> lower = new EnumMap<>(Target.class);
         for (final Target target : Target.values()) {
-            Plan top = null;
             for (final GemstoneTier goal : GemstoneTier.values()) {
-                if (goal.needsCrystal()) {
-                    continue; // the crystal has no price: never ranked
+                final Plan plan = plan(stock, goal, target, prices, tax, crystal);
+                if (plan == null || plan.coins() <= 0) {
+                    continue;
                 }
-                final Plan plan = plan(stock, goal, target, prices, tax);
-                if (plan != null && (top == null || plan.coins() > top.coins() * (1 + TIE))) {
-                    top = plan;
+                keepBetter(all, plan, Plan::target, Plan::coins);
+                if (!goal.needsCrystal()) {
+                    keepBetter(lower, plan, Plan::target, Plan::coins);
                 }
-            }
-            if (top != null) {
-                best.add(top);
             }
         }
-        final double npc = best.stream().filter(p -> p.target() == Target.NPC).mapToDouble(Plan::coins).findFirst().orElse(0);
-        best.removeIf(p -> p.target() != Target.NPC && p.coins() < npc);
-        best.sort(Comparator.comparingDouble(Plan::coins).reversed());
-        return best;
+        return select(all, lower, Plan::coins, Plan::isPerfect);
+    }
+
+    /** Keeps the better of {@code map}'s entry and {@code candidate}; the earlier (lower) quality wins ties. */
+    private static <T> void keepBetter(Map<Target, T> map, T candidate, Function<T, Target> target, ToDoubleFunction<T> coins) {
+        final T top = map.get(target.apply(candidate));
+        if (top == null || coins.applyAsDouble(candidate) > coins.applyAsDouble(top) * (1 + TIE)) {
+            map.put(target.apply(candidate), candidate);
+        }
+    }
+
+    /** The display rules: best instant (NPC before insta-sell on a tie), best offer if better, lower-quality fallback behind a Perfect. */
+    private static <T> List<T> select(Map<Target, T> all, Map<Target, T> lower, ToDoubleFunction<T> coins, java.util.function.Predicate<T> perfect) {
+        final List<T> shown = new ArrayList<>();
+        final T npc = all.get(Target.NPC);
+        final T insta = all.get(Target.INSTA_SELL);
+        final T offer = all.get(Target.SELL_OFFER);
+        final T instant = npc == null ? insta : insta == null ? npc
+                : coins.applyAsDouble(insta) > coins.applyAsDouble(npc) * (1 + TIE) ? insta : npc;
+        if (instant != null) {
+            shown.add(instant);
+        }
+        if (offer != null && (instant == null || coins.applyAsDouble(offer) > coins.applyAsDouble(instant) * (1 + TIE))) {
+            shown.add(offer);
+        }
+        shown.sort(Comparator.comparingDouble(coins).reversed());
+        if (!shown.isEmpty() && perfect.test(shown.get(0)) && shown.stream().noneMatch(o -> !perfect.test(o))) {
+            lower.values().stream().max(Comparator.comparingDouble(coins)).ifPresent(shown::add);
+        }
+        return shown;
     }
 
     /** Crafts up to {@code goal} as far as the stock allows and sells everything on {@code target}; null if that isn't possible. */
-    static Plan plan(GemstoneSackLore.Stock stock, GemstoneTier goal, Target target, Prices prices, double tax) {
+    static Plan plan(GemstoneSackLore.Stock stock, GemstoneTier goal, Target target, Prices prices, double tax, OptionalDouble crystal) {
         final long[] have = new long[GemstoneTier.values().length];
         for (final GemstoneTier tier : GemstoneTier.values()) {
             have[tier.ordinal()] = stock.of(tier);
@@ -191,7 +215,11 @@ public final class GemstoneSellAdvisor {
             sold.put(tier, have[i]);
             coins += value.getAsDouble() * have[i];
         }
-        return sold.isEmpty() ? null : new Plan(target, goal, sold, goal.needsCrystal() ? crafted : 0, coins);
+        if (sold.isEmpty()) {
+            return null;
+        }
+        final long crystals = goal.needsCrystal() ? crafted : 0;
+        return new Plan(target, goal, sold, crystals, coins - crystals * crystal.orElse(0), crystals > 0 && crystal.isEmpty());
     }
 
 }
