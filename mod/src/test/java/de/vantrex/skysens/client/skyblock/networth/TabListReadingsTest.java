@@ -26,6 +26,9 @@ class TabListReadingsTest {
         assertEquals(250.5e6, bank.profile());
         assertNull(bank.personal());
         assertEquals(12_300, BankTabLine.amount("12.3k"));
+        assertEquals(0.5e9, BankTabLine.rounding("1B"), "a menu reading within this stays");
+        assertEquals(0.05e6, BankTabLine.rounding("250.5M"), 1e-6);
+        assertEquals(0, BankTabLine.rounding("1,234,567"));
         assertEquals(1_234_567, BankTabLine.amount("1,234,567"));
         assertNull(BankTabLine.parse(List.of("Bank: ?", "Purse: 5")));
         assertEquals(1_234_567_890.0, BankTabLine.parse(List.of("Bank: 1,234,567,890")).profile(), "full numbers are exact");

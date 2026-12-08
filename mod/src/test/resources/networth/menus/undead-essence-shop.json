@@ -1,0 +1,545 @@
+{
+ "title": "Undead Essence Shop",
+ "rawTitle": "§rUndead Essence Shop",
+ "menuSize": 54,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 4,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aUndead Essence Shop",
+   "lore": [
+    "§r§7Exchange §r§dUndead Essence §r§7for perks",
+    "§r§7and items useful in §r§cThe Catacombs§r§7!",
+    "",
+    "§r§7Your Undead Essence: §r§d15,557"
+   ],
+   "data": ""
+  },
+  {
+   "index": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 8,
+   "id": "minecraft:gold_nugget",
+   "count": 1,
+   "name": "§r§bRemaining Undead Essence Upgrades",
+   "lore": [
+    "§r§8(From SkyHanni)",
+    "",
+    "§r  §aBoss Luck §b3 §7-> §b4§7: §8100.000",
+    "§r  §aHelp of the Fairies §b0 §7-> §b1§7: §8100.000",
+    "§r  §aHealth Essence §b4 §7-> §b5§7: §825.000",
+    "§r  §aIntelligence Essence §b2 §7-> §b5§7: §824.000",
+    "",
+    "§r§7Sum Essence Needed: §8249.000",
+    "§r§7Essence Owned: §815.557",
+    "§r§7Additional Essence Needed: §8233.443",
+    "§r  §7BZ Instant Buy: §6107.990.731,8",
+    "§r  §7BZ Buy Order: §696.785.467,8",
+    "",
+    "§r§eClick to open Bazaar!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 9,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 10,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 11,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 12,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 13,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 14,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 15,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 16,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 17,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 18,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 19,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 20,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§5InfiniBoom™ TNT",
+   "lore": [
+    "§r§7Blows up cracked brick walls and",
+    "§r§7crypts, which are typically found in",
+    "§r§cDungeons §r§7and the §r§5Crystal Hollows§r§7.",
+    "",
+    "§r§8Cooldown: §r§a2s",
+    "",
+    "§r§5§lEPIC",
+    "",
+    "§r§7Cost",
+    "§r§d50,000 Undead Essence",
+    "",
+    "§r§eClick to trade!"
+   ],
+   "data": "{id:\"INFINITE_SUPERBOOM_TNT\",timestamp:1796735442110L,uuid:\"uuid-c9a3e1880935\"}"
+  },
+  {
+   "index": 21,
+   "id": "minecraft:chest",
+   "count": 1,
+   "name": "§r§aBoss Luck IV",
+   "lore": [
+    "§r§7Increases the quality of boss",
+    "§r§7rewards in §r§cThe Catacombs§r§7 by §r§85➜§r§a10§r§7%§r§7.",
+    "",
+    "§r§7Cost",
+    "§r§d100,000 Undead Essence",
+    "",
+    "§r§eClick to unlock!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 22,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 23,
+   "id": "minecraft:rabbit_foot",
+   "count": 1,
+   "name": "§r§aLooting V",
+   "lore": [
+    "§r§7Increases the quality of mob loot",
+    "§r§7drops in §r§cThe Catacombs§r§7 by §r§a10§r§a%§r§7.",
+    "",
+    "§r§a§lUNLOCKED"
+   ],
+   "data": ""
+  },
+  {
+   "index": 24,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aHelp of the Fairies I",
+   "lore": [
+    "§r§7Start every run in §r§cThe Catacombs",
+    "§r§7with an invisible §r§6Revive Stone§r§7.",
+    "",
+    "§r§7Cost",
+    "§r§d100,000 Undead Essence",
+    "",
+    "§r§eClick to unlock!"
+   ],
+   "data": "{id:\"REVIVE_STONE\"}"
+  },
+  {
+   "index": 25,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 26,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 27,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 28,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 29,
+   "id": "minecraft:golden_apple",
+   "count": 1,
+   "name": "§r§aHealth Essence V",
+   "lore": [
+    "§r§7Increases your base §r§c Health §r§7while",
+    "§r§7in §r§cThe Catacombs§r§7 by §r§a+§r§8100➜§r§a125§r§7.",
+    "",
+    "§r§7Cost",
+    "§r§d25,000 Undead Essence",
+    "",
+    "§r§eClick to unlock!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 30,
+   "id": "minecraft:iron_chestplate",
+   "count": 1,
+   "name": "§r§aDefense Essence V",
+   "lore": [
+    "§r§7Increases your base §r§a Defense",
+    "§r§7while in §r§cThe Catacombs§r§7 by §r§a+§r§a50§r§7.",
+    "",
+    "§r§a§lUNLOCKED"
+   ],
+   "data": ""
+  },
+  {
+   "index": 31,
+   "id": "minecraft:blaze_powder",
+   "count": 1,
+   "name": "§r§aStrength Essence V",
+   "lore": [
+    "§r§7Increases your base §r§c Strength",
+    "§r§7while in §r§cThe Catacombs§r§7 by §r§a+§r§a50§r§7.",
+    "",
+    "§r§a§lUNLOCKED"
+   ],
+   "data": ""
+  },
+  {
+   "index": 32,
+   "id": "minecraft:enchanted_book",
+   "count": 1,
+   "name": "§r§aIntelligence Essence III",
+   "lore": [
+    "§r§7Increases your base §r§b Intelligence",
+    "§r§7while in §r§cThe Catacombs§r§7 by §r§a+§r§830➜§r§a45§r§7.",
+    "",
+    "§r§7Cost",
+    "§r§d6,000 Undead Essence",
+    "",
+    "§r§eClick to unlock!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 33,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aCritical Essence V",
+   "lore": [
+    "§r§7Increases your base §r§9 Crit Damage",
+    "§r§7while in §r§cThe Catacombs§r§7 by §r§a+§r§a50§r§7.",
+    "",
+    "§r§a§lUNLOCKED"
+   ],
+   "data": ""
+  },
+  {
+   "index": 34,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 35,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 36,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 37,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 38,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 39,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 40,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 41,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 42,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 43,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 44,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 45,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 46,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 47,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 48,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aGo Back",
+   "lore": [
+    "§r§7To Essence Shop"
+   ],
+   "data": ""
+  },
+  {
+   "index": 49,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 50,
+   "id": "minecraft:redstone_torch",
+   "count": 1,
+   "name": "§r§aEssence Guide",
+   "lore": [
+    "§r§7You can use §r§dEssence §r§7to upgrade",
+    "§r§7items or convert them into §r§bDungeon",
+    "§r§bitems§r§7.",
+    "",
+    "§r§7Each item level upgrade §r§6✪ §r§7grants a",
+    "§r§a+2% §r§7stat bonus and a §r§a+10% §r§7bonus",
+    "§r§7while in Dungeons.",
+    "",
+    "§r§7Dungeon items grant stat boosts",
+    "§r§7while you are in Dungeons based on",
+    "§r§7your §r§aDungeoneering Skill §r§7level.",
+    "",
+    "§r§7This guide shows the different",
+    "§r§7Essences you can obtain and which",
+    "§r§7items can be upgraded using each",
+    "§r§7one.",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 51,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 52,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 53,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

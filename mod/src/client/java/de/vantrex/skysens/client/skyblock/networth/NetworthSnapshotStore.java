@@ -208,6 +208,43 @@ public final class NetworthSnapshotStore {
         }
     }
 
+    /** The stored coin amount of the selected profile, null if none or not ready. */
+    public synchronized @Nullable ScalarReading scalar(@NotNull ContainerKind kind) {
+        final Profile profile = this.readyProfile();
+        return profile == null ? null : profile.scalars.get(kind);
+    }
+
+    /**
+     * Removes the stored pages {@code prefix + n} with n above {@code pages} (a pets or accessory bag menu now has fewer
+     * pages: their items moved to the remaining pages or are gone).
+     */
+    public void dropPagesBeyond(@NotNull String prefix, int pages) {
+        final List<ContainerSnapshot> removed = new ArrayList<>();
+        synchronized (this) {
+            final Profile profile = this.readyProfile();
+            if (profile == null) {
+                return;
+            }
+            profile.containers.entrySet().removeIf(entry -> {
+                final String key = entry.getKey();
+                if (!key.startsWith(prefix)) {
+                    return false;
+                }
+                final String page = key.substring(prefix.length());
+                if (page.isEmpty() || !page.chars().allMatch(Character::isDigit) || Integer.parseInt(page) <= pages) {
+                    return false;
+                }
+                removed.add(entry.getValue());
+                return true;
+            });
+            if (!removed.isEmpty()) {
+                this.markDirty(profile);
+            }
+        }
+        removed.forEach(snapshot -> EventListenerRegistry.REGISTRY.fireEvent(
+                new NetworthSnapshotChangedEvent(snapshot.key(), snapshot.kind())));
+    }
+
     /**
      * Applies a sack chat delta to the sack item with a menu baseline: {@code sackName} as in chat ("Mining Sack"),
      * {@code itemName} the item's name. Ignored without a baseline, or if the sack's menu was read inside the chat

@@ -46,6 +46,9 @@ class NetworthMenusTest {
         assertEquals("ACCESSORY_BAG_5", NetworthMenus.match("Accessory Bag (5/6)").key());
         assertEquals("SACK_LARGE_MINING", NetworthMenus.match("Large Mining Sack").key());
         assertEquals("MUSEUM_WEAPONS", NetworthMenus.match("Museum ➜ Weapons").key());
+        assertEquals("MUSEUM_COMBAT", NetworthMenus.match("(2/9) Museum ➜ Combat").key(), "pages merge into one");
+        assertEquals("FISHING_BAG_1", NetworthMenus.match("Fishing Bag").key());
+        assertEquals("POTION_BAG_2", NetworthMenus.match("(2/2) Potion Bag").key());
         assertEquals(ContainerKind.EQUIPMENT, NetworthMenus.match("Your Equipment and Stats").kind());
         assertEquals(ContainerKind.EQUIPMENT, NetworthMenus.match("Stats & Equipment").kind());
         assertEquals(ContainerKind.PERSONAL_VAULT, NetworthMenus.match("Personal Vault").kind());
@@ -65,10 +68,8 @@ class NetworthMenusTest {
         assertEquals(ContainerKind.SACK_UNKNOWN, sackOfSacks.kind());
         assertFalse(sackOfSacks.readable());
         assertFalse(NetworthMenus.match("Runes Sack").readable());
-        assertFalse(NetworthMenus.match("Fishing Bag").readable());
-        assertFalse(NetworthMenus.match("Potion Bag").readable());
-        assertFalse(ContainerKind.FISHING_BAG.isActive());
-        assertFalse(ContainerKind.POTION_BAG.isActive());
+        assertNull(NetworthMenus.match("Bank"), "banker menus only show coin amounts");
+        assertTrue(NetworthMenus.isBankMenu("Co-op Bank Account"));
     }
 
     @Test

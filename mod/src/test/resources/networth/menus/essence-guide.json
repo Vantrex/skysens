@@ -1,0 +1,553 @@
+{
+ "title": "Essence Guide",
+ "rawTitle": "§rEssence Guide",
+ "menuSize": 54,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 4,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 8,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 9,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 10,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 11,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 12,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 13,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 14,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 15,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 16,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 17,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 18,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 19,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aWither Essence",
+   "lore": [
+    "§r§7View a list of items that can be",
+    "§r§7converted and upgraded using",
+    "§r§8Wither Essence§r§7.",
+    "",
+    "§r§8§oIt's disintegrating in your hand...",
+    "",
+    "§r§7Your Wither Essence: §r§d0",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 20,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aSpider Essence",
+   "lore": [
+    "§r§7View a list of items that can be",
+    "§r§7converted and upgraded using",
+    "§r§5Spider Essence§r§7.",
+    "",
+    "§r§8§oSpinning a web of lies...",
+    "",
+    "§r§7Your Spider Essence: §r§d2,426",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 21,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aUndead Essence",
+   "lore": [
+    "§r§7View a list of items that can be",
+    "§r§7converted and upgraded using",
+    "§r§4Undead Essence§r§7.",
+    "",
+    "§r§8§oIs this thing rotten? And the smell,",
+    "§r§8§oyikes...",
+    "",
+    "§r§7Your Undead Essence: §r§d15,557",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 22,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aDragon Essence",
+   "lore": [
+    "§r§7View a list of items that can be",
+    "§r§7converted and upgraded using",
+    "§r§5Dragon Essence§r§7.",
+    "",
+    "§r§8§oIs it glowing? And pulsating?!",
+    "",
+    "§r§7Your Dragon Essence: §r§d2,949",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 23,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aGold Essence",
+   "lore": [
+    "§r§7View a list of items that can be",
+    "§r§7converted and upgraded using §r§6Gold",
+    "§r§6Essence§r§7.",
+    "",
+    "§r§8§oThere's something dirty about this",
+    "§r§8§ogold...",
+    "",
+    "§r§7Your Gold Essence: §r§d4,608",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 24,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aDiamond Essence",
+   "lore": [
+    "§r§7View a list of items that can be",
+    "§r§7converted and upgraded using",
+    "§r§bDiamond Essence§r§7.",
+    "",
+    "§r§8§oSo pristine...so magnificent!",
+    "",
+    "§r§7Your Diamond Essence: §r§d3,542",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 25,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aIce Essence",
+   "lore": [
+    "§r§7View a list of items that can be",
+    "§r§7converted and upgraded using §r§bIce",
+    "§r§bEssence§r§7.",
+    "",
+    "§r§8§oIce cold, yet warm to the touch.",
+    "",
+    "§r§7Your Ice Essence: §r§d5,176",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 26,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 27,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 28,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 29,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aCrimson Essence",
+   "lore": [
+    "§r§7View a list of items that can be",
+    "§r§7upgraded using §r§cCrimson Essence§r§7.",
+    "",
+    "§r§8§oSmoke is rising from the houses.",
+    "",
+    "§r§7Your Crimson Essence: §r§d32",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 30,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aForest Essence",
+   "lore": [
+    "§r§7View a list of items that can be",
+    "§r§7converted and upgraded using",
+    "§r§2Forest Essence§r§7.",
+    "",
+    "§r§8§oNature's hidden treasure, radiant",
+    "§r§8§oand precious.",
+    "",
+    "§r§7Your Forest Essence: §r§d0",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 31,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 32,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aFossil Essence",
+   "lore": [
+    "§r§7View a list of items that can be",
+    "§r§7converted and upgraded using",
+    "§r§6Fossil Essence§r§7.",
+    "",
+    "§r§8§oThe oldest essence of all.",
+    "",
+    "§r§7Your Fossil Essence: §r§d656",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 33,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aSafari Essence",
+   "lore": [
+    "§r§7View a list of items that can be",
+    "§r§7converted and upgraded using",
+    "§r§2Safari Essence§r§7.",
+    "",
+    "§r§8§oThe sweet smell of the safari.",
+    "",
+    "§r§7Your Safari Essence: §r§d0",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 34,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 35,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 36,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 37,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 38,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 39,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 40,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 41,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 42,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 43,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 44,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 45,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 46,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 47,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 48,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aGo Back",
+   "lore": [
+    "§r§7To Undead Essence Shop"
+   ],
+   "data": ""
+  },
+  {
+   "index": 49,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 50,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 51,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 52,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 53,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

@@ -1,0 +1,710 @@
+{
+ "title": "Bait Sack",
+ "rawTitle": "§rBait Sack",
+ "menuSize": 54,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 4,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 8,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 9,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 10,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§aBlessed Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Increases the chance for §r§6Treasure",
+    "§r§7catches to be §r§6§lGREAT §r§7or",
+    "§r§d§lOUTSTANDING §r§7by §r§a50%§r§7.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"BLESSED_BAIT\"}"
+  },
+  {
+   "index": 11,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§fCarrot Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Chance of fishing up... a rabbit?",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"CARROT_BAIT\"}"
+  },
+  {
+   "index": 12,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§fCorrupted Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Decreases your §r§b Fishing Speed §r§7by",
+    "§r§c50%§r§7, but lures a special Trophy Fish",
+    "§r§7in the §r§cCrimson Isle§r§7.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"CORRUPTED_BAIT\"}"
+  },
+  {
+   "index": 13,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§fDark Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Increases your chance to catch",
+    "§r§7rare Sea Creatures during the night.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"DARK_BAIT\"}"
+  },
+  {
+   "index": 14,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§fFish Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants §r§b+45 Fishing Speed§r§7.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"FISH_BAIT\"}"
+  },
+  {
+   "index": 15,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Frozen Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants §r§b+50 Fishing Speed§r§7.",
+    "§r§7Grants §r§3+8 Sea Creature Chance§r§7.",
+    "",
+    "§r§7Can only be used in §r§cJerry's",
+    "§r§cWorkshop§r§7.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"FROZEN_BAIT\"}"
+  },
+  {
+   "index": 16,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§aGlowy Chum Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants §r§b+25 Fishing Speed§r§7.",
+    "§r§7Grants §r§3+3 Sea Creature Chance§r§7.",
+    "",
+    "§r§7Adds §r§a+2 Chums §r§7dropped on Sea",
+    "§r§7Creatures fished with this bait.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"GLOWY_CHUM_BAIT\"}"
+  },
+  {
+   "index": 17,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 18,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 19,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§aGolden Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants §r§6+4 Treasure Chance§r§7.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"GOLDEN_BAIT\"}"
+  },
+  {
+   "index": 20,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§aHot Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants §r§b+15 Fishing Speed§r§7 and §r§6+5",
+    "§r§6Trophy Chance§r§7.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"HOT_BAIT\"}"
+  },
+  {
+   "index": 21,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Hotspot Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants a §r§a+20% §r§7chance to catch",
+    "§r§dHotspot Sea Creatures §r§7while fishing",
+    "§r§7in a §r§dHotspot§r§7.",
+    "",
+    "§r§7Stored: §r§e7§r§7/20.2k",
+    "",
+    "§r§cShift-Click to un-favor!",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"COMMON_HOOK\",timestamp:1796735468022L,uuid:\"uuid-a5d06ee1ec95\"}"
+  },
+  {
+   "index": 22,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§aIce Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants §r§b+25 Fishing Speed§r§7.",
+    "§r§7Grants §r§3+4 Sea Creature Chance§r§7.",
+    "",
+    "§r§7Can only be used in §r§cJerry's",
+    "§r§cWorkshop§r§7.",
+    "",
+    "§r§7Stored: §r§e783§r§7/20.2k",
+    "",
+    "§r§aShift-Click to favor!",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ICE_BAIT\"}"
+  },
+  {
+   "index": 23,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§fLight Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Increases your chance to catch",
+    "§r§7rare Sea Creatures during the day.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"LIGHT_BAIT\"}"
+  },
+  {
+   "index": 24,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§fMinnow Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants §r§b+25 Fishing Speed§r§7.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"MINNOW_BAIT\"}"
+  },
+  {
+   "index": 25,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§aShark Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants a §r§a+20% §r§7chance to catch",
+    "§r§9Sharks §r§7during the §r§bFishing Festival§r§7.",
+    "",
+    "§r§7Stored: §r§e365§r§7/20.2k",
+    "",
+    "§r§aShift-Click to favor!",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"SHARK_BAIT\"}"
+  },
+  {
+   "index": 26,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 27,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 28,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§fSpiked Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants §r§3+6 Sea Creature Chance§r§7.",
+    "",
+    "§r§7Stored: §r§e5§r§7/20.2k",
+    "",
+    "§r§aShift-Click to favor!",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"SPIKED_BAIT\"}"
+  },
+  {
+   "index": 29,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§fSpooky Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants §r§b+25 Fishing Speed §r§7and a",
+    "§r§a+15% §r§7chance to catch §r§6Spooky Sea",
+    "§r§6Creatures §r§7during the §r§6Spooky Festival§r§7.",
+    "",
+    "§r§7Stored: §r§e124§r§7/20.2k",
+    "",
+    "§r§aShift-Click to favor!",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"SPOOKY_BAIT\"}"
+  },
+  {
+   "index": 30,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Treasure Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants §r§b+10 Fishing Speed§r§7 and §r§6+2",
+    "§r§6Treasure Chance§r§7.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"TREASURE_BAIT\"}"
+  },
+  {
+   "index": 31,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Whale Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants §r§b+30 Fishing Speed §r§7and",
+    "§r§7increases your chance to catch",
+    "§r§7rare Sea Creatures.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"WHALE_BAIT\"}"
+  },
+  {
+   "index": 32,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§aWooden Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Ensures your next §r§eGOOD CATCH",
+    "§r§7hooks a §r§bRare Fish Shard§r§7.",
+    "§r§8§oWill not be consumed if no Rare",
+    "§r§8§oShards are available to catch.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"WOODEN_BAIT\"}"
+  },
+  {
+   "index": 33,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§aWorm Bait",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Grants §r§b+60 Fishing Speed§r§7 but only",
+    "§r§7Worms will bite.",
+    "",
+    "§r§7Only works in the §r§5Crystal Hollows§r§7.",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"WORM_BAIT\"}"
+  },
+  {
+   "index": 34,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§f§kObfuscated-1 §r§8§lBRONZE",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Stored: §r§e138§r§7/20.2k",
+    "",
+    "§r§aShift-Click to favor!",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"OBFUSCATED_FISH_1_BRONZE\"}"
+  },
+  {
+   "index": 35,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 36,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 37,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§f§kObfuscated-1 §r§7§lSILVER",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Stored: §r§e53§r§7/20.2k",
+    "",
+    "§r§aShift-Click to favor!",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"OBFUSCATED_FISH_1_SILVER\"}"
+  },
+  {
+   "index": 38,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§f§kObfuscated-1 §r§6§lGOLD",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Stored: §r§e4§r§7/20.2k",
+    "",
+    "§r§aShift-Click to favor!",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"OBFUSCATED_FISH_1_GOLD\"}"
+  },
+  {
+   "index": 39,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§f§kObfuscated-1 §r§b§lDIAMOND",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Stored: §r§e2§r§7/20.2k",
+    "",
+    "§r§aShift-Click to favor!",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"OBFUSCATED_FISH_1_DIAMOND\"}"
+  },
+  {
+   "index": 40,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§a§kObfuscated-2 §r§8§lBRONZE",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"OBFUSCATED_FISH_2_BRONZE\"}"
+  },
+  {
+   "index": 41,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§a§kObfuscated-2 §r§7§lSILVER",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"OBFUSCATED_FISH_2_SILVER\"}"
+  },
+  {
+   "index": 42,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§a§kObfuscated-2 §r§6§lGOLD",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"OBFUSCATED_FISH_2_GOLD\"}"
+  },
+  {
+   "index": 43,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§a§kObfuscated-2 §r§b§lDIAMOND",
+   "lore": [
+    "§r§8Bait Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"OBFUSCATED_FISH_2_DIAMOND\"}"
+  },
+  {
+   "index": 44,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 45,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 46,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 47,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 48,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 49,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 50,
+   "id": "minecraft:cauldron",
+   "count": 1,
+   "name": "§r§aPickup All",
+   "lore": [
+    "§r§7Attempts to pickup all items in this",
+    "§r§7sack.",
+    "",
+    "§r§7Total items: §r§e1,481",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 51,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 52,
+   "id": "minecraft:lime_dye",
+   "count": 1,
+   "name": "§r§aUse Baits From Sacks",
+   "lore": [
+    "§r§7Consume baits directly from your",
+    "§r§7sacks when fishing.",
+    "",
+    "§r§eClick to disable!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 53,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

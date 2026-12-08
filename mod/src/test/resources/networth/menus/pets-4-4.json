@@ -1,0 +1,404 @@
+{
+ "title": "(4/4) Pets",
+ "rawTitle": "§r(4/4) Pets",
+ "menuSize": 54,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 4,
+   "id": "minecraft:bone",
+   "count": 1,
+   "name": "§r§aPets",
+   "lore": [
+    "§r§7View and manage all of your Pets.",
+    "",
+    "§r§7Level up your pets faster by gaining",
+    "§r§7XP in their favorite skill!",
+    "",
+    "§r§7Selected pet: §r§6Golden Dragon",
+    "",
+    "§r§b§lMAX LEVEL",
+    "§r§8▸ 1,168,577,479 XP",
+    "",
+    "§r§8Also accessible via /pets."
+   ],
+   "data": ""
+  },
+  {
+   "index": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 7,
+   "id": "minecraft:yellow_dye",
+   "count": 1,
+   "name": "§r§6Exp Sharing",
+   "lore": [
+    "§r§7Let your pets gain §r§aPet Exp §r§7without",
+    "§r§7them being actively deployed!",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 8,
+   "id": "minecraft:diamond",
+   "count": 1,
+   "name": "§r§a+28 Pet Slots",
+   "lore": [
+    "§r§7Unlock a new page of pets.",
+    "",
+    "§r§7Current Max Pets: §r§a112",
+    "",
+    "§r§7Cost",
+    "§r§b5,000 Bits",
+    "",
+    "§r§eClick to purchase!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 9,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 10,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§7[Lvl 100] §r§9Kuudra",
+   "lore": [
+    "§r§8Combat Pet",
+    "",
+    "§r§7Health: §r§c+400",
+    "§r§7Strength: §r§c+40",
+    "",
+    "§r§6Wither Bait",
+    "§r§7Increases the odds of finding a",
+    "§r§7vanquisher by §r§a15%§r§7.",
+    "",
+    "§r§6Trophy Bait",
+    "§r§7Grants §r§6+15 Trophy Chance §r§7while",
+    "§r§7on the §r§cCrimson Isle§r§7.",
+    "",
+    "§r§6Crimson",
+    "§r§7Grants §r§a15% §r§7extra Crimson Essence§r§7.",
+    "",
+    "§r§8This pet's perks are active even",
+    "§r§8when the pet is not summoned!",
+    "",
+    "§r§8This pet automatically has Exp share!",
+    "",
+    "§r§8This pet only gains XP on the",
+    "§r§cCrimson Isle§r§8!",
+    "",
+    "§r§b§lMAX LEVEL",
+    "§r§8▸ 25,386,803 XP",
+    "",
+    "§r§eLeft-click to summon!",
+    "§r§eShift Left-click to toggle as favorite!",
+    "§r§eRight-click to convert to an item!"
+   ],
+   "data": "{id:\"PET\",petInfo:'{\"type\":\"KUUDRA\",\"active\":false,\"exp\":2.538680356189254E7,\"tier\":\"RARE\",\"hideInfo\":false,\"candyUsed\":0,\"uniqueId\":\"uuid-14cb319e4912\",\"hideRightClick\":false,\"noMove\":false,\"extraData\":{},\"petSoulbound\":false}'}"
+  },
+  {
+   "index": 11,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§7[Lvl 16] §r§aArmadillo",
+   "lore": [
+    "§r§8Mining Mount",
+    "",
+    "§r§7Defense: §r§a+32",
+    "",
+    "§r§6Ridable",
+    "§r§7Right-click your summoned pet to",
+    "§r§7ride it! Moves faster based on your",
+    "§r§f Speed§r§7.",
+    "",
+    "§r§6Tunneller",
+    "§r§7While in the §r§5Crystal Hollows§r§7, this Pet",
+    "§r§7breaks all blocks in its path using",
+    "§r§7your held item.",
+    "",
+    "§r§7Progress to Level 17: §r§e76.5%",
+    "§r§2§l§m                    §r§f§l§m     §r §r§e558.8§r§6/§r§e730",
+    "",
+    "§r§8Can be upgraded at Kat in The Hub!",
+    "",
+    "§r§eLeft-click to summon!",
+    "§r§eShift Left-click to toggle as favorite!",
+    "§r§eRight-click to convert to an item!"
+   ],
+   "data": "{id:\"PET\",petInfo:'{\"type\":\"ARMADILLO\",\"active\":false,\"exp\":6008.773680000001,\"tier\":\"UNCOMMON\",\"hideInfo\":false,\"candyUsed\":0,\"uuid\":\"uuid-29964aeedaaf\",\"uniqueId\":\"uuid-a0f69e4e98bb\",\"hideRightClick\":false,\"noMove\":false,\"petSoulbound\":false}',uuid:\"uuid-29964aeedaaf\"}"
+  },
+  {
+   "index": 12,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§7[Lvl 1] §r§fArmadillo",
+   "lore": [
+    "§r§8Mining Mount",
+    "",
+    "§r§7Defense: §r§a+2",
+    "",
+    "§r§6Ridable",
+    "§r§7Right-click your summoned pet to",
+    "§r§7ride it! Moves faster based on your",
+    "§r§f Speed§r§7.",
+    "",
+    "§r§6Tunneller",
+    "§r§7While in the §r§5Crystal Hollows§r§7, this Pet",
+    "§r§7breaks all blocks in its path using",
+    "§r§7your held item.",
+    "",
+    "§r§7Progress to Level 2: §r§e0%",
+    "§r§f§l§m                         §r §r§e0§r§6/§r§e100",
+    "",
+    "§r§8Can be upgraded at Kat in The Hub!",
+    "",
+    "§r§eLeft-click to summon!",
+    "§r§eShift Left-click to toggle as favorite!",
+    "§r§eRight-click to convert to an item!"
+   ],
+   "data": "{id:\"PET\",petInfo:'{\"type\":\"ARMADILLO\",\"active\":false,\"exp\":0.0,\"tier\":\"COMMON\",\"hideInfo\":false,\"candyUsed\":0,\"uuid\":\"uuid-2256a7a795be\",\"uniqueId\":\"uuid-5ce3fdf8cd30\",\"hideRightClick\":false,\"noMove\":false,\"petSoulbound\":false}',uuid:\"uuid-2256a7a795be\"}"
+  },
+  {
+   "index": 17,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 18,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 26,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 27,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 35,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 36,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 44,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 45,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aPrevious Page",
+   "lore": [
+    "§r§ePage 3"
+   ],
+   "data": ""
+  },
+  {
+   "index": 46,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§cAutopet",
+   "lore": [
+    "§r§7Define custom §r§crules §r§7to automatically",
+    "§r§7equip your pets.",
+    "",
+    "§r§7Rules used: §r§c22/22",
+    "",
+    "§r§eClick to setup autopet!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 47,
+   "id": "minecraft:diamond",
+   "count": 1,
+   "name": "§r§dPet Score Rewards",
+   "lore": [
+    "§r§dPet Score §r§7is calculated based on",
+    "§r§7how many §r§aunique §r§7pets you have and",
+    "§r§7their §r§6rarity§r§7.",
+    "",
+    "§r§8SPECIAL and VERY SPECIAL Pets do",
+    "§r§8not contribute towards your Pet",
+    "§r§8Score.",
+    "",
+    "§r§7You gain an additional score for",
+    "§r§7each max level pet you have!",
+    "",
+    "§r§610 Score§r§8: +§r§b1 Magic Find",
+    "§r§625 Score§r§8: +§r§b2 Magic Find",
+    "§r§650 Score§r§8: +§r§b3 Magic Find",
+    "§r§675 Score§r§8: +§r§b4 Magic Find",
+    "§r§6100 Score§r§8: +§r§b5 Magic Find",
+    "§r§6130 Score§r§8: +§r§b6 Magic Find",
+    "§r§6175 Score§r§8: +§r§b7 Magic Find",
+    "§r§6225 Score§r§8: +§r§b8 Magic Find",
+    "§r§6275 Score§r§8: +§r§b9 Magic Find",
+    "§r§6325 Score§r§8: +§r§b10 Magic Find",
+    "§r§6375 Score§r§8: +§r§b11 Magic Find",
+    "§r§6450 Score§r§8: +§r§b12 Magic Find §r§5«",
+    "§r§6500 Score§r§8: +§r§b13 Magic Find",
+    "",
+    "§r§9Your Pet Score: §r§f470"
+   ],
+   "data": ""
+  },
+  {
+   "index": 48,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aGo Back",
+   "lore": [
+    "§r§7To SkyBlock Menu"
+   ],
+   "data": ""
+  },
+  {
+   "index": 49,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 50,
+   "id": "minecraft:oak_sign",
+   "count": 1,
+   "name": "§r§aSearch",
+   "lore": [
+    "§r§7Find pets by name!",
+    "",
+    "§r§eClick to search!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 51,
+   "id": "minecraft:stone_button",
+   "count": 1,
+   "name": "§r§aPet visibility",
+   "lore": [
+    "",
+    "§r§7  Show all pets",
+    "§r§7  Hide all pets",
+    "§r§3▶ Only your pet",
+    "",
+    "§r§7Pet name tags: §r§aEnabled",
+    "",
+    "§r§bRight-click to toggle name tags!",
+    "§r§eLeft-click to switch visibility!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 52,
+   "id": "minecraft:hopper",
+   "count": 1,
+   "name": "§r§aSort",
+   "lore": [
+    "",
+    "§r§b▶ Rarity",
+    "§r§7  A to Z",
+    "§r§7  Z to A",
+    "§r§7  Pet Exp",
+    "§r§7  Skill",
+    "",
+    "§r§eClick to switch sort!",
+    "§r§bRight-Click to go backwards!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 53,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

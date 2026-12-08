@@ -1,0 +1,635 @@
+{
+ "title": "Quiver",
+ "rawTitle": "§rQuiver",
+ "menuSize": 54,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:arrow",
+   "count": 40,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 1,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 2,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 3,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 4,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 5,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 6,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 7,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 8,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 9,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 10,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 11,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 12,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 13,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 14,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 15,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 16,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 17,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 18,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 19,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 20,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 21,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 22,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 23,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 24,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 25,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 26,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 27,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 28,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 29,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 30,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 31,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 32,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 33,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 34,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 35,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 36,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 37,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 38,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 39,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§fFlint Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+1",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§f§lCOMMON ARROW"
+   ],
+   "data": "{id:\"ARROW\"}"
+  },
+  {
+   "index": 40,
+   "id": "minecraft:arrow",
+   "count": 49,
+   "name": "§r§9Armorshred Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+5",
+    "",
+    "§r§6Passive: Defense Reduction",
+    "§r§7Hits ignore §r§a5% §r§7of target's §r§a Defense§r§7.",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§9§lRARE ARROW"
+   ],
+   "data": "{id:\"ARMORSHRED_ARROW\"}"
+  },
+  {
+   "index": 41,
+   "id": "minecraft:arrow",
+   "count": 64,
+   "name": "§r§9Armorshred Arrow",
+   "lore": [
+    "§r§7Damage: §r§c+5",
+    "",
+    "§r§6Passive: Defense Reduction",
+    "§r§7Hits ignore §r§a5% §r§7of target's §r§a Defense§r§7.",
+    "",
+    "§r§8Stats added when shot!",
+    "§r§9§lRARE ARROW"
+   ],
+   "data": "{id:\"ARMORSHRED_ARROW\"}"
+  },
+  {
+   "index": 45,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 46,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 47,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 48,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aGo Back",
+   "lore": [
+    "§r§7To Your Bags"
+   ],
+   "data": ""
+  },
+  {
+   "index": 49,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 50,
+   "id": "minecraft:lava_bucket",
+   "count": 1,
+   "name": "§r§cClear Quiver",
+   "lore": [
+    "§r§7Deletes all arrows from your quiver."
+   ],
+   "data": ""
+  },
+  {
+   "index": 51,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 52,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 53,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

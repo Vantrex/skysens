@@ -27,10 +27,13 @@ public final class BankTabLine {
     /**
      * The balances.
      *
-     * @param profile  the profile's (co-op) bank, null if the line shows "..." for it
-     * @param personal the personal bank, null if the line shows only one balance
+     * @param profile          the profile's (co-op) bank, null if the line shows "..." for it
+     * @param profileRounding  how far the real balance can be from {@code profile} (0 = shown in full)
+     * @param personal         the personal bank, null if the line shows only one balance
+     * @param personalRounding as {@code profileRounding}
      */
-    public record Balances(@Nullable Double profile, @Nullable Double personal) {
+    public record Balances(@Nullable Double profile, double profileRounding, @Nullable Double personal,
+                           double personalRounding) {
     }
 
     /** The balances from the tab list lines (formatting stripped), null if no line shows them. */
@@ -45,9 +48,22 @@ public final class BankTabLine {
             if (Double.isNaN(profile) && Double.isNaN(personal)) {
                 return null;
             }
-            return new Balances(Double.isNaN(profile) ? null : profile, Double.isNaN(personal) ? null : personal);
+            return new Balances(Double.isNaN(profile) ? null : profile, Double.isNaN(profile) ? 0 : rounding(m.group(1)),
+                    Double.isNaN(personal) ? null : personal, Double.isNaN(personal) ? 0 : rounding(m.group(2)));
         }
         return null;
+    }
+
+    /** Half a unit of the last digit shown for a shortened amount: "1B" -> 0.5e9, "1.25M" -> 5e3; 0 for a full number. */
+    static double rounding(@NotNull String text) {
+        final char last = Character.toLowerCase(text.charAt(text.length() - 1));
+        if (last != 'k' && last != 'm' && last != 'b') {
+            return 0;
+        }
+        final double unit = last == 'k' ? 1e3 : last == 'm' ? 1e6 : 1e9;
+        final int dot = text.indexOf('.');
+        final int decimals = dot < 0 ? 0 : text.length() - 1 - dot - 1;
+        return unit * Math.pow(10, -decimals) / 2;
     }
 
     /** "1B" -> 1e9, "250.5M" -> 250.5e6, "12,345" -> 12345; NaN if malformed. */
