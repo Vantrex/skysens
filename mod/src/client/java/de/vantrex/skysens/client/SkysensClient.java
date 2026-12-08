@@ -13,6 +13,7 @@ import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
 import de.vantrex.skysens.client.platform.hook.ChatHandler;
 import de.vantrex.skysens.client.platform.hook.HudHandlers;
+import de.vantrex.skysens.client.platform.hook.TooltipHandlers;
 import de.vantrex.skysens.client.platform.hook.PreviewRendererHooks;
 import de.vantrex.skysens.client.platform.hook.KeyHandlers;
 import de.vantrex.skysens.client.platform.hook.TickHandlers;
@@ -84,6 +85,7 @@ public class SkysensClient implements ClientModInitializer {
         ChatHandler.register();
         KeyHandlers.register();
         HudHandlers.register();
+        TooltipHandlers.register();
         PreviewRendererHooks.register(); // config screen previews (T067)
         ProfitService.getInstance(); // starts counting time on SkyBlock
         de.vantrex.skysens.client.backend.SkysensBackend.getInstance().start(); // backend login at game start, renewals

@@ -42,6 +42,7 @@ public final class RepositoryRegistry {
     public static de.vantrex.skysens.client.skyblock.server.TransferCooldownRepository TRANSFER_COOLDOWN_REPOSITORY;
     public static de.vantrex.skysens.client.skyblock.compactor.CompactorRepository COMPACTOR_REPOSITORY;
     public static de.vantrex.skysens.client.features.bi.dashboard.RecentRangesRepository RECENT_RANGES_REPOSITORY;
+    public static de.vantrex.skysens.client.skyblock.bazaar.BazaarTaxRepository BAZAAR_TAX_REPOSITORY;
 
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(RepositoryRegistry.class);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -66,6 +67,7 @@ public final class RepositoryRegistry {
         TRANSFER_COOLDOWN_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.server.TransferCooldownRepository.class);
         COMPACTOR_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.compactor.CompactorRepository.class);
         RECENT_RANGES_REPOSITORY = loadRepository(de.vantrex.skysens.client.features.bi.dashboard.RecentRangesRepository.class);
+        BAZAAR_TAX_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.bazaar.BazaarTaxRepository.class);
     }
 
     /** Re-reads MacroRepository.json from disk, discarding the in-memory state. */
@@ -128,6 +130,7 @@ public final class RepositoryRegistry {
         saveRepository(TRANSFER_COOLDOWN_REPOSITORY);
         saveRepository(COMPACTOR_REPOSITORY);
         saveRepository(RECENT_RANGES_REPOSITORY);
+        saveRepository(BAZAAR_TAX_REPOSITORY);
     }
 
     public static void saveRepository(Object repository) {

@@ -1,5 +1,6 @@
 package de.vantrex.skysens.client.integration.hypixel;
 
+import de.vantrex.skysens.client.skyblock.price.BazaarQuote;
 import de.vantrex.skysens.client.skyblock.price.ItemPriceProvider;
 
 import com.google.gson.JsonElement;
@@ -22,6 +23,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -52,6 +54,10 @@ public final class HypixelPriceProvider implements ItemPriceProvider {
     /** Ids of items that can't be traded, e.g. Carnival Tickets. */
     private volatile Set<String> soulboundIds = Set.of();
     private volatile Map<String, Double> bazaarPrices = Map.of();
+    /** Both sides of the bazaar by product id, see {@link BazaarQuote}. */
+    private volatile Map<String, BazaarQuote> bazaarQuotes = Map.of();
+    /** What an NPC pays per item, by item id ({@code npc_sell_price} of Hypixel's item list). */
+    private volatile Map<String, Double> npcSellPrices = Map.of();
     private volatile Map<String, Double> lowestBins = Map.of();
     private volatile long nextRefreshAt;
 
@@ -83,7 +89,7 @@ public final class HypixelPriceProvider implements ItemPriceProvider {
                 if (this.idByName.isEmpty()) {
                     this.loadItems();
                 }
-                this.bazaarPrices = this.loadBazaar();
+                this.loadBazaar();
                 this.lowestBins = this.loadLowestBins();
             } catch (Exception e) {
                 failed = true;
@@ -106,6 +112,19 @@ public final class HypixelPriceProvider implements ItemPriceProvider {
     public @NotNull OptionalDouble priceById(@NotNull String id) {
         this.refresh();
         return this.lookUp(id);
+    }
+
+    /** Both bazaar sides of a product id ("FLAWED_RUBY_GEM"), empty if it isn't on the bazaar (or the prices aren't loaded yet). */
+    public @NotNull Optional<BazaarQuote> bazaarQuote(@NotNull String id) {
+        this.refresh();
+        return Optional.ofNullable(this.bazaarQuotes.get(bazaarId(id)));
+    }
+
+    /** What an NPC pays for one item by id, empty if none buys it (or the item list isn't loaded yet). */
+    public @NotNull OptionalDouble npcSellPrice(@NotNull String id) {
+        this.refresh();
+        final Double price = this.npcSellPrices.get(id);
+        return price == null ? OptionalDouble.empty() : OptionalDouble.of(price);
     }
 
     /**
@@ -163,31 +182,40 @@ public final class HypixelPriceProvider implements ItemPriceProvider {
     private void loadItems() throws Exception {
         final Map<String, String> ids = new HashMap<>();
         final Set<String> soulbound = new HashSet<>();
+        final Map<String, Double> npcPrices = new HashMap<>();
         for (final JsonElement element : this.getJson(ITEMS_URL).getAsJsonArray("items")) {
             final JsonObject item = element.getAsJsonObject();
             if (item.has("name") && item.has("id")) {
                 final String id = item.get("id").getAsString();
                 // first one wins, so a rare duplicate name doesn't replace the common item
                 ids.putIfAbsent(normalize(item.get("name").getAsString()), id);
+                if (item.has("npc_sell_price")) {
+                    npcPrices.put(id, item.get("npc_sell_price").getAsDouble());
+                }
                 if (item.has("soulbound")) {
                     soulbound.add(id);
                 }
             }
         }
+        this.npcSellPrices = npcPrices;
         // ids last, it's what marks the item list as loaded
         this.soulboundIds = soulbound;
         this.idByName = ids;
     }
 
-    private Map<String, Double> loadBazaar() throws Exception {
+    private void loadBazaar() throws Exception {
         final Map<String, Double> prices = new HashMap<>();
+        final Map<String, BazaarQuote> quotes = new HashMap<>();
         for (final Map.Entry<String, JsonElement> product : this.getJson(BAZAAR_URL).getAsJsonObject("products").entrySet()) {
             final JsonObject status = product.getValue().getAsJsonObject().getAsJsonObject("quick_status");
             if (status != null && status.has("sellPrice")) {
                 prices.put(product.getKey(), status.get("sellPrice").getAsDouble());
+                quotes.put(product.getKey(), new BazaarQuote(status.get("sellPrice").getAsDouble(),
+                        status.has("buyPrice") ? status.get("buyPrice").getAsDouble() : 0));
             }
         }
-        return prices;
+        this.bazaarQuotes = quotes;
+        this.bazaarPrices = prices;
     }
 
     private Map<String, Double> loadLowestBins() throws Exception {

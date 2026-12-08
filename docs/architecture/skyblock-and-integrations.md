@@ -208,6 +208,27 @@ chat line is not known; none is used.
   written to the NEU cache file).
 - Consumer: `DropService` -> `SackDropResolver`, see [Drops](bi.md#drops-t027).
 
+### Gemstone sell hint and bazaar tax
+
+`GemstoneSellHintFeature` (`features/gemstone/`, a `TooltipFeature`, option Quality of Life > "Gemstone Sack Sell Hint")
+adds lines to a gem's tooltip in the `Gemstones Sack` menu (slot id `ROUGH_<GEM>_GEM`; the tier lines `Rough: n (n)`,
+`Flawed: n (..)`, `Fine: n (..)` must be present, which also keeps it off the same item in the player's inventory).
+Everything below `skyblock/gemstone/` is pure and unit tested:
+
+- `GemstoneTier`: the qualities and recipes. Flawed, Fine and Flawless are 5 x 16 of the quality below (80), Perfect is a
+  forge recipe of 5 Flawless plus 1 `<GEM>_CRYSTAL` (not tradable, so it is noted, never priced). Source: NEU-REPO
+  `items/<TIER>_<GEM>_GEM.json`, all twelve gems checked. Perfect has no NPC price.
+- `GemstoneSellAdvisor`: per target (NPC, bazaar insta-sell, bazaar sell offer) the best quality per Rough gemstone, and
+  a plan for the stored amounts (craft up to a quality as far as the stock allows, sell leftovers at their own quality).
+  Bazaar values have the tax taken off, NPC values don't. A bazaar option worth less than the NPC's is hidden.
+- Prices: `ItemPriceService.getNpcSellPrice(id)` (`npc_sell_price` of Hypixel's item list) and `getBazaarQuote(id)`
+  (`BazaarQuote`: `quick_status.sellPrice` = insta-sell, `buyPrice` = lowest sell offer, undercut ignored), both from
+  SkySens' own price data even when SkyHanni is installed. No prices, no lines.
+- Tax: `BazaarTaxTracker` reads the `Community Shop` menu read-only: the item `Bazaar Flipper ...` has the lore line
+  `Your Tax Rate: 1.125%`. Saved per account (uuid) in `BazaarTaxRepository` (do not rename), updated when the shown rate
+  changes. Without a reading the base rate 1.25% is used and the hint says so. Base 1.25%, -0.125% per level, 1% at level 2
+  (Hypixel SkyBlock wiki, Bazaar).
+
 ### Transfer cooldown
 
 `TransferCooldownTracker` (`skyblock/server/`, registered as a feature, always on): Hypixel blocks transfer commands
