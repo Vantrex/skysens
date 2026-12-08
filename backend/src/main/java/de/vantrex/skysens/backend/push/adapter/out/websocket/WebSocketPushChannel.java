@@ -133,10 +133,12 @@ class WebSocketPushChannel extends TextWebSocketHandler implements PushChannel {
         Instant now = clock.instant();
         PingMessage ping = new PingMessage(ByteBuffer.wrap(new byte[] {'p'}));
         for (Connection c : sessions.values()) {
+            // on the sender too: a stalled peer must not hold up the scheduler thread
             if (!now.isBefore(c.openedAt().plus(properties.maxAge()))) {
-                close(c, RENEW);
+                sessions.remove(c.session().getId());
+                sender.execute(() -> close(c, RENEW));
             } else {
-                send(c, ping);
+                sender.execute(() -> send(c, ping));
             }
         }
     }

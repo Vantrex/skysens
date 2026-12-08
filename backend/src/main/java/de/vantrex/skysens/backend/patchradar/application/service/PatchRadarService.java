@@ -295,8 +295,14 @@ public class PatchRadarService implements PatchNotesQuery {
 
     // ---- push and suggestions
 
-    /** Pushes a newly stored note with its suggestions to every connected mod. */
+    /** Older notes (first start with an empty table, or a feed catching up) are stored but never pushed. */
+    static final Duration PUSH_MAX_AGE = Duration.ofDays(1);
+
+    /** Pushes a newly stored note with its suggestions to every connected mod, if it is recent. */
     private void publish(PatchNote note) {
+        if (note.publishedAt().isBefore(note.fetchedAt().minus(PUSH_MAX_AGE))) {
+            return;
+        }
         ItemMatcher current = matcher;
         List<Suggestion> suggestions = suggestions(note, current, market());
         push.broadcast(new PatchNotePush(PatchNotePush.TYPE, PatchNoteDtos.dto(note, suggestions),

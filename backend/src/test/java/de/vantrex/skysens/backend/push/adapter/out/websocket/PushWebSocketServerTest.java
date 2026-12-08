@@ -22,10 +22,12 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.autoconfigure.task.TaskSchedulingAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,6 +37,9 @@ import org.springframework.boot.webmvc.autoconfigure.DispatcherServletAutoConfig
 import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -47,9 +52,10 @@ class PushWebSocketServerTest {
 
     @SpringBootConfiguration
     @ImportAutoConfiguration({TomcatServletWebServerAutoConfiguration.class, DispatcherServletAutoConfiguration.class,
-            WebMvcAutoConfiguration.class, JacksonAutoConfiguration.class})
+            WebMvcAutoConfiguration.class, JacksonAutoConfiguration.class, TaskSchedulingAutoConfiguration.class})
     @EnableConfigurationProperties(PushProperties.class)
-    @Import({PushWebSocketConfig.class, WebSocketPushChannel.class})
+    @EnableScheduling
+    @Import({PushWebSocketConfig.class, WebSocketPushChannel.class, Ticker.class})
     static class App {
 
         @Bean
@@ -76,6 +82,28 @@ class PushWebSocketServerTest {
     }
 
     record Hello(String type, int n) {
+    }
+
+    /** A scheduled job like the backend's others: @EnableWebSocket must not take scheduling away from them. */
+    @Component
+    static class Ticker {
+        final AtomicInteger ticks = new AtomicInteger();
+
+        @Scheduled(fixedDelay = 20)
+        void tick() {
+            ticks.incrementAndGet();
+        }
+    }
+
+    @Autowired
+    Ticker ticker;
+
+    @Test
+    void scheduledJobsStillRunWithWebSocketsEnabled() throws Exception {
+        for (int i = 0; i < 100 && ticker.ticks.get() < 3; i++) {
+            Thread.sleep(20);
+        }
+        assertThat(ticker.ticks.get()).isGreaterThanOrEqualTo(3);
     }
 
     @LocalServerPort

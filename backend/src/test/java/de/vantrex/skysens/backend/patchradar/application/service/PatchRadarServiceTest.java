@@ -257,6 +257,18 @@ class PatchRadarServiceTest {
     }
 
     @Test
+    void oldNotesAreStoredButNotPushed() {
+        forum.feeds.put(PatchSource.LIVE,
+                List.of(item(4, PatchSource.LIVE, "Hypixel Team", T0.minus(Duration.ofDays(3)))));
+        forum.thread("https://hypixel.net/threads/note.4/", List.of(NoteLine.of(null, 0, "Fixed a bug")));
+
+        service.poll();
+
+        assertThat(store.recent(10)).extracting(PatchNote::threadId).containsExactly(4L);
+        assertThat(pushed).isEmpty();
+    }
+
+    @Test
     void readsCarrySuggestionsWithTheBazaarTheShortPollerLoaded() {
         catalog.names(Map.of("GLOSSY_GEMSTONE", "Glossy Gemstone"));
         market.products.put("GLOSSY_GEMSTONE", new BazaarMarket.Product(1000, 990, 100_000, 100_000));

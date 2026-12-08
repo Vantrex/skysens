@@ -81,10 +81,11 @@ can broadcast too).
   filter refuses the upgrade (401) without a valid one; `PushHandshakeInterceptor` copies the player into the session.
 - **Messages**: JSON text frames, `{"type": ...}`. Today only `PatchNotePush` (`type: "patch_note"`, the note with
   its suggestions and `itemNames`), sent once when a note is first stored (complete or, after 3 failed reads,
-  incomplete). Best effort: a mod that was offline catches up by fetching the notes when it connects.
+  incomplete), and only if it was published at most a day before it was read (so a first start with an empty table
+  pushes nothing old). Best effort: a mod that was offline catches up by fetching the notes when it connects.
 - **Limits** (`skysens.push.*`, `WebSocketPushChannel`): 2 connections per player (a third closes the oldest, 4002),
   5000 in total (more closed with 1013), sends with a 10 s / 1 MiB limit (a slow client is closed, never waited for),
-  a ping every 30 s, closed after 1 h with 4001 so the mod reconnects with a fresh token.
+  a ping every 30 s (pings and closes also on the sender threads), closed after 1 h with 4001 so the mod reconnects with a fresh token.
 - **Mod** (`backend/BackendPush`, JDK `java.net.http.WebSocket`): one connection for the whole mod, open while a
   feature keeps it open (the patch radar: while in a world), closed after a minute without. Reconnect after 5 s,
   doubling to 5 min with jitter (4001: at once); nothing heard for 90 s counts as dead. On every (re)connect the patch
