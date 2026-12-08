@@ -68,7 +68,7 @@ class NetworthMenusTest {
         assertFalse(NetworthMenus.match("Fishing Bag").readable());
         assertFalse(NetworthMenus.match("Potion Bag").readable());
         assertFalse(ContainerKind.FISHING_BAG.isActive());
-        assertFalse(ContainerKind.ESSENCE.isActive());
+        assertFalse(ContainerKind.POTION_BAG.isActive());
     }
 
     @Test

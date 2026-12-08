@@ -27,7 +27,7 @@ Package `skyblock/networth/` (mod). Read-only: the readers never click, page or 
 
 | Class | Role |
 |---|---|
-| `ContainerReader` (`AfterTickFeature`, registered in `FeatureService`) | Every 5 ticks: the open menu, if `NetworthMenus` knows its title. Stored once the same content was seen on two polls in a row and the menu's frame has loaded (storage: top row; wardrobe: selector row), and again after each change. Every 30 s: player inventory, armor and the purse (sidebar), not within 5 s of joining or a server switch. Nothing in the Rift (own inventory, armor and equipment). Applies sack chat deltas |
+| `ContainerReader` (`AfterTickFeature`, registered in `FeatureService`) | Every 5 ticks: the open menu, if `NetworthMenus` knows its title. Stored once the same content was seen on two polls in a row and the menu's frame has loaded (storage: top row; wardrobe: selector row), and again after each change. Every 30 s: player inventory, armor, the purse (sidebar), bank and essence (tab list), not within 5 s of joining or a server switch. Nothing in the Rift (own inventory, armor and equipment). Applies sack chat deltas |
 | `NetworthMenus` (pure, tested) | Title -> `ContainerKind` + container key; which slots hold items. Only items with a SkyBlock id count (pets: `petInfo`); glass panes, buttons and the SkyBlock menu star don't |
 | `ContainerKind` (persisted names) | Kind, its `NetworthCategories` category and whether it is read yet (`isActive`) |
 | `ItemSnapshot`, `ContainerSnapshot`, `ScalarReading` | What is kept: Hypixel id, name, count, custom data as SNBT, SkyBlock uuid, soulbound / co-op soulbound lore flags, last lore line; per container `readAt` ("last seen") and `source` |
@@ -53,9 +53,9 @@ directory (`BiUploader`, after the queue purge). The store is never uploaded.
 | Museum | `Museum ➜ <category>`; gray dye = not donated, lime dye = donated but retrieved | `MUSEUM_<CATEGORY>` | yes, merged per item id across pages (titles have no page number); a lime dye removes the stored item whose name contains its name; retrieved items count where they are |
 | Personal vault | `Personal Vault` | `PERSONAL_VAULT` | yes |
 | Quiver | `Quiver` | `QUIVER` | yes |
-| Banks | banker menu, tab list Profile widget | `BANK_COOP`, `BANK_PERSONAL` | **no** (TODO, format unknown) |
+| Banks | tab list Profile widget `Bank: <co-op> / <personal>` (one balance: profile bank), `BankTabLine` | scalars `BANK_COOP`, `BANK_PERSONAL` | yes, every 30 s, source `TAB_LIST`; **rounded by the game** (`1B`, `250.5M`); TODO: exact banker menu |
 | Fishing bag, potion bag | `Fishing Bag`, `Potion Bag` (guessed) | `FISHING_BAG_<n>`, `POTION_BAG_<n>` | **no** (TODO) |
-| Essence | tab widget or `/essence` | `ESSENCE` | **no** (TODO, no exact amounts known) |
+| Essence | tab list Essence widget (only if the player shows it), `EssenceReadings` | `ESSENCE`, items `ESSENCE_<TYPE>` | yes, every 30 s, source `TAB_LIST`; types not shown keep their amount (`NetworthEssence`); TODO: the essence menu |
 | Sack of Sacks, Runes Sack | | `SACK_OF_SACKS`, `SACK_RUNES` | **no** (TODO); museum armor set icons are skipped (TODO: expand to pieces) |
 
 **Container keys** are persisted. Page and slot numbers in them are 1-based and taken as they appear in the game's

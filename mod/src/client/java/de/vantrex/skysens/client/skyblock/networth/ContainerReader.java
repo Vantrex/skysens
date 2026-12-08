@@ -10,12 +10,14 @@ import de.vantrex.skysens.client.skyblock.event.SackItemsRemovedEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.item.HypixelExtraAttributes;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
+import de.vantrex.skysens.client.skyblock.player.EssenceReadings;
 import de.vantrex.skysens.client.skyblock.player.ProfileService;
 import de.vantrex.skysens.client.skyblock.player.PurseParser;
 import de.vantrex.skysens.client.skyblock.sack.SackItem;
 import de.vantrex.skysens.client.util.ChatUtil;
 import de.vantrex.skysens.client.util.ItemUtil;
 import de.vantrex.skysens.client.util.ScoreboardUtil;
+import de.vantrex.skysens.client.util.TabListUtil;
 import de.vantrex.skysens.shared.bi.event.NetworthSources;
 import lombok.Getter;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -36,6 +38,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.UUID;
@@ -110,6 +113,7 @@ public final class ContainerReader implements AfterTickFeature {
             this.inventoryTicks = INVENTORY_TICKS;
             this.readInventory(client.player);
             this.readPurse();
+            this.readTabList();
         }
     }
 
@@ -230,6 +234,30 @@ public final class ContainerReader implements AfterTickFeature {
         final OptionalLong purse = PurseParser.parse(ScoreboardUtil.getSidebarLines());
         if (purse.isPresent()) {
             this.store.putScalar(new ScalarReading(ContainerKind.PURSE, purse.getAsLong(), System.currentTimeMillis(), SIDEBAR));
+        }
+    }
+
+    /**
+     * The tab list: bank balances (Profile widget, rounded by the game) and essence (Essence widget, if the player shows
+     * it). Essence types the widget does not show keep their stored amount.
+     */
+    private void readTabList() {
+        final List<String> lines = TabListUtil.lines();
+        final long now = System.currentTimeMillis();
+        final BankTabLine.Balances bank = BankTabLine.parse(lines);
+        if (bank != null) {
+            this.store.putScalar(new ScalarReading(ContainerKind.BANK_COOP, bank.profile(), now, NetworthSources.TAB_LIST));
+            if (bank.personal() != null) {
+                this.store.putScalar(new ScalarReading(ContainerKind.BANK_PERSONAL, bank.personal(), now,
+                        NetworthSources.TAB_LIST));
+            }
+        }
+        final Map<String, Long> essence = EssenceReadings.fromTab(lines);
+        if (!essence.isEmpty()) {
+            final ContainerSnapshot stored = this.store.get(ContainerKind.ESSENCE.name());
+            this.store.put(new ContainerSnapshot(ContainerKind.ESSENCE.name(), ContainerKind.ESSENCE, "",
+                    NetworthEssence.merge(stored == null ? List.of() : stored.items(), essence), now,
+                    NetworthSources.TAB_LIST));
         }
     }
 
