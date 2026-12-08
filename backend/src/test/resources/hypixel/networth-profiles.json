@@ -1,0 +1,95 @@
+{
+  "success": true,
+  "profiles": [
+    {
+      "profile_id": "6f6f6f6f6f6f4f6f8f6f6f6f6f6f6f6f",
+      "cute_name": "Mango",
+      "selected": true,
+      "banking": { "balance": 2500000.5 },
+      "members": {
+        "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b": {
+          "profile": { "bank_account": 1000000 },
+          "currencies": {
+            "coin_purse": 123456.7,
+            "essence": { "WITHER": { "current": 50 }, "DRAGON": { "current": 0 } }
+          },
+          "inventory": {
+            "inv_contents": { "type": 0, "data": { "$items": [
+              { "id": "ASPECT_OF_THE_END", "name": "§9Aspect of the End", "lore": ["§7Damage: §c+100", "§9§lRARE SWORD"], "extra": { "id": "ASPECT_OF_THE_END", "uuid": "00000000-0000-4000-8000-000000000001", "modifier": "heroic" } },
+              null,
+              { "id": "ENCHANTED_DIAMOND", "count": 64, "extra": { "id": "ENCHANTED_DIAMOND" } },
+              { "vanilla": true, "count": 3 }
+            ] } },
+            "inv_armor": { "type": 0, "data": { "$items": [
+              { "id": "FARM_SUIT_BOOTS", "name": "§aFarm Suit Boots", "lore": ["§a§lUNCOMMON BOOTS"], "extra": { "id": "FARM_SUIT_BOOTS" } }
+            ] } },
+            "equipment_contents": { "type": 0, "data": { "$items": [
+              { "id": "ZOMBIE_HEART", "extra": { "id": "ZOMBIE_HEART" } }
+            ] } },
+            "ender_chest_contents": { "type": 0, "data": { "$items": [
+              { "id": "NEW_YEAR_CAKE_BAG", "extra": { "id": "NEW_YEAR_CAKE_BAG", "new_year_cake_bag_data": { "$cakes": [1, 2, 300] } } }
+            ] } },
+            "backpack_contents": {
+              "0": { "type": 0, "data": { "$items": [ { "id": "ENCHANTED_DIAMOND", "count": 2, "extra": { "id": "ENCHANTED_DIAMOND" } } ] } },
+              "3": { "type": 0, "data": { "$items": [ { "id": "ENCHANTED_GOLD", "count": 5, "extra": { "id": "ENCHANTED_GOLD" } } ] } }
+            },
+            "backpack_icons": {
+              "0": { "type": 0, "data": { "$items": [ { "id": "LARGE_BACKPACK", "extra": { "id": "LARGE_BACKPACK" } } ] } }
+            },
+            "bag_contents": {
+              "talisman_bag": { "type": 0, "data": { "$items": [ { "id": "SPEED_TALISMAN", "extra": { "id": "SPEED_TALISMAN" } } ] } },
+              "quiver": { "type": 0, "data": { "$items": [ { "id": "ARROW", "count": 64, "extra": { "id": "ARROW" } } ] } },
+              "sacks_bag": { "type": 0, "data": { "$items": [ { "id": "LARGE_MINING_SACK", "extra": { "id": "LARGE_MINING_SACK" } } ] } }
+            },
+            "personal_vault_contents": { "type": 0, "data": { "$items": [] } },
+            "wardrobe_contents": { "type": 0, "data": { "$items": [ { "id": "IGNORED_WHEN_LOADOUT", "extra": { "id": "IGNORED_WHEN_LOADOUT" } } ] } },
+            "sacks_counts": { "ENCHANTED_DIAMOND": 10, "COBBLESTONE": 0, "WHEAT": 300 }
+          },
+          "loadout": {
+            "armor": {
+              "1": { "HELMET": { "type": 0, "data": { "$items": [ { "id": "FARM_SUIT_HELMET", "extra": { "id": "FARM_SUIT_HELMET" } } ] } } },
+              "2": { "BOOTS": { "type": 0, "data": { "$items": [ { "id": "FARM_SUIT_BOOTS", "extra": { "id": "FARM_SUIT_BOOTS" } } ] } } }
+            },
+            "equipment": {
+              "1": { "EQUIPMENT_SLOT_2": { "type": 0, "data": { "$items": [ { "id": "LAVA_BELT", "extra": { "id": "LAVA_BELT" } } ] } } }
+            }
+          },
+          "pets_data": {
+            "pets": [
+              { "uuid": "00000000-0000-4000-8000-000000000002", "type": "BEE", "exp": 1000.0, "active": true, "tier": "LEGENDARY", "heldItem": null, "candyUsed": 0, "skin": null }
+            ]
+          },
+          "shared_inventory": {
+            "candy_inventory_contents": { "type": 0, "data": { "$items": [ { "id": "GREEN_CANDY", "count": 3, "extra": { "id": "GREEN_CANDY" } } ] } }
+          },
+          "garden_player_data": {
+            "farming_toolkit": {
+              "IS_UNLOCKED": true,
+              "IN_USE": { "HOES": { "0": true } },
+              "HOES": {
+                "0": { "data": { "$extra": { "id": "THEORETICAL_HOE_WHEAT_1" } } },
+                "1": { "data": { "$extra": { "id": "THEORETICAL_HOE_CARROT_1" } } }
+              }
+            }
+          }
+        },
+        "2a2a2a2a2a2a4a2a8a2a2a2a2a2a2a2a": {
+          "profile": {},
+          "currencies": { "coin_purse": 10 },
+          "pets_data": { "pets": [] }
+        },
+        "3c3c3c3c3c3c4c3c8c3c3c3c3c3c3c3c": {
+          "profile": { "deletion_notice": { "timestamp": 1 } },
+          "currencies": { "coin_purse": 999 }
+        }
+      }
+    },
+    {
+      "profile_id": "7a7a7a7a-7a7a-4a7a-8a7a-7a7a7a7a7a7a",
+      "cute_name": "Kiwi",
+      "members": {
+        "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b": { "currencies": { "coin_purse": 5 } }
+      }
+    }
+  ]
+}

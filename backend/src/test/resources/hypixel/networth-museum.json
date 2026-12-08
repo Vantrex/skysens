@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "members": {
+    "1f2e3d4c5b6a47988a7b6c5d4e3f2a1b": {
+      "value": 1,
+      "appraisal": false,
+      "items": {
+        "HYPERION": { "donated_time": 1, "borrowing": true, "items": { "type": 0, "data": { "$items": [ { "id": "HYPERION", "extra": { "id": "HYPERION" } } ] } } },
+        "FARM_SUIT": { "donated_time": 1, "items": { "type": 0, "data": { "$items": [ { "id": "FARM_SUIT_HELMET", "extra": { "id": "FARM_SUIT_HELMET", "donated_museum": 1 } } ] } } }
+      },
+      "special": [
+        { "donated_time": 1, "items": { "type": 0, "data": { "$items": [ { "id": "ENCHANTED_GOLD", "extra": { "id": "ENCHANTED_GOLD" } } ] } } }
+      ]
+    }
+  }
+}

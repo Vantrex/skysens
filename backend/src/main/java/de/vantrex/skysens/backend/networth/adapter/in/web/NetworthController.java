@@ -3,11 +3,13 @@ package de.vantrex.skysens.backend.networth.adapter.in.web;
 import de.vantrex.skysens.backend.auth.domain.AuthenticatedPlayer;
 import de.vantrex.skysens.backend.common.error.ApiException;
 import de.vantrex.skysens.backend.common.validation.Params;
+import de.vantrex.skysens.backend.networth.application.port.in.HypixelNetworthUseCase;
 import de.vantrex.skysens.backend.networth.application.port.in.NetworthQueryUseCase;
 import de.vantrex.skysens.backend.networth.domain.ItemFilter;
 import de.vantrex.skysens.backend.query.domain.MemberSelector;
 import de.vantrex.skysens.backend.query.domain.TimeBuckets;
 import de.vantrex.skysens.shared.bi.api.ApiPaths;
+import de.vantrex.skysens.shared.bi.api.NetworthApiResponse;
 import de.vantrex.skysens.shared.bi.api.NetworthItemsResponse;
 import de.vantrex.skysens.shared.bi.api.NetworthLatestResponse;
 import de.vantrex.skysens.shared.bi.api.NetworthPriceMode;
@@ -30,9 +32,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class NetworthController {
 
     private final NetworthQueryUseCase networth;
+    private final HypixelNetworthUseCase hypixelNetworth;
 
-    NetworthController(NetworthQueryUseCase networth) {
+    NetworthController(NetworthQueryUseCase networth, HypixelNetworthUseCase hypixelNetworth) {
         this.networth = networth;
+        this.hypixelNetworth = hypixelNetworth;
+    }
+
+    /** The Networth (API) view: computed now from the Hypixel profile API, see {@link HypixelNetworthUseCase}. */
+    @GetMapping(ApiPaths.NETWORTH_HYPIXEL)
+    public NetworthApiResponse hypixel(AuthenticatedPlayer player,
+            @RequestParam(name = QueryParams.PROFILE, required = false) String profile) {
+        return hypixelNetworth.networth(player.uuid(), profile(profile));
     }
 
     @GetMapping(ApiPaths.NETWORTH_LATEST)

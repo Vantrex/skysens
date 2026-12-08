@@ -71,6 +71,11 @@ public final class ApiPaths {
     public static final String NETWORTH_SERIES = NETWORTH + "/series";
     /** {@code GET}: {@link NetworthItemsResponse}; profile, member, mode, nonCosmetic, noSoulbound, container, limit, offset. */
     public static final String NETWORTH_ITEMS = NETWORTH + "/items";
+    /**
+     * {@code GET}: {@link NetworthApiResponse}, the networth computed now from the Hypixel profile API (T085);
+     * {@link QueryParams#PROFILE} required. Asked again after {@code retryAfter} while {@link NetworthApi#PENDING}.
+     */
+    public static final String NETWORTH_HYPIXEL = NETWORTH + "/hypixel";
 
     /** Prefix of the price feed endpoints (T074), authenticated (not under {@link #PUBLIC}). */
     public static final String PRICES = V1 + "/prices";
