@@ -34,7 +34,7 @@ public class PatchRadarCategory {
     @ConfigOption(name = "Alert style", desc = "Chat: a chat line with links. Title: a title on screen. Both: both")
     @ConfigEditorDropdown
     @Expose
-    public PatchRadarAlertStyle alertStyle = PatchRadarAlertStyle.CHAT;
+    public PatchRadarAlertStyle alertStyle = PatchRadarAlertStyle.BOTH;
 
     @ConfigOption(name = "Open Patch radar", desc = "The recent notes with the items they name and their current "
             + "prices, in the dashboard")

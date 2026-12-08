@@ -46,28 +46,74 @@ Hexagon as in [backend.md](backend.md). One fetch for all users; no player ever 
 - **Table** `patch_note` (Flyway V8): `thread_id` (PK), `source`, `title`, `url`, `published_at`, `fetched_at`,
   `complete`, `lines` (JSONB `{ "v": 1, "lines": [ { "s": section, "d": depth, "t": text, "i": [ids] } ] }`). Public
   forum data, no player data, kept. Only the poller writes (JPA `save`).
-- **API** `GET /api/v1/patch-notes?limit=` (default 20, at most 50), login required: `PatchNotesResponse` (notes newest
-  first, `PatchNoteDto` / `PatchNoteLineDto`, plus `itemNames` id -> name). Strong `ETag` over the content,
-  `If-None-Match` -> 304, `Cache-Control: private, no-cache`. No prices: the mod prices items itself.
+- **API** `GET /api/v1/public/patch-notes?limit=` (default 20, at most 50), **public** (no login, PO decision):
+  `PatchNotesResponse` (notes newest first, `PatchNoteDto` / `PatchNoteLineDto` / `PatchSuggestionDto`, plus
+  `itemNames` id -> name). Rate limited per client address (`requests-per-minute`, 30; 429 with `Retry-After`).
+  Strong `ETag` over notes, items and suggestions, `If-None-Match` -> 304, `Cache-Control: public, max-age=30`.
+  The price table in the dashboard is the mod's own; only the suggestions carry backend bazaar prices.
+
+## Suggestions
+
+Order suggestions only: nothing is ever bought, sold or placed for the player.
+
+- **Direction rules** (`domain/SuggestionRules`): regular expressions over a line's text, applied to the items
+  matched in that line (all of them, or only those after / before the phrase). Examples: "no longer requires X" -> X
+  down (0.7) and the crafted item down (0.5); "removed from <source>" / "no longer drops" -> up; "reduced the drop
+  chance" -> up; "increased drop rates" / "added X as a reward" / "added to the Bazaar" -> down; "reduced the cost" ->
+  down; NPC price raised / lowered -> up / down; new recipe ingredients ("recipe of Y to 64x X") -> X up. Lines without
+  such wording give nothing (a bug fix is not a signal).
+- **Per note** the signals of one item are combined (1 - product of (1 - c), at most 0.9); an item with both up and
+  down is dropped. Alpha notes count 0.8 times (they can still change).
+- **Orders** (`domain/Suggestions`) only for bazaar products traded for at least `min-weekly-coins` (50M) per week on
+  the thinner side (`quick_status` moving week x insta-sell): up -> buy order 0.1 above the highest buy order; down ->
+  sell now (insta-sell) when the spread is at most 5 %, else a sell offer 0.1 under the lowest offer. Most confident
+  first.
+- **Bazaar** (`adapter/out/hypixel/HypixelMarketClient`): Hypixel's keyless `/v2/skyblock/bazaar` (no API key),
+  loaded by the poller only while notes are being read (last 10 min) or a note is pushed, at most every `bazaar-ttl`
+  (5 min), a minute after a failure; the last copy stays in use.
+
+## Push
+
+A plain WebSocket (no STOMP) at `/api/v1/push` (`ApiPaths.PUSH`), backend package `push` (generic, other features
+can broadcast too).
+
+- **Login**: the shared backend login's bearer token on the handshake (`Authorization` header). The bearer token
+  filter refuses the upgrade (401) without a valid one; `PushHandshakeInterceptor` copies the player into the session.
+- **Messages**: JSON text frames, `{"type": ...}`. Today only `PatchNotePush` (`type: "patch_note"`, the note with
+  its suggestions and `itemNames`), sent once when a note is first stored (complete or, after 3 failed reads,
+  incomplete). Best effort: a mod that was offline catches up by fetching the notes when it connects.
+- **Limits** (`skysens.push.*`, `WebSocketPushChannel`): 2 connections per player (a third closes the oldest, 4002),
+  5000 in total (more closed with 1013), sends with a 10 s / 1 MiB limit (a slow client is closed, never waited for),
+  a ping every 30 s, closed after 1 h with 4001 so the mod reconnects with a fresh token.
+- **Mod** (`backend/BackendPush`, JDK `java.net.http.WebSocket`): one connection for the whole mod, open while a
+  feature keeps it open (the patch radar: while in a world), closed after a minute without. Reconnect after 5 s,
+  doubling to 5 min with jitter (4001: at once); nothing heard for 90 s counts as dead. On every (re)connect the patch
+  radar fetches the notes; while the channel is down it fetches every 10 min.
+- **Proxy**: Apache tunnels it with `ProxyPass /api/v1/push ... upgrade=websocket` (`deploy/apache`, see
+  [hosting.md](../hosting.md)).
+- Tests: `WebSocketPushChannelTest` (limits, ping, age, failing sends, mocked sessions), `PushWebSocketServerTest`
+  (embedded Tomcat and the JDK client, like the mod; a Spring Boot test, so locally it runs only with Docker or
+  `CI=1`).
 - Tests: `ForumParsingTest` and `ForumHttpClientTest` with the fixtures in `src/test/resources/patchradar/` (see its
   README: Hypixel Team posts only, player entries constructed), `ItemMatcherTest`, `PatchRadarServiceTest` (fakes:
-  conditional requests, backoff, one page per gap, incomplete notes, re-matching), `PatchNotesApiTest` (database).
+  conditional requests, backoff, one page per gap, incomplete notes, re-matching), `SuggestionRulesTest`, `PatchNotesApiTest` (database).
   Tests never poll (`skysens.patch-radar.enabled: false`).
 
 ## Mod
 
-- `skyblock/patchnotes/PatchNotesFeed`: `GET /patch-notes?limit=50` on `SkysensBackend`'s worker with the shared
-  login and `If-None-Match`; at most one request at a time, at most every 30 s (a minute after a failure). Memory only.
-- `features/patchradar/PatchRadarFeature` (alert, category "Patch Radar"): while in a world and enabled, asks every
-  3 minutes. Notes with a thread id above the newest one seen are announced, oldest first; more than 3 at once become
+- `skyblock/patchnotes/PatchNotesFeed`: `GET /public/patch-notes?limit=50` (no login) on `SkysensBackend`'s worker
+  with `If-None-Match`; at most one request at a time, at most every 30 s (a minute after a failure). Pushed notes are
+  merged in at once. Memory only.
+- `features/patchradar/PatchRadarFeature` (alert, category "Patch Radar"): while in a world and enabled, keeps the
+  push channel open (above); fetches on entering a world, on every (re)connect and every 10 min while it is down. Notes with a thread id above the newest one seen are announced, oldest first; more than 3 at once become
   one summary line. The newest id seen is stored in `SimpleKeyValueRepository` under `patchRadar.lastSeenThread`; the
   very first answer only sets it (no alerts about old notes after installing). Chat line: "New alpha patch notes:
-  <title> (N items) [Open thread] [Patch radar]" (open-URL for hypixel.net threads only, the second runs
-  `/skysens bi patchradar`). Or a title (style option).
+  <title> (N items) [N ideas] [Open thread] [Patch radar]" (hover on the ideas: the top 5 suggestions; open-URL for
+  hypixel.net threads only; the others run `/skysens bi patchradar`). And a title (style option, default both).
 - Dashboard tab "Patch radar" (`features/bi/dashboard/PatchRadarTab`, also with BI off): filter (All / Alpha /
   Patch notes), the 12 newest notes, Newer / Older / Open thread (Minecraft's link confirmation), per note the items
   named with insta-buy (lowest sell offer), insta-sell (highest buy order) from `ItemPriceService.getBazaarQuote`, else
-  the lowest BIN, and the lines naming items. Opened from the alert, `/skysens bi patchradar` or the option's button.
+  the lowest BIN, the order suggestions (move, confidence, order, price, weekly volume, why) and the lines naming items. Opened from the alert, `/skysens bi patchradar` or the option's button.
 
 ### Options (`patchRadarCategory`, persisted keys)
 
@@ -76,11 +122,11 @@ Hexagon as in [backend.md](backend.md). One fetch for all users; no player ever 
 | Patch radar alerts | `enabled` | on |
 | Alpha notes | `alphaNotes` | on |
 | Patch notes | `liveNotes` | on |
-| Alert style | `alertStyle` (`CHAT`, `TITLE`, `BOTH`) | `CHAT` |
+| Alert style | `alertStyle` (`CHAT`, `TITLE`, `BOTH`) | `BOTH` |
 
 ## Not in the MVP
 
-Direction rules / recipe graph, personalised suggestions from the tracker, Claude API classification, price history
+A recipe graph (indirect effects), personalised suggestions from the tracker, Claude API classification, price history
 and backtest, release reminders, Discord webhook, a clickable `/bz` per item.
 
 Known gaps: a one-word item name as the first word of a bullet ("Hologram now ...") is not matched; edits of a post

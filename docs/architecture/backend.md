@@ -18,7 +18,7 @@ de.vantrex.skysens.backend
 │   ├── ratelimit/              RateLimiter, ClientAddresses (IPv6 per /64)
 │   ├── validation/             Params: request values parsed into 400 invalid_request
 │   └── web/                    ApiExceptionHandler
-└── <feature>/                  auth, player, event, query, coop, premium, progress, prices, networth, patchradar, status
+└── <feature>/                  auth, player, event, query, coop, premium, progress, prices, networth, patchradar, push, status
     ├── domain/                 plain Java: the feature's types and rules
     ├── application/
     │   ├── port/in/            use cases: what other code may ask of the feature
@@ -40,7 +40,8 @@ de.vantrex.skysens.backend
 | `progress` | `skyblock_progress`, `skyblock_profile_cache`, `hypixel_resource_cache`, `GET /me/skyblock/progress`: collections and crafted minions from the Hypixel API (backend key, request budget, queue, worker), see [bi.md](bi.md#collections-and-minions). Owns the key's budget (`HypixelGate`) for every feature: `FetchHypixelDataUseCase` makes keyed requests for others on it |
 | `prices` | `price_feed`, `GET /prices/market`, `GET /prices/catalog`: SkyHelper's market prices (every 5 minutes) and Hypixel's keyless items resource (hourly, reduced to the networth catalog), downloaded by a scheduler and served to logged-in players, see [networth.md](networth.md#price-feed-backend) |
 | `networth` | `networth_item`, `networth_sync`: the item set projected on ingest, `GET /networth/latest`, `/series`, `/items`, the daily 90-day prune of item events, see [networth.md](networth.md#backend-t079); `GET /networth/hypixel`: the Networth (API) view, computed from the Hypixel profile API and kept in memory only, see [networth.md](networth.md#networth-api-view-t085) |
-| `patchradar` | `patch_note`, `GET /patch-notes`: polls the SkyBlock alpha and patch notes RSS feeds (conditional GET), reads new Hypixel Team threads, matches item names against the prices catalog, see [patch-radar.md](patch-radar.md) |
+| `patchradar` | `patch_note`, public `GET /public/patch-notes`: polls the SkyBlock alpha and patch notes RSS feeds (conditional GET), reads new Hypixel Team threads, matches item names against the prices catalog, order suggestions from the keyless bazaar, see [patch-radar.md](patch-radar.md) |
+| `push` | WebSocket `/api/v1/push` (bearer token on the handshake): `BroadcastUseCase` sends a JSON message to every connected mod, see [patch-radar.md#push](patch-radar.md#push) |
 | `status` | `GET /api/status` (including `hypixelApi` from progress's `HypixelStatusQuery`) |
 
 The REST API types (request and response DTOs, error codes, paths, validators) live in the `shared` module

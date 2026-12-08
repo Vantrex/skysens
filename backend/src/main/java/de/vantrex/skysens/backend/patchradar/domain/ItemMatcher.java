@@ -123,24 +123,42 @@ public final class ItemMatcher {
 
     /** The ids of the items named in {@code text}, in order of appearance, each once. */
     public List<String> match(String text) {
+        Set<String> found = new LinkedHashSet<>();
+        for (Found f : find(text)) {
+            found.add(f.id());
+        }
+        return List.copyOf(found);
+    }
+
+    /**
+     * Every item mention in {@code text}: the id and the index of the mention's first word in {@link #words(String)}
+     * of the text (several ids of one name share the index). In order of appearance; an id may appear more than once.
+     */
+    public List<Found> find(String text) {
         if (text == null || names.isEmpty()) {
             return List.of();
         }
         List<String> words = words(FORMATTING.matcher(text).replaceAll(""));
-        Set<String> found = new LinkedHashSet<>();
+        List<Found> found = new ArrayList<>();
         int i = 0;
         while (i < words.size()) {
             int matched = 0;
             for (int length = Math.min(maxWords, words.size() - i); length >= 1 && matched == 0; length--) {
                 List<String> ids = lookup(words, i, length);
                 if (ids != null) {
-                    found.addAll(ids);
+                    for (String id : ids) {
+                        found.add(new Found(id, i));
+                    }
                     matched = length;
                 }
             }
             i += Math.max(1, matched);
         }
-        return List.copyOf(found);
+        return found;
+    }
+
+    /** One item mention: the id and the index of its first word. */
+    public record Found(String id, int word) {
     }
 
     private List<String> lookup(List<String> words, int start, int length) {
@@ -208,8 +226,13 @@ public final class ItemMatcher {
         return IGNORED_IDS.contains(id) || id.endsWith("_COLLECTION");
     }
 
+    /** The words {@link #find(String)} counts in: formatting codes removed, then {@link #words(String)}. */
+    public static List<String> textWords(String text) {
+        return words(FORMATTING.matcher(text).replaceAll(""));
+    }
+
     /** The words of {@code text}: see the class comment. */
-    static List<String> words(String text) {
+    public static List<String> words(String text) {
         String normalised = text.replace('’', '\'').replace('‘', '\'');
         List<String> words = new ArrayList<>();
         for (String raw : SEPARATORS.split(normalised)) {

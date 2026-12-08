@@ -1,17 +1,26 @@
 package de.vantrex.skysens.backend.patchradar.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.vantrex.skysens.backend.patchradar.application.port.in.PatchNotesQuery.RecentPatchNotes;
 import de.vantrex.skysens.backend.patchradar.application.port.out.ForumSource;
+import de.vantrex.skysens.backend.common.error.ApiException;
 import de.vantrex.skysens.backend.patchradar.application.port.out.ItemNamesSource;
+import de.vantrex.skysens.backend.patchradar.application.port.out.MarketSource;
 import de.vantrex.skysens.backend.patchradar.application.port.out.PatchNoteStore;
+import de.vantrex.skysens.backend.patchradar.domain.BazaarMarket;
+import de.vantrex.skysens.backend.patchradar.domain.Direction;
 import de.vantrex.skysens.backend.patchradar.domain.FeedItem;
 import de.vantrex.skysens.backend.patchradar.domain.FeedResult;
 import de.vantrex.skysens.backend.patchradar.domain.ForumException;
 import de.vantrex.skysens.backend.patchradar.domain.NoteLine;
 import de.vantrex.skysens.backend.patchradar.domain.PatchNote;
 import de.vantrex.skysens.backend.patchradar.domain.PatchSource;
+import de.vantrex.skysens.backend.patchradar.domain.Suggestion;
+import de.vantrex.skysens.backend.push.application.port.in.BroadcastUseCase;
+import de.vantrex.skysens.shared.bi.api.PatchNotePush;
+import de.vantrex.skysens.shared.bi.api.PatchSuggestionDto;
 import de.vantrex.skysens.backend.prices.application.port.in.PriceFeedQuery;
 import de.vantrex.skysens.backend.prices.domain.PriceFeed;
 import de.vantrex.skysens.backend.prices.domain.PriceFeedName;
@@ -35,6 +44,7 @@ import org.junit.jupiter.api.Test;
 class PatchRadarServiceTest {
 
     private static final Instant T0 = Instant.parse("2026-12-08T12:00:00Z");
+    private static final String ADDRESS = "192.0.2.1";
 
     private final MovableClock clock = new MovableClock(T0);
     private final FakeForum forum = new FakeForum();
@@ -43,9 +53,21 @@ class PatchRadarServiceTest {
     private final PatchRadarProperties properties = new PatchRadarProperties(true, "https://alpha.example/rss",
             "https://live.example/rss", "test-agent", Duration.ofMinutes(3), Duration.ofMinutes(30),
             Duration.ofSeconds(10), Duration.ofMinutes(1), 3, Duration.ofHours(1), Duration.ofSeconds(1),
-            Duration.ofSeconds(1), 1 << 20);
-    private final PatchRadarService service = new PatchRadarService(forum, store, catalog, catalog, properties,
-            clock);
+            Duration.ofSeconds(1), 1 << 20, Duration.ofMinutes(5), 1000, 5);
+    private final FakeMarket market = new FakeMarket();
+    private final List<Object> pushed = new ArrayList<>();
+    private final PatchRadarService service = new PatchRadarService(forum, store, catalog, catalog, market,
+            new BroadcastUseCase() {
+                @Override
+                public void broadcast(Object message) {
+                    pushed.add(message);
+                }
+
+                @Override
+                public int connections() {
+                    return 0;
+                }
+            }, properties, clock);
 
     private static FeedItem item(long id, PatchSource source, String author, Instant published) {
         return new FeedItem(id, source, "Note " + id, "https://hypixel.net/threads/note." + id + "/", published,
@@ -73,7 +95,7 @@ class PatchRadarServiceTest {
         assertThat(note.lines().get(1).itemIds()).isEmpty();
         assertThat(forum.threadRequests).containsExactly("https://hypixel.net/threads/note.1/");
 
-        RecentPatchNotes recent = service.recent(20);
+        RecentPatchNotes recent = service.recent(20, ADDRESS);
         assertThat(recent.notes()).extracting(PatchNote::threadId).containsExactly(1L);
         assertThat(recent.itemNames()).containsExactly(Map.entry("COPPER_INGOT", "Copper Ingot"));
     }
@@ -183,17 +205,17 @@ class PatchRadarServiceTest {
         forum.thread("https://hypixel.net/threads/note.7/", List.of(NoteLine.of(null, 0, "Added the Golemheart Lantern")));
         service.poll();
         assertThat(store.notes.get(7L).lines().getFirst().itemIds()).isEmpty();
-        String before = service.recent(20).etag();
+        String before = service.recent(20, ADDRESS).etag();
 
         // The item is released: Hypixel's items resource now names it.
         catalog.names(Map.of("GOLEMHEART_LANTERN", "Golemheart Lantern"));
         service.poll();
 
         assertThat(store.notes.get(7L).lines().getFirst().itemIds()).containsExactly("GOLEMHEART_LANTERN");
-        RecentPatchNotes after = service.recent(20);
+        RecentPatchNotes after = service.recent(20, ADDRESS);
         assertThat(after.etag()).isNotEqualTo(before);
         assertThat(after.itemNames()).containsEntry("GOLEMHEART_LANTERN", "Golemheart Lantern");
-        assertThat(service.recent(20).etag()).isEqualTo(after.etag());
+        assertThat(service.recent(20, ADDRESS).etag()).isEqualTo(after.etag());
     }
 
     @Test
@@ -203,11 +225,83 @@ class PatchRadarServiceTest {
                     T0.plusSeconds(i), T0, true, List.of()));
         }
 
-        assertThat(service.recent(2).notes()).extracting(PatchNote::threadId).containsExactly(3L, 2L);
-        assertThat(service.recent(2).etag()).isNotEqualTo(service.recent(3).etag());
+        assertThat(service.recent(2, ADDRESS).notes()).extracting(PatchNote::threadId).containsExactly(3L, 2L);
+        assertThat(service.recent(2, ADDRESS).etag()).isNotEqualTo(service.recent(3, ADDRESS).etag());
+    }
+
+    @Test
+    void pushesANewNoteOnceWithItsSuggestions() {
+        catalog.names(Map.of("ENCHANTED_COPPER", "Enchanted Copper", "POCKET_ROD", "Pocket Rod"));
+        market.products.put("ENCHANTED_COPPER", new BazaarMarket.Product(110, 100, 1_000, 1_000));
+        forum.feeds.put(PatchSource.LIVE, List.of(item(3, PatchSource.LIVE, "Hypixel Team", T0)));
+        forum.thread("https://hypixel.net/threads/note.3/", List.of(NoteLine.of(null, 0,
+                "Reworked the recipe of the Pocket Rod so that it no longer asks for Enchanted Copper")));
+
+        service.poll();
+
+        assertThat(pushed).hasSize(1);
+        PatchNotePush push = (PatchNotePush) pushed.getFirst();
+        assertThat(push.type()).isEqualTo(PatchNotePush.TYPE);
+        assertThat(push.note().id()).isEqualTo(3L);
+        assertThat(push.itemNames()).containsEntry("ENCHANTED_COPPER", "Enchanted Copper");
+        PatchSuggestionDto idea = push.note().suggestions().getFirst();
+        assertThat(idea.item()).isEqualTo("ENCHANTED_COPPER");
+        assertThat(idea.direction()).isEqualTo("DOWN");
+        assertThat(idea.action()).isEqualTo("SELL_OFFER");
+        // POCKET_ROD is not on the bazaar: no suggestion
+        assertThat(push.note().suggestions()).hasSize(1);
+
+        clock.advance(Duration.ofMinutes(3));
+        service.poll();
+        assertThat(pushed).as("pushed once").hasSize(1);
+    }
+
+    @Test
+    void readsCarrySuggestionsWithTheBazaarTheShortPollerLoaded() {
+        catalog.names(Map.of("GLOSSY_GEMSTONE", "Glossy Gemstone"));
+        market.products.put("GLOSSY_GEMSTONE", new BazaarMarket.Product(1000, 990, 100_000, 100_000));
+        store.save(new PatchNote(9, PatchSource.LIVE, "n", "https://hypixel.net/threads/n.9/", T0, T0, true,
+                List.of(new NoteLine(null, 0, "Increased Glossy Gemstone drop rates", List.of("GLOSSY_GEMSTONE")))));
+
+        assertThat(service.recent(20, ADDRESS).suggestions().get(9L)).as("no bazaar loaded yet").isEmpty();
+        assertThat(market.loads).isZero();
+        service.poll();
+        assertThat(market.loads).isEqualTo(1);
+
+        List<Suggestion> ideas = service.recent(20, ADDRESS).suggestions().get(9L);
+        assertThat(ideas).singleElement().satisfies(idea -> {
+            assertThat(idea.direction()).isEqualTo(Direction.DOWN);
+            assertThat(idea.action()).isEqualTo(Suggestion.Action.INSTA_SELL);
+            assertThat(idea.price()).isEqualTo(990);
+        });
+        service.poll();
+        assertThat(market.loads).as("reused for the TTL").isEqualTo(1);
+        clock.advance(Duration.ofMinutes(15));
+        service.poll();
+        assertThat(market.loads).as("not loaded while nobody reads").isEqualTo(1);
+    }
+
+    @Test
+    void readsAreRateLimitedPerAddress() {
+        for (int i = 0; i < 5; i++) {
+            service.recent(20, ADDRESS);
+        }
+        assertThatThrownBy(() -> service.recent(20, ADDRESS)).isInstanceOf(ApiException.class);
+        service.recent(20, "198.51.100.7");
     }
 
     // ---- fakes
+
+    static final class FakeMarket implements MarketSource {
+        final Map<String, BazaarMarket.Product> products = new HashMap<>();
+        int loads;
+
+        @Override
+        public BazaarMarket load() {
+            loads++;
+            return new BazaarMarket(products);
+        }
+    }
 
     static final class MovableClock extends Clock {
         private Instant now;

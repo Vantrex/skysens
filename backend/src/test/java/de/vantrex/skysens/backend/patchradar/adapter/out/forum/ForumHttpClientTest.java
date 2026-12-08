@@ -34,7 +34,7 @@ class ForumHttpClientTest {
     private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
     private final PatchRadarProperties properties = new PatchRadarProperties(true, ALPHA, LIVE, "test-agent/1.0",
             Duration.ofMinutes(3), Duration.ofMinutes(30), Duration.ofSeconds(10), Duration.ofMinutes(1), 3,
-            Duration.ofHours(1), Duration.ofSeconds(1), Duration.ofSeconds(1), 1 << 20);
+            Duration.ofHours(1), Duration.ofSeconds(1), Duration.ofSeconds(1), 1 << 20, Duration.ofMinutes(5), 50e6, 30);
     private final ForumHttpClient client = new ForumHttpClient(builder.build(), properties);
 
     @Test
@@ -99,7 +99,7 @@ class ForumHttpClientTest {
     void refusesTooLargeAnswers() {
         PatchRadarProperties small = new PatchRadarProperties(true, ALPHA, LIVE, "a", Duration.ofMinutes(3),
                 Duration.ofMinutes(30), Duration.ofSeconds(10), Duration.ofMinutes(1), 3, Duration.ofHours(1),
-                Duration.ofSeconds(1), Duration.ofSeconds(1), 10);
+                Duration.ofSeconds(1), Duration.ofSeconds(1), 10, Duration.ofMinutes(5), 50e6, 30);
         RestClient.Builder smallBuilder = RestClient.builder();
         MockRestServiceServer smallServer = MockRestServiceServer.bindTo(smallBuilder).build();
         ForumHttpClient smallClient = new ForumHttpClient(smallBuilder.build(), small);

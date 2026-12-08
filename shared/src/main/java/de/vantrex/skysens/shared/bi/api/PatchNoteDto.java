@@ -11,9 +11,10 @@ import java.util.List;
  * @param url         the thread on hypixel.net
  * @param publishedAt epoch millis the thread was posted
  * @param lines       the post's lines with the item ids matched in each
+ * @param suggestions order suggestions for the liquid bazaar items the note moves, most confident first
  */
 public record PatchNoteDto(long id, String source, String title, String url, long publishedAt,
-        List<PatchNoteLineDto> lines) {
+        List<PatchNoteLineDto> lines, List<PatchSuggestionDto> suggestions) {
 
     /** Notes from the SkyBlock alpha network forum. */
     public static final String ALPHA = "ALPHA";

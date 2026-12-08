@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import de.vantrex.skysens.backend.BiApiTestSupport;
 import de.vantrex.skysens.backend.patchradar.application.port.out.ForumSource;
+import de.vantrex.skysens.backend.patchradar.application.port.out.MarketSource;
+import de.vantrex.skysens.backend.patchradar.domain.BazaarMarket;
 import de.vantrex.skysens.backend.patchradar.application.port.out.PatchNoteStore;
 import de.vantrex.skysens.backend.patchradar.application.service.PatchRadarService;
 import de.vantrex.skysens.backend.patchradar.domain.FeedItem;
@@ -41,7 +43,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  * {@code GET /patch-notes} end to end with the real database ({@code patch_note}, Flyway V8) and a mocked forum and
  * catalog source: no request reaches hypixel.net.
  */
-@TestPropertySource(properties = "skysens.prices.min-catalog-items=1")
+@TestPropertySource(properties = {"skysens.prices.min-catalog-items=1", "skysens.patch-radar.requests-per-minute=1000",
+        "skysens.patch-radar.min-weekly-coins=1"})
 class PatchNotesApiTest extends BiApiTestSupport {
 
     @MockitoBean
@@ -50,6 +53,8 @@ class PatchNotesApiTest extends BiApiTestSupport {
     HypixelItemsResource hypixelItems;
     @MockitoBean
     SkyHelperPrices skyHelper;
+    @MockitoBean
+    MarketSource bazaar;
     @Autowired
     PatchRadarService service;
     @Autowired
@@ -62,8 +67,14 @@ class PatchNotesApiTest extends BiApiTestSupport {
     }
 
     @Test
-    void needsLogin() throws Exception {
-        mvc.perform(get(ApiPaths.PATCH_NOTES)).andExpect(status().isUnauthorized());
+    void isPublic() throws Exception {
+        mvc.perform(get(ApiPaths.PUBLIC_PATCH_NOTES)).andExpect(status().isOk());
+    }
+
+    @Test
+    void thePushChannelNeedsLogin() throws Exception {
+        mvc.perform(get(ApiPaths.PUSH).header(HttpHeaders.CONNECTION, "Upgrade").header(HttpHeaders.UPGRADE,
+                "websocket")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -79,14 +90,15 @@ class PatchNotesApiTest extends BiApiTestSupport {
                 new FeedItem(threadId + 1, PatchSource.ALPHA, "Player thread", url, published, "ExamplePlayer",
                         ""))));
         when(forum.threadLines(url)).thenReturn(List.of(NoteLine.of("Changes", 0,
-                "Changed the recipe of the Golemheart Lantern"), NoteLine.of("Changes", 1, "Nothing")));
+                "Increased the drop rate of the Golemheart Lantern"), NoteLine.of("Changes", 1, "Nothing")));
         when(forum.contentLines(anyString())).thenReturn(List.of());
+        when(bazaar.load()).thenReturn(new BazaarMarket(Map.of("GOLEMHEART_LANTERN",
+                new BazaarMarket.Product(1000, 900, 50, 50))));
 
         service.poll();
 
         assertThat(store.stored(List.of(threadId, threadId + 1))).containsExactly(Map.entry(threadId, true));
-        MockHttpServletResponse first = mvc.perform(get(ApiPaths.PATCH_NOTES).param("limit", "50")
-                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+        MockHttpServletResponse first = mvc.perform(get(ApiPaths.PUBLIC_PATCH_NOTES).param("limit", "50"))
                 .andExpect(status().isOk()).andReturn().getResponse();
         PatchNotesResponse body = json.readValue(first.getContentAsString(), PatchNotesResponse.class);
         PatchNoteDto note = body.notes().stream().filter(n -> n.id() == threadId).findFirst().orElseThrow();
@@ -99,10 +111,16 @@ class PatchNotesApiTest extends BiApiTestSupport {
         assertThat(note.lines().getFirst().items()).containsExactly("GOLEMHEART_LANTERN");
         assertThat(note.lines().get(1).depth()).isEqualTo(1);
         assertThat(body.itemNames()).containsEntry("GOLEMHEART_LANTERN", "Golemheart Lantern");
+        assertThat(note.suggestions()).singleElement().satisfies(idea -> {
+            assertThat(idea.item()).isEqualTo("GOLEMHEART_LANTERN");
+            assertThat(idea.direction()).isEqualTo("DOWN");
+            assertThat(idea.action()).isEqualTo("SELL_OFFER");
+            assertThat(idea.price()).isEqualTo(999.9);
+        });
 
         String etag = first.getHeader(HttpHeaders.ETAG);
         assertThat(etag).isNotBlank();
-        mvc.perform(get(ApiPaths.PATCH_NOTES).param("limit", "50").header(HttpHeaders.AUTHORIZATION, bearer())
+        mvc.perform(get(ApiPaths.PUBLIC_PATCH_NOTES).param("limit", "50")
                 .header(HttpHeaders.IF_NONE_MATCH, etag)).andExpect(status().isNotModified());
     }
 
@@ -120,7 +138,7 @@ class PatchNotesApiTest extends BiApiTestSupport {
 
     @Test
     void refusesABadLimit() throws Exception {
-        mvc.perform(get(ApiPaths.PATCH_NOTES).param("limit", "51").header(HttpHeaders.AUTHORIZATION, bearer()))
+        mvc.perform(get(ApiPaths.PUBLIC_PATCH_NOTES).param("limit", "51"))
                 .andExpect(status().isBadRequest());
     }
 }

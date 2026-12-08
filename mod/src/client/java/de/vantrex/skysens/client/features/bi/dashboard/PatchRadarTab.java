@@ -16,6 +16,8 @@ import de.vantrex.skysens.client.skyblock.price.BazaarQuote;
 import de.vantrex.skysens.client.skyblock.price.ItemPriceService;
 import de.vantrex.skysens.shared.bi.api.PatchNoteDto;
 import de.vantrex.skysens.shared.bi.api.PatchNoteLineDto;
+import de.vantrex.skysens.shared.bi.api.PatchSuggestionDto;
+import de.vantrex.skysens.client.features.patchradar.PatchRadarFeature;
 import java.net.URI;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -163,6 +165,18 @@ final class PatchRadarTab {
                 new Kpi("Lines", Integer.toString(lineCount), null),
                 new Kpi("Items named", Integer.toString(linesByItem.size()), null))));
 
+        final List<PatchSuggestionDto> ideas = note.suggestions() == null ? List.of() : note.suggestions();
+        final List<Row> ideaRows = new ArrayList<>();
+        for (PatchSuggestionDto idea : ideas) {
+            final boolean up = "UP".equals(idea.direction());
+            ideaRows.add(new Row(List.of(snapshot.itemNames().getOrDefault(idea.item(), idea.item()),
+                    up ? "up" : "down", Math.round(idea.confidence() * 100) + "%",
+                    PatchRadarFeature.action(idea.action()).replace(" at", ""), coins(idea.price()),
+                    Format.compact(idea.weeklyCoins()) + "/week", idea.reason()), (float) idea.confidence()));
+        }
+        out.add(new Table("Order suggestions", List.of("Item", "Move", "Confidence", "Order", "At", "Traded",
+                "Why"), ideaRows, "No suggestion: no line moves the price of a liquid bazaar item"));
+
         final List<Row> itemRows = new ArrayList<>();
         for (Map.Entry<String, List<String>> entry : linesByItem.entrySet()) {
             itemRows.add(itemRow(entry.getKey(), snapshot.itemNames()));
@@ -185,8 +199,9 @@ final class PatchRadarTab {
             }
         }
         out.add(new Table("Lines naming items", List.of("Line", "Items"), lineRows, "No line names an item"));
-        out.add(new Note("Suggestions only", "Prices are the current bazaar and lowest BIN. Nothing is bought or "
-                + "sold for you: you decide and place every order yourself. Alpha changes can still change or be "
+        out.add(new Note("Suggestions only", "Suggestions come from simple rules on the note's wording and the "
+                + "bazaar prices when the backend answered; the price table shows the prices now. Nothing is bought "
+                + "or sold for you: you decide and place every order yourself. Alpha changes can still change or be "
                 + "dropped before release.", NoteKind.INFO));
         return out;
     }

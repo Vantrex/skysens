@@ -125,11 +125,20 @@ a2enmod ssl && systemctl restart apache2
 
 Open ports 80 and 443 in the host firewall; nothing else is needed.
 
+The push channel (`/api/v1/push`, WebSocket, T087) needs Apache 2.4.47 or newer (`apache2 -v`): the
+`ProxyPass ... upgrade=websocket` line in the config tunnels it with `mod_proxy_http`. On a server set up before
+T087, copy the new config over the site and `systemctl reload apache2`. Without it the mods fall back to fetching
+the patch notes every 10 minutes.
+
 ## Checks
 
 ```bash
 curl -s https://backend.skysens.vantrex.de/api/status      # {"status":"ok","database":"ok",...}
 curl -s -o /dev/null -w '%{http_code}\n' https://backend.skysens.vantrex.de/actuator/health    # 403
+# push channel proxied: 401 without a token (a 404 or 502 means the WebSocket ProxyPass is missing)
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+  -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+  https://backend.skysens.vantrex.de/api/v1/push
 docker compose -f ~/skysens/compose.yaml ps                 # both "healthy"
 systemctl --user list-timers                                # backup (and update) timers
 ```

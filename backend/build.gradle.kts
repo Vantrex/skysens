@@ -21,6 +21,8 @@ java {
 dependencies {
     implementation(project(":shared"))
     implementation("org.springframework.boot:spring-boot-starter-web")
+    // Push channel to logged-in mods (plain WebSocket, no STOMP): docs/architecture/patch-radar.md#push
+    implementation("org.springframework.boot:spring-boot-starter-websocket")
     // Spring Data JPA (Hibernate) with JPQL; native SQL through JdbcClient where JPQL can't (upserts, aggregates).
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-actuator")

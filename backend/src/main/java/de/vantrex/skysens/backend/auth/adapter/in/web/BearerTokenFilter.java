@@ -30,7 +30,8 @@ public class BearerTokenFilter extends OncePerRequestFilter {
 
     private static final String BEARER_PREFIX = "Bearer ";
     private static final Set<String> PUBLIC_PATHS =
-            Set.of(ApiPaths.AUTH_CHALLENGE, ApiPaths.AUTH_VERIFY, ApiPaths.AUTH_DEV, ApiPaths.PUBLIC_PLAYER_SCALES);
+            Set.of(ApiPaths.AUTH_CHALLENGE, ApiPaths.AUTH_VERIFY, ApiPaths.AUTH_DEV, ApiPaths.PUBLIC_PLAYER_SCALES,
+                    ApiPaths.PUBLIC_PATCH_NOTES);
     private static final String UNAUTHORIZED_BODY = "{\"code\":\"" + ApiErrorCodes.UNAUTHORIZED
             + "\",\"message\":\"Missing, invalid or expired token\"}";
 

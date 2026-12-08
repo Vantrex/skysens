@@ -2,16 +2,27 @@ package de.vantrex.skysens.backend.patchradar.application.service;
 
 import de.vantrex.skysens.backend.patchradar.application.port.in.PatchNotesQuery;
 import de.vantrex.skysens.backend.patchradar.application.port.out.ForumSource;
+import de.vantrex.skysens.backend.common.ratelimit.ClientAddresses;
+import de.vantrex.skysens.backend.common.ratelimit.RateLimiter;
 import de.vantrex.skysens.backend.patchradar.application.port.out.ItemNamesSource;
+import de.vantrex.skysens.backend.patchradar.application.port.out.MarketSource;
 import de.vantrex.skysens.backend.patchradar.application.port.out.PatchNoteStore;
+import de.vantrex.skysens.backend.patchradar.domain.BazaarMarket;
 import de.vantrex.skysens.backend.patchradar.domain.FeedItem;
 import de.vantrex.skysens.backend.patchradar.domain.FeedResult;
 import de.vantrex.skysens.backend.patchradar.domain.ForumException;
 import de.vantrex.skysens.backend.patchradar.domain.ItemMatcher;
 import de.vantrex.skysens.backend.patchradar.domain.NoteLine;
+import de.vantrex.skysens.backend.patchradar.domain.MarketSignal;
 import de.vantrex.skysens.backend.patchradar.domain.PatchNote;
+import de.vantrex.skysens.backend.patchradar.domain.PatchNoteDtos;
 import de.vantrex.skysens.backend.patchradar.domain.PatchRadarRules;
 import de.vantrex.skysens.backend.patchradar.domain.PatchSource;
+import de.vantrex.skysens.backend.patchradar.domain.Suggestion;
+import de.vantrex.skysens.backend.patchradar.domain.SuggestionRules;
+import de.vantrex.skysens.backend.patchradar.domain.Suggestions;
+import de.vantrex.skysens.backend.push.application.port.in.BroadcastUseCase;
+import de.vantrex.skysens.shared.bi.api.PatchNotePush;
 import de.vantrex.skysens.backend.prices.application.port.in.PriceFeedQuery;
 import de.vantrex.skysens.backend.prices.domain.PriceFeed;
 import de.vantrex.skysens.backend.prices.domain.PriceFeedName;
@@ -50,6 +61,11 @@ import org.springframework.stereotype.Service;
  *
  * <p>Items are matched against the names in the prices feature's catalog. When the catalog changes (new items
  * released), every stored note is matched again, so an alpha note gains the items once they exist.
+ *
+ * <p>Suggestions ({@link SuggestionRules}, {@link Suggestions}) are computed when notes are read or pushed, with
+ * Hypixel's bazaar, which the poller loads only while notes are being read (or a note is pushed), at most every
+ * {@link PatchRadarProperties#bazaarTtl()}. A new note is pushed to
+ * every connected mod ({@link BroadcastUseCase}) once, when it is first stored.
  */
 @Service
 public class PatchRadarService implements PatchNotesQuery {
@@ -62,6 +78,18 @@ public class PatchRadarService implements PatchNotesQuery {
     private final ItemNamesSource itemNames;
     private final PatchRadarProperties properties;
     private final Clock clock;
+    private final MarketSource marketSource;
+    private final BroadcastUseCase push;
+    private final RateLimiter rateLimiter;
+    private Instant nextPurgeAt = Instant.MIN;
+
+    private final Object marketLock = new Object();
+    private volatile BazaarMarket market = BazaarMarket.EMPTY;
+    private Instant marketLoadedAt = Instant.MIN;
+    private Instant marketNextTry = Instant.MIN;
+    private boolean marketFailing;
+    /** When the notes were last read; the poller keeps the bazaar fresh only while they are. */
+    private volatile Instant lastQueryAt = Instant.MIN;
 
     private final Map<PatchSource, FeedState> feeds = new EnumMap<>(PatchSource.class);
     /** Threads waiting for their page, by thread id. Only under the service's lock. */
@@ -79,7 +107,11 @@ public class PatchRadarService implements PatchNotesQuery {
     private volatile Recent recent;
 
     public PatchRadarService(ForumSource forum, PatchNoteStore store, PriceFeedQuery priceFeeds,
-            ItemNamesSource itemNames, PatchRadarProperties properties, Clock clock) {
+            ItemNamesSource itemNames, MarketSource marketSource, BroadcastUseCase push,
+            PatchRadarProperties properties, Clock clock) {
+        this.marketSource = marketSource;
+        this.push = push;
+        this.rateLimiter = new RateLimiter(clock, Duration.ofMinutes(1));
         this.forum = forum;
         this.store = store;
         this.priceFeeds = priceFeeds;
@@ -101,7 +133,14 @@ public class PatchRadarService implements PatchNotesQuery {
 
     /** One round: match again if the item names changed, request the feeds that are due, read one thread page. */
     public synchronized void poll() {
+        if (!clock.instant().isBefore(nextPurgeAt)) {
+            nextPurgeAt = clock.instant().plus(Duration.ofMinutes(1));
+            rateLimiter.purgeExpired();
+        }
         refreshMatcher();
+        if (clock.instant().isBefore(lastQueryAt.plus(Duration.ofMinutes(10)))) {
+            market();
+        }
         for (PatchSource source : PatchSource.values()) {
             FeedState state = feeds.get(source);
             if (!clock.instant().isBefore(state.nextAt)) {
@@ -207,6 +246,9 @@ public class PatchRadarService implements PatchNotesQuery {
             LOG.info("Patch radar: thread pages work again");
         }
         PatchNote note = save(item, now, true, lines);
+        if (!p.storedIncomplete) {
+            publish(note);
+        }
         LOG.info("Patch radar: {} note {} \"{}\" stored, {} lines, {} items", item.source(), item.threadId(),
                 item.title(), note.lines().size(), countItems(note));
     }
@@ -238,7 +280,7 @@ public class PatchRadarService implements PatchNotesQuery {
         } catch (RuntimeException e) {
             lines = List.of();
         }
-        save(item, now, false, lines);
+        publish(save(item, now, false, lines));
         LOG.warn("Patch radar: {} note {} stored from the feed's cut-off copy ({} lines)", item.source(),
                 item.threadId(), lines.size());
     }
@@ -249,6 +291,64 @@ public class PatchRadarService implements PatchNotesQuery {
         store.save(note);
         invalidate();
         return note;
+    }
+
+    // ---- push and suggestions
+
+    /** Pushes a newly stored note with its suggestions to every connected mod. */
+    private void publish(PatchNote note) {
+        ItemMatcher current = matcher;
+        List<Suggestion> suggestions = suggestions(note, current, market());
+        push.broadcast(new PatchNotePush(PatchNotePush.TYPE, PatchNoteDtos.dto(note, suggestions),
+                names(List.of(note), current)));
+    }
+
+    private List<Suggestion> suggestions(PatchNote note, ItemMatcher current, BazaarMarket bazaar) {
+        List<MarketSignal> signals = SuggestionRules.note(note, current);
+        return signals.isEmpty() ? List.of() : Suggestions.of(signals, bazaar, properties.minWeeklyCoins());
+    }
+
+    /**
+     * The bazaar, loaded at most every {@link PatchRadarProperties#bazaarTtl()} and only when asked for (a minute
+     * after a failure; the last copy stays in use).
+     */
+    BazaarMarket market() {
+        synchronized (marketLock) {
+            Instant now = clock.instant();
+            if (now.isBefore(marketLoadedAt.plus(properties.bazaarTtl())) || now.isBefore(marketNextTry)) {
+                return market;
+            }
+            try {
+                market = marketSource.load();
+                marketLoadedAt = now;
+                if (marketFailing) {
+                    marketFailing = false;
+                    LOG.info("Patch radar: bazaar loads again");
+                }
+            } catch (RuntimeException e) {
+                marketNextTry = now.plus(Duration.ofMinutes(1));
+                if (!marketFailing) {
+                    marketFailing = true;
+                    LOG.warn("Patch radar: bazaar failed ({}); suggestions use the last prices", e.getMessage());
+                }
+            }
+            return market;
+        }
+    }
+
+    private static Map<String, String> names(List<PatchNote> notes, ItemMatcher current) {
+        Map<String, String> names = new TreeMap<>();
+        for (PatchNote note : notes) {
+            for (NoteLine line : note.lines()) {
+                for (String id : line.itemIds()) {
+                    String name = current.name(id);
+                    if (name != null) {
+                        names.put(id, name);
+                    }
+                }
+            }
+        }
+        return names;
     }
 
     // ---- matching
@@ -296,14 +396,18 @@ public class PatchRadarService implements PatchNotesQuery {
     // ---- query
 
     @Override
-    public RecentPatchNotes recent(int limit) {
+    public RecentPatchNotes recent(int limit, String clientAddress) {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw new IllegalArgumentException("limit must be between 1 and " + MAX_LIMIT);
         }
+        rateLimiter.acquire("patch-notes:ip:" + ClientAddresses.rateLimitKey(clientAddress),
+                properties.requestsPerMinute());
+        lastQueryAt = clock.instant();
+        BazaarMarket bazaar = market; // loaded by the poller while notes are being read, never on a request thread
         Recent current = recent;
-        if (current == null) {
+        if (current == null || current.bazaar != bazaar) {
             long loadedAt = generation.get();
-            current = new Recent(store.recent(MAX_LIMIT), matcher);
+            current = new Recent(store.recent(MAX_LIMIT), matcher, bazaar);
             if (generation.get() == loadedAt) {
                 recent = current;
             }
@@ -316,16 +420,19 @@ public class PatchRadarService implements PatchNotesQuery {
         recent = null;
     }
 
-    /** The newest notes as loaded, with the answers built from them per limit. */
-    private static final class Recent {
+    /** The newest notes as loaded, with the answers built from them (and one bazaar copy) per limit. */
+    private final class Recent {
 
         private final List<PatchNote> notes;
         private final ItemMatcher matcher;
+        private final BazaarMarket bazaar;
         private final Map<Integer, RecentPatchNotes> answers = new ConcurrentHashMap<>();
+        private final Map<Long, List<Suggestion>> suggestions = new ConcurrentHashMap<>();
 
-        Recent(List<PatchNote> notes, ItemMatcher matcher) {
+        Recent(List<PatchNote> notes, ItemMatcher matcher, BazaarMarket bazaar) {
             this.notes = notes;
             this.matcher = matcher;
+            this.bazaar = bazaar;
         }
 
         RecentPatchNotes answer(int limit) {
@@ -334,29 +441,27 @@ public class PatchRadarService implements PatchNotesQuery {
 
         private RecentPatchNotes build(int limit) {
             List<PatchNote> page = notes.subList(0, Math.min(limit, notes.size()));
-            Map<String, String> names = new TreeMap<>();
+            Map<Long, List<Suggestion>> ideas = new HashMap<>();
             for (PatchNote note : page) {
-                for (NoteLine line : note.lines()) {
-                    for (String id : line.itemIds()) {
-                        String name = matcher.name(id);
-                        if (name != null) {
-                            names.put(id, name);
-                        }
-                    }
-                }
+                ideas.put(note.threadId(), suggestions.computeIfAbsent(note.threadId(),
+                        id -> suggestions(note, matcher, bazaar)));
             }
-            return new RecentPatchNotes(etag(page, names), page, names);
+            Map<String, String> names = names(page, matcher);
+            return new RecentPatchNotes(etag(page, names, ideas), page, names, ideas);
         }
     }
 
     /** A strong ETag over everything the answer carries: the first 128 bits of a SHA-256, quoted. */
-    static String etag(List<PatchNote> notes, Map<String, String> names) {
+    static String etag(List<PatchNote> notes, Map<String, String> names, Map<Long, List<Suggestion>> ideas) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             for (PatchNote note : notes) {
                 digest.update(note.toString().getBytes(StandardCharsets.UTF_8));
             }
             digest.update(names.toString().getBytes(StandardCharsets.UTF_8));
+            for (PatchNote note : notes) {
+                digest.update(String.valueOf(ideas.get(note.threadId())).getBytes(StandardCharsets.UTF_8));
+            }
             return "\"" + HexFormat.of().formatHex(digest.digest(), 0, 16) + "\"";
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is missing", e);

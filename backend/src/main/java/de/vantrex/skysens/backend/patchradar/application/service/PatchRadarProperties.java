@@ -21,6 +21,10 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param connectTimeout  connect timeout of one request
  * @param readTimeout     read timeout of one request
  * @param maxBodyBytes    a larger answer is refused (today: feed about 30 KB, thread page about 250 KB)
+ * @param bazaarTtl       how long the bazaar prices behind the suggestions are reused (loaded only when needed)
+ * @param minWeeklyCoins  a bazaar product gets suggestions only with at least this many coins traded per week on
+ *                        its thinner side
+ * @param requestsPerMinute public {@code GET /public/patch-notes} requests per address and minute (304s count)
  */
 @ConfigurationProperties("skysens.patch-radar")
 public record PatchRadarProperties(
@@ -37,5 +41,8 @@ public record PatchRadarProperties(
         @DefaultValue("1h") Duration incompleteRetry,
         @DefaultValue("5s") Duration connectTimeout,
         @DefaultValue("20s") Duration readTimeout,
-        @DefaultValue("4194304") long maxBodyBytes) {
+        @DefaultValue("4194304") long maxBodyBytes,
+        @DefaultValue("5m") Duration bazaarTtl,
+        @DefaultValue("50000000") double minWeeklyCoins,
+        @DefaultValue("30") int requestsPerMinute) {
 }
