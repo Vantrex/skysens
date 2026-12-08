@@ -47,6 +47,8 @@ final class NetworthApiView {
     private static final List<String> TRANSIENT = List.of(NetworthApi.REASON_THROTTLED, NetworthApi.REASON_DOWN,
             NetworthApi.REASON_NO_PRICES);
     private static final long MIN_POLL_MS = 1_000;
+    /** The ready view is rebuilt this often from the same answer (ages, the refresh chip); no new request. */
+    private static final long REBUILD_MS = 5_000;
 
     private NetworthApiView() {
     }
@@ -61,6 +63,7 @@ final class NetworthApiView {
         private long nextPollAt;
         private @Nullable NetworthApiResponse lastSeen;
         private @Nullable NetworthTab.Result result;
+        private long builtAt;
 
         Load(BiQueryService queries, String profileId, @Nullable String member) {
             this.profileId = profileId;
@@ -105,7 +108,11 @@ final class NetworthApiView {
             }
             // the tracked side may fail (no data yet is not a failure): the API side still shows
             final NetworthLatestResponse trackedResponse = tracked.isCompletedExceptionally() ? null : tracked.join();
-            return cached(ready(response, trackedResponse, now));
+            if (result == null || now - builtAt >= REBUILD_MS) {
+                result = ready(response, trackedResponse, now);
+                builtAt = now;
+            }
+            return result;
         }
 
         private NetworthTab.Result cached(@Nullable NetworthTab.Result fresh) {
@@ -278,9 +285,9 @@ final class NetworthApiView {
                         + " shown" + (hidden > 0 ? ", " + hidden + " not shown because they don't share this profile "
                         + "with you" : "") + ". The co-op bank counts once.", NoteKind.INFO));
             }
-            if (response.expiresAt() != null && now >= response.expiresAt()) {
-                out.add(new Chips("", List.of(new Chip("Ask Hypixel again", false, NetworthTab::bump))));
-            }
+            // before expiresAt the backend answers the same values again, after it Hypixel is asked anew
+            out.add(new Chips("", List.of(new Chip(response.expiresAt() != null && now >= response.expiresAt()
+                    ? "Ask Hypixel again" : "Reload", false, NetworthTab::bump))));
             out.add(new Note("About these numbers", "Computed by SkySens' backend from the Hypixel API with the same "
                     + "prices and rules as the tracker; nothing of it is stored. Hypixel's data is its last save of "
                     + "your profile (it can lag behind what you see in game), and the backend reuses an answer for 2 "
