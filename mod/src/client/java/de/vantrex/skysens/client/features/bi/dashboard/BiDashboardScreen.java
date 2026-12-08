@@ -99,6 +99,7 @@ public final class BiDashboardScreen extends Screen {
     private @Nullable DashboardData.Load load;
     private @Nullable CoopTab.Load coopLoad;
     private @Nullable NetworthTab.Load networthLoad;
+    private @Nullable NetworthApiView.Load networthApiLoad;
     /** The {@link NetworthTab#version()} the shown Networth blocks were loaded for. */
     private int networthVersion = NetworthTab.version();
     /** Sharing state of {@link #coopStateProfile}, for the member selector. */
@@ -196,6 +197,7 @@ public final class BiDashboardScreen extends Screen {
         load = null;
         coopLoad = null;
         networthLoad = null;
+        networthApiLoad = null;
         blocks = null;
         profiles = null;
         coopState = null;
@@ -257,6 +259,7 @@ public final class BiDashboardScreen extends Screen {
             // a switch changed: the item list is asked again, the rest comes from the cache
             networthVersion = NetworthTab.version();
             networthLoad = null;
+            networthApiLoad = null;
             blocks = null;
             problem = null;
         }
@@ -328,6 +331,10 @@ public final class BiDashboardScreen extends Screen {
             }
             return;
         }
+        if (NetworthTab.apiView()) {
+            updateNetworthApiView(queries, now);
+            return;
+        }
         if (networthLoad == null) {
             networthLoad = new NetworthTab.Load(queries, range, profile, effectiveMember(), coopSize(profile), now);
             loadStartedAt = now;
@@ -350,6 +357,31 @@ public final class BiDashboardScreen extends Screen {
             problem = null;
             blocks = result.blocks();
         }
+    }
+
+    /** The Networth (API) sub-view ({@link NetworthApiView}): polls the backend while it computes. */
+    private void updateNetworthApiView(BiQueryService queries, long now) {
+        final String selectedProfile = Objects.requireNonNull(profile);
+        if (networthApiLoad == null || !networthApiLoad.matches(selectedProfile, effectiveMember())) {
+            networthApiLoad = new NetworthApiView.Load(queries, selectedProfile, effectiveMember());
+            loadStartedAt = now;
+        }
+        final NetworthTab.Result result = networthApiLoad.poll(queries, now);
+        if (result.loading()) {
+            return;
+        }
+        if (result.problem() != null) {
+            problem = result.problem();
+            blocks = null;
+            final long wait = problem.problem() == Problem.UNREACHABLE || problem.problem() == Problem.REFUSED
+                    ? UNREACHABLE_RETRY_MS : CHEAP_RETRY_MS;
+            if (now - loadStartedAt > wait) {
+                networthApiLoad = null;
+            }
+            return;
+        }
+        problem = null;
+        blocks = result.blocks();
     }
 
     /** The Co-op tab: its own requests for the selected profile ({@link CoopTab}). */
@@ -486,6 +518,8 @@ public final class BiDashboardScreen extends Screen {
     private void reload() {
         load = null;
         coopLoad = null;
+        networthLoad = null; // the profile, member or range changed
+        networthApiLoad = null;
         blocks = null;
         problem = null;
         collectionsVersion = -1;
