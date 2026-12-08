@@ -64,19 +64,20 @@ class GemstoneSellAdvisorTest {
     }
 
     @Test
-    void perRoughPicksTheBestQualityPerTargetAndHidesBazaarBelowNpc() {
+    void perRoughPicksTheBestQualityPerTargetAndNeverRanksPerfect() {
         final List<GemstoneSellAdvisor.PerRough> options = GemstoneSellAdvisor.perRough("RUBY", new TestPrices().ruby(), TAX);
-        // Perfect on a sell offer is worth most, then Perfect insta-sell; the NPC pays 3 per Rough for any quality
+        // Perfect needs a crystal without a price; Rough on a sell offer (6.27 each) beats every craft, Flawless wins insta-sell
         assertEquals(Target.SELL_OFFER, options.get(0).target());
-        assertEquals(GemstoneTier.PERFECT, options.get(0).tier());
-        assertEquals(18_910_625.0 * (1 - TAX) / 2_560_000, options.get(0).coins(), 1e-9);
+        assertEquals(GemstoneTier.ROUGH, options.get(0).tier());
+        assertEquals(6.27 * (1 - TAX), options.get(0).coins(), 1e-9);
         assertEquals(Target.INSTA_SELL, options.get(1).target());
-        assertEquals(GemstoneTier.PERFECT, options.get(1).tier());
+        assertEquals(GemstoneTier.FLAWLESS, options.get(1).tier());
         final GemstoneSellAdvisor.PerRough npc = options.get(2);
         assertEquals(Target.NPC, npc.target());
         assertEquals(GemstoneTier.ROUGH, npc.tier()); // all qualities pay 3 per Rough: the lowest wins, no crafting
         assertEquals(3.0, npc.coins(), 1e-9);
         assertEquals(3, options.size());
+        assertEquals(GemstoneTier.PERFECT, GemstoneSellAdvisor.perfectBeforeCrystal("RUBY", new TestPrices().ruby(), TAX).orElseThrow().tier());
     }
 
     @Test
@@ -112,6 +113,7 @@ class GemstoneSellAdvisorTest {
         final TestPrices prices = new TestPrices();
         prices.npc.put("PERFECT_RUBY_GEM", 1e9);
         assertTrue(GemstoneSellAdvisor.perRough("RUBY", prices, TAX).isEmpty());
+        assertTrue(GemstoneSellAdvisor.perfectBeforeCrystal("RUBY", prices, TAX).isEmpty());
     }
 
     @Test
@@ -147,13 +149,9 @@ class GemstoneSellAdvisorTest {
     }
 
     @Test
-    void perfectPlanCountsCrystals() {
-        final TestPrices prices = new TestPrices().ruby();
-        // 5 Flawless worth of Fine: 400 Fine -> 5 Flawless -> 1 Perfect, needs 1 crystal
-        final Plan plan = GemstoneSellAdvisor.plan(new GemstoneSackLore.Stock("RUBY", 0, 0, 400), GemstoneTier.PERFECT,
-                Target.SELL_OFFER, prices, TAX);
-        assertEquals(1, plan.crystals());
-        assertEquals(Map.of(GemstoneTier.PERFECT, 1L), plan.sold());
+    void plansNeverCraftPerfect() {
+        final List<Plan> plans = GemstoneSellAdvisor.plans(new GemstoneSackLore.Stock("RUBY", 0, 0, 400), new TestPrices().ruby(), TAX);
+        assertTrue(plans.stream().noneMatch(p -> p.tier() == GemstoneTier.PERFECT));
     }
 
     @Test
@@ -190,7 +188,7 @@ class GemstoneSellAdvisorTest {
         final List<String> lines = GemstoneSellHint.lines(new GemstoneSackLore.Stock("RUBY", 1000, 10, 100), new TestPrices().ruby(), 1.125, true);
         final String text = String.join("\n", lines);
         assertTrue(text.contains("bazaar tax 1.125%"), text);
-        assertTrue(text.contains("needs a Ruby Crystal"), text);
+        assertTrue(text.contains("needs a Ruby Crystal (no price), not ranked"), text);
         assertTrue(!text.contains("Base rate"), text);
         assertTrue(String.join("\n", GemstoneSellHint.lines(new GemstoneSackLore.Stock("RUBY", 1, 1, 1), new TestPrices().ruby(), 1.25, false))
                 .contains("Base rate"));

@@ -34,4 +34,11 @@ class GemstoneSackLoreTest {
         assertEquals("AQUAMARINE", GemstoneSackLore.gem("ROUGH_AQUAMARINE_GEM"));
     }
 
+    @Test
+    void readsLinesAsStrippedFromTheDump() {
+        // "Gemstones Sack" dump of 2026-12-08, Jade slot
+        assertEquals(new GemstoneSackLore.Stock("JADE", 2, 8, 0), GemstoneSackLore.read("ROUGH_JADE_GEM",
+                List.of("Gemstones", "", "Rough: 2 (2)", "Flawed: 8 (640)", "Fine: 0 (0)", "", "Stored: 642/17.9M")));
+    }
+
 }

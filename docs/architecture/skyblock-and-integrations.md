@@ -216,7 +216,7 @@ adds lines to a gem's tooltip in the `Gemstones Sack` menu (slot id `ROUGH_<GEM>
 Everything below `skyblock/gemstone/` is pure and unit tested:
 
 - `GemstoneTier`: the qualities and recipes. Flawed, Fine and Flawless are 5 x 16 of the quality below (80), Perfect is a
-  forge recipe of 5 Flawless plus 1 `<GEM>_CRYSTAL` (not tradable, so it is noted, never priced). Source: NEU-REPO
+  forge recipe of 5 Flawless plus 1 `<GEM>_CRYSTAL` (not tradable and without a price, so Perfect is never ranked or planned: the hint only notes "needs a <Gem> Crystal" and its bazaar value before the crystal). Source: NEU-REPO
   `items/<TIER>_<GEM>_GEM.json`, all twelve gems checked. Perfect has no NPC price.
 - `GemstoneSellAdvisor`: per target (NPC, bazaar insta-sell, bazaar sell offer) the best quality per Rough gemstone, and
   a plan for the stored amounts (craft up to a quality as far as the stock allows, sell leftovers at their own quality).

@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalDouble;
 
 /**
@@ -93,7 +94,7 @@ public final class GemstoneSellAdvisor {
         for (final Target target : Target.values()) {
             PerRough top = null;
             for (final GemstoneTier tier : GemstoneTier.values()) {
-                final OptionalDouble value = net(gem, tier, target, prices, tax);
+                final OptionalDouble value = tier.needsCrystal() ? OptionalDouble.empty() : net(gem, tier, target, prices, tax);
                 if (value.isEmpty()) {
                     continue;
                 }
@@ -113,6 +114,21 @@ public final class GemstoneSellAdvisor {
     }
 
     /**
+     * Perfect gems are not ranked: the crystal of the forge recipe has no price, so there is no total. This is the best
+     * bazaar value of one Perfect per Rough gemstone <em>before</em> the crystal, empty if it isn't priced.
+     */
+    public static @NotNull Optional<PerRough> perfectBeforeCrystal(@NotNull String gem, @NotNull Prices prices, double tax) {
+        PerRough top = null;
+        for (final Target target : new Target[]{Target.INSTA_SELL, Target.SELL_OFFER}) {
+            final OptionalDouble value = net(gem, GemstoneTier.PERFECT, target, prices, tax);
+            if (value.isPresent() && (top == null || value.getAsDouble() / GemstoneTier.PERFECT.roughEquivalent() > top.coins())) {
+                top = new PerRough(target, GemstoneTier.PERFECT, value.getAsDouble() / GemstoneTier.PERFECT.roughEquivalent());
+            }
+        }
+        return Optional.ofNullable(top);
+    }
+
+    /**
      * The best plan per target for the stored amounts, best first; bazaar plans below the NPC's are left out. Empty if the
      * sack holds nothing or nothing is priced.
      */
@@ -124,6 +140,9 @@ public final class GemstoneSellAdvisor {
         for (final Target target : Target.values()) {
             Plan top = null;
             for (final GemstoneTier goal : GemstoneTier.values()) {
+                if (goal.needsCrystal()) {
+                    continue; // the crystal has no price: never ranked
+                }
                 final Plan plan = plan(stock, goal, target, prices, tax);
                 if (plan != null && (top == null || plan.coins() > top.coins() * (1 + TIE))) {
                     top = plan;

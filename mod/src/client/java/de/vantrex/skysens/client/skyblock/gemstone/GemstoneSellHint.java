@@ -24,9 +24,10 @@ public final class GemstoneSellHint {
                                               double taxPercent, boolean taxKnown) {
         final double tax = taxPercent / 100;
         final List<GemstoneSellAdvisor.PerRough> perRough = GemstoneSellAdvisor.perRough(stock.gem(), prices, tax);
+        final java.util.Optional<GemstoneSellAdvisor.PerRough> perfect = GemstoneSellAdvisor.perfectBeforeCrystal(stock.gem(), prices, tax);
         final List<GemstoneSellAdvisor.Plan> plans = GemstoneSellAdvisor.plans(stock, prices, tax);
         final List<String> lines = new ArrayList<>();
-        if (perRough.isEmpty() && plans.isEmpty()) {
+        if (perRough.isEmpty() && plans.isEmpty() && perfect.isEmpty()) {
             return lines;
         }
         lines.add("");
@@ -40,8 +41,12 @@ public final class GemstoneSellHint {
                 final String quality = option.target() == GemstoneSellAdvisor.Target.NPC && option.tier() == GemstoneTier.ROUGH
                         ? "any quality" : option.tier().displayName();
                 lines.add(" §a" + option.target().displayName() + "§7: §f" + quality + " §8" + perRough(option.coins()) + "/Rough"
-                        + (option.tier().needsCrystal() ? " §8(needs a " + title(stock.gem()) + " Crystal)" : ""));
+);
             }
+        }
+        if (perfect.isPresent()) {
+            lines.add(" §7Perfect§8: needs a " + title(stock.gem()) + " Crystal (no price), not ranked; "
+                    + perRough(perfect.get().coins()) + "/Rough before the crystal");
         }
         if (!plans.isEmpty()) {
             lines.add("§7With your stock:");
