@@ -43,6 +43,6 @@ public record PatchRadarProperties(
         @DefaultValue("20s") Duration readTimeout,
         @DefaultValue("4194304") long maxBodyBytes,
         @DefaultValue("5m") Duration bazaarTtl,
-        @DefaultValue("50000000") double minWeeklyCoins,
+        @DefaultValue("10000000") double minWeeklyCoins,
         @DefaultValue("30") int requestsPerMinute) {
 }

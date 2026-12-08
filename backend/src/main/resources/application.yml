@@ -66,3 +66,5 @@ skysens:
     # request per feed and interval for all users; new Hypixel Team threads are read one page at a time.
     interval: 3m
     max-backoff: 30m
+    # Suggestions only for bazaar products with at least this many coins traded per week (thinner side).
+    min-weekly-coins: 10000000

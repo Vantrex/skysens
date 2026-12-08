@@ -116,7 +116,7 @@ part can serve the challenge first):
 
 ```bash
 cp skysens-backend.conf /etc/apache2/sites-available/backend.skysens.vantrex.de.conf
-mkdir -p /var/www/letsencrypt && a2enmod proxy_http headers && a2ensite backend.skysens.vantrex.de
+mkdir -p /var/www/letsencrypt && a2enmod proxy_http proxy_wstunnel headers && a2ensite backend.skysens.vantrex.de
 systemctl reload apache2
 certbot certonly --webroot -w /var/www/letsencrypt -d backend.skysens.vantrex.de \
   --deploy-hook "systemctl reload apache2"
@@ -125,10 +125,16 @@ a2enmod ssl && systemctl restart apache2
 
 Open ports 80 and 443 in the host firewall; nothing else is needed.
 
-The push channel (`/api/v1/push`, WebSocket, T087) needs Apache 2.4.47 or newer (`apache2 -v`): the
-`ProxyPass ... upgrade=websocket` line in the config tunnels it with `mod_proxy_http`. On a server set up before
-T087, copy the new config over the site and `systemctl reload apache2`. Without it the mods fall back to fetching
-the patch notes every 10 minutes.
+The push channel (`/api/v1/push`, WebSocket, T087) goes through `mod_proxy_wstunnel` (the `ProxyPass ... ws://`
+line in the config). One-time step as root on a server set up before T087:
+
+```bash
+a2enmod proxy_wstunnel
+cp skysens-backend.conf /etc/apache2/sites-available/backend.skysens.vantrex.de.conf
+apachectl configtest && systemctl reload apache2
+```
+
+Without it the mods fall back to fetching the patch notes on joining and every 10 minutes.
 
 ## Checks
 

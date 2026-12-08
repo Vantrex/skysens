@@ -64,7 +64,7 @@ Order suggestions only: nothing is ever bought, sold or placed for the player.
   such wording give nothing (a bug fix is not a signal).
 - **Per note** the signals of one item are combined (1 - product of (1 - c), at most 0.9); an item with both up and
   down is dropped. Alpha notes count 0.8 times (they can still change).
-- **Orders** (`domain/Suggestions`) only for bazaar products traded for at least `min-weekly-coins` (50M) per week on
+- **Orders** (`domain/Suggestions`) only for bazaar products traded for at least `min-weekly-coins` (10M, configurable) per week on
   the thinner side (`quick_status` moving week x insta-sell): up -> buy order 0.1 above the highest buy order; down ->
   sell now (insta-sell) when the spread is at most 5 %, else a sell offer 0.1 under the lowest offer. Most confident
   first.
@@ -90,7 +90,7 @@ can broadcast too).
   feature keeps it open (the patch radar: while in a world), closed after a minute without. Reconnect after 5 s,
   doubling to 5 min with jitter (4001: at once); nothing heard for 90 s counts as dead. On every (re)connect the patch
   radar fetches the notes; while the channel is down it fetches every 10 min.
-- **Proxy**: Apache tunnels it with `ProxyPass /api/v1/push ... upgrade=websocket` (`deploy/apache`, see
+- **Proxy**: Apache tunnels it with `ProxyPass /api/v1/push ws://...` (`mod_proxy_wstunnel`) (`deploy/apache`, see
   [hosting.md](../hosting.md)).
 - Tests: `WebSocketPushChannelTest` (limits, ping, age, failing sends, mocked sessions), `PushWebSocketServerTest`
   (embedded Tomcat and the JDK client, like the mod; a Spring Boot test, so locally it runs only with Docker or
