@@ -11,12 +11,15 @@ import java.util.regex.Pattern;
 /**
  * The bank balances of the tab list's Profile widget, e.g. {@code Bank: 1B / 2} (co-op bank / personal bank) or
  * {@code Bank: 5.2M} (a profile without personal banks). The game rounds them ({@code 1B}, {@code 250.5M},
- * {@code 12.3k}), so they are approximate; an exact source (the banker menu) is a TODO. Pure, unit tested.
+ * {@code 12.3k}) or shows them in full; rounded values are approximate, an exact source (the banker menu) is a TODO.
+ * SkyBlockAPI ({@code CurrencyAPI}, used by Custom Scoreboard) reads the same line, so no other mod has a more exact
+ * value. Pure, unit tested.
  */
 public final class BankTabLine {
 
-    private static final String AMOUNT = "([\\d,]+(?:\\.\\d+)?[kKmMbB]?)";
-    private static final Pattern BANK = Pattern.compile("^Bank: " + AMOUNT + "(?: / " + AMOUNT + ")?$");
+    private static final String NUMBER = "[\\d,]+(?:\\.\\d+)?[kKmMbB]?";
+    /** The co-op balance can show as "..." (not known yet). */
+    private static final Pattern BANK = Pattern.compile("^Bank: (\\.\\.\\.|" + NUMBER + ")(?: / (" + NUMBER + "))?$");
 
     private BankTabLine() {
     }
@@ -24,10 +27,10 @@ public final class BankTabLine {
     /**
      * The balances.
      *
-     * @param profile  the profile's (co-op) bank
+     * @param profile  the profile's (co-op) bank, null if the line shows "..." for it
      * @param personal the personal bank, null if the line shows only one balance
      */
-    public record Balances(double profile, @Nullable Double personal) {
+    public record Balances(@Nullable Double profile, @Nullable Double personal) {
     }
 
     /** The balances from the tab list lines (formatting stripped), null if no line shows them. */
@@ -37,12 +40,12 @@ public final class BankTabLine {
             if (!m.matches()) {
                 continue;
             }
-            final double profile = amount(m.group(1));
-            if (Double.isNaN(profile)) {
+            final double profile = "...".equals(m.group(1)) ? Double.NaN : amount(m.group(1));
+            final double personal = m.group(2) == null ? Double.NaN : amount(m.group(2));
+            if (Double.isNaN(profile) && Double.isNaN(personal)) {
                 return null;
             }
-            final double personal = m.group(2) == null ? Double.NaN : amount(m.group(2));
-            return new Balances(profile, Double.isNaN(personal) ? null : personal);
+            return new Balances(Double.isNaN(profile) ? null : profile, Double.isNaN(personal) ? null : personal);
         }
         return null;
     }

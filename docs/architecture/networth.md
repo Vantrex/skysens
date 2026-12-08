@@ -53,7 +53,7 @@ directory (`BiUploader`, after the queue purge). The store is never uploaded.
 | Museum | `Museum ➜ <category>`; gray dye = not donated, lime dye = donated but retrieved | `MUSEUM_<CATEGORY>` | yes, merged per item id across pages (titles have no page number); a lime dye removes the stored item whose name contains its name; retrieved items count where they are |
 | Personal vault | `Personal Vault` | `PERSONAL_VAULT` | yes |
 | Quiver | `Quiver` | `QUIVER` | yes |
-| Banks | tab list Profile widget `Bank: <co-op> / <personal>` (one balance: profile bank), `BankTabLine` | scalars `BANK_COOP`, `BANK_PERSONAL` | yes, every 30 s, source `TAB_LIST`; **rounded by the game** (`1B`, `250.5M`); TODO: exact banker menu |
+| Banks | tab list Profile widget `Bank: <co-op> / <personal>` (one balance: profile bank), `BankTabLine` | scalars `BANK_COOP`, `BANK_PERSONAL` | yes, every 30 s, source `TAB_LIST`; the game may round it (`1B`, `250.5M`: approximate) or show it in full (exact); a co-op balance shown as `...` is skipped; SkyBlockAPI (Custom Scoreboard) reads the same line, no mod has a more exact value; TODO: exact banker menu |
 | Fishing bag, potion bag | `Fishing Bag`, `Potion Bag` (guessed) | `FISHING_BAG_<n>`, `POTION_BAG_<n>` | **no** (TODO) |
 | Essence | tab list Essence widget (only if the player shows it), `EssenceReadings` | `ESSENCE`, items `ESSENCE_<TYPE>` | yes, every 30 s, source `TAB_LIST`; types not shown keep their amount (`NetworthEssence`); TODO: the essence menu |
 | Sack of Sacks, Runes Sack | | `SACK_OF_SACKS`, `SACK_RUNES` | **no** (TODO); museum armor set icons are skipped (TODO: expand to pieces) |

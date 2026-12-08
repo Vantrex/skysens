@@ -244,7 +244,10 @@ public final class ContainerReader implements AfterTickFeature {
         final long now = System.currentTimeMillis();
         final BankTabLine.Balances bank = BankTabLine.parse(lines);
         if (bank != null) {
-            this.store.putScalar(new ScalarReading(ContainerKind.BANK_COOP, bank.profile(), now, NetworthSources.TAB_LIST));
+            if (bank.profile() != null) {
+                this.store.putScalar(new ScalarReading(ContainerKind.BANK_COOP, bank.profile(), now,
+                        NetworthSources.TAB_LIST));
+            }
             if (bank.personal() != null) {
                 this.store.putScalar(new ScalarReading(ContainerKind.BANK_PERSONAL, bank.personal(), now,
                         NetworthSources.TAB_LIST));

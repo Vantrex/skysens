@@ -28,6 +28,10 @@ class TabListReadingsTest {
         assertEquals(12_300, BankTabLine.amount("12.3k"));
         assertEquals(1_234_567, BankTabLine.amount("1,234,567"));
         assertNull(BankTabLine.parse(List.of("Bank: ?", "Purse: 5")));
+        assertEquals(1_234_567_890.0, BankTabLine.parse(List.of("Bank: 1,234,567,890")).profile(), "full numbers are exact");
+        final BankTabLine.Balances unknownCoop = BankTabLine.parse(List.of("Bank: ... / 3.5M"));
+        assertNull(unknownCoop.profile());
+        assertEquals(3.5e6, unknownCoop.personal());
     }
 
     @Test
