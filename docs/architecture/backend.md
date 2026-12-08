@@ -37,9 +37,9 @@ de.vantrex.skysens.backend
 | `query` | `GET /stats/*`, `GET /events`, `SnapshotReadingsQuery` (newest SNAPSHOT readings of a scope, for networth): scopes, member resolution (`ResolveScopeUseCase`, the only access decision of the read endpoints: its 403 comes before other parameters' 400 as it always did), aggregates, coverage, paging |
 | `coop` | `coop_share` grants, Mojang name lookup, `GET /coop/{profileId}`, `PUT /coop/{profileId}/share` |
 | `premium` | `premium_player` (read only), `shared_player_scale`, `GET /me`, `PUT/DELETE /me/player-scale`, `GET /public/player-scales` |
-| `progress` | `skyblock_progress`, `skyblock_profile_cache`, `hypixel_resource_cache`, `GET /me/skyblock/progress`: collections and crafted minions from the Hypixel API (backend key, request budget, queue, worker), see [bi.md](bi.md#collections-and-minions) |
+| `progress` | `skyblock_progress`, `skyblock_profile_cache`, `hypixel_resource_cache`, `GET /me/skyblock/progress`: collections and crafted minions from the Hypixel API (backend key, request budget, queue, worker), see [bi.md](bi.md#collections-and-minions). Owns the key's budget (`HypixelGate`) for every feature: `FetchHypixelDataUseCase` makes keyed requests for others on it |
 | `prices` | `price_feed`, `GET /prices/market`, `GET /prices/catalog`: SkyHelper's market prices (every 5 minutes) and Hypixel's keyless items resource (hourly, reduced to the networth catalog), downloaded by a scheduler and served to logged-in players, see [networth.md](networth.md#price-feed-backend) |
-| `networth` | `networth_item`, `networth_sync`: the item set projected on ingest, `GET /networth/latest`, `/series`, `/items`, the daily 90-day prune of item events, see [networth.md](networth.md#backend-t079) |
+| `networth` | `networth_item`, `networth_sync`: the item set projected on ingest, `GET /networth/latest`, `/series`, `/items`, the daily 90-day prune of item events, see [networth.md](networth.md#backend-t079); `GET /networth/hypixel`: the Networth (API) view, computed from the Hypixel profile API and kept in memory only, see [networth.md](networth.md#networth-api-view-t085) |
 | `status` | `GET /api/status` (including `hypixelApi` from progress's `HypixelStatusQuery`) |
 
 The REST API types (request and response DTOs, error codes, paths, validators) live in the `shared` module
@@ -125,6 +125,10 @@ strictly. Each rule has a test in `SkyblockProgressServiceTest` (no Spring) and,
 | 3. Single flight | A player is queued or being fetched at most once (concurrent requests share it). A member asking for a profile that a queued or running fetch is expected to return (that player's known profiles and the one they asked for) waits for it instead of queueing their own |
 | 4. Negative results are cached shorter | A fetch with no SkyBlock profile, or with the player's Collections API off on their selected profile, is reused for `negative-refresh` (10 min) instead of 60. Decided by the stored data, never by the request. A request Hypixel refused (400, 422) blocks that player for `error-retry` (5 min, in memory) |
 | 5. The keyless lists at most once per `resources-ttl` (1 h, configurable) | Kept in memory and in `hypixel_resource_cache` (row `catalogs`); after a restart (every deploy) the worker reads them from there and only asks Hypixel when they are older than `resources-ttl`. They cost no key budget; the hour keeps new collections and tiers current. A failed load is retried after a minute |
+
+Other features ask Hypixel only through progress's `FetchHypixelDataUseCase` (networth's API view): synchronous, one
+request each from the same gate (nothing queued, cached or stored by progress), and the answer moves the gate like the
+worker's (headers, 429, 403, errors). `SkyblockProgressServiceTest` checks that both share the budget and the pauses.
 
 `skyblock_profile_cache` rows are deleted after `min-refresh` (nobody may reuse them later) by the hourly cleanup,
 and with `DELETE /me/data` of any member they list. Players' rows go after 30 days unread.

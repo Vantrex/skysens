@@ -70,6 +70,8 @@ final class NetworthTab {
 
     private static int version;
     private static int itemRows = ITEMS_STEP;
+    /** The sub-view: what the mod tracked (false) or Networth (API), computed now from the Hypixel API (true). */
+    private static boolean apiView;
 
     private NetworthTab() {
     }
@@ -98,10 +100,33 @@ final class NetworthTab {
                 + "longer range.", NoteKind.INFO));
     }
 
+    /** Whether the Networth (API) sub-view is shown. */
+    static boolean apiView() {
+        return apiView;
+    }
+
+    /** The sub-view switch at the top of both views. */
+    static Block viewChips() {
+        return new Chips("View", List.of(
+                new Chip("Tracked", !apiView, () -> {
+                    apiView = false;
+                    version++;
+                }),
+                new Chip("Networth (API)", apiView, () -> {
+                    apiView = true;
+                    version++;
+                })));
+    }
+
+    /** Bumps the version, so the screen reloads the tab (a "Try again" or "Refresh" chip). */
+    static void bump() {
+        version++;
+    }
+
     // ------------------------------------------------------------------ switches
 
     /** The three switches as read from the config. */
-    private record Settings(boolean insta, boolean cosmetics, boolean soulbound) {
+    record Settings(boolean insta, boolean cosmetics, boolean soulbound) {
         static Settings current() {
             final var bi = SkysensConfig.getInstance().biCategory;
             return new Settings(bi.networthInstaBuy, bi.networthCosmetics, bi.networthSoulbound);
@@ -138,7 +163,7 @@ final class NetworthTab {
         version++;
     }
 
-    private static Block priceChips(Settings s) {
+    static Block priceChips(Settings s) {
         return new Chips("Prices", List.of(
                 new Chip("Buy order", !s.insta(), () -> change(() ->
                         SkysensConfig.getInstance().biCategory.networthInstaBuy = false)),
@@ -146,7 +171,7 @@ final class NetworthTab {
                         SkysensConfig.getInstance().biCategory.networthInstaBuy = true))));
     }
 
-    private static Block cosmeticChips(Settings s) {
+    static Block cosmeticChips(Settings s) {
         return new Chips("Cosmetics", List.of(
                 new Chip("Included", s.cosmetics(), () -> change(() ->
                         SkysensConfig.getInstance().biCategory.networthCosmetics = true)),
@@ -154,7 +179,7 @@ final class NetworthTab {
                         SkysensConfig.getInstance().biCategory.networthCosmetics = false))));
     }
 
-    private static Block soulboundChips(Settings s) {
+    static Block soulboundChips(Settings s) {
         return new Chips("Soulbound", List.of(
                 new Chip("Included", s.soulbound(), () -> change(() ->
                         SkysensConfig.getInstance().biCategory.networthSoulbound = true)),
@@ -222,6 +247,7 @@ final class NetworthTab {
         private List<Block> build(NetworthLatestResponse current, NetworthSeriesResponse history,
                                   NetworthItemsResponse itemList) {
             final List<Block> out = new ArrayList<>();
+            out.add(viewChips());
             out.add(priceChips(settings));
             out.add(cosmeticChips(settings));
             out.add(soulboundChips(settings));
@@ -626,17 +652,17 @@ final class NetworthTab {
         return shortId(owner);
     }
 
-    private static String shortId(@Nullable String id) {
+    static String shortId(@Nullable String id) {
         return id == null ? "?" : id.substring(0, Math.min(8, id.length()));
     }
 
     /** {@code ENDER_CHEST_3} to {@code Ender Chest 3}. */
-    private static String pretty(@Nullable String key) {
+    static String pretty(@Nullable String key) {
         return key == null ? "-" : DashboardTabs.pretty(key.replace(';', ' '));
     }
 
     /** {@code 12d 4h}: how long before {@code now} the time was. */
-    private static String age(long now, long at) {
+    static String age(long now, long at) {
         return Format.duration(Math.max(0, now - at));
     }
 

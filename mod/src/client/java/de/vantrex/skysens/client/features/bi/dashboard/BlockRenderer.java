@@ -15,6 +15,7 @@ import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Heading;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Note;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Pair;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Row;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Skeleton;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Slice;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.StackedChart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Table;
@@ -118,6 +119,7 @@ final class BlockRenderer {
             case Heading heading -> HEADING_H;
             case Table table -> TITLE_H + PAD + ROW_H + Math.max(1, table.rows().size()) * ROW_H + PAD - 2;
             case Note note -> PAD + TITLE_H + UiText.wrap(note.text(), w - 2 * PAD).size() * 10 + PAD - 4;
+            case Skeleton skeleton -> skeleton.kpis() ? KPI_H : PAD + TITLE_H + skeleton.rows() * ROW_H + PAD - 2;
             case Pair pair -> w >= PAIR_MIN_W
                     ? Math.max(height(pair.left(), half(w)), height(pair.right(), half(w)))
                     : height(pair.left(), w) + GAP + height(pair.right(), w);
@@ -159,6 +161,7 @@ final class BlockRenderer {
             case Heading heading -> renderHeading(g, heading, x, y, w);
             case Table table -> renderTable(g, table, x, y, w, height(table, w), mouseX, mouseY);
             case Note note -> renderNote(g, note, x, y, w, height(note, w));
+            case Skeleton skeleton -> renderSkeleton(g, skeleton, x, y, w);
             case Pair pair -> {
                 if (w >= PAIR_MIN_W) {
                     final int hw = half(w);
@@ -211,6 +214,44 @@ final class BlockRenderer {
                 UiText.draw(g, UiText.ellipsize(kpi.sub(), inner), cx + PAD - 1, y + 37, Theme.TEXT_FAINT);
             }
         }
+    }
+
+    /** Grey bars whose brightness pulses (about 1.2 s per cycle), each row a little later than the one above. */
+    private static void renderSkeleton(GuiGraphicsExtractor g, Skeleton skeleton, int x, int y, int w) {
+        final long now = System.currentTimeMillis();
+        if (skeleton.kpis()) {
+            final int n = Math.max(1, skeleton.rows());
+            final int cw = (w - (n - 1) * GAP) / n;
+            for (int i = 0; i < n; i++) {
+                final int cx = x + i * (cw + GAP);
+                final int width = i == n - 1 ? x + w - cx : cw;
+                card(g, cx, y, width, KPI_H);
+                RenderUtil.roundedRect(g, cx + PAD - 1, y + 8, Math.min(60, width - 2 * PAD), 6, 2, pulse(now, i));
+                RenderUtil.roundedRect(g, cx + PAD - 1, y + 21, Math.min(90, width - 2 * PAD), 12, 3,
+                        pulse(now, i + 1));
+            }
+            return;
+        }
+        final int h = height(skeleton, w);
+        card(g, x, y, w, h);
+        UiText.draw(g, UiText.ellipsize(skeleton.title(), w - 2 * PAD, UiText.Weight.SEMIBOLD), x + PAD, y + PAD - 1,
+                Theme.TEXT, UiText.Weight.SEMIBOLD);
+        final int inner = w - 2 * PAD;
+        for (int i = 0; i < skeleton.rows(); i++) {
+            final int ry = y + PAD + TITLE_H - 2 + i * ROW_H;
+            // varying widths, so it reads as text and numbers, not as one block
+            final int nameW = inner * (40 + (i * 37) % 25) / 100;
+            RenderUtil.roundedRect(g, x + PAD, ry + 2, nameW, 6, 2, pulse(now, i));
+            final int valueW = Math.min(50, inner / 5);
+            RenderUtil.roundedRect(g, x + w - PAD - valueW, ry + 2, valueW, 6, 2, pulse(now, i));
+        }
+    }
+
+    private static int pulse(long now, int offset) {
+        final double phase = ((now + offset * 120L) % 1200L) / 1200.0;
+        final double t = 0.5 - 0.5 * Math.cos(phase * 2 * Math.PI);
+        final int alpha = (int) (0x30 + t * 0x38);
+        return (alpha << 24) | (Theme.TEXT_FAINT & 0x00FFFFFF);
     }
 
     private static void renderNote(GuiGraphicsExtractor g, Note note, int x, int y, int w, int h) {

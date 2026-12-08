@@ -12,7 +12,7 @@ How the production backend runs, how it is deployed and how to get at its databa
 | Backend | container `backend` in `deploy/compose.yaml` | Published on `127.0.0.1:8080` only. Profile `prod` |
 | Database | container `db`, PostgreSQL 17, volume `skysens_db-data` | Published on `127.0.0.1:5432` only |
 | Owner | a dedicated user (`skysens`) with a **rootless** Docker daemon | No password, no sudo, not in the `docker` group. A broken-out container or the account itself is not root |
-| Secrets | `~/skysens/.env` of that user, mode 600 | `SKYSENS_JWT_SECRET`, `SKYSENS_DB_PASSWORD`, optional `SKYSENS_HYPIXEL_API_KEY` (collections and minions; without it that feature is off, the rest works); see `deploy/.env.example`. Never committed, never in tickets or logs |
+| Secrets | `~/skysens/.env` of that user, mode 600 | `SKYSENS_JWT_SECRET`, `SKYSENS_DB_PASSWORD`, optional `SKYSENS_HYPIXEL_API_KEY` (collections and minions, Networth (API) view; without it those are off, the rest works); see `deploy/.env.example`. Never committed, never in tickets or logs |
 | Backups | `~/backups/skysens-*.dump`, nightly, 14 days | `deploy/backup.sh` from `skysens-backup.timer`. They are on the same machine: copy them elsewhere if the data matters |
 
 Both containers run as a non-root user with a read-only root filesystem, no capabilities, `no-new-privileges` and

@@ -2,7 +2,8 @@
 
 Networth tracking and the Networth tab in `/skysens bi`: networth now, its change over time by category, the most
 valuable items, a co-op total. Data comes only from what the mod sees (read-only, containers the player opened); the
-Hypixel profile API is **not** used. This page is the contract all networth tickets build on (T075 = this contract).
+Hypixel profile API is **not** used for tracking. The one exception is the on-demand **Networth (API)** view (T085,
+[below](#networth-api-view-t085)): computed now, compared with the tracker, never stored. This page is the contract all networth tickets build on (T075 = this contract).
 The constants and DTOs are in `shared/.../bi/event` and `shared/.../bi/api`; nothing behaves differently until the
 later tickets use them.
 
@@ -315,9 +316,78 @@ clone of their repository, nothing is fetched) and update the commit in the file
 ## Hypixel rules
 
 Read-only: only menus the player opened, their own inventory, the sidebar, the tab list and chat; the mod never opens
-a menu, clicks, pages or sends a command to refresh a container. No player data from the Hypixel API; the only
-Hypixel HTTP data are the public keyless bazaar and items resources. Own data only, co-op data only through the
+a menu, clicks, pages or sends a command to refresh a container. The tracker uses no player data from the Hypixel
+API; its only Hypixel HTTP data are the public keyless bazaar and items resources. The Networth (API) view reads the
+profile API on demand through the backend's key and keeps nothing (Hypixel's policy: no history from API data). Own data only, co-op data only through the
 existing grants.
+
+## Networth (API) view (T085)
+
+A sub-view of the Networth tab ("Tracked | Networth (API)"): the networth computed **now** from the Hypixel profile
+API, like SkyCrypt, next to what the tracker recorded, per category, so gaps in the recording show at once.
+
+**Policy.** Hypixel's API policy forbids building a history from API data. Nothing of it is stored: no table, no
+event, no log line with a value; the mod only draws it and never hands it to the recorder or the upload queue. The
+backend keeps the computed numbers (never the raw answer) in memory for 2 minutes.
+
+**Backend** (`networth`, endpoint `GET /networth/hypixel?profile=<id>`, `NetworthApiResponse`):
+
+- `HypixelNetworthService` answers from memory when the profile was computed within `ttl` (2 min) and Hypixel lists
+  the caller on it; else it starts a fetch on a small pool (2 threads) and answers `PENDING` with `retryAfter`; the mod
+  polls. One fetch per profile at a time (single flight), and co-op members reuse it (values are kept per profile with
+  every current member). A failure is answered for at least `failure-hold` (10 s) or Hypixel's retry time.
+- **Requests**: `GET /v2/skyblock/profiles?uuid=<caller>` (only the caller's own profiles), then
+  `/v2/skyblock/museum?profile=<id>`. Both go through progress's `FetchHypixelDataUseCase`, which takes them from the
+  **same `HypixelGate`** as collections and minions (one key, one 80 % share, the same pauses after 429, 403 and
+  errors). Without budget for the museum, MUSEUM is `NOT_FETCHED`. Prices are checked first, so a fetch never costs
+  budget for nothing (`NO_PRICES` while the price feeds aren't loaded).
+- **Limits**: 5 fetch starts and 300 calls per player and 10 minutes (`skysens.networth.hypixel.*`, see
+  [testing.md](../testing.md#backend-configuration)).
+- **Mapping** (`networth.domain.api`, pure Java, unit tested with constructed fixtures `hypixel/networth-*.json` whose
+  item data the test encodes as Hypixel does): `Nbt` reads base64 gzipped NBT (as SkyHelper's `decodeNbtData`);
+  `ApiProfileMapper` follows SkyHelper-Networth's `parseItems.js` and `ProfileNetworthCalculator` at the pinned commit:
+
+  | API | Category |
+  |---|---|
+  | `inventory.inv_contents`, `inv_armor`, `ender_chest_contents`, `personal_vault_contents` | INVENTORY, ARMOR, ENDER_CHEST, PERSONAL_VAULT |
+  | `inventory.equipment_contents` + `loadout.equipment.*` | EQUIPMENT |
+  | `loadout.armor.*` (else `inventory.wardrobe_contents`) | WARDROBE |
+  | `inventory.backpack_contents.*` + `backpack_icons.*` | BACKPACKS |
+  | `inventory.bag_contents.talisman_bag / quiver / fishing_bag / potion_bag` | ACCESSORIES, QUIVER, FISHING_BAG, POTION_BAG |
+  | `inventory.sacks_counts` (or `sacks_counts`) as basic items, `bag_contents.sacks_bag` | SACKS |
+  | `pets_data.pets` (as `petInfo`) | PETS |
+  | `currencies.essence` (`ESSENCE_<TYPE>` basic items) | ESSENCE |
+  | `currencies.coin_purse`, `profile.bank_account`, profile `banking.balance` | PURSE, BANK_PERSONAL, BANK_COOP |
+  | museum `members.<uuid>.items` (not borrowed) + `special` | MUSEUM |
+  | `shared_inventory.candy_inventory_contents / carnival_mask_inventory_contents`, farming and hunting toolkits | OTHER (API view only, not tracked) |
+
+  Cake bags are decoded into `new_year_cake_bag_years`. A section the member's API settings hide is missing from the
+  answer: its categories are `API_OFF` (shown as "API off", never as 0). `ApiValuation` runs the engine four times
+  ({buy order, insta buy} x {all, non-cosmetic}) and gives the tracker's 8 numbers per category.
+- **Prices**: the `prices` feature's market and catalog feeds (parsed once per ETag) and Hypixel's public bazaar
+  (`/v2/skyblock/bazaar`, no key, reused 5 minutes) for the buy order / insta buy switch. No lowest-BIN fallback
+  (SkyHelper's market covers auction items).
+- **Co-op** (PO 2026-12-08): every current member's API values are shown to every member of the profile (Hypixel's
+  API shows them to anyone). The comparison with the tracker (tracked column, gap, hints) for another member only if
+  they share the profile with the caller (co-op grants; `shared` in the answer); the caller's own always. Every
+  member's categories include BANK_COOP; a co-op sum counts it once.
+- **Rows and pets**: every category the API can show is in the answer (PURSE, both banks, inventory sections incl.
+  fishing/potion bag, quiver, personal vault, sacks with the sack of sacks contents, pets, essence, museum), `API_OFF`
+  or `NOT_FETCHED` when there is no value, never a silent 0. Each member also gets their pets
+  (`NetworthApiPetDto`: type, name, rarity, level, held item, skin, active, the four values), most valuable first.
+- **States**: `READY`, `PENDING`, `UNAVAILABLE` with `DISABLED` (no key), `KEY_INVALID`, `THROTTLED`, `DOWN`,
+  `NO_PRICES`, `NOT_FOUND` (Hypixel doesn't list the caller on the profile), `ERROR`.
+- `DELETE /me/data` drops what is in memory for profiles the player is on.
+
+**Mod** (`features/bi/dashboard/NetworthApiView`): `BiQueryService.networthHypixel` (not cached in the mod) plus the
+tracked `/networth/latest` for the same member. Skeleton cards while `PENDING`; KPIs (API, tracked, not tracked, age
+of Hypixel's data); a table per category (API, tracked, gap) with the price, cosmetics and soulbound switches and the
+member selector of the tab; every category is a row ("API off" / "not fetched" instead of a value when there is
+none); a hint per category the tracker is far behind (at least 1M coins and 10 %: "open your accessory bag", ...);
+the pets (level, held item, skin, value) of the selected member(s). Tracked, gap and hints only for you and members
+who share with you; with "all members", a members table (API networth of everyone, tracked of those who share) and,
+when not everyone shares, an extra "API (sharing)" column that the gap is computed from. Transient failures (`THROTTLED`, `DOWN`,
+`NO_PRICES`) are asked again after `retryAfter`.
 
 ## Tickets
 

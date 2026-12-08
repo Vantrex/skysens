@@ -4,6 +4,7 @@ import de.vantrex.skysens.backend.coop.application.port.in.RevokeGrantsUseCase;
 import de.vantrex.skysens.backend.event.application.port.in.DeleteEventsUseCase;
 import de.vantrex.skysens.backend.event.domain.ProfileFilter;
 import de.vantrex.skysens.backend.networth.application.port.in.DeleteNetworthDataUseCase;
+import de.vantrex.skysens.backend.networth.application.port.in.HypixelNetworthUseCase;
 import de.vantrex.skysens.backend.player.application.port.in.DeletePlayerDataUseCase;
 import de.vantrex.skysens.backend.player.application.port.out.ProfileRepository;
 import de.vantrex.skysens.backend.progress.application.port.in.DeleteSkyblockProgressUseCase;
@@ -20,14 +21,17 @@ public class PlayerDataService implements DeletePlayerDataUseCase {
     private final RevokeGrantsUseCase grants;
     private final DeleteSkyblockProgressUseCase progress;
     private final DeleteNetworthDataUseCase networth;
+    private final HypixelNetworthUseCase hypixelNetworth;
 
     PlayerDataService(DeleteEventsUseCase events, ProfileRepository profiles, RevokeGrantsUseCase grants,
-            DeleteSkyblockProgressUseCase progress, DeleteNetworthDataUseCase networth) {
+            DeleteSkyblockProgressUseCase progress, DeleteNetworthDataUseCase networth,
+            HypixelNetworthUseCase hypixelNetworth) {
         this.events = events;
         this.profiles = profiles;
         this.grants = grants;
         this.progress = progress;
         this.networth = networth;
+        this.hypixelNetworth = hypixelNetworth;
     }
 
     @Override
@@ -41,12 +45,14 @@ public class PlayerDataService implements DeletePlayerDataUseCase {
                 profiles.deleteAll(player);
                 grants.revokeAll(player);
                 progress.delete(player);
+                hypixelNetworth.forget(player);
             }
             case ProfileFilter.Id id -> {
                 profiles.delete(player, id.profileId());
                 grants.revoke(player, id.profileId());
                 // The stored Hypixel fetch holds all the player's profiles in one row (a cache): it goes as a whole.
                 progress.delete(player);
+                hypixelNetworth.forget(player);
             }
             case ProfileFilter.Unknown unknown -> {
             }

@@ -4,6 +4,7 @@ import de.vantrex.skysens.backend.progress.domain.Catalogs;
 import de.vantrex.skysens.backend.progress.domain.RateLimitInfo;
 import de.vantrex.skysens.backend.progress.domain.SkyblockProfile;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -20,6 +21,15 @@ public interface HypixelApi {
      * is a current member of. Never throws for Hypixel's answers or network errors; they are results.
      */
     ProfilesResult profiles(UUID player);
+
+    /**
+     * {@code GET /v2/skyblock/profiles?uuid=<player>} as a whole (keyed, one request of the budget), inventories
+     * included, as a plain Java tree. Never throws for Hypixel's answers or network errors.
+     */
+    TreeResult profilesTree(UUID player);
+
+    /** {@code GET /v2/skyblock/museum?profile=<profileId>} as a plain Java tree (keyed, one request of the budget). */
+    TreeResult museumTree(UUID profileId);
 
     /**
      * The collection and minion lists ({@code /v2/resources/skyblock/collections} and {@code .../items}; no key, no
@@ -53,6 +63,24 @@ public interface HypixelApi {
 
         /** Another refusal (400, 422, ...) that is about this request, not about Hypixel or the key. */
         record Rejected(int status, RateLimitInfo rateLimit) implements ProfilesResult {
+        }
+    }
+
+    /** Outcome of {@link #profilesTree(UUID)} and {@link #museumTree(UUID)}. */
+    sealed interface TreeResult {
+
+        RateLimitInfo rateLimit();
+
+        /** 200 with {@code success: true}: the body as {@code Map}/{@code List}/scalars. */
+        record Ok(Map<String, Object> body, RateLimitInfo rateLimit) implements TreeResult {
+        }
+
+        /** Anything else, as the same cases as a profiles request (never {@link ProfilesResult.Ok}). */
+        record Failed(ProfilesResult failure) implements TreeResult {
+            @Override
+            public RateLimitInfo rateLimit() {
+                return failure.rateLimit();
+            }
         }
     }
 

@@ -9,10 +9,12 @@ import de.vantrex.skysens.backend.coop.application.port.in.CoopGrantQuery;
 import de.vantrex.skysens.backend.player.application.port.in.PlayerNamesQuery;
 import de.vantrex.skysens.backend.progress.application.port.out.CatalogStore;
 import de.vantrex.skysens.backend.progress.application.port.out.HypixelApi;
+import de.vantrex.skysens.backend.progress.application.port.out.HypixelApi.TreeResult;
 import de.vantrex.skysens.backend.progress.application.port.out.ProgressStore;
 import de.vantrex.skysens.backend.progress.domain.CachedProfile;
 import de.vantrex.skysens.backend.progress.domain.Catalogs;
 import de.vantrex.skysens.backend.progress.domain.HypixelAvailability;
+import de.vantrex.skysens.backend.progress.domain.HypixelFetch;
 import de.vantrex.skysens.backend.progress.domain.RateLimitInfo;
 import de.vantrex.skysens.backend.progress.domain.SkyblockProfile;
 import de.vantrex.skysens.backend.progress.domain.StoredCatalogs;
@@ -462,6 +464,55 @@ class SkyblockProgressServiceTest {
         assertThat(store.deletedProfilesBefore).isEqualTo(clock.instant().minus(Duration.ofMinutes(60)));
     }
 
+    @Test
+    void keyedFetchesForOtherFeaturesShareTheBudgetAndThePauses() {
+        // allowance = floor(10 * 0.8) = 8 requests per window, for the worker and FetchHypixelDataUseCase together
+        SkyblockProgressService service = service(200, 10);
+        for (int i = 0; i < 8; i++) {
+            assertThat(service.profiles(player)).isInstanceOf(HypixelFetch.Ok.class);
+        }
+        HypixelFetch noBudget = service.museum(PROFILE);
+        assertThat(noBudget).isInstanceOf(HypixelFetch.Unavailable.class);
+        assertThat(((HypixelFetch.Unavailable) noBudget).reason()).isEqualTo(HypixelAvailability.THROTTLED);
+        assertThat(hypixel.trees).hasSize(8);
+
+        // the worker finds no budget either
+        answerWithProfiles();
+        service.progress(member, null);
+        service.work();
+        assertThat(hypixel.requested).isEmpty();
+
+        // a 429 on a keyed fetch pauses the worker as well
+        clock.advance(Duration.ofMinutes(5));
+        hypixel.treeAnswer = path -> new TreeResult.Failed(
+                new HypixelApi.ProfilesResult.Throttled(false, new RateLimitInfo(10, 0, 40)));
+        HypixelFetch throttled = service.profiles(player);
+        assertThat(((HypixelFetch.Unavailable) throttled).retryAfterSeconds()).isGreaterThanOrEqualTo(40);
+        assertThat(service.hypixelAvailability()).isEqualTo(HypixelAvailability.THROTTLED);
+        service.work();
+        assertThat(hypixel.requested).isEmpty();
+    }
+
+    @Test
+    void keyedFetchReportsKeyAndOutageAndRejection() {
+        SkyblockProgressService service = service();
+        hypixel.treeAnswer = path -> new TreeResult.Failed(new HypixelApi.ProfilesResult.Rejected(422,
+                RateLimitInfo.NONE));
+        assertThat(service.museum(PROFILE)).isEqualTo(new HypixelFetch.Rejected(422));
+        hypixel.treeAnswer = path -> new TreeResult.Failed(new HypixelApi.ProfilesResult.Unreachable("HTTP 502",
+                RateLimitInfo.NONE));
+        assertThat(((HypixelFetch.Unavailable) service.profiles(player)).reason())
+                .isEqualTo(HypixelAvailability.DOWN);
+        // paused: no further request reaches Hypixel
+        assertThat(((HypixelFetch.Unavailable) service.profiles(player)).reason())
+                .isEqualTo(HypixelAvailability.DOWN);
+        assertThat(hypixel.trees).hasSize(2);
+
+        hypixel.configured = false;
+        assertThat(service.profiles(player))
+                .isEqualTo(new HypixelFetch.Unavailable(HypixelAvailability.DISABLED, 0));
+    }
+
     private static final class FakeHypixel implements HypixelApi {
         volatile boolean configured = true;
         volatile Function<UUID, ProfilesResult> answer =
@@ -479,6 +530,22 @@ class SkyblockProgressServiceTest {
         public ProfilesResult profiles(UUID player) {
             requested.add(player);
             return answer.apply(player);
+        }
+
+        volatile Function<String, TreeResult> treeAnswer =
+                path -> new TreeResult.Ok(Map.of("success", true), RateLimitInfo.NONE);
+        final List<String> trees = Collections.synchronizedList(new ArrayList<>());
+
+        @Override
+        public TreeResult profilesTree(UUID player) {
+            trees.add("profiles:" + player);
+            return treeAnswer.apply("profiles");
+        }
+
+        @Override
+        public TreeResult museumTree(UUID profileId) {
+            trees.add("museum:" + profileId);
+            return treeAnswer.apply("museum");
         }
 
         @Override

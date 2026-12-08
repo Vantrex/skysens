@@ -5,15 +5,18 @@ import de.vantrex.skysens.backend.common.ratelimit.RateLimiter;
 import de.vantrex.skysens.backend.coop.application.port.in.CoopGrantQuery;
 import de.vantrex.skysens.backend.player.application.port.in.PlayerNamesQuery;
 import de.vantrex.skysens.backend.progress.application.port.in.DeleteSkyblockProgressUseCase;
+import de.vantrex.skysens.backend.progress.application.port.in.FetchHypixelDataUseCase;
 import de.vantrex.skysens.backend.progress.application.port.in.GetSkyblockProgressUseCase;
 import de.vantrex.skysens.backend.progress.application.port.in.HypixelStatusQuery;
 import de.vantrex.skysens.backend.progress.application.port.out.CatalogStore;
 import de.vantrex.skysens.backend.progress.application.port.out.HypixelApi;
 import de.vantrex.skysens.backend.progress.application.port.out.HypixelApi.ProfilesResult;
+import de.vantrex.skysens.backend.progress.application.port.out.HypixelApi.TreeResult;
 import de.vantrex.skysens.backend.progress.application.port.out.ProgressStore;
 import de.vantrex.skysens.backend.progress.domain.CachedProfile;
 import de.vantrex.skysens.backend.progress.domain.Catalogs;
 import de.vantrex.skysens.backend.progress.domain.HypixelAvailability;
+import de.vantrex.skysens.backend.progress.domain.HypixelFetch;
 import de.vantrex.skysens.backend.progress.domain.HypixelGate;
 import de.vantrex.skysens.backend.progress.domain.ProgressCalculator;
 import de.vantrex.skysens.backend.progress.domain.RateLimitInfo;
@@ -35,6 +38,7 @@ import java.util.Optional;
 import java.util.SequencedSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -65,7 +69,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class SkyblockProgressService implements GetSkyblockProgressUseCase, DeleteSkyblockProgressUseCase,
-        HypixelStatusQuery {
+        HypixelStatusQuery, FetchHypixelDataUseCase {
 
     private static final Logger LOG = LoggerFactory.getLogger(SkyblockProgressService.class);
     /** Shortest retry time given to the mod while a fetch is pending. */
@@ -341,6 +345,68 @@ public class SkyblockProgressService implements GetSkyblockProgressUseCase, Dele
     @Override
     public HypixelAvailability hypixelAvailability() {
         return api.configured() ? gate.availability(clock.millis()) : HypixelAvailability.DISABLED;
+    }
+
+    @Override
+    public HypixelFetch profiles(UUID player) {
+        return keyed(() -> api.profilesTree(player));
+    }
+
+    @Override
+    public HypixelFetch museum(UUID profileId) {
+        return keyed(() -> api.museumTree(profileId));
+    }
+
+    /**
+     * One keyed request for another feature, now or not at all: it takes a request from the same {@link HypixelGate}
+     * as the worker, and its answer moves the gate the same way (headers, 429, 403, errors).
+     */
+    private HypixelFetch keyed(Supplier<TreeResult> call) {
+        if (!api.configured()) {
+            return new HypixelFetch.Unavailable(HypixelAvailability.DISABLED, 0);
+        }
+        long now = clock.millis();
+        if (!gate.tryAcquire(now)) {
+            HypixelAvailability availability = gate.availability(now);
+            return new HypixelFetch.Unavailable(availability == HypixelAvailability.OK
+                    ? HypixelAvailability.THROTTLED : availability, seconds(gate.waitMillis(now)));
+        }
+        TreeResult result;
+        try {
+            result = call.get();
+        } catch (RuntimeException e) {
+            result = new TreeResult.Failed(new ProfilesResult.Unreachable(e.getClass().getSimpleName(),
+                    RateLimitInfo.NONE));
+        }
+        now = clock.millis();
+        gate.onHeaders(now, result.rateLimit());
+        if (result instanceof TreeResult.Ok ok) {
+            gate.onSuccess();
+            return new HypixelFetch.Ok(ok.body());
+        }
+        ProfilesResult failure = ((TreeResult.Failed) result).failure();
+        switch (failure) {
+            case ProfilesResult.Throttled throttled -> {
+                gate.onThrottled(now, throttled.rateLimit());
+                LOG.info("Hypixel throttles the API key{}; fetches pause", throttled.global() ? " (global)" : "");
+                return new HypixelFetch.Unavailable(HypixelAvailability.THROTTLED, seconds(gate.waitMillis(now)));
+            }
+            case ProfilesResult.KeyInvalid keyInvalid -> {
+                gate.onKeyInvalid(now);
+                LOG.warn("Hypixel refused the API key (403); fetches pause for {}", properties.keyInvalidPause());
+                return new HypixelFetch.Unavailable(HypixelAvailability.KEY_INVALID, seconds(gate.waitMillis(now)));
+            }
+            case ProfilesResult.Unreachable unreachable -> {
+                gate.onUnreachable(now);
+                LOG.warn("Hypixel API unreachable ({}); fetches pause", unreachable.reason());
+                return new HypixelFetch.Unavailable(HypixelAvailability.DOWN, seconds(gate.waitMillis(now)));
+            }
+            case ProfilesResult.Rejected rejected -> {
+                LOG.warn("Hypixel refused a request with HTTP {}", rejected.status());
+                return new HypixelFetch.Rejected(rejected.status());
+            }
+            case ProfilesResult.Ok ignored -> throw new IllegalStateException("a failure is never Ok");
+        }
     }
 
     /** The worker: loads the lists when due, then fetches queued players while the budget allows. */

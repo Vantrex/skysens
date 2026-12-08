@@ -12,6 +12,7 @@ import de.vantrex.skysens.shared.bi.api.CoverageResponse;
 import de.vantrex.skysens.shared.bi.api.EventDto;
 import de.vantrex.skysens.shared.bi.api.EventPage;
 import de.vantrex.skysens.shared.bi.api.LatestResponse;
+import de.vantrex.skysens.shared.bi.api.NetworthApiResponse;
 import de.vantrex.skysens.shared.bi.api.NetworthItemsResponse;
 import de.vantrex.skysens.shared.bi.api.NetworthLatestResponse;
 import de.vantrex.skysens.shared.bi.api.NetworthPriceMode;
@@ -229,6 +230,19 @@ public final class BiQueryService {
                 return fetch(path + "&" + QueryParams.TZ + "=UTC", NetworthSeriesResponse.class);
             }
         });
+    }
+
+    /**
+     * {@code GET /networth/hypixel}: the networth computed now from the Hypixel profile API (T085). Never cached here:
+     * the answer turns from {@code PENDING} to {@code READY} within seconds, and the backend keeps a READY answer for
+     * two minutes itself.
+     */
+    public CompletableFuture<NetworthApiResponse> networthHypixel(@NotNull String profileId) {
+        if (!SkysensConfig.getInstance().biCategory.enabled) {
+            return CompletableFuture.failedFuture(new QueryException(Problem.BI_OFF, "BI is off"));
+        }
+        final String path = ApiPaths.NETWORTH_HYPIXEL + new Params().add(QueryParams.PROFILE, profileId);
+        return CompletableFuture.supplyAsync(() -> fetch(path, NetworthApiResponse.class), executor);
     }
 
     /**

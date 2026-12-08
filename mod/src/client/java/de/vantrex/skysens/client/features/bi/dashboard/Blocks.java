@@ -13,7 +13,8 @@ final class Blocks {
     private Blocks() {
     }
 
-    sealed interface Block permits KpiRow, Chart, LineChart, StackedChart, Breakdown, Chips, Table, Note, Pair, Heading {
+    sealed interface Block permits KpiRow, Chart, LineChart, StackedChart, Breakdown, Chips, Table, Note, Pair, Heading,
+            Skeleton {
     }
 
     /** One headline number. {@code sub}: a small second line (e.g. "per hour", "of 7 days"). */
@@ -124,6 +125,13 @@ final class Blocks {
 
     /** A section title: a label with a thin rule, grouping the blocks below it. */
     record Heading(String title) implements Block {
+    }
+
+    /**
+     * A placeholder card while its data is computed: the title and {@code rows} pulsing grey bars ({@code kpis}: drawn
+     * as a row of {@code rows} KPI cards instead).
+     */
+    record Skeleton(String title, int rows, boolean kpis) implements Block {
     }
 
     /** Two blocks side by side (one under the other on narrow windows). */

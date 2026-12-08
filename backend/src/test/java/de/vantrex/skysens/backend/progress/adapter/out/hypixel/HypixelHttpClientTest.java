@@ -131,6 +131,33 @@ class HypixelHttpClientTest {
     }
 
     @Test
+    void treeRequestsReadTheWholeAnswerWithTheKeyAsHeader() {
+        UUID profile = UUID.fromString("6f6f6f6f-6f6f-4f6f-8f6f-6f6f6f6f6f6f");
+        server.expect(requestTo(PROFILES_URL)).andExpect(header(HypixelHttpClient.API_KEY_HEADER, KEY))
+                .andRespond(withSuccess(new ClassPathResource("hypixel/profiles.json"), MediaType.APPLICATION_JSON)
+                        .headers(rateLimitHeaders()));
+        server.expect(requestTo(BASE + "/v2/skyblock/museum?profile=" + profile))
+                .andExpect(header(HypixelHttpClient.API_KEY_HEADER, KEY))
+                .andRespond(withSuccess("{\"success\":true,\"members\":{}}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(PROFILES_URL)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                .body("{\"success\":false,\"throttle\":true}").contentType(MediaType.APPLICATION_JSON));
+        server.expect(requestTo(PROFILES_URL))
+                .andRespond(withSuccess("{\"success\":false}", MediaType.APPLICATION_JSON));
+
+        HypixelApi.TreeResult profiles = client.profilesTree(PLAYER);
+        assertThat(profiles.rateLimit()).isEqualTo(new RateLimitInfo(300, 297, 241));
+        Map<String, Object> body = ((HypixelApi.TreeResult.Ok) profiles).body();
+        assertThat(body.get("profiles")).isInstanceOf(List.class);
+        assertThat(((List<?>) body.get("profiles"))).hasSize(3);
+        assertThat(client.museumTree(profile)).isInstanceOf(HypixelApi.TreeResult.Ok.class);
+        assertThat(client.profilesTree(PLAYER)).isEqualTo(new HypixelApi.TreeResult.Failed(
+                new ProfilesResult.Throttled(false, RateLimitInfo.NONE)));
+        assertThat(((HypixelApi.TreeResult.Failed) client.profilesTree(PLAYER)).failure())
+                .isInstanceOf(ProfilesResult.Unreachable.class);
+        server.verify();
+    }
+
+    @Test
     void catalogsFromTheResourceFixturesWithoutKey() {
         server.expect(requestTo(BASE + "/v2/resources/skyblock/collections"))
                 .andExpect(headerDoesNotExist(HypixelHttpClient.API_KEY_HEADER))
