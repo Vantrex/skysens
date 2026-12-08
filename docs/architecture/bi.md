@@ -980,7 +980,7 @@ The in-game dashboard is `features/bi/dashboard/BiDashboardScreen`, opened with 
 button in the BI options (`BiRecorder.openDashboard`; `features/bi/BiCommands.init()` hands the screen to `bi/`, which
 can't depend on features). It uses the config screen's window, sidebar, `Theme` colours and `UiText` fonts.
 
-- **Layout**: the tabs in the sidebar (Overview, Drops & Profit, Trading, Coins, Time, Extras, Trackers, Co-op, Collections), the upload
+- **Layout**: the tabs in the sidebar (Overview, Drops & Profit, Trading, Coins, Time, Extras, Trackers, Co-op, Collections, Patch radar: [patch-radar.md](patch-radar.md)), the upload
   status (`BiStatus`) and "Delete my data..." in the sidebar footer. Above the content: the range (Session, Today,
   7 days, 30 days, All time, Custom) and the profile (all profiles, each profile from `/profiles`, "Unknown profile").
   The first time, the profile the player is on is selected if the backend knows it. Range, tab, profile and member

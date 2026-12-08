@@ -88,6 +88,11 @@ public class SkysensConfig extends Config {
     @Expose
     public MacroCategory macroCategory = new MacroCategory();
 
+    @Category(name = "Patch Radar", desc = "Alerts on new SkyBlock alpha and patch notes with the items they name")
+    @Expose
+    public de.vantrex.skysens.client.features.patchradar.config.PatchRadarCategory patchRadarCategory =
+            new de.vantrex.skysens.client.features.patchradar.config.PatchRadarCategory();
+
     @Category(name = "BI", desc = "Record your SkyBlock economy and time for the BI dashboard (opt-in)")
     @Expose
     public BiCategory biCategory = new BiCategory();

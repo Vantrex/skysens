@@ -16,3 +16,6 @@ skysens:
   prices:
     # No downloads in tests: they call PriceFeedService with mocked sources.
     enabled: false
+  patch-radar:
+    # No forum requests in tests: they call PatchRadarService with a fake forum.
+    enabled: false

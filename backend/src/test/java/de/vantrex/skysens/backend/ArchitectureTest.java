@@ -34,7 +34,7 @@ class ArchitectureTest {
     private static final String[] ADAPTER_TECHNOLOGY = {"..adapter..", "org.springframework.web..",
             "org.springframework.http..", "jakarta.servlet..", "org.springframework.jdbc..", "jakarta.persistence..",
             "org.springframework.data..", "org.hibernate..", "tools.jackson..", "com.fasterxml.jackson..",
-            "com.nimbusds.."};
+            "com.nimbusds..", "org.jsoup.."};
 
     @ArchTest
     static final ArchRule domainIsPlainJava = classes().that().resideInAPackage(ROOT + ".*.domain..")

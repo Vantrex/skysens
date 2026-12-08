@@ -27,6 +27,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     // JWT signing/verification (HS256). Not managed by the Spring Boot BOM, so the version is pinned here.
     implementation("com.nimbusds:nimbus-jose-jwt:10.9.1")
+    // HTML of forum posts (patch radar: thread pages and the feeds' post copies). Not managed by the Boot BOM.
+    implementation("org.jsoup:jsoup:1.24.1")
     // PostgreSQL in every profile. Flyway needs its PostgreSQL module since Flyway 10.
     runtimeOnly("org.postgresql:postgresql")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")

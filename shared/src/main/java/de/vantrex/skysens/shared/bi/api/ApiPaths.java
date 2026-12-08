@@ -87,6 +87,13 @@ public final class ApiPaths {
     /** {@code GET}: {@link NetworthCatalogResponse}; same caching as {@link #PRICES_MARKET}. */
     public static final String PRICES_CATALOG = PRICES + "/catalog";
 
+    /**
+     * {@code GET}: the newest Hypixel Team patch notes of the SkyBlock alpha and patch notes forums with the items
+     * they name ({@link PatchNotesResponse}, T087); optional {@link QueryParams#LIMIT}. {@code ETag} /
+     * {@code If-None-Match} (304). Authenticated.
+     */
+    public static final String PATCH_NOTES = V1 + "/patch-notes";
+
     /** {@code GET /coop/{profileId}}: the caller's sharing state of that profile ({@link CoopStateDto}). */
     public static final String COOP_PROFILE = V1 + "/coop/{profileId}";
     /**

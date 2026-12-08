@@ -115,6 +115,9 @@ public final class BiDashboardScreen extends Screen {
     private boolean collectionsWanted = true;
     /** The {@link CollectionsTab.State#version()} the shown blocks were built from, -1 = none. */
     private int collectionsVersion = -1;
+    /** The {@link PatchRadarTab#version()} and feed version the shown Patch radar blocks were built from. */
+    private int patchRadarVersion = -1;
+    private int patchRadarFeedVersion = -1;
     private int collectionsCostVersion = CollectionsTab.costVersion();
     private @Nullable CollectionsTab.State collections;
 
@@ -160,6 +163,21 @@ public final class BiDashboardScreen extends Screen {
     }
 
     /** Opens the dashboard on the client thread; {@code confirmDelete} opens the delete confirmation right away. */
+    /** Opens the dashboard on the Patch radar tab (the patch radar alert's link, {@code /skysens bi patchradar}). */
+    public static void openPatchRadar() {
+        final Minecraft client = Minecraft.getInstance();
+        client.schedule(() -> {
+            lastTab = DashboardTabs.PATCH_RADAR;
+            final Screen current = client.gui.screen();
+            if (current instanceof BiDashboardScreen dashboard) {
+                dashboard.selectTab(DashboardTabs.PATCH_RADAR);
+                return;
+            }
+            final Screen parent = current instanceof ChatScreen ? null : current;
+            client.gui.setScreen(new BiDashboardScreen(parent, false));
+        });
+    }
+
     public static void open(boolean confirmDelete) {
         final Minecraft client = Minecraft.getInstance();
         client.schedule(() -> {
@@ -253,6 +271,10 @@ public final class BiDashboardScreen extends Screen {
         }
         if (tab == DashboardTabs.COLLECTIONS) {
             updateCollectionsTab(now);
+            return;
+        }
+        if (tab == DashboardTabs.PATCH_RADAR) {
+            updatePatchRadarTab(now);
             return;
         }
         if (tab == DashboardTabs.NETWORTH && networthVersion != NetworthTab.version()) {
@@ -444,6 +466,24 @@ public final class BiDashboardScreen extends Screen {
         }
     }
 
+    /**
+     * The Patch radar tab: the notes from {@link de.vantrex.skysens.client.skyblock.patchnotes.PatchNotesFeed} through
+     * the shared backend login, also with BI off. Range and profile don't apply. Rebuilt every second (prices move).
+     */
+    private void updatePatchRadarTab(long now) {
+        PatchRadarTab.poll(now);
+        problem = null;
+        final var snapshot = de.vantrex.skysens.client.skyblock.patchnotes.PatchNotesFeed.getInstance().snapshot();
+        final int feedVersion = snapshot == null ? -1 : snapshot.version();
+        if (blocks == null || PatchRadarTab.version() != patchRadarVersion || feedVersion != patchRadarFeedVersion
+                || now - blocksBuiltAt > LOCAL_REFRESH_MS) {
+            patchRadarVersion = PatchRadarTab.version();
+            patchRadarFeedVersion = feedVersion;
+            blocks = PatchRadarTab.build(now);
+            blocksBuiltAt = now;
+        }
+    }
+
     /** The profile the Collections tab asks for: the selected one, else the one played now, else Hypixel's selected. */
     private @Nullable String collectionsProfile() {
         if (isProfileId(profile)) {
@@ -529,6 +569,10 @@ public final class BiDashboardScreen extends Screen {
     private void refresh() {
         if (tab == DashboardTabs.COLLECTIONS) {
             collectionsWanted = true; // asks only if the last answer allows it
+            return;
+        }
+        if (tab == DashboardTabs.PATCH_RADAR) {
+            PatchRadarTab.poll(System.currentTimeMillis()); // at most every 30 s
             return;
         }
         final BiQueryService queries = queries();
@@ -738,7 +782,7 @@ public final class BiDashboardScreen extends Screen {
         UiText.draw(g, UiText.ellipsize(tab.title(), maxText, UiText.Weight.DISPLAY), hx, winY + 8, Theme.TEXT,
                 UiText.Weight.DISPLAY);
         UiText.draw(g, UiText.ellipsize(tab.description(), maxText), hx, winY + 26, Theme.TEXT_MUTED);
-        if (!range.local() || tab == DashboardTabs.COLLECTIONS) {
+        if (!range.local() || tab == DashboardTabs.COLLECTIONS || tab == DashboardTabs.PATCH_RADAR) {
             button(g, bx, by, bw, 18, refresh, false, mouseX, mouseY, this::refresh);
         }
         RenderUtil.rect(g, vx, winY + Theme.HEADER_HEIGHT, vw, 1, lineColour());
@@ -748,6 +792,14 @@ public final class BiDashboardScreen extends Screen {
     private void renderToolbar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (tab == DashboardTabs.COLLECTIONS) {
             renderCollectionsToolbar(g, mouseX, mouseY);
+            return;
+        }
+        if (tab == DashboardTabs.PATCH_RADAR) {
+            final int textY = toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1;
+            final int left = vx + Theme.CONTENT_PADDING;
+            final int right = vx + vw - Theme.CONTENT_PADDING;
+            UiText.draw(g, UiText.ellipsize(PatchRadarTab.statusLine(System.currentTimeMillis()),
+                    Math.max(20, right - left)), left, textY, Theme.TEXT_FAINT);
             return;
         }
         int x = vx + Theme.CONTENT_PADDING;
