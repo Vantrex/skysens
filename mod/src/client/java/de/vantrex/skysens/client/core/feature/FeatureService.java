@@ -17,6 +17,7 @@ import de.vantrex.skysens.client.features.bazaar.BazaarHighlightFeature;
 import de.vantrex.skysens.client.chatcommand.ChatCommandFeature;
 import de.vantrex.skysens.client.features.lootshare.LootShareFeature;
 import de.vantrex.skysens.client.features.lootshare.DropProfitFeature;
+import de.vantrex.skysens.client.features.patchradar.PatchRadarFeature;
 import de.vantrex.skysens.client.features.dungeon.DungeonRunDetector;
 import de.vantrex.skysens.client.features.dungeon.DungeonRunStatsFeature;
 import de.vantrex.skysens.client.features.dungeon.DungeonNpcProfitFeature;
@@ -73,6 +74,7 @@ public class FeatureService {
         this.featureRegistry.register(new ChatCommandFeature());
         this.featureRegistry.register(new LootShareFeature());
         this.featureRegistry.register(new DropProfitFeature());
+        this.featureRegistry.register(new PatchRadarFeature());
         this.featureRegistry.register(this.rewardChestFeature);
         this.featureRegistry.register(new ActivityTrackingFeature());
         this.featureRegistry.register(new BazaarOrderTrackingFeature());

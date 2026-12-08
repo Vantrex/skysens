@@ -61,3 +61,10 @@ skysens:
     # Hypixel's public items resource (no key), downloaded on these intervals and served to logged-in players.
     market-interval: 5m
     catalog-interval: 1h
+  patch-radar:
+    # Patch radar (docs/architecture/patch-radar.md): the SkyBlock alpha and patch notes RSS feeds, one conditional
+    # request per feed and interval for all users; new Hypixel Team threads are read one page at a time.
+    interval: 3m
+    max-backoff: 30m
+    # Suggestions only for bazaar products with at least this many coins traded per week (thinner side).
+    min-weekly-coins: 10000000

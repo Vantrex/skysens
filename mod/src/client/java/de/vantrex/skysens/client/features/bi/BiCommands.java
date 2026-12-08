@@ -13,7 +13,7 @@ import net.minecraft.client.Minecraft;
 import java.util.Objects;
 
 /**
- * {@code /skysens bi} (opens the dashboard) and {@code /skysens bi delete} (asks for confirmation; deleting needs
+ * {@code /skysens bi} (opens the dashboard), {@code /skysens bi patchradar} (opens it on the Patch radar tab) and {@code /skysens bi delete} (asks for confirmation; deleting needs
  * {@code /skysens bi delete confirm} within {@link #CONFIRM_MS}). Also hands the dashboard to the BI options' buttons.
  */
 public final class BiCommands {
@@ -29,6 +29,11 @@ public final class BiCommands {
     /** Called once at startup: lets the BI options open the dashboard (the {@code bi} package can't see features). */
     public static void init() {
         BiRecorder.getInstance().setDashboardOpener(BiDashboardScreen::open);
+        BiRecorder.getInstance().setDashboardTabOpener(key -> {
+            if (BiRecorder.TAB_PATCH_RADAR.equals(key)) {
+                BiDashboardScreen.openPatchRadar();
+            }
+        });
     }
 
     public static LiteralArgumentBuilder<FabricClientCommandSource> node() {
@@ -37,6 +42,11 @@ public final class BiCommands {
                     BiDashboardScreen.open(false);
                     return 1;
                 })
+                .then(ClientCommands.literal("patchradar")
+                        .executes(context -> {
+                            BiDashboardScreen.openPatchRadar();
+                            return 1;
+                        }))
                 .then(ClientCommands.literal("delete")
                         .executes(context -> askDelete())
                         .then(ClientCommands.literal("confirm")

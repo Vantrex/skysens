@@ -87,6 +87,19 @@ public final class ApiPaths {
     /** {@code GET}: {@link NetworthCatalogResponse}; same caching as {@link #PRICES_MARKET}. */
     public static final String PRICES_CATALOG = PRICES + "/catalog";
 
+    /**
+     * {@code GET}, no login: the newest Hypixel Team patch notes of the SkyBlock alpha and patch notes forums with the
+     * items they name and order suggestions ({@link PatchNotesResponse}, T087); optional {@link QueryParams#LIMIT}.
+     * {@code ETag} / {@code If-None-Match} (304), rate limited per address.
+     */
+    public static final String PUBLIC_PATCH_NOTES = PUBLIC + "/patch-notes";
+
+    /**
+     * WebSocket (login: the bearer token on the handshake): the backend pushes JSON messages to the mod, e.g.
+     * {@link PatchNotePush} when a new patch note appears (T087). Text frames only; the mod never sends anything.
+     */
+    public static final String PUSH = V1 + "/push";
+
     /** {@code GET /coop/{profileId}}: the caller's sharing state of that profile ({@link CoopStateDto}). */
     public static final String COOP_PROFILE = V1 + "/coop/{profileId}";
     /**

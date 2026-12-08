@@ -21,12 +21,16 @@ java {
 dependencies {
     implementation(project(":shared"))
     implementation("org.springframework.boot:spring-boot-starter-web")
+    // Push channel to logged-in mods (plain WebSocket, no STOMP): docs/architecture/patch-radar.md#push
+    implementation("org.springframework.boot:spring-boot-starter-websocket")
     // Spring Data JPA (Hibernate) with JPQL; native SQL through JdbcClient where JPQL can't (upserts, aggregates).
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     // JWT signing/verification (HS256). Not managed by the Spring Boot BOM, so the version is pinned here.
     implementation("com.nimbusds:nimbus-jose-jwt:10.9.1")
+    // HTML of forum posts (patch radar: thread pages and the feeds' post copies). Not managed by the Boot BOM.
+    implementation("org.jsoup:jsoup:1.24.1")
     // PostgreSQL in every profile. Flyway needs its PostgreSQL module since Flyway 10.
     runtimeOnly("org.postgresql:postgresql")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")

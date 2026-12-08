@@ -307,6 +307,18 @@ enum DashboardTabs {
         @Override
         void build(DataView view, DashboardRange range, List<Block> out) {
         }
+    },
+
+    PATCH_RADAR("Patch radar", "New SkyBlock alpha and patch notes, the items they name and their prices now") {
+        @Override
+        Needs needs() {
+            return Needs.none();
+        }
+
+        /** Not used: the screen loads this tab itself ({@link PatchRadarTab}), also with BI off. */
+        @Override
+        void build(DataView view, DashboardRange range, List<Block> out) {
+        }
     };
 
     /** Series id of the purse readings (Coins tab). */

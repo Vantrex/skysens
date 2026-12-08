@@ -116,7 +116,7 @@ part can serve the challenge first):
 
 ```bash
 cp skysens-backend.conf /etc/apache2/sites-available/backend.skysens.vantrex.de.conf
-mkdir -p /var/www/letsencrypt && a2enmod proxy_http headers && a2ensite backend.skysens.vantrex.de
+mkdir -p /var/www/letsencrypt && a2enmod proxy_http proxy_wstunnel headers && a2ensite backend.skysens.vantrex.de
 systemctl reload apache2
 certbot certonly --webroot -w /var/www/letsencrypt -d backend.skysens.vantrex.de \
   --deploy-hook "systemctl reload apache2"
@@ -125,11 +125,26 @@ a2enmod ssl && systemctl restart apache2
 
 Open ports 80 and 443 in the host firewall; nothing else is needed.
 
+The push channel (`/api/v1/push`, WebSocket, T087) goes through `mod_proxy_wstunnel` (the `ProxyPass ... ws://`
+line in the config). One-time step as root on a server set up before T087:
+
+```bash
+a2enmod proxy_wstunnel
+cp skysens-backend.conf /etc/apache2/sites-available/backend.skysens.vantrex.de.conf
+apachectl configtest && systemctl reload apache2
+```
+
+Without it the mods fall back to fetching the patch notes on joining and every 10 minutes.
+
 ## Checks
 
 ```bash
 curl -s https://backend.skysens.vantrex.de/api/status      # {"status":"ok","database":"ok",...}
 curl -s -o /dev/null -w '%{http_code}\n' https://backend.skysens.vantrex.de/actuator/health    # 403
+# push channel proxied: 401 without a token (a 404 or 502 means the WebSocket ProxyPass is missing)
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+  -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+  https://backend.skysens.vantrex.de/api/v1/push
 docker compose -f ~/skysens/compose.yaml ps                 # both "healthy"
 systemctl --user list-timers                                # backup (and update) timers
 ```

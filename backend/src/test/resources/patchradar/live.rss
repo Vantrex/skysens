@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <language>en-US</language>
+    <title>SkyBlock Patch Notes</title>
+    <description>All SkyBlock Patch Notes can be found here! You can click the Watch button in this section to be alerted when new Patch Notes are released!</description>
+    <pubDate>Tue, 08 Dec 2026 14:06:41 +0000</pubDate>
+    <lastBuildDate>Tue, 08 Dec 2026 14:06:41 +0000</lastBuildDate>
+    <generator>Hypixel Forums</generator>
+    <link>https://hypixel.net/</link>
+    <atom:link rel="self" type="application/rss+xml" href="https://hypixel.net/forums/skyblock-patch-notes.158/index.rss"/>
+    <item>
+      <title>[December 7th] SkyBlock Patch Notes</title>
+      <pubDate>Tue, 08 Dec 2026 13:47:13 +0000</pubDate>
+      <link>https://hypixel.net/threads/december-7th-skyblock-patch-notes.6178301/</link>
+      <guid isPermaLink="false">urn:xenforo:thread:6178301</guid>
+      <author>invalid@example.com (Hypixel Team)</author>
+      <category domain="https://hypixel.net/forums/skyblock-patch-notes.158/"><![CDATA[SkyBlock Patch Notes]]></category>
+      <dc:creator>Hypixel Team</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">Hello.<br />
+<br />
+The verdict of the public trial of Scorpius has been passed, with the defendant being found <span style="color: rgb(184, 49, 47)"><b>GUILTY</b></span>. Following this verdict, several of the defendant&#039;s assets have been seized and have now been redistributed throughout SkyBlock. A full list of the affected items can be found below:<br />
+<br />
+<div class="bbTable">
+<table style='width: 100%'><tr><th style='width: 43.3433%'>Item</th><th style='width: 56.5356%'>New Obtainment Method</th></tr><tr><td style='width: 43.3433%'>Big Brain III</td><td style='width: 56.5356%'>Enderman Slayer (0.25% from T3/4)</td></tr><tr><td style='width: 43.3433%'>Counter-Strike V</td><td style='width: 56.5356%'>Mage Outlaw (0.5%)</td></tr><tr><td></td><td></td></tr></table>
+...</div><br />
+<a href="https://hypixel.net/threads/december-7th-skyblock-patch-notes.6178301/" class="link link--internal">Read more</a></div>]]></content:encoded>
+      <slash:comments>90</slash:comments>
+    </item>
+    <item>
+      <title>[November 24th] SkyBlock Patch Notes</title>
+      <pubDate>Tue, 08 Dec 2026 12:25:11 +0000</pubDate>
+      <link>https://hypixel.net/threads/november-24th-skyblock-patch-notes.6175492/</link>
+      <guid isPermaLink="false">urn:xenforo:thread:6175492</guid>
+      <author>invalid@example.com (Hypixel Team)</author>
+      <category domain="https://hypixel.net/forums/skyblock-patch-notes.158/"><![CDATA[SkyBlock Patch Notes]]></category>
+      <dc:creator>Hypixel Team</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">Hey all!<br />
+We are here to inform you about the latest update that was just rolled to SkyBlock!<br />
+<ul>
+<li data-xf-list-type="ul">Fixed Looting enchantment description not indicating it can be applied to Axes &amp; Fishing Rods</li>
+<li data-xf-list-type="ul">Fixed Key Guardian and Boss Corleone&#039;s loot tables not rolling at base odds to all loot-sharers</li>
+<li data-xf-list-type="ul">Fixed Titanoboas not dropping Box of Junk</li>
+<li data-xf-list-type="ul">Updated Deep Sea Orb drops from Phantom Fishers to 1% from 0.1%</li>
+<li data-xf-list-type="ul">Fixed Compactors not respecting the 25% compaction threshold of Sacks when outside of...</li>
+</ul><br />
+<a href="https://hypixel.net/threads/november-24th-skyblock-patch-notes.6175492/" class="link link--internal">Read more</a></div>]]></content:encoded>
+      <slash:comments>70</slash:comments>
+    </item>
+  </channel>
+</rss>

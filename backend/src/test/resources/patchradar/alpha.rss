@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <language>en-US</language>
+    <title>SkyBlock Alpha Network</title>
+    <description>Discussion, questions and announcements regarding the SkyBlock Alpha Network</description>
+    <pubDate>Tue, 08 Dec 2026 14:07:12 +0000</pubDate>
+    <lastBuildDate>Tue, 08 Dec 2026 14:07:12 +0000</lastBuildDate>
+    <generator>Hypixel Forums</generator>
+    <link>https://hypixel.net/</link>
+    <atom:link rel="self" type="application/rss+xml" href="https://hypixel.net/skyblock-alpha/index.rss"/>
+    <item>
+      <title>[December 7] Mining Remastered Alpha Testing #3</title>
+      <pubDate>Tue, 08 Dec 2026 13:31:11 +0000</pubDate>
+      <link>https://hypixel.net/threads/december-7-mining-remastered-alpha-testing-3.6179426/</link>
+      <guid isPermaLink="false">urn:xenforo:thread:6179426</guid>
+      <author>invalid@example.com (Hypixel Team)</author>
+      <category domain="https://hypixel.net/skyblock-alpha/"><![CDATA[SkyBlock Alpha Network]]></category>
+      <dc:creator>Hypixel Team</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">Hello! We managed to squeeze in a couple more changes to Mining Remastered before its release tomorrow.<br />
+<br />
+<h3 class="bbHeading"><a class="u-anchorTarget" name="-%E2%9E%A5-changes"></a><span style="font-size: 18px"><b><span style="color: rgb(226, 80, 65)">➥ Changes</span></b></span>&#8203;<a class="hoverLink" href="#-%E2%9E%A5-changes" title="Permanent link"></a></h3><ul>
+<li data-xf-list-type="ul">Added the remaining missing assets (skins, sprites, skulls)</li>
+<li data-xf-list-type="ul">Increased the size of the Golemheart Mine</li>
+<li data-xf-list-type="ul">Reworked the recipe of the Pocket Lightning Rod so that it no longer asks for an Enchanted Copper Block</li>
+<li data-xf-list-type="ul">Blade Oil and Gordian Knot&#039;s curse has been turned back into a bonus with the same effect, but it now also gives +1% Combat Wisdom...</li>
+</ul><br />
+<a href="https://hypixel.net/threads/december-7-mining-remastered-alpha-testing-3.6179426/" class="link link--internal">Read more</a></div>]]></content:encoded>
+      <slash:comments>21</slash:comments>
+    </item>
+    <item>
+      <title>[December 1] Mining Remastered Alpha Testing</title>
+      <pubDate>Tue, 08 Dec 2026 02:16:06 +0000</pubDate>
+      <link>https://hypixel.net/threads/december-1-mining-remastered-alpha-testing.6175359/</link>
+      <guid isPermaLink="false">urn:xenforo:thread:6175359</guid>
+      <author>invalid@example.com (Hypixel Team)</author>
+      <category domain="https://hypixel.net/skyblock-alpha/"><![CDATA[SkyBlock Alpha Network]]></category>
+      <dc:creator>Hypixel Team</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">Hello! Today we&#039;re putting the reworked Gold Mine (titled the Golemforge) and reworked Deep Caverns on the Alpha Network. There are also tons of other mining-related changes with this update. This update is rolling to the Alpha Network along with the <a href="https://hypixel.net/threads/december-1-0-27-4-release-candidate.6177317/" class="link link--internal">0.27.4 Release Candidate</a> and a <a href="https://hypixel.net/threads/december-1-pet-luck-revamp-clover-helmet-rework-alpha-testing.6177821/" class="link link--internal">Pet Luck Revamp</a>. This update is <i>experimental</i> and may or may not release with 0.27.4 next week. Feedback on this update should be left in this thread and not in any of the other threads...<br />
+<br />
+<a href="https://hypixel.net/threads/december-1-mining-remastered-alpha-testing.6175359/" class="link link--internal">Read more</a></div>]]></content:encoded>
+      <slash:comments>142</slash:comments>
+    </item>
+    <item>
+      <title>Constructed player thread (not a patch note)</title>
+      <pubDate>Tue, 08 Dec 2026 10:34:35 +0000</pubDate>
+      <link>https://hypixel.net/threads/constructed-player-thread.1000001/</link>
+      <guid isPermaLink="false">urn:xenforo:thread:1000001</guid>
+      <author>invalid@example.com (ExamplePlayer)</author>
+      <category domain="https://hypixel.net/skyblock-alpha/"><![CDATA[SkyBlock Alpha Network]]></category>
+      <dc:creator>ExamplePlayer</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">Please add more Enchanted Copper Blocks.</div>]]></content:encoded>
+      <slash:comments>0</slash:comments>
+    </item>
+  </channel>
+</rss>

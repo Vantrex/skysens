@@ -202,6 +202,23 @@ public final class BiRecorder {
         this.dashboardOpener = opener;
     }
 
+    /** {@link #openDashboardTab(String)}: the Patch radar tab (T087). */
+    public static final String TAB_PATCH_RADAR = "patchradar";
+
+    private @Nullable java.util.function.Consumer<String> dashboardTabOpener;
+
+    /** Set once at startup by the dashboard feature: opens the dashboard on a tab by key. */
+    public void setDashboardTabOpener(@NotNull java.util.function.Consumer<String> opener) {
+        this.dashboardTabOpener = opener;
+    }
+
+    /** Opens the dashboard on the tab {@code key} (e.g. {@link #TAB_PATCH_RADAR}), for features outside it. */
+    public void openDashboardTab(@NotNull String key) {
+        if (dashboardTabOpener != null) {
+            dashboardTabOpener.accept(key);
+        }
+    }
+
     /** Opens the BI dashboard; {@code confirmDelete} opens its delete-my-data confirmation. */
     public void openDashboard(boolean confirmDelete) {
         if (dashboardOpener != null) {
