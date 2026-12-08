@@ -10,6 +10,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalDouble;
 
 /**
@@ -65,6 +66,16 @@ public final class ItemPriceService {
      */
     public @NotNull OptionalDouble getPriceById(@NotNull String id) {
         return this.hypixel.priceById(id);
+    }
+
+    /** Both bazaar sides of a product id like {@code FLAWED_RUBY_GEM}, from SkySens' own price data. Empty if not on the bazaar. */
+    public @NotNull Optional<BazaarQuote> getBazaarQuote(@NotNull String id) {
+        return this.hypixel.bazaarQuote(id);
+    }
+
+    /** What an NPC pays for one item by id, from Hypixel's item list. Empty if no NPC buys it. */
+    public @NotNull OptionalDouble getNpcSellPrice(@NotNull String id) {
+        return this.hypixel.npcSellPrice(id);
     }
 
     /**

@@ -23,6 +23,7 @@ public final class FeatureRegistry {
     private final List<HudRenderFeature> hudRenderFeature = new ArrayList<>();
     private final List<RawInputFeature> rawInputFeature = new ArrayList<>();
     private final List<FogFeature> fogFeature = new ArrayList<>();
+    private final List<TooltipFeature> tooltipFeature = new ArrayList<>();
 
     public void register(Feature feature) {
         if (feature instanceof HandledScreenFeature handledScreenFeature) {
@@ -67,6 +68,9 @@ public final class FeatureRegistry {
         if (feature instanceof FogFeature fogFeature) {
             this.fogFeature.add(fogFeature);
         }
+        if (feature instanceof TooltipFeature tooltipFeature) {
+            this.tooltipFeature.add(tooltipFeature);
+        }
         this.sort();
     }
 
@@ -84,6 +88,7 @@ public final class FeatureRegistry {
         CollectionsKt.sortBy(this.hudRenderFeature, Feature::priority);
         CollectionsKt.sortBy(this.rawInputFeature, Feature::priority);
         CollectionsKt.sortBy(this.fogFeature, Feature::priority);
+        CollectionsKt.sortBy(this.tooltipFeature, Feature::priority);
     }
 
 }
