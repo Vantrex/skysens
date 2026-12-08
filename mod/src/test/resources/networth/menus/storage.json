@@ -1,0 +1,636 @@
+{
+ "title": "Storage",
+ "rawTitle": "§rStorage",
+ "menuSize": 54,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 4,
+   "id": "minecraft:ender_chest",
+   "count": 1,
+   "name": "§r§aEnder Chest",
+   "lore": [
+    "§r§7Store global items you can access",
+    "§r§7anywhere in your ender chest."
+   ],
+   "data": ""
+  },
+  {
+   "index": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 8,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 9,
+   "id": "minecraft:purple_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aEnder Chest Page 1",
+   "lore": [
+    "",
+    "§r§8Also accessible via /enderchest 1",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to change icon!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 10,
+   "id": "minecraft:purple_stained_glass_pane",
+   "count": 2,
+   "name": "§r§aEnder Chest Page 2",
+   "lore": [
+    "",
+    "§r§8Also accessible via /enderchest 2",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to change icon!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 11,
+   "id": "minecraft:purple_stained_glass_pane",
+   "count": 3,
+   "name": "§r§aEnder Chest Page 3",
+   "lore": [
+    "",
+    "§r§8Also accessible via /enderchest 3",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to change icon!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 12,
+   "id": "minecraft:purple_stained_glass_pane",
+   "count": 4,
+   "name": "§r§aEnder Chest Page 4",
+   "lore": [
+    "",
+    "§r§8Also accessible via /enderchest 4",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to change icon!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 13,
+   "id": "minecraft:red_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cLocked Page",
+   "lore": [
+    "§r§7Unlock more Ender Chest pages in",
+    "§r§7the community shop!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 14,
+   "id": "minecraft:red_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cLocked Page",
+   "lore": [
+    "§r§7Unlock more Ender Chest pages in",
+    "§r§7the community shop!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 15,
+   "id": "minecraft:red_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cLocked Page",
+   "lore": [
+    "§r§7Unlock more Ender Chest pages in",
+    "§r§7the community shop!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 16,
+   "id": "minecraft:red_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cLocked Page",
+   "lore": [
+    "§r§7Unlock more Ender Chest pages in",
+    "§r§7the community shop!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 17,
+   "id": "minecraft:red_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cLocked Page",
+   "lore": [
+    "§r§7Unlock more Ender Chest pages in",
+    "§r§7the community shop!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 18,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 19,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 20,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 21,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 22,
+   "id": "minecraft:chest",
+   "count": 1,
+   "name": "§r§aBackpacks",
+   "lore": [
+    "§r§7Place backpack items in these slots",
+    "§r§7to use them as additional storage",
+    "§r§7that can be accessed anywhere."
+   ],
+   "data": ""
+  },
+  {
+   "index": 23,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 24,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 25,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 26,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 27,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Backpack Slot 1",
+   "lore": [
+    "§r§5Large Backpack",
+    "§r§7This backpack has §r§a27§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 1",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1764451504681L,uuid:\"uuid-1debdfcaae0e\"}"
+  },
+  {
+   "index": 28,
+   "id": "minecraft:player_head",
+   "count": 2,
+   "name": "§r§6Backpack Slot 2",
+   "lore": [
+    "§r§5Large Backpack",
+    "§r§7This backpack has §r§a27§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 2",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1764543691268L,uuid:\"uuid-50ad6cf71d9a\"}"
+  },
+  {
+   "index": 29,
+   "id": "minecraft:player_head",
+   "count": 3,
+   "name": "§r§6Backpack Slot 3",
+   "lore": [
+    "§r§5Large Backpack",
+    "§r§7This backpack has §r§a27§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 3",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1766188613890L,uuid:\"uuid-29b033ce7f2b\"}"
+  },
+  {
+   "index": 30,
+   "id": "minecraft:player_head",
+   "count": 4,
+   "name": "§r§6Backpack Slot 4",
+   "lore": [
+    "§r§5Large Backpack",
+    "§r§7This backpack has §r§a27§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 4",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1766188615991L,uuid:\"uuid-c452dcaba108\"}"
+  },
+  {
+   "index": 31,
+   "id": "minecraft:player_head",
+   "count": 5,
+   "name": "§r§6Backpack Slot 5",
+   "lore": [
+    "§r§5Greater Backpack",
+    "§r§7This backpack has §r§a36§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 5",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1766248732080L,uuid:\"uuid-9cb4fcd52497\"}"
+  },
+  {
+   "index": 32,
+   "id": "minecraft:player_head",
+   "count": 6,
+   "name": "§r§6Backpack Slot 6",
+   "lore": [
+    "§r§5Large Backpack",
+    "§r§7This backpack has §r§a27§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 6",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1766188609386L,uuid:\"uuid-cbe0e6e19730\"}"
+  },
+  {
+   "index": 33,
+   "id": "minecraft:player_head",
+   "count": 7,
+   "name": "§r§6Backpack Slot 7",
+   "lore": [
+    "§r§5Large Backpack",
+    "§r§7This backpack has §r§a27§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 7",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1766188610536L,uuid:\"uuid-199b0e08206b\"}"
+  },
+  {
+   "index": 34,
+   "id": "minecraft:player_head",
+   "count": 8,
+   "name": "§r§6Backpack Slot 8",
+   "lore": [
+    "§r§5Large Backpack",
+    "§r§7This backpack has §r§a27§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 8",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1766188603071L,uuid:\"uuid-140a63be0aa6\"}"
+  },
+  {
+   "index": 35,
+   "id": "minecraft:player_head",
+   "count": 9,
+   "name": "§r§6Backpack Slot 9",
+   "lore": [
+    "§r§5Large Backpack",
+    "§r§7This backpack has §r§a27§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 9",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1766188611538L,uuid:\"uuid-e922274455c6\"}"
+  },
+  {
+   "index": 36,
+   "id": "minecraft:player_head",
+   "count": 10,
+   "name": "§r§6Backpack Slot 10",
+   "lore": [
+    "§r§5Large Backpack",
+    "§r§7This backpack has §r§a27§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 10",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1766188612637L,uuid:\"uuid-710f3057174a\"}"
+  },
+  {
+   "index": 37,
+   "id": "minecraft:player_head",
+   "count": 11,
+   "name": "§r§6Backpack Slot 11",
+   "lore": [
+    "§r§5Large Backpack",
+    "§r§7This backpack has §r§a27§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 11",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1766188614890L,uuid:\"uuid-192b3ecd9cd1\"}"
+  },
+  {
+   "index": 38,
+   "id": "minecraft:player_head",
+   "count": 12,
+   "name": "§r§6Backpack Slot 12",
+   "lore": [
+    "§r§5Greater Backpack",
+    "§r§7This backpack has §r§a36§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 12",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1766248644367L,uuid:\"uuid-bf480fd912d5\"}"
+  },
+  {
+   "index": 39,
+   "id": "minecraft:player_head",
+   "count": 13,
+   "name": "§r§6Backpack Slot 13",
+   "lore": [
+    "§r§6Jumbo Backpack",
+    "§r§7This backpack has §r§a45§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 13",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1773695951263L,uuid:\"uuid-eb58a50b2257\"}"
+  },
+  {
+   "index": 40,
+   "id": "minecraft:player_head",
+   "count": 14,
+   "name": "§r§6Backpack Slot 14",
+   "lore": [
+    "§r§6Jumbo Backpack",
+    "§r§7This backpack has §r§a45§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 14",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1773777964552L,uuid:\"uuid-ef2cacb7af71\"}"
+  },
+  {
+   "index": 41,
+   "id": "minecraft:player_head",
+   "count": 15,
+   "name": "§r§6Backpack Slot 15",
+   "lore": [
+    "§r§5Greater Backpack",
+    "§r§7This backpack has §r§a36§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 15",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1784988538504L,uuid:\"uuid-b38b1a396c96\"}"
+  },
+  {
+   "index": 42,
+   "id": "minecraft:player_head",
+   "count": 16,
+   "name": "§r§6Backpack Slot 16",
+   "lore": [
+    "§r§5Greater Backpack",
+    "§r§7This backpack has §r§a36§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 16",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1784988539106L,uuid:\"uuid-f1e1c0aa2a64\"}"
+  },
+  {
+   "index": 43,
+   "id": "minecraft:player_head",
+   "count": 17,
+   "name": "§r§6Backpack Slot 17",
+   "lore": [
+    "§r§5Greater Backpack",
+    "§r§7This backpack has §r§a36§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 17",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1784988539708L,uuid:\"uuid-c92fe6e8c71c\"}"
+  },
+  {
+   "index": 44,
+   "id": "minecraft:player_head",
+   "count": 18,
+   "name": "§r§6Backpack Slot 18",
+   "lore": [
+    "§r§6Jumbo Backpack",
+    "§r§7This backpack has §r§a45§r§7 slots.",
+    "",
+    "§r§8Also accessible via /backpack 18",
+    "",
+    "§r§eLeft-click to open!",
+    "§r§eRight-click to remove!"
+   ],
+   "data": "{backpack_color:\"DEFAULT\",timestamp:1793103822470L,uuid:\"uuid-8097705d7c0a\"}"
+  },
+  {
+   "index": 45,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 46,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 47,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 48,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aGo Back",
+   "lore": [
+    "§r§7To SkyBlock Menu"
+   ],
+   "data": ""
+  },
+  {
+   "index": 49,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 50,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§aToolkits",
+   "lore": [
+    "§r§7Store all of your Farming and",
+    "§r§7Hunting Tools in one convenient place.",
+    "",
+    "§r§eRight-click to open the Hunting Toolkit!"
+   ],
+   "data": "{id:\"HUNTING_TOOLKIT\"}"
+  },
+  {
+   "index": 51,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 52,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 53,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

@@ -27,6 +27,8 @@ public final class NetworthMenus {
     private static final Pattern ENDER_CHEST = Pattern.compile("^Ender Chest \\((\\d+)/\\d+\\)$");
     private static final Pattern BACKPACK = Pattern.compile("^.+ Backpack (?:✦ )?\\(Slot #(\\d+)\\)$");
     private static final Pattern WARDROBE = Pattern.compile("^\\((\\d+)/\\d+\\) Armor Sets$");
+    /** The equipment wardrobe: the armor wardrobe's layout with necklace, cloak, belt and gloves per column. */
+    private static final Pattern EQUIPMENT_WARDROBE = Pattern.compile("^\\((\\d+)/\\d+\\) Equipment Sets$");
     /** "Pets", "(2/3) Pets", "Pets (2/3)"; {@code Pets: "abc"} is a search: only part of the pets is shown. */
     private static final Pattern PETS = Pattern.compile("^(?:\\((\\d+)/\\d+\\) )?Pets(: \".*\")?(?: \\((\\d+)/\\d+\\))?$");
     private static final Pattern ACCESSORY_BAG = Pattern.compile("^(?:\\((\\d+)/\\d+\\) )?Accessory Bag(?: \\((\\d+)/\\d+\\))?$");
@@ -103,6 +105,9 @@ public final class NetworthMenus {
         if ((m = WARDROBE.matcher(title)).matches()) {
             return new MenuMatch(ContainerKind.WARDROBE, "WARDROBE_" + m.group(1), title, true);
         }
+        if ((m = EQUIPMENT_WARDROBE.matcher(title)).matches()) {
+            return new MenuMatch(ContainerKind.EQUIPMENT_WARDROBE, "EQUIPMENT_WARDROBE_" + m.group(1), title, true);
+        }
         if ((m = PETS.matcher(title)).matches()) {
             return new MenuMatch(ContainerKind.PETS, "PETS_" + page(m.group(1), m.group(3)), title, m.group(2) == null);
         }
@@ -168,19 +173,27 @@ public final class NetworthMenus {
             // the top row is navigation; content from slot 9 on
             case ENDER_CHEST, BACKPACK -> hasAny(slots, 0, ROW - 1)
                     ? items(slots, slot -> slot.index() >= ROW && slot.index() < menuSize) : null;
-            // 9 sets per page in columns: helmet i, chestplate i+9, leggings i+18, boots i+27; selector row from 36
-            case WARDROBE -> hasAny(slots, 4 * ROW, 5 * ROW - 1)
+            // 9 sets per page in columns: helmet i, chestplate i+9, leggings i+18, boots i+27 (equipment: necklace,
+            // cloak, belt, gloves); selector row from 36
+            case WARDROBE, EQUIPMENT_WARDROBE -> hasAny(slots, 4 * ROW, 5 * ROW - 1)
                     ? items(slots, slot -> slot.index() < 4 * ROW) : null;
             // pets in slots 10-43 without the side columns; only items with petInfo
-            case PETS -> items(slots, slot -> slot.pet() && slot.index() >= 10 && slot.index() <= 43
-                    && slot.index() % ROW != 0 && slot.index() % ROW != ROW - 1);
+            // a page without a single pet or accessory is the menu's frame before its items arrived: storing it would
+            // wipe the page (the game shows no empty pages; a player without any keeps nothing to lose)
+            case PETS -> nonEmpty(items(slots, slot -> slot.pet() && slot.index() >= 10 && slot.index() <= 43
+                    && slot.index() % ROW != 0 && slot.index() % ROW != ROW - 1));
+            case ACCESSORY_BAG -> nonEmpty(items(slots, slot -> true));
             case EQUIPMENT -> items(slots, slot -> slot.index() == 10 || slot.index() == 19 || slot.index() == 28
                     || slot.index() == 37);
-            case ACCESSORY_BAG, PERSONAL_VAULT, QUIVER -> items(slots, slot -> true);
+            case PERSONAL_VAULT, QUIVER -> items(slots, slot -> true);
             case SACK -> new MenuReading(sackItems(match, slots), List.of());
             case MUSEUM -> museum(slots);
             default -> null;
         };
+    }
+
+    private static @Nullable MenuReading nonEmpty(MenuReading reading) {
+        return reading.items().isEmpty() ? null : reading;
     }
 
     private static boolean hasAny(List<MenuSlot> slots, int from, int to) {

@@ -1,0 +1,717 @@
+{
+ "title": "Enchanted Mining Sack",
+ "rawTitle": "§rEnchanted Mining Sack",
+ "menuSize": 54,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Concentrated Stone",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e14§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"CONCENTRATED_STONE\"}"
+  },
+  {
+   "index": 1,
+   "id": "minecraft:coal",
+   "count": 1,
+   "name": "§r§aEnchanted Coal",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e1,179§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_COAL\"}"
+  },
+  {
+   "index": 2,
+   "id": "minecraft:coal_block",
+   "count": 1,
+   "name": "§r§9Enchanted Coal Block",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"ENCHANTED_COAL_BLOCK\"}"
+  },
+  {
+   "index": 3,
+   "id": "minecraft:cobblestone",
+   "count": 1,
+   "name": "§r§aEnchanted Cobblestone",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e21§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_COBBLESTONE\"}"
+  },
+  {
+   "index": 4,
+   "id": "minecraft:diamond",
+   "count": 1,
+   "name": "§r§aEnchanted Diamond",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"ENCHANTED_DIAMOND\"}"
+  },
+  {
+   "index": 5,
+   "id": "minecraft:diamond_block",
+   "count": 1,
+   "name": "§r§9Enchanted Diamond Block",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e1§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_DIAMOND_BLOCK\"}"
+  },
+  {
+   "index": 6,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§r§aEnchanted Emerald",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e119§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_EMERALD\"}"
+  },
+  {
+   "index": 7,
+   "id": "minecraft:emerald_block",
+   "count": 1,
+   "name": "§r§9Enchanted Emerald Block",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e1§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_EMERALD_BLOCK\"}"
+  },
+  {
+   "index": 8,
+   "id": "minecraft:end_stone",
+   "count": 1,
+   "name": "§r§aEnchanted End Stone",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e299§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_ENDSTONE\"}"
+  },
+  {
+   "index": 9,
+   "id": "minecraft:flint",
+   "count": 1,
+   "name": "§r§aEnchanted Flint",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"ENCHANTED_FLINT\"}"
+  },
+  {
+   "index": 10,
+   "id": "minecraft:packed_ice",
+   "count": 1,
+   "name": "§r§9Enchanted Glacite",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e13,286§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_GLACITE\"}"
+  },
+  {
+   "index": 11,
+   "id": "minecraft:glowstone",
+   "count": 1,
+   "name": "§r§aEnchanted Glowstone",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e11§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_GLOWSTONE\"}"
+  },
+  {
+   "index": 12,
+   "id": "minecraft:glowstone_dust",
+   "count": 1,
+   "name": "§r§aEnchanted Glowstone Dust",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e49§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_GLOWSTONE_DUST\"}"
+  },
+  {
+   "index": 13,
+   "id": "minecraft:gold_block",
+   "count": 1,
+   "name": "§r§9Enchanted Gold Block",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"ENCHANTED_GOLD_BLOCK\"}"
+  },
+  {
+   "index": 14,
+   "id": "minecraft:gold_ingot",
+   "count": 1,
+   "name": "§r§aEnchanted Gold Ingot",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e5,171§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_GOLD\"}"
+  },
+  {
+   "index": 15,
+   "id": "minecraft:stone",
+   "count": 1,
+   "name": "§r§aEnchanted Hard Stone",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e5,512§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_HARD_STONE\"}"
+  },
+  {
+   "index": 16,
+   "id": "minecraft:ice",
+   "count": 1,
+   "name": "§r§aEnchanted Ice",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e98§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_ICE\"}"
+  },
+  {
+   "index": 17,
+   "id": "minecraft:iron_block",
+   "count": 1,
+   "name": "§r§9Enchanted Iron Block",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"ENCHANTED_IRON_BLOCK\"}"
+  },
+  {
+   "index": 18,
+   "id": "minecraft:iron_ingot",
+   "count": 1,
+   "name": "§r§aEnchanted Iron Ingot",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e421§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_IRON\"}"
+  },
+  {
+   "index": 19,
+   "id": "minecraft:lapis_lazuli",
+   "count": 1,
+   "name": "§r§aEnchanted Lapis Lazuli",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e64§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_LAPIS_LAZULI\"}"
+  },
+  {
+   "index": 20,
+   "id": "minecraft:lapis_block",
+   "count": 1,
+   "name": "§r§9Enchanted Lapis Lazuli Block",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"ENCHANTED_LAPIS_LAZULI_BLOCK\"}"
+  },
+  {
+   "index": 21,
+   "id": "minecraft:prismarine_crystals",
+   "count": 1,
+   "name": "§r§9Enchanted Mithril",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e6,466§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_MITHRIL\"}"
+  },
+  {
+   "index": 22,
+   "id": "minecraft:mycelium",
+   "count": 1,
+   "name": "§r§aEnchanted Mycelium",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e135§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_MYCELIUM\"}"
+  },
+  {
+   "index": 23,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Enchanted Mycelium Cube",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e1§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_MYCELIUM_CUBE\"}"
+  },
+  {
+   "index": 24,
+   "id": "minecraft:quartz",
+   "count": 1,
+   "name": "§r§aEnchanted Nether Quartz",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e26§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_QUARTZ\"}"
+  },
+  {
+   "index": 25,
+   "id": "minecraft:netherrack",
+   "count": 1,
+   "name": "§r§aEnchanted Netherrack",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e307§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_NETHERRACK\"}"
+  },
+  {
+   "index": 26,
+   "id": "minecraft:obsidian",
+   "count": 1,
+   "name": "§r§aEnchanted Obsidian",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e21§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_OBSIDIAN\"}"
+  },
+  {
+   "index": 27,
+   "id": "minecraft:packed_ice",
+   "count": 1,
+   "name": "§r§9Enchanted Packed Ice",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e7§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_PACKED_ICE\"}"
+  },
+  {
+   "index": 28,
+   "id": "minecraft:quartz_block",
+   "count": 1,
+   "name": "§r§9Enchanted Quartz Block",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e6§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_QUARTZ_BLOCK\"}"
+  },
+  {
+   "index": 29,
+   "id": "minecraft:red_sand",
+   "count": 1,
+   "name": "§r§aEnchanted Red Sand",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"ENCHANTED_RED_SAND\"}"
+  },
+  {
+   "index": 30,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Enchanted Red Sand Cube",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"ENCHANTED_RED_SAND_CUBE\"}"
+  },
+  {
+   "index": 31,
+   "id": "minecraft:redstone_block",
+   "count": 1,
+   "name": "§r§9Enchanted Redstone Block",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"ENCHANTED_REDSTONE_BLOCK\"}"
+  },
+  {
+   "index": 32,
+   "id": "minecraft:redstone",
+   "count": 1,
+   "name": "§r§aEnchanted Redstone Dust",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e597§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_REDSTONE\"}"
+  },
+  {
+   "index": 33,
+   "id": "minecraft:sand",
+   "count": 1,
+   "name": "§r§aEnchanted Sand",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"ENCHANTED_SAND\"}"
+  },
+  {
+   "index": 34,
+   "id": "minecraft:snow_block",
+   "count": 1,
+   "name": "§r§aEnchanted Snow Block",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e122§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_SNOW_BLOCK\"}"
+  },
+  {
+   "index": 35,
+   "id": "minecraft:glowstone_dust",
+   "count": 1,
+   "name": "§r§9Enchanted Sulphur",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e93§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_SULPHUR\"}"
+  },
+  {
+   "index": 36,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Enchanted Sulphur Cube",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§80§r§7/20.2k",
+    "",
+    "§r§8Empty sack!"
+   ],
+   "data": "{id:\"ENCHANTED_SULPHUR_CUBE\"}"
+  },
+  {
+   "index": 37,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§5Enchanted Titanium",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e6§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_TITANIUM\"}"
+  },
+  {
+   "index": 38,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Enchanted Tungsten",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e101§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_TUNGSTEN\"}"
+  },
+  {
+   "index": 39,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Enchanted Umber",
+   "lore": [
+    "§r§8Enchanted Mining Sack",
+    "",
+    "§r§7Stored: §r§e39§r§7/20.2k",
+    "",
+    "§r§bRight-Click for stack!",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ENCHANTED_UMBER\"}"
+  },
+  {
+   "index": 40,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 41,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 42,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 43,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 44,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 45,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 46,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 47,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 48,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aGo Back",
+   "lore": [
+    "§r§7To Sack of Sacks"
+   ],
+   "data": ""
+  },
+  {
+   "index": 49,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 50,
+   "id": "minecraft:cauldron",
+   "count": 1,
+   "name": "§r§aPickup All",
+   "lore": [
+    "§r§7Attempts to pickup all items in this",
+    "§r§7sack.",
+    "",
+    "§r§7Total items: §r§e34,173",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 51,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 52,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 53,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

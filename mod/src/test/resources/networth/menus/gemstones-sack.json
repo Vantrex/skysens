@@ -1,0 +1,510 @@
+{
+ "title": "Gemstones Sack",
+ "rawTitle": "§rGemstones Sack",
+ "menuSize": 45,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 4,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 8,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 9,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 10,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§aJade Gemstones",
+   "lore": [
+    "§r§8Gemstones",
+    "",
+    "§r §r§fRough: §r§e2 §r§8(2)",
+    "§r §r§aFlawed: §r§e8 §r§8(640)",
+    "§r §r§9Fine: §r§e0 §r§8(0)",
+    "",
+    "§r§7Stored: §r§e642§r§7/17.9M",
+    "",
+    "§r§bRight-Click to pick up a stack.",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ROUGH_JADE_GEM\"}"
+  },
+  {
+   "index": 11,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§6Amber Gemstones",
+   "lore": [
+    "§r§8Gemstones",
+    "",
+    "§r §r§fRough: §r§e45 §r§8(45)",
+    "§r §r§aFlawed: §r§e32 §r§8(2,560)",
+    "§r §r§9Fine: §r§e0 §r§8(0)",
+    "",
+    "§r§7Stored: §r§e2,605§r§7/17.9M",
+    "",
+    "§r§bRight-Click to pick up a stack.",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ROUGH_AMBER_GEM\"}"
+  },
+  {
+   "index": 12,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§eTopaz Gemstones",
+   "lore": [
+    "§r§8Gemstones",
+    "",
+    "§r §r§fRough: §r§e39 §r§8(39)",
+    "§r §r§aFlawed: §r§e61 §r§8(4,880)",
+    "§r §r§9Fine: §r§e50 §r§8(320,000)",
+    "",
+    "§r§7Stored: §r§e324,919§r§7/17.9M",
+    "",
+    "§r§bRight-Click to pick up a stack.",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ROUGH_TOPAZ_GEM\"}"
+  },
+  {
+   "index": 13,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§bSapphire Gemstones",
+   "lore": [
+    "§r§8Gemstones",
+    "",
+    "§r §r§fRough: §r§e1 §r§8(1)",
+    "§r §r§aFlawed: §r§e76 §r§8(6,080)",
+    "§r §r§9Fine: §r§e24 §r§8(153,600)",
+    "",
+    "§r§7Stored: §r§e159,681§r§7/17.9M",
+    "",
+    "§r§bRight-Click to pick up a stack.",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ROUGH_SAPPHIRE_GEM\"}"
+  },
+  {
+   "index": 14,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§5Amethyst Gemstones",
+   "lore": [
+    "§r§8Gemstones",
+    "",
+    "§r §r§fRough: §r§e47 §r§8(47)",
+    "§r §r§aFlawed: §r§e62 §r§8(4,960)",
+    "§r §r§9Fine: §r§e0 §r§8(0)",
+    "",
+    "§r§7Stored: §r§e5,007§r§7/17.9M",
+    "",
+    "§r§bRight-Click to pick up a stack.",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ROUGH_AMETHYST_GEM\"}"
+  },
+  {
+   "index": 15,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§dJasper Gemstones",
+   "lore": [
+    "§r§8Gemstones",
+    "",
+    "§r §r§fRough: §r§e0 §r§8(0)",
+    "§r §r§aFlawed: §r§e59 §r§8(4,720)",
+    "§r §r§9Fine: §r§e34 §r§8(217,600)",
+    "",
+    "§r§7Stored: §r§e222,320§r§7/17.9M",
+    "",
+    "§r§bRight-Click to pick up a stack.",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ROUGH_JASPER_GEM\"}"
+  },
+  {
+   "index": 16,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§cRuby Gemstones",
+   "lore": [
+    "§r§8Gemstones",
+    "",
+    "§r §r§fRough: §r§e74 §r§8(74)",
+    "§r §r§aFlawed: §r§e72 §r§8(5,760)",
+    "§r §r§9Fine: §r§e23 §r§8(147,200)",
+    "",
+    "§r§7Stored: §r§e153,034§r§7/17.9M",
+    "",
+    "§r§bRight-Click to pick up a stack.",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ROUGH_RUBY_GEM\"}"
+  },
+  {
+   "index": 17,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 18,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 19,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 20,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§fOpal Gemstones",
+   "lore": [
+    "§r§8Gemstones",
+    "",
+    "§r §r§fRough: §r§e16 §r§8(16)",
+    "§r §r§aFlawed: §r§e26 §r§8(2,080)",
+    "§r §r§9Fine: §r§e1 §r§8(6,400)",
+    "",
+    "§r§7Stored: §r§e8,496§r§7/17.9M",
+    "",
+    "§r§bRight-Click to pick up a stack.",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ROUGH_OPAL_GEM\"}"
+  },
+  {
+   "index": 21,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§8Onyx Gemstones",
+   "lore": [
+    "§r§8Gemstones",
+    "",
+    "§r §r§fRough: §r§e28 §r§8(28)",
+    "§r §r§aFlawed: §r§e48 §r§8(3,840)",
+    "§r §r§9Fine: §r§e9 §r§8(57,600)",
+    "",
+    "§r§7Stored: §r§e61,468§r§7/17.9M",
+    "",
+    "§r§bRight-Click to pick up a stack.",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ROUGH_ONYX_GEM\"}"
+  },
+  {
+   "index": 22,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§3Aquamarine Gemstones",
+   "lore": [
+    "§r§8Gemstones",
+    "",
+    "§r §r§fRough: §r§e25 §r§8(25)",
+    "§r §r§aFlawed: §r§e53 §r§8(4,240)",
+    "§r §r§9Fine: §r§e8 §r§8(51,200)",
+    "",
+    "§r§7Stored: §r§e55,465§r§7/17.9M",
+    "",
+    "§r§bRight-Click to pick up a stack.",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ROUGH_AQUAMARINE_GEM\"}"
+  },
+  {
+   "index": 23,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§4Citrine Gemstones",
+   "lore": [
+    "§r§8Gemstones",
+    "",
+    "§r §r§fRough: §r§e65 §r§8(65)",
+    "§r §r§aFlawed: §r§e12 §r§8(960)",
+    "§r §r§9Fine: §r§e72 §r§8(460,800)",
+    "",
+    "§r§7Stored: §r§e461,825§r§7/17.9M",
+    "",
+    "§r§bRight-Click to pick up a stack.",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ROUGH_CITRINE_GEM\"}"
+  },
+  {
+   "index": 24,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§2Peridot Gemstones",
+   "lore": [
+    "§r§8Gemstones",
+    "",
+    "§r §r§fRough: §r§e61 §r§8(61)",
+    "§r §r§aFlawed: §r§e52 §r§8(4,160)",
+    "§r §r§9Fine: §r§e39 §r§8(249,600)",
+    "",
+    "§r§7Stored: §r§e253,821§r§7/17.9M",
+    "",
+    "§r§bRight-Click to pick up a stack.",
+    "§r§eClick to pickup!"
+   ],
+   "data": "{id:\"ROUGH_PERIDOT_GEM\"}"
+  },
+  {
+   "index": 25,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 26,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 27,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 28,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 29,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 30,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 31,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 32,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 33,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 34,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 35,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 36,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 37,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 38,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 39,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aGo Back",
+   "lore": [
+    "§r§7To Sack of Sacks"
+   ],
+   "data": ""
+  },
+  {
+   "index": 40,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 41,
+   "id": "minecraft:ender_eye",
+   "count": 1,
+   "name": "§r§aFilter",
+   "lore": [
+    "",
+    "§r§a▶ None",
+    "§r§7  Rough",
+    "§r§7  Flawed",
+    "§r§7  Fine",
+    "",
+    "§r§eClick to switch filter!",
+    "§r§bRight-Click to go backwards!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 42,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 43,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 44,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

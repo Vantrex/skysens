@@ -38,7 +38,7 @@ Package `skyblock/networth/` (mod). Read-only: the readers never click, page or 
 profile id is known (the design's in-memory hold before that was not needed). "Delete my data" deletes the account's
 directory (`BiUploader`, after the queue purge). The store is never uploaded.
 
-| Container | Title (from other mods' sources, to confirm with dumps) | Key | Read |
+| Container | Title (confirmed by dumps where the tests have a fixture, `mod/src/test/resources/networth/menus/`) | Key | Read |
 |---|---|---|---|
 | Inventory, armor | player inventory 0-35, armor slots | `INVENTORY`, `ARMOR` | yes, every 30 s; skips the SkyBlock menu and the quiver's arrow item (`quiver_arrow`) |
 | Purse | sidebar (`PurseParser`) | scalar `PURSE` | yes, every 30 s |
@@ -46,8 +46,9 @@ directory (`BiUploader`, after the queue purge). The store is never uploaded.
 | Ender chest | `Ender Chest (n/m)`, content from slot 9 | `ENDER_CHEST_<n>` | yes |
 | Backpacks | `<Type> Backpack (Slot #n)` (optional `✦`), content from slot 9 | `BACKPACK_<n>` | yes; the `Storage` overview is not read |
 | Wardrobe | `(n/m) Armor Sets`, armor in slots 0-35, selector row 36-44 | `WARDROBE_<n>` | yes; the worn set is deduped by uuid |
-| Pets | `Pets`, `(n/m) Pets`, `Pets (n/m)`; slots 10-43 without the side columns | `PETS_<n>` | yes; a search view (`Pets: "..."`) is never stored |
-| Accessory bag | `Accessory Bag`, `(n/m) Accessory Bag`, `Accessory Bag (n/m)` | `ACCESSORY_BAG_<n>` | yes |
+| Equipment wardrobe | `(n/m) Equipment Sets`, same layout as the armor wardrobe (necklace, cloak, belt, gloves) | `EQUIPMENT_WARDROBE_<n>` | yes, category `EQUIPMENT`; the worn set is deduped by uuid against `EQUIPMENT` |
+| Pets | `Pets`, `(n/m) Pets`, `Pets (n/m)`; slots 10-43 without the side columns | `PETS_<n>` | yes; a search view (`Pets: "..."`) is never stored; a page without pets counts as still loading (never stored) |
+| Accessory bag | `Accessory Bag`, `(n/m) Accessory Bag`, `Accessory Bag (n/m)` | `ACCESSORY_BAG_<n>` | yes; a page without accessories counts as still loading (never stored) |
 | Sacks | `<name> Sack`, lore `Stored: n/...`; Gemstones Sack: `Rough:`/`Flawed:`/`Fine:` lines, one entry per quality | `SACK_<NAME>` | yes, plus chat deltas (below) |
 | Museum | `Museum ➜ <category>`; gray dye = not donated, lime dye = donated but retrieved | `MUSEUM_<CATEGORY>` | yes, merged per item id across pages (titles have no page number); a lime dye removes the stored item whose name contains its name; retrieved items count where they are |
 | Personal vault | `Personal Vault` | `PERSONAL_VAULT` | yes |

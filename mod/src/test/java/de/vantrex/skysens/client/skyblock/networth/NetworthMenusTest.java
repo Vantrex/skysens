@@ -120,6 +120,15 @@ class NetworthMenusTest {
     }
 
     @Test
+    void petAndAccessoryPagesWithoutItemsAreStillLoading() {
+        // the frame arrives before the items: storing it would wipe the stored page (T084)
+        final List<MenuSlot> frame = List.of(glass(0), glass(8), button(49, "minecraft:barrier", "Close"),
+                button(53, "minecraft:arrow", "Next Page"));
+        assertNull(NetworthMenus.read(NetworthMenus.match("(1/4) Pets"), frame, 54));
+        assertNull(NetworthMenus.read(NetworthMenus.match("(1/6) Accessory Bag"), frame, 54));
+    }
+
+    @Test
     void equipmentSlots() {
         final MenuMatch match = NetworthMenus.match("Your Equipment and Stats");
         final MenuReading reading = NetworthMenus.read(match, List.of(item(10, "NECKLACE_A", "A"),

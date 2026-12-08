@@ -19,6 +19,8 @@ public enum ContainerKind {
     ARMOR(NetworthCategories.ARMOR, true),
     EQUIPMENT(NetworthCategories.EQUIPMENT, true),
     WARDROBE(NetworthCategories.WARDROBE, true),
+    /** The equipment wardrobe ({@code (n/m) Equipment Sets}); counts as equipment, the worn set is deduped by uuid. */
+    EQUIPMENT_WARDROBE(NetworthCategories.EQUIPMENT, true),
     ENDER_CHEST(NetworthCategories.ENDER_CHEST, true),
     BACKPACK(NetworthCategories.BACKPACKS, true),
     PETS(NetworthCategories.PETS, true),
