@@ -46,6 +46,9 @@ class NetworthMenusTest {
         assertEquals("ACCESSORY_BAG_5", NetworthMenus.match("Accessory Bag (5/6)").key());
         assertEquals("SACK_LARGE_MINING", NetworthMenus.match("Large Mining Sack").key());
         assertEquals("MUSEUM_WEAPONS", NetworthMenus.match("Museum ➜ Weapons").key());
+        assertEquals("MUSEUM_COMBAT", NetworthMenus.match("(2/9) Museum ➜ Combat").key(), "pages merge into one");
+        assertEquals("FISHING_BAG_1", NetworthMenus.match("Fishing Bag").key());
+        assertEquals("POTION_BAG_2", NetworthMenus.match("(2/2) Potion Bag").key());
         assertEquals(ContainerKind.EQUIPMENT, NetworthMenus.match("Your Equipment and Stats").kind());
         assertEquals(ContainerKind.EQUIPMENT, NetworthMenus.match("Stats & Equipment").kind());
         assertEquals(ContainerKind.PERSONAL_VAULT, NetworthMenus.match("Personal Vault").kind());
@@ -65,10 +68,8 @@ class NetworthMenusTest {
         assertEquals(ContainerKind.SACK_UNKNOWN, sackOfSacks.kind());
         assertFalse(sackOfSacks.readable());
         assertFalse(NetworthMenus.match("Runes Sack").readable());
-        assertFalse(NetworthMenus.match("Fishing Bag").readable());
-        assertFalse(NetworthMenus.match("Potion Bag").readable());
-        assertFalse(ContainerKind.FISHING_BAG.isActive());
-        assertFalse(ContainerKind.ESSENCE.isActive());
+        assertNull(NetworthMenus.match("Bank"), "banker menus only show coin amounts");
+        assertTrue(NetworthMenus.isBankMenu("Co-op Bank Account"));
     }
 
     @Test
@@ -117,6 +118,27 @@ class NetworthMenusTest {
         final MenuReading reading = NetworthMenus.read(match, List.of(pet, sidePet, bottomButton), 54);
         assertEquals(1, reading.items().size());
         assertEquals("pet-uuid", reading.items().getFirst().uuid());
+    }
+
+    @Test
+    void petUuidFallsBackToUniqueId() {
+        // petInfo shapes as the pets menu sends them (values made up)
+        final String withUuid = "{\"type\":\"ARMADILLO\",\"tier\":\"COMMON\",\"uuid\":\"uuid-a\",\"uniqueId\":\"unique-a\"}";
+        final String oldPet = "{\"type\":\"KUUDRA\",\"tier\":\"RARE\",\"uniqueId\":\"unique-b\",\"extraData\":{}}";
+        assertEquals("uuid-a", NetworthMenus.petUuid(withUuid), "an existing uuid keeps its identity");
+        assertEquals("unique-b", NetworthMenus.petUuid(oldPet));
+        assertNull(NetworthMenus.petUuid("{\"type\":\"BEE\"}"));
+        assertNull(NetworthMenus.petUuid("not json"));
+        assertNull(NetworthMenus.petUuid(null));
+    }
+
+    @Test
+    void petAndAccessoryPagesWithoutItemsAreStillLoading() {
+        // the frame arrives before the items: storing it would wipe the stored page (T084)
+        final List<MenuSlot> frame = List.of(glass(0), glass(8), button(49, "minecraft:barrier", "Close"),
+                button(53, "minecraft:arrow", "Next Page"));
+        assertNull(NetworthMenus.read(NetworthMenus.match("(1/4) Pets"), frame, 54));
+        assertNull(NetworthMenus.read(NetworthMenus.match("(1/6) Accessory Bag"), frame, 54));
     }
 
     @Test

@@ -1,0 +1,357 @@
+{
+ "title": "Co-op Bank Account",
+ "rawTitle": "§rCo-op Bank Account",
+ "menuSize": 36,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 4,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 8,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 9,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 10,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 11,
+   "id": "minecraft:chest",
+   "count": 1,
+   "name": "§r§aDeposit Coins",
+   "lore": [
+    "§r§7Current balance: §r§61,000,000,000",
+    "",
+    "§r§7Store coins in the bank to keep them",
+    "§r§7safe while you go on adventures!",
+    "",
+    "§r§7You will earn §r§b2% §r§7interest every season",
+    "§r§7for your first §r§610 million §r§7banked coins.",
+    "",
+    "§r§7Until interest: §r§b5 Hours",
+    "",
+    "§r§eClick to make a deposit!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 12,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 13,
+   "id": "minecraft:dropper",
+   "count": 1,
+   "name": "§r§aWithdraw Coins",
+   "lore": [
+    "§r§7Current balance: §r§61,000,000,000",
+    "",
+    "§r§7Take your coins out of the bank in",
+    "§r§7order to spend them.",
+    "",
+    "§r§eClick to withdraw coins!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 14,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 15,
+   "id": "minecraft:filled_map",
+   "count": 1,
+   "name": "§r§aRecent transactions",
+   "lore": [
+    "",
+    "§r§a+ §r§625,000,000§r§7, §r§e1 day ago §r§7by §r§bSomePlayer",
+    "§r§c- §r§625,000,000§r§7, §r§e1 day ago §r§7by §r§bSomePlayer",
+    "§r§a+ §r§6630,000§r§7, §r§e8 days ago §r§7by Bank Interest",
+    "§r§c- §r§6630,000§r§7, §r§e8 days ago §r§7by §r§6SomePlayer",
+    "§r§a+ §r§634,500,000§r§7, §r§e19 days ago §r§7by §r§bSomePlayer",
+    "§r§c- §r§62,000,000§r§7, §r§e19 days ago §r§7by §r§bSomePlayer",
+    "§r§c- §r§66,000,000§r§7, §r§e19 days ago §r§7by §r§bSomePlayer",
+    "§r§c- §r§66,000,000§r§7, §r§e19 days ago §r§7by §r§bSomePlayer",
+    "§r§c- §r§6500,000§r§7, §r§e19 days ago §r§7by §r§bSomePlayer",
+    "§r§c- §r§68,000,000§r§7, §r§e19 days ago §r§7by §r§bSomePlayer"
+   ],
+   "data": ""
+  },
+  {
+   "index": 16,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 17,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 18,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 19,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 20,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 21,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 22,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 23,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 24,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 25,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 26,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 27,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 28,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 29,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 30,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aGo Back",
+   "lore": [
+    "§r§7To Bank"
+   ],
+   "data": ""
+  },
+  {
+   "index": 31,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 32,
+   "id": "minecraft:redstone_torch",
+   "count": 1,
+   "name": "§r§aInformation",
+   "lore": [
+    "§r§7Keep your coins safe in the bank!",
+    "§r§7You lose half the coins in your purse",
+    "§r§7when dying in combat.",
+    "",
+    "§r§7Balance limit: §r§61 Billion",
+    "",
+    "§r§7The banker rewards you every 31",
+    "§r§7hours with §r§binterest §r§7for the coins in",
+    "§r§7your bank balance.",
+    "",
+    "§r§7Interest in: §r§b05h 44m 03s",
+    "§r§cBank is full! (Can't earn interest)",
+    "",
+    "§r§c>§r§c§m------- §r  §r§6Interest Tranches§r§c  §r§c§m-------§r§c<",
+    "§r §r§eFirst §r§610M §r§ecoins yields §r§8§m2%§r §r§b2.92% §r§einterest.",
+    "§r §r§eFrom §r§610M §r§eto §r§620M §r§ecoins yields §r§8§m1%§r §r§b1.46% §r§einterest.",
+    "§r §r§eFrom §r§620M §r§eto §r§630M §r§ecoins yields §r§8§m0.5%§r §r§b0.73% §r§einterest.",
+    "§r §r§eFrom §r§630M §r§eto §r§650M §r§ecoins yields §r§8§m0.2%§r §r§b0.292% §r§einterest.",
+    "§r §r§eFrom §r§650M §r§eto §r§6160M §r§ecoins yields §r§8§m0.1%§r §r§b0.146% §r§einterest.",
+    "",
+    "§r §r§7Max interest: §r§6730,000",
+    "§r §r§8 (With 160,000,000 balance)",
+    "§r§c>§r§c§m---------------------------------§r§c<"
+   ],
+   "data": ""
+  },
+  {
+   "index": 33,
+   "id": "minecraft:iron_door",
+   "count": 1,
+   "name": "§r§aPersonal Vault",
+   "lore": [
+    "§r§7Store your valuable items in a safe",
+    "§r§7place that only you can access!",
+    "",
+    "§r§eClick to view!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 34,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 35,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

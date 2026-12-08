@@ -1,0 +1,711 @@
+{
+ "title": "(2/2) Equipment Sets",
+ "rawTitle": "§r(2/2) Equipment Sets",
+ "menuSize": 54,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 10 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 11 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 12 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 13 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 4,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 14 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 15 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 16 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 17 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 8,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 18 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 9,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 10 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 10,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 11 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 11,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 12 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 12,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 13 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 13,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 14 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 14,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 15 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 15,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 16 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 16,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 17 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 17,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 18 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 18,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 10 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 19,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 11 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 20,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 12 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 21,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 13 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 22,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 14 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 23,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 15 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 24,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 16 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 25,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 17 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 26,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 18 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 27,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 10 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 28,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 11 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 29,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 12 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 30,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 13 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 31,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 14 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 32,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 15 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 33,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 16 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 34,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 17 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 35,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "§r§cSlot 18 Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 36,
+   "id": "minecraft:red_dye",
+   "count": 1,
+   "name": "§rSlot 10:§r§c Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 37,
+   "id": "minecraft:red_dye",
+   "count": 1,
+   "name": "§rSlot 11:§r§c Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 38,
+   "id": "minecraft:red_dye",
+   "count": 1,
+   "name": "§rSlot 12:§r§c Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 39,
+   "id": "minecraft:red_dye",
+   "count": 1,
+   "name": "§rSlot 13:§r§c Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 40,
+   "id": "minecraft:red_dye",
+   "count": 1,
+   "name": "§rSlot 14:§r§c Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 41,
+   "id": "minecraft:red_dye",
+   "count": 1,
+   "name": "§rSlot 15:§r§c Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 42,
+   "id": "minecraft:red_dye",
+   "count": 1,
+   "name": "§rSlot 16:§r§c Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 43,
+   "id": "minecraft:red_dye",
+   "count": 1,
+   "name": "§rSlot 17:§r§c Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 44,
+   "id": "minecraft:red_dye",
+   "count": 1,
+   "name": "§rSlot 18:§r§c Locked",
+   "lore": [
+    "§r§7Unlock more slots from:",
+    "§r§8▶ §r§aAccount Upgrades §r§8- §r§69 Slots",
+    "",
+    "§r§cUnlock more slots from §r§dElizabeth §r§cat",
+    "§r§cthe §r§bCommunity Center"
+   ],
+   "data": ""
+  },
+  {
+   "index": 45,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aPrevious Page",
+   "lore": [
+    "§r§ePage 1"
+   ],
+   "data": ""
+  },
+  {
+   "index": 46,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 47,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 48,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 49,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 50,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 51,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 52,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 53,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

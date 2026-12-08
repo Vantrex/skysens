@@ -1,0 +1,669 @@
+{
+ "title": "(6/6) Accessory Bag",
+ "rawTitle": "§r(6/6) Accessory Bag",
+ "menuSize": 54,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 4,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aAccessory Bag",
+   "lore": [
+    "§r§7A special bag which can hold",
+    "§r§7Talismans, Rings, Artifacts, and Orbs",
+    "§r§7within it. All will still work while in this",
+    "§r§7bag!",
+    "",
+    "§r§7Accessory Power: §r§62,089",
+    "",
+    "§r§7Selected Power: §r§aHurtful",
+    "§r§c+253.47 Strength",
+    "§r§9+1,013.88 Crit Damage",
+    "",
+    "§r§7Unique Power Bonus:",
+    "§r§e+15 Attack Speed",
+    "",
+    "§r§7Tuning:",
+    "§r§9+245 Crit Damage",
+    "",
+    "§r§8Also accessible via /accessorybag"
+   ],
+   "data": ""
+  },
+  {
+   "index": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 8,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 9,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 10,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§e §r§dHegemony Artifact",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+44 (2x)",
+    "",
+    "§r§7This item has §r§62x Accessory Power§r§7.",
+    "",
+    "§r§7This has been §r§e Enriched §r§7and will",
+    "§r§7grant an additional §r§eTuning Point§r§7.",
+    "",
+    "§r§d§l§ka§r §r§d§lMYTHIC ACCESSORY §r§d§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"HEGEMONY_ARTIFACT\",rarity_upgrades:1,talisman_enrichment:\"magic_find\",timestamp:1774864900249L,uuid:\"uuid-77f72d5cafec\",winning_bid:405700000}"
+  },
+  {
+   "index": 11,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Hocus-Pocus Cipher",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+16",
+    "",
+    "§r§7While in the rift:",
+    "§r §r§a+65 Rift Time",
+    "§r §r§b+5 Intelligence",
+    "§r §r§b+5 Mana Regen",
+    "",
+    "§r§5§kX§r§5 Rift-Transferable §r§5§kX",
+    "§r§6§l§ka§r §r§6§lLEGENDARY ACCESSORY §r§6§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"HOCUS_POCUS_CIPHER\",rarity_upgrades:1,timestamp:1777806066349L,uuid:\"uuid-3b4abcc0068f\"}"
+  },
+  {
+   "index": 12,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Intimidation Relic",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+16",
+    "",
+    "§r§7Mobs at or below §r§aLevel 30 §r§7will no",
+    "§r§7longer target you.",
+    "",
+    "§r§6§l§ka§r §r§6§lLEGENDARY ACCESSORY §r§6§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"INTIMIDATION_RELIC\",rarity_upgrades:1,timestamp:1675745640000L,uuid:\"uuid-4e6a440def1e\"}"
+  },
+  {
+   "index": 13,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§dKuudra Follower Relic",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+22",
+    "",
+    "§r§7Take §r§c65% §r§7less §r§c Damage §r§7from",
+    "§r§7Kuudra Followers.",
+    "",
+    "§r§8§l* §r§8Soulbound §r§8§l*",
+    "§r§d§l§ka§r §r§d§lMYTHIC ACCESSORY §r§d§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"KUUDRA_FOLLOWER_RELIC\",rarity_upgrades:1,timestamp:1793974286930L,uuid:\"uuid-10ff08f76706\"}"
+  },
+  {
+   "index": 14,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§e §r§dKuudra's Heart",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+22",
+    "",
+    "§r§7While in §r§7 §r§cKuudra's Hollow§r§7:",
+    "§r§7• Pick up crates §r§a30% §r§7faster.",
+    "§r§7• Build the ballista §r§a15% §r§7faster.",
+    "",
+    "§r§7This has been §r§e Enriched §r§7and will",
+    "§r§7grant an additional §r§eTuning Point§r§7.",
+    "",
+    "§r§d§l§ka§r §r§d§lMYTHIC ACCESSORY §r§d§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"KUUDRAS_HEART\",rarity_upgrades:1,talisman_enrichment:\"magic_find\",timestamp:1766401576287L,uuid:\"uuid-8261258ec9f1\"}"
+  },
+  {
+   "index": 15,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Magic 8 Ball",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+16",
+    "§r§7Fishing Speed: §r§b+25",
+    "§r§7Fishing Wisdom: §r§3+1",
+    "",
+    "§r§7Every §r§aSkyBlock Season§r§7, the §r§5Magic 8",
+    "§r§5Ball §r§7will grant one of the following",
+    "§r§7bonuses:",
+    "",
+    "§r§7✧ It is certain.",
+    "§r§7    §r§6+25 Farming Fortune",
+    "§r§7    §r§3+1☯ Farming Wisdom",
+    "§r§7✧ Reply hazy, try again.",
+    "§r§7    §r§6+25 Foraging Fortune",
+    "§r§7    §r§3+1☯ Foraging Wisdom",
+    "§r§7✧ Don't count on it.",
+    "§r§7    §r§6+25 Mining Fortune",
+    "§r§7    §r§3+1☯ Mining Wisdom",
+    "§r§a✦ As I see it, yes.",
+    "§r§7    §r§b+25 Fishing Speed",
+    "§r§7    §r§3+1☯ Fishing Wisdom",
+    "§r§7✧ My sources say no.",
+    "§r§7    §r§c+25 Strength",
+    "§r§7    §r§3+1☯ Combat Wisdom",
+    "",
+    "§r§6§l§ka§r §r§6§lLEGENDARY ACCESSORY §r§6§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"MAGIC_8_BALL\",rarity_upgrades:1,timestamp:1774900792677L,uuid:\"uuid-1c92a1776abb\"}"
+  },
+  {
+   "index": 16,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§dMaster Skull - Tier 7",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+22",
+    "",
+    "§r§7Grants §r§c+10% §r§c Health §r§7and §r§c",
+    "§r§cStrength §r§7while in §r§cMaster Mode",
+    "§r§7Dungeons.",
+    "",
+    "§r§d§l§ka§r §r§d§lMYTHIC DUNGEON ACCESSORY §r§d§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"MASTER_SKULL_TIER_7\",rarity_upgrades:1,timestamp:1793897065162L,uuid:\"uuid-678a3182f5cd\"}"
+  },
+  {
+   "index": 17,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 18,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 19,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Nether Artifact",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+16",
+    "",
+    "§r§7Take §r§c5% §r§7less §r§c Damage §r§7from §r§4",
+    "§r§4Infernal §r§7mobs.",
+    "",
+    "§r§7While on the §r§7 §r§cCrimson Isle§r§7, take §r§c5%",
+    "§r§7less §r§c Damage §r§7from all mobs instead.",
+    "",
+    "§r§6§l§ka§r §r§6§lLEGENDARY ACCESSORY §r§6§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"NETHER_ARTIFACT\",rarity_upgrades:1,timestamp:1770587809805L,uuid:\"uuid-7bf5f0f37053\"}"
+  },
+  {
+   "index": 20,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Pandora's Box",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+16",
+    "§r§7Health: §r§c+5",
+    "§r§7Strength: §r§c+5",
+    "",
+    "§r§7Every §r§a2 §r§7challenges you complete",
+    "§r§7adds §r§c+1 Health §r§7and §r§c+1 Strength§r§7.",
+    "",
+    "§r§bComplete 20 challenges for the next",
+    "§r§brarity upgrade!",
+    "",
+    "§r§7Completed Challenges: §r§a11§r§8/20",
+    "",
+    "§r§eRight-click to open Pandora's Box!",
+    "",
+    "§r§6§lLEGENDARY ACCESSORY",
+    "",
+    "§r§eLeft-click to remove!",
+    "§r§eRight-click to open!"
+   ],
+   "data": "{id:\"PANDORAS_BOX\",pandora-rarity:\"LEGENDARY\",timestamp:1794656598428L,uuid:\"uuid-701b17a4f729\"}"
+  },
+  {
+   "index": 21,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aPocket Espresso Machine",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+5",
+    "",
+    "§r§7Grants §r§b+100 Intelligence §r§7in combat",
+    "§r§7for a cost of §r§31⸎ Soulflow §r§7per §r§a5s§r§7.",
+    "",
+    "§r§7Enabled: §r§cOff",
+    "",
+    "§r§a§l§ka§r §r§a§lUNCOMMON ACCESSORY §r§a§l§ka",
+    "",
+    "§r§eLeft-click to remove!",
+    "§r§eRight-click to toggle!"
+   ],
+   "data": "{accessory_disabled:1b,id:\"POCKET_ESPRESSO_MACHINE\",rarity_upgrades:1,timestamp:1765310421252L,uuid:\"uuid-0c564c46cbfe\"}"
+  },
+  {
+   "index": 22,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§e §r§dReaper Orb",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+22",
+    "",
+    "§r§7Gain a stack of §r§c2 Strength §r§7that",
+    "§r§7lasts §r§a5s §r§7each time you kill a mob.",
+    "",
+    "§r§7This has been §r§e Enriched §r§7and will",
+    "§r§7grant an additional §r§eTuning Point§r§7.",
+    "",
+    "§r§d§l§ka§r §r§d§lMYTHIC ACCESSORY §r§d§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"REAPER_ORB\",rarity_upgrades:1,talisman_enrichment:\"magic_find\",timestamp:1777717265799L,uuid:\"uuid-feecd2b8fcb1\"}"
+  },
+  {
+   "index": 23,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§dRelic of Power",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+22",
+    "§r§7Health: §r§c+15 §r§d(+15)",
+    "§r§7Defense: §r§a+15 §r§d(+15)",
+    "§r§7True Defense: §r§f+6.5 §r§d(+6.5)",
+    "§r§7Strength: §r§c+8 §r§d(+8)",
+    "§r§7Crit Damage: §r§9+6% §r§d(+6%)",
+    "§r§7Intelligence: §r§b+15 §r§d(+15)",
+    "§r§7Farming Fortune: §r§6+5 §r§d(+5)",
+    "§r§7Fishing Speed: §r§b+2.5 §r§d(+2.5)",
+    "§r§7Foraging Fortune: §r§6+10 §r§d(+10)",
+    "§r§7Mining Speed: §r§6+50 §r§d(+50)",
+    "§r§7Pristine: §r§5+1 §r§d(+1)",
+    "§r§7Mining Fortune: §r§6+25 §r§d(+25)",
+    "§r§7Gemstones:",
+    "§r §r§6[§r§a§r§6] §r§6[§r§6§r§6] §r§6[§r§e§r§6] §r§6[§r§b§r§6] §r§6[§r§5§r§6]",
+    "§r §r§6[§r§d§r§6] §r§6[§r§c§r§6] §r§6[§r§f§r§6] §r§6[§r§8§r§6] §r§6[§r§2§r§6]",
+    "§r §r§6[§r§4§r§6] §r§6[§r§3§r§6]",
+    "",
+    "§r§dGemstone Slots §r§7on this item only give",
+    "§r§7half the stats!",
+    "",
+    "§r§d§l§ka§r §r§d§lMYTHIC ACCESSORY §r§d§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{gems:{AMBER_0:\"PERFECT\",AMETHYST_0:\"PERFECT\",AQUAMARINE_0:\"PERFECT\",CITRINE_0:\"PERFECT\",JADE_0:\"PERFECT\",JASPER_0:\"PERFECT\",ONYX_0:\"PERFECT\",OPAL_0:\"PERFECT\",PERIDOT_0:\"PERFECT\",RUBY_0:\"PERFECT\",SAPPHIRE_0:\"PERFECT\",TOPAZ_0:\"PERFECT\"},id:\"POWER_RELIC\",rarity_upgrades:1,timestamp:1770645816034L,uuid:\"uuid-20f2d303db3a\"}"
+  },
+  {
+   "index": 24,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Seal of the Family",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+16",
+    "",
+    "§r§7Get a §r§a3% §r§7discount at most shops.",
+    "",
+    "§r§8§l* §r§8Soulbound §r§8§l*",
+    "§r§6§l§ka§r §r§6§lLEGENDARY ACCESSORY §r§6§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"SEAL_OF_THE_FAMILY\",rarity_upgrades:1,timestamp:1792768869342L,uuid:\"uuid-1f4d0667f90c\"}"
+  },
+  {
+   "index": 25,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§dShen's Regalia",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+22",
+    "",
+    "§r§7Grants access to the §r§7 §r§6Regalia",
+    "§r§6Room §r§7underneath the §r§7 §r§6Auction",
+    "§r§6House§r§7.",
+    "",
+    "§r§8§oAccording to rumors, Shen himself",
+    "§r§8§ohas been crafting special items for",
+    "§r§8§osale to SkyBlock's richest players.",
+    "",
+    "§r§d§l§ka§r §r§d§lMYTHIC ACCESSORY §r§d§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"SHENS_REGALIA\",rarity_upgrades:1,timestamp:1791064521545L,uuid:\"uuid-f7957999f925\"}"
+  },
+  {
+   "index": 26,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 27,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 28,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Soulflow Supercell",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+16",
+    "",
+    "§r§7Internalized: §r§327,454⸎ Soulflow",
+    "§r§8Soulflow costs from abilities are",
+    "§r§8drained from your internalized ⸎.",
+    "",
+    "§r§7When leaving combat, convert up to",
+    "§r§34⸎ Soulflow §r§7into §r§3600 Overflow",
+    "§r§3Mana§r§7.",
+    "",
+    "§r§7Enabled: §r§aOn",
+    "",
+    "§r§6§l§ka§r §r§6§lLEGENDARY ACCESSORY §r§6§l§ka",
+    "",
+    "§r§eLeft-click to remove!",
+    "§r§eRight-click to toggle!"
+   ],
+   "data": "{id:\"SOULFLOW_SUPERCELL\",rarity_upgrades:1,timestamp:1765312290972L,uuid:\"uuid-cfb07ea1f5de\"}"
+  },
+  {
+   "index": 29,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§e §r§dTarantula Ring",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+22",
+    "",
+    "§r§7Every §r§a10th melee hit §r§7on the same",
+    "§r§7mob deals §r§c+15% §r§c Damage§r§7.",
+    "",
+    "§r§7This has been §r§e Enriched §r§7and will",
+    "§r§7grant an additional §r§eTuning Point§r§7.",
+    "",
+    "§r§d§l§ka§r §r§d§lMYTHIC ACCESSORY §r§d§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"TARANTULA_RING\",rarity_upgrades:1,talisman_enrichment:\"magic_find\",timestamp:1753333777983L,uuid:\"uuid-254f5b51c7a7\"}"
+  },
+  {
+   "index": 30,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§dWither Relic",
+   "lore": [
+    "§r§8Master Game Stage",
+    "",
+    "§r§7Accessory Power: §r§6+22",
+    "",
+    "§r§7Take §r§c25% §r§7less §r§c Damage §r§7from §r§8",
+    "§r§8Wither §r§7mobs.",
+    "",
+    "§r§d§l§ka§r §r§d§lMYTHIC DUNGEON ACCESSORY §r§d§l§ka",
+    "",
+    "§r§eLeft-click to remove!"
+   ],
+   "data": "{id:\"WITHER_RELIC\",rarity_upgrades:1,timestamp:1770497961973L,uuid:\"uuid-778f60c3613a\"}"
+  },
+  {
+   "index": 35,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 36,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 44,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 45,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aPrevious Page",
+   "lore": [
+    "§r§ePage 5"
+   ],
+   "data": ""
+  },
+  {
+   "index": 46,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 47,
+   "id": "minecraft:redstone_torch",
+   "count": 1,
+   "name": "§r§aNeed more room?",
+   "lore": [
+    "§r§7You can expand your Accessory Bag",
+    "§r§7by doing any of the following:",
+    "",
+    "§r§8 • §r§7Increasing your §r§bRedstone Collection§r§7.",
+    "§r§8 • §r§7Purchasing slots for §r§6Coins §r§7from",
+    "§r§l  §r§6Jacobus §r§7in the §r§cCombat Settlement §r§7in",
+    "§r§l  §r§7the §r§bHub§r§7.",
+    "§r§8 • §r§7Unlocking slots from §r§dElizabeth §r§7in the",
+    "§r§l  §r§bCommunity Center §r§7in the §r§bHub§r§7.",
+    "",
+    "§r§7Current Accessory Bag Slots: §r§6152§r§7/§r§c156"
+   ],
+   "data": ""
+  },
+  {
+   "index": 48,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aGo Back",
+   "lore": [
+    "§r§7To Your Bags"
+   ],
+   "data": ""
+  },
+  {
+   "index": 49,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 50,
+   "id": "minecraft:oak_sign",
+   "count": 1,
+   "name": "§r§aSearch",
+   "lore": [
+    "§r§7Find accessories by name!",
+    "",
+    "§r§eClick to search!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 51,
+   "id": "minecraft:hopper",
+   "count": 1,
+   "name": "§r§aSort",
+   "lore": [
+    "",
+    "§r§7  Rarity",
+    "§r§7  Game Stage",
+    "§r§7  Alphabetical",
+    "§r§7  Upgrades First",
+    "§r§b▶ Missing First",
+    "§r§7  Configurable First",
+    "",
+    "§r§eClick to switch sort!",
+    "§r§bRight-Click to go backwards!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 52,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 53,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

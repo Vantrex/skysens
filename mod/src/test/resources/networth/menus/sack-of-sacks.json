@@ -1,0 +1,661 @@
+{
+ "title": "Sack of Sacks",
+ "rawTitle": "§rSack of Sacks",
+ "menuSize": 45,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Enchanted Mining Sack",
+   "lore": [
+    "§r§7Holds various enchanted items",
+    "§r§7obtained from §r§6Mining§r§7! Items you",
+    "§r§7pickup go directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_ENCHANTED_MINING_SACK\",timestamp:1763914858477L,uuid:\"uuid-3daf1e18f6ea\"}"
+  },
+  {
+   "index": 1,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Foraging Sack",
+   "lore": [
+    "§r§7Holds various items obtained from",
+    "§r§2Foraging§r§7! Items you pickup go",
+    "§r§7directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_FORAGING_SACK\",timestamp:1763588657902L,uuid:\"uuid-65ddc008e4f7\"}"
+  },
+  {
+   "index": 2,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Mining Sack",
+   "lore": [
+    "§r§7Holds various items obtained from",
+    "§r§6Mining§r§7! Items you pickup go directly",
+    "§r§7into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_MINING_SACK\",timestamp:1764247422837L,uuid:\"uuid-658f074fb21e\"}"
+  },
+  {
+   "index": 3,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Enchanted Foraging Sack",
+   "lore": [
+    "§r§7Holds various enchanted items",
+    "§r§7obtained from §r§2Foraging§r§7! Items you",
+    "§r§7pickup go directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_ENCHANTED_FORAGING_SACK\",timestamp:1764249394198L,uuid:\"uuid-d03bbad6dc00\"}"
+  },
+  {
+   "index": 4,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Crystal Hollows Sack",
+   "lore": [
+    "§r§7Holds items commonly found in the",
+    "§r§5Crystal Hollows§r§7! Items you pickup go",
+    "§r§7directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e60,480 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§7This sack is stitched with a §r§cPocket",
+    "§r§cSack-in-a-Sack§r§7.",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§6§lLEGENDARY SACK"
+   ],
+   "data": "{id:\"CRYSTAL_HOLLOWS_SACK\",sack_pss:1,timestamp:1764884972768L,uuid:\"uuid-5b03ace24879\"}"
+  },
+  {
+   "index": 5,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§9Winter Sack",
+   "lore": [
+    "§r§7Holds items commonly found on",
+    "§r§cJerry's Workshop§r§7! Items you pickup",
+    "§r§7go directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§9§lRARE SACK"
+   ],
+   "data": "{id:\"LARGE_WINTER_SACK\",timestamp:1764721590652L,uuid:\"uuid-3cc514b5a2be\"}"
+  },
+  {
+   "index": 6,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Dungeon Sack",
+   "lore": [
+    "§r§7Holds items commonly found in §r§cThe",
+    "§r§cCatacombs§r§7! Items you pickup go",
+    "§r§7directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§6§lLEGENDARY SACK"
+   ],
+   "data": "{id:\"LARGE_DUNGEON_SACK\",timestamp:1765585432101L,uuid:\"uuid-d9642d1604ed\"}"
+  },
+  {
+   "index": 7,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Agronomy Sack",
+   "lore": [
+    "§r§7Holds various items obtained from",
+    "§r§aFarming§r§7! Items you pickup go directly",
+    "§r§7into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_AGRONOMY_SACK\",timestamp:1766277601015L,uuid:\"uuid-651c7a8aba55\"}"
+  },
+  {
+   "index": 8,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Large Slayer Sack",
+   "lore": [
+    "§r§7Holds items commonly dropped by",
+    "§r§cSlayers§r§7! Items you pickup go directly",
+    "§r§7into your sacks.",
+    "",
+    "§r§7Capacity: §r§e100,800 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§7This sack is double-stitched with a §r§cPocket",
+    "§r§cSack-in-a-Sack§r§7.",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§6§lLEGENDARY SACK"
+   ],
+   "data": "{id:\"LARGE_SLAYER_SACK\",sack_pss:2,timestamp:1766326875500L,uuid:\"uuid-d5b23dbd8a13\"}"
+  },
+  {
+   "index": 9,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Large Enchanted Agronomy Sack",
+   "lore": [
+    "§r§7Holds various enchanted items",
+    "§r§7obtained from §r§aFarming§r§7! Items you",
+    "§r§7pickup go directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e141,120 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§7This sack is triple-stitched with a §r§cPocket",
+    "§r§cSack-in-a-Sack§r§7.",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§6§lLEGENDARY SACK"
+   ],
+   "data": "{id:\"LARGE_ENCHANTED_AGRONOMY_SACK\",sack_pss:3,timestamp:1766423460241L,uuid:\"uuid-92807b835355\"}"
+  },
+  {
+   "index": 10,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§6Large Gemstone Sack",
+   "lore": [
+    "§r§7Holds §r§dGemstones §r§7of all types and",
+    "§r§7tiers! Items you pickup go directly",
+    "§r§7into your sacks.",
+    "",
+    "§r§7Capacity: §r§e17,920,000 of each gemstone type",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§7This sack is triple-stitched with a §r§cPocket",
+    "§r§cSack-in-a-Sack§r§7.",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§6§lLEGENDARY SACK"
+   ],
+   "data": "{id:\"LARGE_GEMSTONE_SACK\",sack_pss:3,timestamp:1766859636343L,uuid:\"uuid-0f6867de707d\"}"
+  },
+  {
+   "index": 11,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Combat Sack",
+   "lore": [
+    "§r§7Holds various items obtained from",
+    "§r§cCombat§r§7! Items you pickup go directly",
+    "§r§7into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_COMBAT_SACK\",timestamp:1767385003091L,uuid:\"uuid-b6cd92b9d41f\"}"
+  },
+  {
+   "index": 12,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Enchanted Combat Sack",
+   "lore": [
+    "§r§7Holds various enchanted items",
+    "§r§7obtained from §r§cCombat§r§7! Items you",
+    "§r§7pickup go directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_ENCHANTED_COMBAT_SACK\",timestamp:1767385249979L,uuid:\"uuid-42de06fa92a7\"}"
+  },
+  {
+   "index": 13,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Garden Sack",
+   "lore": [
+    "§r§7Holds items commonly found in the",
+    "§r§aGarden§r§7! Items you pickup go directly",
+    "§r§7into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"GARDEN_SACK\",timestamp:1770660060177L,uuid:\"uuid-f7f4690af928\"}"
+  },
+  {
+   "index": 14,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Witch's Sack",
+   "lore": [
+    "§r§7Holds items found during the §r§5Year of",
+    "§r§5the Witch§r§7! Items you pickup go",
+    "§r§7directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"WITCH_SACK\",timestamp:1772362863497L,uuid:\"uuid-4273a5bdf03b\"}"
+  },
+  {
+   "index": 15,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Rune Sack",
+   "lore": [
+    "§r§7Holds most commonly dropped §r§5Runes",
+    "§r§7and their tiers! Items you pickup go",
+    "§r§7directly into your sacks",
+    "",
+    "§r§7Capacity: §r§e64 of each rune tier",
+    "§r§8Sacks sum their capacity.",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"RUNE_SACK\",timestamp:1775349772193L,uuid:\"uuid-f2140cb63f54\"}"
+  },
+  {
+   "index": 16,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aSmall Mutations Sack",
+   "lore": [
+    "§r§7Holds §r§cMutations §r§7found in the",
+    "§r§aGreenhouse§r§7! Items you pickup go",
+    "§r§7directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e64 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§a§lUNCOMMON SACK"
+   ],
+   "data": "{id:\"SMALL_MUTATIONS_SACK\",timestamp:1775490164760L,uuid:\"uuid-e3beadbca432\"}"
+  },
+  {
+   "index": 17,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Nether Sack",
+   "lore": [
+    "§r§7Holds items commonly found on the",
+    "§r§cCrimson Isle§r§7! Items you pickup go",
+    "§r§7directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_NETHER_SACK\",timestamp:1783868942664L,uuid:\"uuid-58a68f9e30c1\"}"
+  },
+  {
+   "index": 18,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Enchanted Fishing Sack",
+   "lore": [
+    "§r§7Holds various enchanted items",
+    "§r§7obtained from §r§bFishing§r§7! Items you",
+    "§r§7pickup go directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_ENCHANTED_FISHING_SACK\",timestamp:1784985177858L,uuid:\"uuid-2e551dd0e5a8\"}"
+  },
+  {
+   "index": 19,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Fishing Sack",
+   "lore": [
+    "§r§7Holds various items obtained from",
+    "§r§bFishing§r§7! Items you pickup go directly",
+    "§r§7into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_FISHING_SACK\",timestamp:1784927185571L,uuid:\"uuid-340bf0cf0230\"}"
+  },
+  {
+   "index": 20,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Lava Fishing Sack",
+   "lore": [
+    "§r§7Holds Lava Fishing items commonly",
+    "§r§7found in the §r§cCrimson Isle§r§7! Items you",
+    "§r§7pickup go directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_LAVA_FISHING_SACK\",timestamp:1784990114351L,uuid:\"uuid-58bc615ca290\"}"
+  },
+  {
+   "index": 21,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aBronze Trophy Fishing Sack",
+   "lore": [
+    "§r§7Holds §r§8§lBRONZE §r§6Trophy Fish §r§7found on",
+    "§r§7the §r§cCrimson Isle§r§7! Items you pickup go",
+    "§r§7directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e512 of each trophy",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§8§l* §r§8Soulbound §r§8§l*",
+    "§r§a§lUNCOMMON SACK"
+   ],
+   "data": "{id:\"BRONZE_TROPHY_FISHING_SACK\",timestamp:1784991288373L,uuid:\"uuid-c07e68d6e45a\"}"
+  },
+  {
+   "index": 22,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§9Silver Trophy Fishing Sack",
+   "lore": [
+    "§r§7Holds §r§7§lSILVER §r§6Trophy Fish §r§7found on",
+    "§r§7the §r§cCrimson Isle§r§7! Items you pickup go",
+    "§r§7directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e512 of each trophy",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§8§l* §r§8Soulbound §r§8§l*",
+    "§r§9§lRARE SACK"
+   ],
+   "data": "{id:\"SILVER_TROPHY_FISHING_SACK\",timestamp:1785009600760L,uuid:\"uuid-f9c41bbe895c\"}"
+  },
+  {
+   "index": 23,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Events Sack",
+   "lore": [
+    "§r§7Holds items commonly found in",
+    "§r§7various §r§eEvents§r§7! Items you pickup go",
+    "§r§7directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_EVENTS_SACK\",timestamp:1788374645079L,uuid:\"uuid-823206d2aaba\"}"
+  },
+  {
+   "index": 24,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Bait Sack",
+   "lore": [
+    "§r§7Holds various §r§6Baits §r§7for §r§bFishing§r§7! Items",
+    "§r§7you pickup go directly into your",
+    "§r§7sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_BAIT_SACK\",timestamp:1791311800531L,uuid:\"uuid-5d5510762324\"}"
+  },
+  {
+   "index": 25,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§9Silver Trophy Frog Sack",
+   "lore": [
+    "§r§7Holds §r§7§lSILVER §r§2Trophy Frogs §r§7found",
+    "§r§7on the §r§3Lotus Atoll§r§7! Items you pickup",
+    "§r§7go directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e512 of each trophy",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§8§l* §r§8Soulbound §r§8§l*",
+    "§r§9§lRARE SACK"
+   ],
+   "data": "{id:\"SILVER_TROPHY_FROG_SACK\",timestamp:1793669595038L,uuid:\"uuid-aeb76fbf63c9\"}"
+  },
+  {
+   "index": 26,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aBronze Trophy Frog Sack",
+   "lore": [
+    "§r§7Holds §r§8§lBRONZE §r§2Trophy Frogs §r§7found",
+    "§r§7on the §r§3Lotus Atoll§r§7! Items you pickup",
+    "§r§7go directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e512 of each trophy",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§8§l* §r§8Soulbound §r§8§l*",
+    "§r§a§lUNCOMMON SACK"
+   ],
+   "data": "{id:\"BRONZE_TROPHY_FROG_SACK\",timestamp:1793666755930L,uuid:\"uuid-c5ab1abdd4bf\"}"
+  },
+  {
+   "index": 27,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Husbandry Sack",
+   "lore": [
+    "§r§7Holds various items obtained from",
+    "§r§aHusbandry§r§7! Items you pickup go",
+    "§r§7directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_HUSBANDRY_SACK\",timestamp:1794713755573L,uuid:\"uuid-08c392705f8e\"}"
+  },
+  {
+   "index": 28,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§5Large Enchanted Husbandry Sack",
+   "lore": [
+    "§r§7Holds various enchanted items",
+    "§r§7obtained from §r§aHusbandry§r§7! Items you",
+    "§r§7pickup go directly into your sacks.",
+    "",
+    "§r§7Capacity: §r§e20,160 of each item",
+    "§r§8Multiple sacks sum their capacity!",
+    "",
+    "§r§eRight Click to open!",
+    "",
+    "§r§5§lEPIC SACK"
+   ],
+   "data": "{id:\"LARGE_ENCHANTED_HUSBANDRY_SACK\",timestamp:1794714356525L,uuid:\"uuid-07da948c495b\"}"
+  },
+  {
+   "index": 35,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 36,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 37,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 38,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 39,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aGo Back",
+   "lore": [
+    "§r§7To Your Bags"
+   ],
+   "data": ""
+  },
+  {
+   "index": 40,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 41,
+   "id": "minecraft:chest",
+   "count": 1,
+   "name": "§r§aInsert inventory",
+   "lore": [
+    "§r§7Inserts your inventory items into",
+    "§r§7your sacks.",
+    "",
+    "§r§eClick to put items in!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 42,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 43,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 44,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

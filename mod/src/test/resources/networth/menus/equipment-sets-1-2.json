@@ -1,0 +1,950 @@
+{
+ "title": "(1/2) Equipment Sets",
+ "rawTitle": "§r(1/2) Equipment Sets",
+ "menuSize": 54,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§6 Waxed Bone Necklace §r§6✪✪✪✪✪§r§c➋",
+   "lore": [
+    "§r§7Health: §r§c+12 §r§9(+12) §r§8(+76.8)",
+    "§r§7Defense: §r§a+49.5 §r§8(+288)",
+    "§r§7Crit Chance: §r§9+11.5% §r§9(+6%) §r§8(+17.05%)",
+    "",
+    "§r§6Ability: Gladiator's Will",
+    "§r§7Gain §r§a+3 Defense §r§7for each enemy",
+    "§r§7within §r§e10 §r§7blocks up to §r§a+30 Defense§r§7.",
+    "§r§7Range increases to §r§e30 §r§7blocks and",
+    "§r§7the cap increases to §r§a+60 Defense",
+    "§r§7when you play as a §r§aTank §r§7in dungeons.",
+    "",
+    "§r§7Increases the range of your",
+    "§r§aDiversion §r§7passive by §r§e15 §r§7blocks.",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§6§l§ka§r §r§6§lLEGENDARY DUNGEON NECKLACE §r§6§l§ka"
+   ],
+   "data": "{donated_museum:1b,id:\"STARRED_BONE_NECKLACE\",modifier:\"waxed\",rarity_upgrades:1,timestamp:1766524728057L,upgrade_level:7,uuid:\"uuid-658d24bb670e\"}"
+  },
+  {
+   "index": 1,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§bMenacing Rift Necklace",
+   "lore": [
+    "§r§7Health: §r§c+165",
+    "§r§7Defense: §r§a+30",
+    "§r§7True Defense: §r§f+4",
+    "§r§7Strength: §r§c+25",
+    "§r§7Crit Chance: §r§9+2% §r§9(+2%)",
+    "§r§7Crit Damage: §r§9+6% §r§9(+6%)",
+    "§r§7Intelligence: §r§b+85",
+    "§r§7Vitality: §r§4+3",
+    "§r§7Combat Wisdom: §r§3+1",
+    "§r§7Farming Wisdom: §r§3+1",
+    "§r§7Enchanting Wisdom: §r§3+1",
+    "",
+    "§r§9Prosperity V",
+    "§r§7Grants §r§a+15 §r§c Health§r§7.",
+    "§r§9Quantum V",
+    "§r§7Grants §r§4+3 Vitality §r§7on weekdays and",
+    "§r§3+2☯ §r§7of a random §r§3Wisdom §r§7stat on",
+    "§r§7weekends.",
+    "",
+    "§r§7Gains more stats and increases in",
+    "§r§7rarity as you obtain more §r§cTimecharms§r§7.",
+    "",
+    "§r§7Obtained: §r§c8/8 Timecharms",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§8§l* §r§8Soulbound §r§8§l*",
+    "§r§b§l§ka§r §r§b§lDIVINE NECKLACE §r§b§l§ka"
+   ],
+   "data": "{donated_museum:1b,enchantments:{prosperity:5,quantum:5},id:\"RIFT_NECKLACE_OUTSIDE\",modifier:\"menacing\",rarity_upgrades:1,rift_timecharms:8,timestamp:1783808742957L,uuid:\"uuid-3516266c55f1\"}"
+  },
+  {
+   "index": 2,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Blazing Titanium Necklace",
+   "lore": [
+    "§r§7Mining Speed: §r§6+30",
+    "§r§7Mining Fortune: §r§6+15 §r§9(+5)",
+    "§r§7Heat Resistance: §r§c+2 §r§9(+2)",
+    "",
+    "§r§7Grants §r§6+10 Mining Fortune §r§7while",
+    "§r§7mining §r§2Mithril §r§7and §r§fTitanium§r§7.",
+    "",
+    "§r§6Full Set Bonus: True Dwarf §r§7(0/4)",
+    "§r§7Grants §r§6+50 Mining Speed §r§7and §r§6+40",
+    "§r§6Mining Fortune §r§7while in the §r§2Dwarven",
+    "§r§2Mines§r§7.",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§9Blazing Bonus",
+    "§r§7For every §r§c1§r§c♨ Heat§r§7, you are §r§a0.05%",
+    "§r§7more likely to find §r§6Worms§r§7.",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§9§lRARE NECKLACE"
+   ],
+   "data": "{donated_museum:1b,id:\"TITANIUM_NECKLACE\",modifier:\"blazing\",timestamp:1763905517072L,uuid:\"uuid-a64d02dbdefb\"}"
+  },
+  {
+   "index": 3,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 4 Necklace",
+   "lore": [
+    "§r§7Place a necklace here to add it to",
+    "§r§7this set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 4,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Mangrove Locket",
+   "lore": [
+    "§r§7Sweep: §r§2+2 §r§2(+1)",
+    "§r§7Foraging Fortune: §r§6+5",
+    "§r§7Boosters: §r§fꕮ",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§8This item can be reforged!",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§9§lRARE NECKLACE"
+   ],
+   "data": "{booster_tiers:{sweep:1},donated_museum:1b,id:\"MANGROVE_LOCKET\",timestamp:1764304936108L,uuid:\"uuid-ef2d0f0e951f\"}"
+  },
+  {
+   "index": 5,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§dSnowy Magma Lord Necklace",
+   "lore": [
+    "§r§7Health: §r§c+45",
+    "§r§7Strength: §r§c+10",
+    "§r§7Ferocity: §r§c+2",
+    "§r§7Fishing Speed: §r§b+3 §r§9(+3)",
+    "§r§7Sea Creature Chance: §r§3+3.5% §r§9(+1%)",
+    "",
+    "§r§8Tiered Bonus: Fireproof (0/2)",
+    "§r§7Provides immunity to §r§cCrimson Isle",
+    "§r§cLava§r§7.",
+    "",
+    "§r§8Tiered Bonus: Lord's Blessing (0/5)",
+    "§r§7Grants §r§3+0.5 Sea Creature Chance§r§7.",
+    "§r§7Grants §r§b+2.5 Magic Find §r§7on §r§cLava Sea",
+    "§r§cCreatures§r§7.",
+    "",
+    "§r§7Damage taken from §r§cLava Sea",
+    "§r§cCreatures§r§7 is reduced by §r§a15% §r§7and",
+    "§r§7damage dealt is increased by §r§c1.3x§r§7.",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§d§l§ka§r §r§d§lMYTHIC NECKLACE §r§d§l§ka"
+   ],
+   "data": "{donated_museum:1b,id:\"MAGMA_LORD_GAUNTLET\",modifier:\"snowy\",rarity_upgrades:1,timestamp:1785547362867L,uuid:\"uuid-087dbb148290\"}"
+  },
+  {
+   "index": 6,
+   "id": "minecraft:blue_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 7 Necklace",
+   "lore": [
+    "§r§7Place a necklace here to add it to",
+    "§r§7this set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 7,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§bWaxed Rift Necklace",
+   "lore": [
+    "§r§7Health: §r§c+170 §r§9(+20)",
+    "§r§7Defense: §r§a+30",
+    "§r§7True Defense: §r§f+4",
+    "§r§7Strength: §r§c+25",
+    "§r§7Crit Chance: §r§9+8% §r§9(+8%)",
+    "§r§7Intelligence: §r§b+85",
+    "§r§7Combat Wisdom: §r§3+1",
+    "§r§7Farming Wisdom: §r§3+1",
+    "§r§7Enchanting Wisdom: §r§3+1",
+    "",
+    "§r§7Gains more stats and increases in",
+    "§r§7rarity as you obtain more §r§cTimecharms§r§7.",
+    "",
+    "§r§7Obtained: §r§c8/8 Timecharms",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§8§l* §r§8Soulbound §r§8§l*",
+    "§r§b§l§ka§r §r§b§lDIVINE NECKLACE §r§b§l§ka"
+   ],
+   "data": "{id:\"RIFT_NECKLACE_OUTSIDE\",modifier:\"waxed\",rarity_upgrades:1,rift_timecharms:8,timestamp:1785698356308L,uuid:\"uuid-1ec914ccc2fe\"}"
+  },
+  {
+   "index": 8,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§dBlazing Pendant of Divan",
+   "lore": [
+    "§r§7Mining Speed: §r§6+200 §r§d(+100)",
+    "§r§7Mining Fortune: §r§6+93 §r§6[+10] §r§9(+8) §r§d(+50)",
+    "§r§7Heat Resistance: §r§c+3 §r§9(+3)",
+    "§r§7Cold Resistance: §r§b+10",
+    "§r§7Gemstones: §r§6[§r§6§r§6] §r§6[§r§a§r§6]",
+    "",
+    "§r§6Tiered Bonus: Legacy (1/1)",
+    "§r§7Grants §r§5+0.25 Pristine §r§7and §r§e+2.5",
+    "§r§eGemstone Spread §r§7while inside the",
+    "§r§bGlacite Mineshafts§r§7.",
+    "",
+    "§r§8§oAn item treasured by the greatest",
+    "§r§8§oDwarf who ever lived. Why would he",
+    "§r§8§oleave it behind?",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§9Blazing Bonus",
+    "§r§7For every §r§c1§r§c♨ Heat§r§7, you are §r§a0.05%",
+    "§r§7more likely to find §r§6Worms§r§7.",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§d§l§ka§r §r§d§lMYTHIC NECKLACE §r§d§l§ka"
+   ],
+   "data": "{divan_powder_coating:1,donated_museum:1b,gems:{AMBER_0:\"PERFECT\",JADE_0:\"PERFECT\",unlocked_slots:[\"AMBER_0\",\"JADE_0\"]},id:\"DIVAN_PENDANT\",modifier:\"blazing\",rarity_upgrades:1,timestamp:1796262691491L,uuid:\"uuid-af04272b421e\"}"
+  },
+  {
+   "index": 9,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§d Waxed Shadow Assassin Cloak §r§6✪✪✪✪✪§r§c➋",
+   "lore": [
+    "§r§7Health: §r§c+15 §r§9(+15) §r§8(+96)",
+    "§r§7Strength: §r§c+27.5 §r§8(+160)",
+    "§r§7Crit Chance: §r§9+7% §r§9(+7%) §r§8(+10.85%)",
+    "§r§7Speed: §r§f+5.5 §r§8(+32)",
+    "",
+    "§r§6Piece Bonus: Bloodrush",
+    "§r§7On teleport: Your next melee hit",
+    "§r§7within §r§a5s §r§7deals §r§c10% §r§7more damage.",
+    "§r§8Cooldown: §r§a3s",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§d§l§ka§r §r§d§lMYTHIC DUNGEON CLOAK §r§d§l§ka"
+   ],
+   "data": "{id:\"STARRED_SHADOW_ASSASSIN_CLOAK\",modifier:\"waxed\",rarity_upgrades:1,timestamp:1748610645117L,upgrade_level:7,uuid:\"uuid-58941b0b92f3\"}"
+  },
+  {
+   "index": 10,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§dMenacing David's Cloak",
+   "lore": [
+    "§r§7Health: §r§c+100",
+    "§r§7True Defense: §r§f+10",
+    "§r§7Strength: §r§c+50",
+    "§r§7Crit Chance: §r§9+2% §r§9(+2%)",
+    "§r§7Crit Damage: §r§9+5% §r§9(+5%)",
+    "§r§7Sweep: §r§2+101 §r§2(+1)",
+    "§r§7Foraging Fortune: §r§6+52 §r§2(+2)",
+    "§r§7Hunting Fortune: §r§d+30",
+    "§r§7Foraging Wisdom: §r§3+5.5 §r§2(+0.5)",
+    "§r§7Hunting Wisdom: §r§3+5",
+    "§r§7Boosters: §r§f४§r§8/§r§f⎋§r§8/§r§f⸙§r§8/§r§fꕮ",
+    "",
+    "§r§7The more you Hunt, the stronger this",
+    "§r§7cloak gets!",
+    "",
+    "§r§7Talk to §r§bDavid §r§7to view your progress!",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§8§l* §r§8Soulbound §r§8§l*",
+    "§r§d§lMYTHIC CLOAK"
+   ],
+   "data": "{attributeMenuValue:30,booster_tiers:{fighting:1,foraging_fortune:1,foraging_wisdom:1,sweep:1},donated_museum:1b,id:\"DAVIDS_CLOAK\",modifier:\"menacing\",timestamp:1763302745882L,uuid:\"uuid-4aa4475ecee4\"}"
+  },
+  {
+   "index": 11,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Blazing Titanium Cloak",
+   "lore": [
+    "§r§7Mining Speed: §r§6+30",
+    "§r§7Mining Fortune: §r§6+15 §r§9(+5)",
+    "§r§7Heat Resistance: §r§c+2 §r§9(+2)",
+    "",
+    "§r§7Grants §r§6+10 Mining Fortune §r§7while",
+    "§r§7mining §r§2Mithril §r§7and §r§fTitanium§r§7.",
+    "",
+    "§r§6Full Set Bonus: True Dwarf §r§7(0/4)",
+    "§r§7Grants §r§6+50 Mining Speed §r§7and §r§6+40",
+    "§r§6Mining Fortune §r§7while in the §r§2Dwarven",
+    "§r§2Mines§r§7.",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§9Blazing Bonus",
+    "§r§7For every §r§c1§r§c♨ Heat§r§7, you are §r§a0.05%",
+    "§r§7more likely to find §r§6Worms§r§7.",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§9§lRARE CLOAK"
+   ],
+   "data": "{donated_museum:1b,id:\"TITANIUM_CLOAK\",modifier:\"blazing\",timestamp:1763905517669L,uuid:\"uuid-c4638d015dd6\"}"
+  },
+  {
+   "index": 12,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 4 Cloak",
+   "lore": [
+    "§r§7Place a cloak here to add it to this",
+    "§r§7set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 13,
+   "id": "minecraft:green_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 5 Cloak",
+   "lore": [
+    "§r§7Place a cloak here to add it to this",
+    "§r§7set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 14,
+   "id": "minecraft:light_blue_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 6 Cloak",
+   "lore": [
+    "§r§7Place a cloak here to add it to this",
+    "§r§7set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 15,
+   "id": "minecraft:blue_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 7 Cloak",
+   "lore": [
+    "§r§7Place a cloak here to add it to this",
+    "§r§7set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 16,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§dWaxed David's Cloak",
+   "lore": [
+    "§r§7Health: §r§c+115 §r§9(+15)",
+    "§r§7True Defense: §r§f+10",
+    "§r§7Strength: §r§c+50",
+    "§r§7Crit Chance: §r§9+7% §r§9(+7%)",
+    "§r§7Sweep: §r§2+100",
+    "§r§7Foraging Fortune: §r§6+50",
+    "§r§7Hunting Fortune: §r§d+30",
+    "§r§7Foraging Wisdom: §r§3+5",
+    "§r§7Hunting Wisdom: §r§3+5",
+    "",
+    "§r§7The more you Hunt, the stronger this",
+    "§r§7cloak gets!",
+    "",
+    "§r§7Talk to §r§bDavid §r§7to view your progress!",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§8§l* §r§8Soulbound §r§8§l*",
+    "§r§d§lMYTHIC CLOAK"
+   ],
+   "data": "{attributeMenuValue:30,id:\"DAVIDS_CLOAK\",modifier:\"waxed\",timestamp:1785698189369L,uuid:\"uuid-62677fbb0dad\"}"
+  },
+  {
+   "index": 17,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§6Blazing Sapphire Cloak",
+   "lore": [
+    "§r§7Mining Speed: §r§6+30",
+    "§r§7Mining Fortune: §r§6+17 §r§9(+7)",
+    "§r§7Heat Resistance: §r§c+3 §r§9(+3)",
+    "",
+    "§r§7Grants §r§6+30 Mining Fortune §r§7while",
+    "§r§7mining §r§bSapphire§r§7.",
+    "",
+    "§r§6Full Set Bonus: Gemstone Gatherer §r§7(2/4)",
+    "§r§7Grants §r§6+25 Mining Fortune §r§7while in",
+    "§r§7the §r§5Crystal Hollows§r§7.",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§9Blazing Bonus",
+    "§r§7For every §r§c1§r§c♨ Heat§r§7, you are §r§a0.05%",
+    "§r§7more likely to find §r§6Worms§r§7.",
+    "",
+    "§r§6§l§ka§r §r§6§lLEGENDARY CLOAK §r§6§l§ka"
+   ],
+   "data": "{id:\"SAPPHIRE_CLOAK\",modifier:\"blazing\",rarity_upgrades:1,timestamp:1794815570966L,uuid:\"uuid-d76a48aa415c\"}"
+  },
+  {
+   "index": 18,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§6 Waxed Adaptive Belt §r§6✪✪✪✪✪§r§c➊",
+   "lore": [
+    "§r§7Health: §r§c+28.5 §r§9(+12) §r§8(+172.8)",
+    "§r§7Defense: §r§a+11 §r§8(+64)",
+    "§r§7Strength: §r§c+11 §r§8(+64)",
+    "§r§7Crit Chance: §r§9+6% §r§9(+6%) §r§8(+9.3%)",
+    "",
+    "§r§7Grants additional bonuses based on your",
+    "§r§7selected dungeon class!",
+    "",
+    "§r§bBerserk§r§7: §r§7+§r§c10 Strength",
+    "§r§bHealer§r§7: §r§7+§r§c10 Health§r§7, +§r§a5 Mending",
+    "§r§bMage§r§7: §r§7+§r§b25 Intelligence",
+    "§r§bTank§r§7: §r§7+§r§c5 Health§r§7, +§r§a10 Defense",
+    "§r§bArcher§r§7: §r§7+§r§92 Crit Chance§r§7, +§r§95 Crit Damage",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§6§l§ka§r §r§6§lLEGENDARY DUNGEON BELT §r§6§l§ka"
+   ],
+   "data": "{id:\"STARRED_ADAPTIVE_BELT\",modifier:\"waxed\",rarity_upgrades:1,timestamp:1763416944118L,upgrade_level:6,uuid:\"uuid-f5bb5a29855b\"}"
+  },
+  {
+   "index": 19,
+   "id": "minecraft:orange_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 2 Belt",
+   "lore": [
+    "§r§7Place a belt here to add it to this set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 20,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Blazing Titanium Belt",
+   "lore": [
+    "§r§7Mining Speed: §r§6+30",
+    "§r§7Mining Fortune: §r§6+15 §r§9(+5)",
+    "§r§7Heat Resistance: §r§c+2 §r§9(+2)",
+    "",
+    "§r§7Grants §r§6+10 Mining Fortune §r§7while",
+    "§r§7mining §r§2Mithril §r§7and §r§fTitanium§r§7.",
+    "",
+    "§r§6Full Set Bonus: True Dwarf §r§7(0/4)",
+    "§r§7Grants §r§6+50 Mining Speed §r§7and §r§6+40",
+    "§r§6Mining Fortune §r§7while in the §r§2Dwarven",
+    "§r§2Mines§r§7.",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§9Blazing Bonus",
+    "§r§7For every §r§c1§r§c♨ Heat§r§7, you are §r§a0.05%",
+    "§r§7more likely to find §r§6Worms§r§7.",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§9§lRARE BELT"
+   ],
+   "data": "{donated_museum:1b,id:\"TITANIUM_BELT\",modifier:\"blazing\",timestamp:1763807184934L,uuid:\"uuid-0b31ac9cde36\"}"
+  },
+  {
+   "index": 21,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Moonglade Belt",
+   "lore": [
+    "§r§7Sweep: §r§2+2 §r§2(+1)",
+    "§r§7Foraging Fortune: §r§6+5",
+    "§r§7Foraging Wisdom: §r§3+0.5 §r§2(+0.5)",
+    "§r§7Boosters: §r§f⸙§r§8/§r§fꕮ",
+    "",
+    "§r§7Grants §r§a+5% §r§7more points towards",
+    "§r§dStarlyn Contests§r§7.",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§8This item can be reforged!",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§9§lRARE BELT"
+   ],
+   "data": "{booster_tiers:{foraging_wisdom:1,sweep:1},donated_museum:1b,id:\"MANGROVE_VINE\",timestamp:1764371006229L,uuid:\"uuid-21f08941a7b9\"}"
+  },
+  {
+   "index": 22,
+   "id": "minecraft:green_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 5 Belt",
+   "lore": [
+    "§r§7Place a belt here to add it to this set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 23,
+   "id": "minecraft:light_blue_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 6 Belt",
+   "lore": [
+    "§r§7Place a belt here to add it to this set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 24,
+   "id": "minecraft:blue_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 7 Belt",
+   "lore": [
+    "§r§7Place a belt here to add it to this set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 25,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§dBloodshot The Primordial §r§6✪✪✪✪✪",
+   "lore": [
+    "§r§7Strength: §r§c+22.5 §r§9(+6)",
+    "§r§7Crit Chance: §r§9+6% §r§9(+6%)",
+    "§r§7Crit Damage: §r§9+28% §r§9(+6%)",
+    "",
+    "§r§6Ability: Forced Metamorphosis",
+    "§r§7When killing a §r§cSlayer Boss§r§7 or §r§cSlayer Miniboss§r§7,",
+    "§r§7have a §r§a10%§r§7 chance to cocoon them!",
+    "§r§7Cocooned enemies will quickly hatch, and can be",
+    "§r§7killed again.",
+    "",
+    "§r§8§oAn eye torn from the Primordial Brood sits dead",
+    "§r§8§ocenter, patiently observing. Are you truly the",
+    "§r§8§oone in control here?",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§9Bloodshot Bonus",
+    "§r§7When killing an enemy, you have a",
+    "§r§a2.5%§r§7 chance to cocoon them!",
+    "§r§7Cocooned enemies will quickly hatch,",
+    "§r§7and can be killed again.",
+    "§r§8(Cannot trigger in Dungeons, Kuudra,",
+    "§r§8or on Bosses).",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§d§l§ka§r §r§d§lMYTHIC BELT §r§d§l§ka"
+   ],
+   "data": "{donated_museum:1b,id:\"THE_PRIMORDIAL\",modifier:\"blood_shot\",rarity_upgrades:1,timestamp:1784150264355L,upgrade_level:5,uuid:\"uuid-094de84f98f4\"}"
+  },
+  {
+   "index": 26,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§6Blazing Jade Belt",
+   "lore": [
+    "§r§7Mining Speed: §r§6+30",
+    "§r§7Mining Fortune: §r§6+17 §r§9(+7)",
+    "§r§7Heat Resistance: §r§c+3 §r§9(+3)",
+    "",
+    "§r§7Grants §r§6+30 Mining Fortune §r§7while",
+    "§r§7mining §r§aJade§r§7.",
+    "",
+    "§r§6Full Set Bonus: Gemstone Gatherer §r§7(2/4)",
+    "§r§7Grants §r§6+25 Mining Fortune §r§7while in",
+    "§r§7the §r§5Crystal Hollows§r§7.",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§9Blazing Bonus",
+    "§r§7For every §r§c1§r§c♨ Heat§r§7, you are §r§a0.05%",
+    "§r§7more likely to find §r§6Worms§r§7.",
+    "",
+    "§r§6§l§ka§r §r§6§lLEGENDARY BELT §r§6§l§ka"
+   ],
+   "data": "{id:\"JADE_BELT\",modifier:\"blazing\",rarity_upgrades:1,timestamp:1794815570966L,uuid:\"uuid-4d527f0aafdb\"}"
+  },
+  {
+   "index": 27,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§6Waxed Soulweaver Gloves §r§6✪✪✪✪✪§r§c➊",
+   "lore": [
+    "§r§7Health: §r§c+12 §r§9(+12) §r§8(+76.8)",
+    "§r§7Strength: §r§c+11 §r§8(+64)",
+    "§r§7Crit Chance: §r§9+6% §r§9(+6%) §r§8(+9.3%)",
+    "§r§7Crit Damage: §r§9+11% §r§8(+64%)",
+    "",
+    "§r§7While in §r§cThe Catacombs§r§7, summon a",
+    "§r§cHaunted Skull §r§7that slowly revolves",
+    "§r§7around you every §r§a15 §r§7seconds or",
+    "§r§7when you kill a mob with melee damage.",
+    "",
+    "§r§7When an enemy is hit by a §r§cHaunted",
+    "§r§cSkull§r§7, they are stunned for §r§b2",
+    "§r§7seconds and deal §r§c5% §r§7less damage.",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§6§l§ka§r §r§6§lLEGENDARY DUNGEON GLOVES §r§6§l§ka"
+   ],
+   "data": "{donated_museum:1b,id:\"SOULWEAVER_GLOVES\",modifier:\"waxed\",rarity_upgrades:1,timestamp:1763419237384L,upgrade_level:6,uuid:\"uuid-04d04fe35170\"}"
+  },
+  {
+   "index": 28,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§dMenacing Manticore Claw",
+   "lore": [
+    "§r§7Strength: §r§c+20",
+    "§r§7Crit Chance: §r§9+2% §r§9(+2%)",
+    "§r§7Crit Damage: §r§9+15% §r§9(+5%)",
+    "§r§7Attack Speed: §r§e+2.5%",
+    "§r§7Ferocity: §r§c+4",
+    "",
+    "§r§6Ability: Chimeric Core",
+    "§r§7Copies §r§a10% §r§7of your active pet's",
+    "§r§cCombat §r§7stats.",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§d§l§ka§r §r§d§lMYTHIC GLOVES §r§d§l§ka"
+   ],
+   "data": "{donated_museum:1b,id:\"MANTICORE_CLAW\",modifier:\"menacing\",rarity_upgrades:1,timestamp:1783303185507L,uuid:\"uuid-8249f3d903be\"}"
+  },
+  {
+   "index": 29,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Blazing Titanium Gauntlet",
+   "lore": [
+    "§r§7Mining Speed: §r§6+30",
+    "§r§7Mining Fortune: §r§6+15 §r§9(+5)",
+    "§r§7Heat Resistance: §r§c+2 §r§9(+2)",
+    "",
+    "§r§7Grants §r§6+10 Mining Fortune §r§7while",
+    "§r§7mining §r§2Mithril §r§7and §r§fTitanium§r§7.",
+    "",
+    "§r§6Full Set Bonus: True Dwarf §r§7(0/4)",
+    "§r§7Grants §r§6+50 Mining Speed §r§7and §r§6+40",
+    "§r§6Mining Fortune §r§7while in the §r§2Dwarven",
+    "§r§2Mines§r§7.",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§9Blazing Bonus",
+    "§r§7For every §r§c1§r§c♨ Heat§r§7, you are §r§a0.05%",
+    "§r§7more likely to find §r§6Worms§r§7.",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§9§lRARE GLOVES"
+   ],
+   "data": "{donated_museum:1b,id:\"TITANIUM_GAUNTLET\",modifier:\"blazing\",timestamp:1763905518232L,uuid:\"uuid-9baba9d9bca1\"}"
+  },
+  {
+   "index": 30,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 4 Gloves/Bracelet",
+   "lore": [
+    "§r§7Place a pair of gloves or a bracelet",
+    "§r§7here to add it to this set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 31,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Mangrove Grippers",
+   "lore": [
+    "§r§7Sweep: §r§2+2 §r§2(+1)",
+    "§r§7Foraging Fortune: §r§6+5",
+    "§r§7Foraging Wisdom: §r§3+0.5 §r§2(+0.5)",
+    "§r§7Boosters: §r§f⸙§r§8/§r§fꕮ",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§8This item can be reforged!",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§9§lRARE GLOVES"
+   ],
+   "data": "{booster_tiers:{foraging_wisdom:1,sweep:1},donated_museum:1b,id:\"MANGROVE_GRIPPERS\",timestamp:1764365896567L,uuid:\"uuid-97eb8741e6f5\"}"
+  },
+  {
+   "index": 32,
+   "id": "minecraft:light_blue_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 6 Gloves/Bracelet",
+   "lore": [
+    "§r§7Place a pair of gloves or a bracelet",
+    "§r§7here to add it to this set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 33,
+   "id": "minecraft:blue_stained_glass_pane",
+   "count": 1,
+   "name": "§r§aSlot 7 Gloves/Bracelet",
+   "lore": [
+    "§r§7Place a pair of gloves or a bracelet",
+    "§r§7here to add it to this set."
+   ],
+   "data": ""
+  },
+  {
+   "index": 34,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§6Waxed Gauntlet of Contagion §r§6✪✪✪✪✪",
+   "lore": [
+    "§r§7Health: §r§c+34 §r§9(+12)",
+    "§r§7Defense: §r§a+11",
+    "§r§7Strength: §r§c+16.5",
+    "§r§7Crit Chance: §r§9+6% §r§9(+6%)",
+    "",
+    "§r§6Ability: Contaminate",
+    "§r§7Killing an enemy causes an explosion",
+    "§r§7dealing §r§a10% §r§7of their total §r§c Health",
+    "§r§7as damage to all enemies within §r§a2",
+    "§r§ablocks§r§7. Enemies in the blast radius",
+    "§r§7will also be §r§6contaminated §r§7causing",
+    "§r§7them to explode on death.",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§6§l§ka§r §r§6§lLEGENDARY GLOVES §r§6§l§ka"
+   ],
+   "data": "{donated_museum:1b,id:\"GAUNTLET_OF_CONTAGION\",modifier:\"waxed\",rarity_upgrades:1,timestamp:1785554495040L,upgrade_level:5,uuid:\"uuid-989c10165770\"}"
+  },
+  {
+   "index": 35,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§6Blazing Dwarven Handwarmers",
+   "lore": [
+    "§r§7Mining Speed: §r§6+45",
+    "§r§7Mining Fortune: §r§6+37 §r§9(+7)",
+    "§r§7Heat Resistance: §r§c+3 §r§9(+3)",
+    "§r§7Cold Resistance: §r§b+5",
+    "",
+    "§r§eRight-click to equip!",
+    "",
+    "§r§9Blazing Bonus",
+    "§r§7For every §r§c1§r§c♨ Heat§r§7, you are §r§a0.05%",
+    "§r§7more likely to find §r§6Worms§r§7.",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§6§l§ka§r §r§6§lLEGENDARY GLOVES §r§6§l§ka"
+   ],
+   "data": "{donated_museum:1b,id:\"DWARVEN_HANDWARMERS\",modifier:\"blazing\",rarity_upgrades:1,timestamp:1794776532737L,uuid:\"uuid-f7e9f5dec7f5\"}"
+  },
+  {
+   "index": 36,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§rSlot 1:§r§a Ready",
+   "lore": [
+    "§r§7This slot is ready to be equipped.",
+    "",
+    "§r§eClick to equip!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 37,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§rSlot 2:§r§a Ready",
+   "lore": [
+    "§r§7This slot is ready to be equipped.",
+    "",
+    "§r§eClick to equip!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 38,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§rSlot 3:§r§a Ready",
+   "lore": [
+    "§r§7This slot is ready to be equipped.",
+    "",
+    "§r§eClick to equip!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 39,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§rSlot 4:§r§a Ready",
+   "lore": [
+    "§r§7This slot is ready to be equipped.",
+    "",
+    "§r§eClick to equip!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 40,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§rSlot 5:§r§a Ready",
+   "lore": [
+    "§r§7This slot is ready to be equipped.",
+    "",
+    "§r§eClick to equip!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 41,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§rSlot 6:§r§a Ready",
+   "lore": [
+    "§r§7This slot is ready to be equipped.",
+    "",
+    "§r§eClick to equip!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 42,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§rSlot 7:§r§c Empty",
+   "lore": [
+    "§r§7This slot contains no items."
+   ],
+   "data": ""
+  },
+  {
+   "index": 43,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§rSlot 8:§r§a Ready",
+   "lore": [
+    "§r§7This slot is ready to be equipped.",
+    "",
+    "§r§eClick to equip!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 44,
+   "id": "minecraft:lime_dye",
+   "count": 1,
+   "name": "§rSlot 9:§r§a Equipped",
+   "lore": [
+    "§r§7This slot contains your current set.",
+    "",
+    "§r§eClick to unequip!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 45,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 46,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 47,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 48,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 49,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 50,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 51,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 52,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 53,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aNext Page",
+   "lore": [
+    "§r§ePage 2"
+   ],
+   "data": ""
+  }
+ ]
+}

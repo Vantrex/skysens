@@ -1,7 +1,5 @@
 package de.vantrex.skysens.client.skyblock.networth;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.core.feature.AfterTickFeature;
 import de.vantrex.skysens.client.skyblock.event.LocationChangeEvent;
@@ -10,12 +8,14 @@ import de.vantrex.skysens.client.skyblock.event.SackItemsRemovedEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.item.HypixelExtraAttributes;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
+import de.vantrex.skysens.client.skyblock.player.EssenceReadings;
 import de.vantrex.skysens.client.skyblock.player.ProfileService;
 import de.vantrex.skysens.client.skyblock.player.PurseParser;
 import de.vantrex.skysens.client.skyblock.sack.SackItem;
 import de.vantrex.skysens.client.util.ChatUtil;
 import de.vantrex.skysens.client.util.ItemUtil;
 import de.vantrex.skysens.client.util.ScoreboardUtil;
+import de.vantrex.skysens.client.util.TabListUtil;
 import de.vantrex.skysens.shared.bi.event.NetworthSources;
 import lombok.Getter;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -36,6 +36,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.UUID;
@@ -44,11 +45,11 @@ import java.util.UUID;
  * The networth container readers (read-only: never clicks, pages or opens anything). Only while BI tracks
  * ({@link NetworthSnapshotStore#isEnabled()}), on SkyBlock, with the profile id known:
  * <ul>
- *     <li>Every {@link #POLL_TICKS} ticks the open menu: if its title is a known container ({@link NetworthMenus}),
- *     the content is stored once it was the same on two polls in a row and its frame has loaded, and again after each
- *     change (page flip, items moved).</li>
- *     <li>Every {@link #INVENTORY_TICKS} ticks the player's inventory, armor and purse; after joining or a server
- *     switch not before {@link #SETTLE_TICKS}.</li>
+ *     <li>Every tick the open menu: if its title is a known container ({@link NetworthMenus}), the content is stored
+ *     once it stayed the same for {@link #STABLE_TICKS} ticks and its frame has loaded, and again after each change
+ *     (page flip, items moved). Banker and essence menus give coin and essence amounts.</li>
+ *     <li>Every {@link #INVENTORY_TICKS} ticks the player's inventory, armor, purse and the tab list (bank, essence);
+ *     after joining or a server switch not before {@link #SETTLE_TICKS}.</li>
  *     <li>Nothing in the Rift: it has its own inventory, armor and equipment.</li>
  *     <li>Sack chat deltas ({@code SackTracker}) on top of a sack's menu reading.</li>
  * </ul>
@@ -59,7 +60,12 @@ public final class ContainerReader implements AfterTickFeature {
     @Getter
     private static final ContainerReader instance = new ContainerReader();
 
-    private static final int POLL_TICKS = 5;
+    /**
+     * A menu is stored once its content stayed the same for this many ticks after it last changed (the menu is checked
+     * every tick). Short, because players flip through paged menus in well under a second; the game sends a page's
+     * content in one go, and readings without the menu's frame or without any pet or accessory count as loading.
+     */
+    private static final int STABLE_TICKS = 2;
     private static final int INVENTORY_TICKS = 600;
     /** After joining or a server switch, the inventory is read no sooner than this. */
     private static final int SETTLE_TICKS = 100;
@@ -71,10 +77,10 @@ public final class ContainerReader implements AfterTickFeature {
     private static final String GEMSTONES_SACK = "Gemstones Sack";
 
     private final NetworthSnapshotStore store = NetworthSnapshotStore.getInstance();
-    private int ticks;
     private volatile int inventoryTicks;
     private @Nullable Screen lastScreen;
     private @Nullable String lastSignature;
+    private int stableTicks;
     private @Nullable String committedSignature;
 
     private ContainerReader() {
@@ -95,7 +101,7 @@ public final class ContainerReader implements AfterTickFeature {
 
     @Override
     public void afterTick() {
-        if (++this.ticks % POLL_TICKS != 0 || !this.ready()) {
+        if (!this.ready()) {
             return;
         }
         // the Rift has its own inventory, armor and equipment: reading them would replace the main ones
@@ -105,11 +111,12 @@ public final class ContainerReader implements AfterTickFeature {
         }
         final Minecraft client = Minecraft.getInstance();
         this.pollMenu(client.gui.screen());
-        this.inventoryTicks -= POLL_TICKS;
+        this.inventoryTicks--;
         if (this.inventoryTicks <= 0 && client.player != null) {
             this.inventoryTicks = INVENTORY_TICKS;
             this.readInventory(client.player);
             this.readPurse();
+            this.readTabList();
         }
     }
 
@@ -138,7 +145,10 @@ public final class ContainerReader implements AfterTickFeature {
         }
         final String title = ChatUtil.strip(screen.getTitle().getString());
         final NetworthMenus.MenuMatch match = NetworthMenus.match(title);
-        if (match == null || !match.readable() || !match.kind().isActive()) {
+        final boolean readable = match != null && match.readable() && match.kind().isActive();
+        // the banker's menus and the essence menus only show amounts in lore (coins, essence)
+        final boolean amounts = NetworthMenus.isBankMenu(title) || title.contains("Essence");
+        if (!readable && !amounts) {
             this.lastSignature = null;
             return;
         }
@@ -154,14 +164,22 @@ public final class ContainerReader implements AfterTickFeature {
             }
         }
         final String signature = signature(title, slots);
-        final boolean stable = signature.equals(this.lastSignature);
-        this.lastSignature = signature;
-        if (!stable || signature.equals(this.committedSignature)) {
+        if (!signature.equals(this.lastSignature)) {
+            this.lastSignature = signature;
+            this.stableTicks = 0;
+            return;
+        }
+        if (++this.stableTicks < STABLE_TICKS || signature.equals(this.committedSignature)) {
             return;
         }
         final List<NetworthMenus.MenuSlot> menuSlots = new ArrayList<>(slots.size());
         for (final Slot slot : slots) {
             menuSlots.add(menuSlot(slot.index, slot.getItem()));
+        }
+        if (amounts) {
+            this.committedSignature = signature;
+            this.readAmounts(title, menuSlots);
+            return;
         }
         final NetworthMenus.MenuReading reading = NetworthMenus.read(match, menuSlots, menuSize);
         if (reading == null) {
@@ -175,6 +193,27 @@ public final class ContainerReader implements AfterTickFeature {
         }
         this.store.put(new ContainerSnapshot(match.key(), match.kind(), title, items, System.currentTimeMillis(),
                 NetworthSources.MENU));
+        final int pages = NetworthMenus.pageCount(match);
+        if (pages > 0) {
+            this.store.dropPagesBeyond(NetworthMenus.pagePrefix(match), pages);
+        }
+    }
+
+    /** Exact bank balances (banker menus) and essence balances (Essence Guide, essence shops). */
+    private void readAmounts(String title, List<NetworthMenus.MenuSlot> slots) {
+        final long now = System.currentTimeMillis();
+        NetworthMenus.bankBalances(title, slots).forEach((kind, value) ->
+                this.store.putScalar(new ScalarReading(kind, value, now, NetworthSources.MENU)));
+        final Map<String, Long> essence = NetworthMenus.essenceBalances(title, slots);
+        if (!essence.isEmpty()) {
+            this.putEssence(essence, now, NetworthSources.MENU);
+        }
+    }
+
+    private void putEssence(Map<String, Long> essence, long now, String source) {
+        final ContainerSnapshot stored = this.store.get(ContainerKind.ESSENCE.name());
+        this.store.put(new ContainerSnapshot(ContainerKind.ESSENCE.name(), ContainerKind.ESSENCE, "",
+                NetworthEssence.merge(stored == null ? List.of() : stored.items(), essence), now, source));
     }
 
     /** Cheap content fingerprint of the menu's filled slots, to see when it stopped changing. */
@@ -233,6 +272,37 @@ public final class ContainerReader implements AfterTickFeature {
         }
     }
 
+    /**
+     * The tab list: bank balances (Profile widget, rounded by the game) and essence (Essence widget, if the player shows
+     * it). Essence types the widget does not show keep their stored amount.
+     */
+    private void readTabList() {
+        final List<String> lines = TabListUtil.lines();
+        final long now = System.currentTimeMillis();
+        final BankTabLine.Balances bank = BankTabLine.parse(lines);
+        if (bank != null) {
+            this.putTabBank(ContainerKind.BANK_COOP, bank.profile(), bank.profileRounding(), now);
+            this.putTabBank(ContainerKind.BANK_PERSONAL, bank.personal(), bank.personalRounding(), now);
+        }
+        final Map<String, Long> essence = EssenceReadings.fromTab(lines);
+        if (!essence.isEmpty()) {
+            this.putEssence(essence, now, NetworthSources.TAB_LIST);
+        }
+    }
+
+    /** A tab list balance; a shortened one does not replace an exact menu reading it is a rounding of. */
+    private void putTabBank(ContainerKind kind, @Nullable Double value, double rounding, long now) {
+        if (value == null) {
+            return;
+        }
+        final ScalarReading stored = this.store.scalar(kind);
+        if (rounding > 0 && stored != null && NetworthSources.MENU.equals(stored.source())
+                && Math.abs(stored.value() - value) <= rounding) {
+            return;
+        }
+        this.store.putScalar(new ScalarReading(kind, value, now, NetworthSources.TAB_LIST));
+    }
+
     // ------------------------------------------------------------------ sacks
 
     private void onSack(List<SackItem> items, int sign, long windowMs) {
@@ -263,7 +333,7 @@ public final class ContainerReader implements AfterTickFeature {
             if (extra.contains("petInfo")) {
                 pet = true;
                 if (uuid == null) {
-                    uuid = petUuid(extra);
+                    uuid = NetworthMenus.petUuid(extra.getString("petInfo").orElse(null));
                 }
             }
         }
@@ -271,24 +341,6 @@ public final class ContainerReader implements AfterTickFeature {
                 stack.getCount(), ChatUtil.strip(stack.getHoverName().getString()), ItemUtil.strippedLore(stack),
                 skyblockId, pet, custom == null ? "" : custom.copyTag().toString(),
                 uuid == null || uuid.isBlank() ? null : uuid);
-    }
-
-    /** {@code petInfo} is a JSON string; its {@code uuid}, if any. */
-    private static @Nullable String petUuid(@NotNull CompoundTag extra) {
-        final String json = extra.getString("petInfo").orElse(null);
-        if (json == null) {
-            return null;
-        }
-        try {
-            final JsonElement element = JsonParser.parseString(json);
-            if (element.isJsonObject() && element.getAsJsonObject().has("uuid")) {
-                final JsonElement uuid = element.getAsJsonObject().get("uuid");
-                return uuid.isJsonPrimitive() ? uuid.getAsString() : null;
-            }
-        } catch (RuntimeException ignored) {
-            // not JSON: no uuid
-        }
-        return null;
     }
 
     private static @Nullable UUID account() {

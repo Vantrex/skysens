@@ -1,12 +1,17 @@
 package de.vantrex.skysens.client.skyblock.networth;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import de.vantrex.skysens.client.skyblock.item.ItemIdUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,15 +32,25 @@ public final class NetworthMenus {
     private static final Pattern ENDER_CHEST = Pattern.compile("^Ender Chest \\((\\d+)/\\d+\\)$");
     private static final Pattern BACKPACK = Pattern.compile("^.+ Backpack (?:✦ )?\\(Slot #(\\d+)\\)$");
     private static final Pattern WARDROBE = Pattern.compile("^\\((\\d+)/\\d+\\) Armor Sets$");
+    /** The equipment wardrobe: the armor wardrobe's layout with necklace, cloak, belt and gloves per column. */
+    private static final Pattern EQUIPMENT_WARDROBE = Pattern.compile("^\\((\\d+)/\\d+\\) Equipment Sets$");
     /** "Pets", "(2/3) Pets", "Pets (2/3)"; {@code Pets: "abc"} is a search: only part of the pets is shown. */
     private static final Pattern PETS = Pattern.compile("^(?:\\((\\d+)/\\d+\\) )?Pets(: \".*\")?(?: \\((\\d+)/\\d+\\))?$");
     private static final Pattern ACCESSORY_BAG = Pattern.compile("^(?:\\((\\d+)/\\d+\\) )?Accessory Bag(?: \\((\\d+)/\\d+\\))?$");
-    private static final Pattern MUSEUM = Pattern.compile("^Museum ➜ (.+)$");
+    /** "Museum ➜ Combat", "(2/9) Museum ➜ Combat": one container per category, pages merged (the sort order varies). */
+    private static final Pattern MUSEUM = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?Museum ➜ (.+)$");
     private static final Pattern EQUIPMENT = Pattern.compile("^(?:Your Equipment and Stats|Stats & Equipment)$");
-    // TODO(networth dump): titles below are guesses, their kinds are inactive
-    private static final Pattern FISHING_BAG = Pattern.compile("^Fishing Bag(?: \\((\\d+)/\\d+\\))?$");
-    private static final Pattern POTION_BAG = Pattern.compile("^Potion Bag(?: \\((\\d+)/\\d+\\))?$");
-    private static final Pattern BANK = Pattern.compile("^(?:Co-op )?(?:Personal )?Bank Account$");
+    /** "Potion Bag" (dump); the Fishing Bag's title is assumed to follow it, paged like the accessory bag if needed. */
+    private static final Pattern FISHING_BAG = Pattern.compile("^(?:\\((\\d+)/\\d+\\) )?Fishing Bag(?: \\((\\d+)/\\d+\\))?$");
+    private static final Pattern POTION_BAG = Pattern.compile("^(?:\\((\\d+)/\\d+\\) )?Potion Bag(?: \\((\\d+)/\\d+\\))?$");
+    /** "(2/6) ..." or "... (2/6)": the page count of a paged menu. */
+    private static final Pattern PAGES = Pattern.compile("\\(\\d+/(\\d+)\\)");
+    /** The banker's menus: "Bank" (both accounts), "Co-op Bank Account", "Personal Bank Account", "Bank Account". */
+    private static final Pattern BANK_MENU = Pattern.compile("^(?:Bank|(?:Co-op |Personal )?Bank Account)$");
+    /** Bank overview: "Balance: 1,000,000,000"; account menus: "Current balance: 2.5". */
+    private static final Pattern BALANCE = Pattern.compile("^(?:Current balance|Balance): ([\\d,]+(?:\\.\\d+)?)$");
+    /** "Your Undead Essence: 15,557" (Essence Guide, essence shops). */
+    private static final Pattern ESSENCE_LINE = Pattern.compile("^Your ([A-Za-z]+) Essence: ([\\d,]+)$");
 
     /** "Stored: 28,183/60.5k". */
     private static final Pattern SACK_STORED = Pattern.compile("^Stored: ([\\d,.]+)/");
@@ -103,6 +118,9 @@ public final class NetworthMenus {
         if ((m = WARDROBE.matcher(title)).matches()) {
             return new MenuMatch(ContainerKind.WARDROBE, "WARDROBE_" + m.group(1), title, true);
         }
+        if ((m = EQUIPMENT_WARDROBE.matcher(title)).matches()) {
+            return new MenuMatch(ContainerKind.EQUIPMENT_WARDROBE, "EQUIPMENT_WARDROBE_" + m.group(1), title, true);
+        }
         if ((m = PETS.matcher(title)).matches()) {
             return new MenuMatch(ContainerKind.PETS, "PETS_" + page(m.group(1), m.group(3)), title, m.group(2) == null);
         }
@@ -122,14 +140,10 @@ public final class NetworthMenus {
             return new MenuMatch(ContainerKind.QUIVER, "QUIVER", title, true);
         }
         if ((m = FISHING_BAG.matcher(title)).matches()) {
-            return inactive(ContainerKind.FISHING_BAG, "FISHING_BAG_" + page(m.group(1), null), title);
+            return new MenuMatch(ContainerKind.FISHING_BAG, "FISHING_BAG_" + page(m.group(1), m.group(2)), title, true);
         }
         if ((m = POTION_BAG.matcher(title)).matches()) {
-            return inactive(ContainerKind.POTION_BAG, "POTION_BAG_" + page(m.group(1), null), title);
-        }
-        if (BANK.matcher(title).matches()) {
-            return inactive(title.startsWith("Personal") ? ContainerKind.BANK_PERSONAL : ContainerKind.BANK_COOP,
-                    title.startsWith("Personal") ? "BANK_PERSONAL" : "BANK_COOP", title);
+            return new MenuMatch(ContainerKind.POTION_BAG, "POTION_BAG_" + page(m.group(1), m.group(2)), title, true);
         }
         if ("Sack of Sacks".equals(title)) {
             return inactive(ContainerKind.SACK_UNKNOWN, "SACK_OF_SACKS", title);
@@ -168,19 +182,102 @@ public final class NetworthMenus {
             // the top row is navigation; content from slot 9 on
             case ENDER_CHEST, BACKPACK -> hasAny(slots, 0, ROW - 1)
                     ? items(slots, slot -> slot.index() >= ROW && slot.index() < menuSize) : null;
-            // 9 sets per page in columns: helmet i, chestplate i+9, leggings i+18, boots i+27; selector row from 36
-            case WARDROBE -> hasAny(slots, 4 * ROW, 5 * ROW - 1)
+            // 9 sets per page in columns: helmet i, chestplate i+9, leggings i+18, boots i+27 (equipment: necklace,
+            // cloak, belt, gloves); selector row from 36
+            case WARDROBE, EQUIPMENT_WARDROBE -> hasAny(slots, 4 * ROW, 5 * ROW - 1)
                     ? items(slots, slot -> slot.index() < 4 * ROW) : null;
             // pets in slots 10-43 without the side columns; only items with petInfo
-            case PETS -> items(slots, slot -> slot.pet() && slot.index() >= 10 && slot.index() <= 43
-                    && slot.index() % ROW != 0 && slot.index() % ROW != ROW - 1);
+            // a page without a single pet or accessory is the menu's frame before its items arrived: storing it would
+            // wipe the page (the game shows no empty pages; a player without any keeps nothing to lose)
+            case PETS -> nonEmpty(items(slots, slot -> slot.pet() && slot.index() >= 10 && slot.index() <= 43
+                    && slot.index() % ROW != 0 && slot.index() % ROW != ROW - 1));
+            case ACCESSORY_BAG -> nonEmpty(items(slots, slot -> true));
             case EQUIPMENT -> items(slots, slot -> slot.index() == 10 || slot.index() == 19 || slot.index() == 28
                     || slot.index() == 37);
-            case ACCESSORY_BAG, PERSONAL_VAULT, QUIVER -> items(slots, slot -> true);
+            case PERSONAL_VAULT, QUIVER, FISHING_BAG, POTION_BAG -> items(slots, slot -> true);
             case SACK -> new MenuReading(sackItems(match, slots), List.of());
             case MUSEUM -> museum(slots);
             default -> null;
         };
+    }
+
+    /**
+     * The number of pages of a paged pets or accessory bag menu ({@code (2/6) Accessory Bag} = 6, no page number = 1),
+     * or 0 for other kinds: stored pages beyond it no longer exist.
+     */
+    public static int pageCount(@NotNull MenuMatch match) {
+        if (match.kind() != ContainerKind.PETS && match.kind() != ContainerKind.ACCESSORY_BAG) {
+            return 0;
+        }
+        final Matcher m = PAGES.matcher(match.title());
+        return m.find() ? Integer.parseInt(m.group(1)) : 1;
+    }
+
+    /** The key prefix of the match's paged container: {@code PETS_3} -> {@code PETS_}. */
+    public static @NotNull String pagePrefix(@NotNull MenuMatch match) {
+        return match.key().substring(0, match.key().lastIndexOf('_') + 1);
+    }
+
+    /** Whether the title is one of the banker's menus ({@link #bankBalances}). */
+    public static boolean isBankMenu(@NotNull String title) {
+        return BANK_MENU.matcher(title).matches();
+    }
+
+    /**
+     * The exact balances shown in a banker menu: the overview's "Co-op Bank Account" / "Personal Bank Account" icons
+     * ({@code Balance:}), or an account menu's deposit/withdraw icons ({@code Current balance:}). "Bank Account" (a
+     * profile without personal banks) is the profile bank ({@link ContainerKind#BANK_COOP}). Empty if none is shown.
+     */
+    public static @NotNull Map<ContainerKind, Double> bankBalances(@NotNull String title, @NotNull List<MenuSlot> slots) {
+        final Map<ContainerKind, Double> balances = new EnumMap<>(ContainerKind.class);
+        if (!isBankMenu(title)) {
+            return balances;
+        }
+        for (final MenuSlot slot : slots) {
+            final ContainerKind kind;
+            if ("Bank".equals(title)) {
+                kind = slot.name().equals("Personal Bank Account") ? ContainerKind.BANK_PERSONAL
+                        : slot.name().equals("Co-op Bank Account") || slot.name().equals("Bank Account") ? ContainerKind.BANK_COOP
+                        : null;
+            } else {
+                kind = title.startsWith("Personal") ? ContainerKind.BANK_PERSONAL : ContainerKind.BANK_COOP;
+            }
+            if (kind == null || balances.containsKey(kind)) {
+                continue;
+            }
+            for (final String line : slot.lore()) {
+                final Matcher m = BALANCE.matcher(line);
+                if (m.matches()) {
+                    balances.put(kind, Double.parseDouble(m.group(1).replace(",", "")));
+                    break;
+                }
+            }
+        }
+        return balances;
+    }
+
+    /**
+     * Essence balances shown in a menu's lore ({@code Your Undead Essence: 15,557}): the Essence Guide shows all types,
+     * the essence shops one each. Only for titles containing "Essence"; type in upper case -> amount.
+     */
+    public static @NotNull Map<String, Long> essenceBalances(@NotNull String title, @NotNull List<MenuSlot> slots) {
+        final Map<String, Long> essence = new LinkedHashMap<>();
+        if (!title.contains("Essence")) {
+            return essence;
+        }
+        for (final MenuSlot slot : slots) {
+            for (final String line : slot.lore()) {
+                final Matcher m = ESSENCE_LINE.matcher(line);
+                if (m.matches()) {
+                    essence.put(m.group(1).toUpperCase(Locale.ROOT), parseAmount(m.group(2)));
+                }
+            }
+        }
+        return essence;
+    }
+
+    private static @Nullable MenuReading nonEmpty(MenuReading reading) {
+        return reading.items().isEmpty() ? null : reading;
     }
 
     private static boolean hasAny(List<MenuSlot> slots, int from, int to) {
@@ -300,6 +397,31 @@ public final class NetworthMenus {
         }
         merged.addAll(reading.items());
         return merged;
+    }
+
+    /**
+     * The uuid of a pet from its {@code petInfo} JSON: {@code uuid}, or for pets that have none (old pets) the
+     * {@code uniqueId}, so they are counted once when they show on several pages or containers. Null if neither.
+     */
+    public static @Nullable String petUuid(@Nullable String petInfoJson) {
+        if (petInfoJson == null || petInfoJson.isBlank()) {
+            return null;
+        }
+        try {
+            final JsonElement element = JsonParser.parseString(petInfoJson);
+            if (!element.isJsonObject()) {
+                return null;
+            }
+            for (final String key : List.of("uuid", "uniqueId")) {
+                final JsonElement value = element.getAsJsonObject().get(key);
+                if (value != null && value.isJsonPrimitive() && !value.getAsString().isBlank()) {
+                    return value.getAsString();
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // not JSON: no uuid
+        }
+        return null;
     }
 
     /** An item snapshot of a slot. */

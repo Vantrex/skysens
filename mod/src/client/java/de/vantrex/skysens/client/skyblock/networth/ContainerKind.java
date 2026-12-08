@@ -11,14 +11,16 @@ import org.jetbrains.annotations.NotNull;
 public enum ContainerKind {
 
     PURSE(NetworthCategories.PURSE, true),
-    /** TODO(networth dump): banker menu lore and the tab list's bank line are not known yet. */
-    BANK_COOP(NetworthCategories.BANK_COOP, false),
-    /** TODO(networth dump): see {@link #BANK_COOP}. */
-    BANK_PERSONAL(NetworthCategories.BANK_PERSONAL, false),
+    /** The banker's menus (exact), else the tab list's {@code Bank:} line (maybe rounded, {@link BankTabLine}). */
+    BANK_COOP(NetworthCategories.BANK_COOP, true),
+    /** See {@link #BANK_COOP}: the second balance of the {@code Bank:} line, co-op profiles only. */
+    BANK_PERSONAL(NetworthCategories.BANK_PERSONAL, true),
     INVENTORY(NetworthCategories.INVENTORY, true),
     ARMOR(NetworthCategories.ARMOR, true),
     EQUIPMENT(NetworthCategories.EQUIPMENT, true),
     WARDROBE(NetworthCategories.WARDROBE, true),
+    /** The equipment wardrobe ({@code (n/m) Equipment Sets}); counts as equipment, the worn set is deduped by uuid. */
+    EQUIPMENT_WARDROBE(NetworthCategories.EQUIPMENT, true),
     ENDER_CHEST(NetworthCategories.ENDER_CHEST, true),
     BACKPACK(NetworthCategories.BACKPACKS, true),
     PETS(NetworthCategories.PETS, true),
@@ -27,14 +29,17 @@ public enum ContainerKind {
     /** TODO(networth dump): the Runes Sack's lore and the Sack of Sacks (no per-sack counts in its overview). */
     SACK_UNKNOWN(NetworthCategories.SACKS, false),
     MUSEUM(NetworthCategories.MUSEUM, true),
-    /** TODO(networth dump): essence amounts (tab widget or {@code /essence} menu), no exact format known yet. */
-    ESSENCE(NetworthCategories.ESSENCE, false),
+    /**
+     * From the Essence Guide and the essence shops ({@code Your <Type> Essence: n}), and the tab list's Essence widget
+     * when the player shows it ({@link NetworthEssence}).
+     */
+    ESSENCE(NetworthCategories.ESSENCE, true),
     PERSONAL_VAULT(NetworthCategories.PERSONAL_VAULT, true),
     QUIVER(NetworthCategories.QUIVER, true),
-    /** TODO(networth dump): menu title, paging and slots unknown. */
-    FISHING_BAG(NetworthCategories.FISHING_BAG, false),
-    /** TODO(networth dump): menu title, paging and slots unknown. */
-    POTION_BAG(NetworthCategories.POTION_BAG, false);
+    /** Title assumed like the potion bag's ({@code Fishing Bag}); TODO(networth dump): confirm. */
+    FISHING_BAG(NetworthCategories.FISHING_BAG, true),
+    /** {@code Potion Bag}, items anywhere in the menu (buttons have no SkyBlock id). */
+    POTION_BAG(NetworthCategories.POTION_BAG, true);
 
     private final String category;
     private final boolean active;

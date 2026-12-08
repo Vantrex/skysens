@@ -1,0 +1,614 @@
+{
+ "title": "Ender Chest (1/4)",
+ "rawTitle": "§rEnder Chest (1/4)",
+ "menuSize": 54,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 1,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§eBack",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 4,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 7,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aNext Page →",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 8,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§eLast Page »",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 9,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§2Pearlescent Dye",
+   "lore": [
+    "§r§8Combinable in Anvil",
+    "",
+    "§r§7Changes the color of an armor piece",
+    "§r§7to §r§2#115555§r§7!",
+    "",
+    "§r§6§lLEGENDARY DYE"
+   ],
+   "data": "{id:\"DYE_PEARLESCENT\",timestamp:1795557584049L,uuid:\"uuid-6fb0b8e1f73d\"}"
+  },
+  {
+   "index": 10,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§2Jade Dye",
+   "lore": [
+    "§r§8Combinable in Anvil",
+    "",
+    "§r§7Changes the color of an armor piece",
+    "§r§7to §r§2#00A86B§r§7!",
+    "",
+    "§r§6§lLEGENDARY DYE"
+   ],
+   "data": "{id:\"DYE_JADE\",timestamp:1795829922763L,uuid:\"uuid-543ac2b87ee3\"}"
+  },
+  {
+   "index": 12,
+   "id": "minecraft:paper",
+   "count": 6,
+   "name": "§r§aWishing Compass",
+   "lore": [
+    "§r§8Consumed on use",
+    "",
+    "§r§7Points to §r§dimportant locations §r§7while in",
+    "§r§7the §r§5Crystal Hollows§r§7.",
+    "",
+    "§r§eRight-click to consume!",
+    "",
+    "§r§8§oTrue enough, this compass does not",
+    "§r§8§opoint north. It points to the thing you",
+    "§r§8§owant most in this world.",
+    "",
+    "§r§a§lUNCOMMON"
+   ],
+   "data": "{id:\"WISHING_COMPASS\"}"
+  },
+  {
+   "index": 13,
+   "id": "minecraft:paper",
+   "count": 7,
+   "name": "§r§9Yellow Goblin Egg",
+   "lore": [
+    "§r§7§oWhat came first the goblin or the",
+    "§r§7§oegg?",
+    "",
+    "§r§9§lRARE"
+   ],
+   "data": "{id:\"GOBLIN_EGG_YELLOW\"}"
+  },
+  {
+   "index": 14,
+   "id": "minecraft:salmon",
+   "count": 1,
+   "name": "§r§cSinging Fish",
+   "lore": [
+    "§r§7Obtained during the §r§e15th Carnival",
+    "§r§7for achieving a §r§dhigh score §r§7in §r§3Catch",
+    "§r§3a Fish§r§7!",
+    "",
+    "§r§7Player: §r§6SomePlayer",
+    "§r§7Position: §r§a#41,744",
+    "§r§7Score: §r§a2,235",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§c§lSPECIAL"
+   ],
+   "data": "{event:\"carnival_14\",id:\"SINGING_FISH\",leaderboard_player:\"§6SomePlayer\",leaderboard_position:41744,leaderboard_score:2235,new_years_cake:475,timestamp:1772892499840L,uuid:\"uuid-2efc7dd2ff20\"}"
+  },
+  {
+   "index": 15,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§9Undead Catalyst",
+   "lore": [
+    "§r§7Drops rarely from Revenant Horror",
+    "§r§7when you are at least Zombie Slayer",
+    "§r§7LVL 3.",
+    "",
+    "§r§5Catalysts upgrade other items!",
+    "",
+    "§r§eRight-click to view recipes!",
+    "",
+    "§r§9§lRARE"
+   ],
+   "data": "{id:\"UNDEAD_CATALYST\"}"
+  },
+  {
+   "index": 16,
+   "id": "minecraft:paper",
+   "count": 13,
+   "name": "§r§9Red Goblin Egg",
+   "lore": [
+    "§r§7§oWhat came first the goblin or the",
+    "§r§7§oegg?",
+    "",
+    "§r§9§lRARE"
+   ],
+   "data": "{id:\"GOBLIN_EGG_RED\"}"
+  },
+  {
+   "index": 17,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§aChocolate Century Cake",
+   "lore": [
+    "§r§8Furniture",
+    "",
+    "§r§7Furniture can be placed on your",
+    "§r§7world. Some furniture is interactable",
+    "§r§7while some are purely cosmetic.",
+    "",
+    "§r§7Invite your friends to share a slice",
+    "§r§7of cake! Eating this cake grants §r§6+5",
+    "§r§6Farming Fortune §r§7for 48 hours.",
+    "",
+    "§r§7Obtained in §r§fYear 500§r§7.",
+    "",
+    "§r§a§lUNCOMMON"
+   ],
+   "data": "{id:\"EPOCH_CAKE_BROWN\",yearObtained:500}"
+  },
+  {
+   "index": 18,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§fNutcracker",
+   "lore": [
+    "§r§8Furniture",
+    "§r§8Holiday Cosmetic",
+    "",
+    "§r§7This exclusive §r§cHoliday §r§7cosmetic can",
+    "§r§7be placed on your island or traded.",
+    "",
+    "§r§f§lCOMMON"
+   ],
+   "data": "{id:\"NUTCRACKER\"}"
+  },
+  {
+   "index": 19,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§fGrinch Minion Skin",
+   "lore": [
+    "§r§8Minion Skin",
+    "",
+    "§r§7This Minion skin changes your",
+    "§r§7minion's appearance to a §r§eGrinch§r§7.",
+    "",
+    "§r§7You can place this item in any minion",
+    "§r§7of your choice!",
+    "",
+    "§r§f§lCOMMON COSMETIC"
+   ],
+   "data": "{id:\"GRINCH_PERSONALITY\"}"
+  },
+  {
+   "index": 20,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§c◆ Hot Rune I",
+   "lore": [
+    "§r§8Requires level 8",
+    "§r§8Boots",
+    "",
+    "§r§7Your shoes must be burning!",
+    "",
+    "§r§7Apply this rune to boots or fuse two",
+    "§r§7together at the Runic Pedestal!",
+    "",
+    "§r§a§lUNCOMMON COSMETIC"
+   ],
+   "data": "{id:\"RUNE\",runes:{HOT:1}}"
+  },
+  {
+   "index": 21,
+   "id": "minecraft:leather_helmet",
+   "count": 1,
+   "name": "§r§9Light Skeleton Grunt Helmet",
+   "lore": [
+    "§r§7Gear Score: §r§d272 §r§8(1500)",
+    "§r§7Health: §r§c+103 §r§9(+10) §r§8(+607.7)",
+    "§r§7Defense: §r§a+65 §r§9(+3) §r§8(+383.5)",
+    "§r§7Crit Chance: §r§9+2% §r§9(+2%) §r§8(+2.1%)",
+    "§r§7Crit Damage: §r§9+22% §r§9(+3%) §r§8(+129.8%)",
+    "§r§7Attack Speed: §r§e+3% §r§9(+3%) §r§8(+3.15%)",
+    "§r§7Speed: §r§f+3 §r§9(+3) §r§8(+17.7)",
+    "",
+    "§r§9Growth V, §r§9Protection V, §r§9Thorns III",
+    "",
+    "§r§7Increase the damage you deal with",
+    "§r§7arrows by §r§c5%§r§7.",
+    "",
+    "§r§2This item is Undead !",
+    "",
+    "§r§9§lRARE DUNGEON HELMET"
+   ],
+   "data": "{baseStatBoostPercentage:18,dungeon_skill_req:\"CATACOMBS:3\",enchantments:{growth:5,protection:5,thorns:3},id:\"SKELETON_GRUNT_HELMET\",item_tier:2,modifier:\"light\",timestamp:1764272841514L,uuid:\"uuid-7c9dd07bbd80\"}"
+  },
+  {
+   "index": 22,
+   "id": "minecraft:experience_bottle",
+   "count": 4,
+   "name": "§r§aGrand Experience Bottle",
+   "lore": [
+    "§r§7Smash it open to receive §r§a1,500 XP",
+    "§r§aOrbs§r§7.",
+    "",
+    "§r§a§lUNCOMMON"
+   ],
+   "data": "{id:\"GRAND_EXP_BOTTLE\"}"
+  },
+  {
+   "index": 23,
+   "id": "minecraft:compass",
+   "count": 1,
+   "name": "§r§aGift Compass",
+   "lore": [
+    "§r§7When held, points towards the",
+    "§r§7nearest unopened present while in",
+    "§r§7Jerry's Workshop.",
+    "",
+    "§r§8§l* §r§8Co-op Soulbound §r§8§l*",
+    "§r§a§lUNCOMMON"
+   ],
+   "data": "{id:\"GIFT_COMPASS\"}"
+  },
+  {
+   "index": 24,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§fPresent Stack",
+   "lore": [
+    "§r§8Furniture",
+    "§r§8Holiday Cosmetic",
+    "",
+    "§r§7This exclusive §r§cHoliday §r§7cosmetic can",
+    "§r§7be placed on your island or traded.",
+    "",
+    "§r§f§lCOMMON"
+   ],
+   "data": "{id:\"PRESENTS\"}"
+  },
+  {
+   "index": 25,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§9Witch Mask",
+   "lore": [
+    "§r§7Health: §r§c+66",
+    "§r§7Defense: §r§a+111",
+    "",
+    "§r§6Ability: Bat Swarm",
+    "§r§7Summons two bats that will follow you",
+    "§r§7and attack nearby enemies, dealing",
+    "§r§c4,000 §r§7damage upon exploding. Your",
+    "§r§7bats will not spawn on your island.",
+    "",
+    "§r§8This item can be reforged!",
+    "§r§9§lRARE HELMET"
+   ],
+   "data": "{id:\"WITCH_MASK\",timestamp:1795471259823L,uuid:\"uuid-69ee502fc92f\"}"
+  },
+  {
+   "index": 27,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§e◆ Golden Rune I",
+   "lore": [
+    "§r§8Requires level 14",
+    "§r§8Bows",
+    "",
+    "§r§7Flaunt your wealth with golden",
+    "§r§7arrows!",
+    "",
+    "§r§7Apply this rune to bows or fuse two",
+    "§r§7together at the Runic Pedestal!",
+    "",
+    "§r§5§lEPIC COSMETIC"
+   ],
+   "data": "{id:\"RUNE\",runes:{GOLDEN:1}}"
+  },
+  {
+   "index": 28,
+   "id": "minecraft:player_head",
+   "count": 2,
+   "name": "§r§9Star Decorations",
+   "lore": [
+    "§r§8Furniture",
+    "§r§8Holiday Cosmetic",
+    "",
+    "§r§7This exclusive §r§cHoliday §r§7cosmetic can",
+    "§r§7be placed on your island or traded.",
+    "",
+    "§r§9§lRARE"
+   ],
+   "data": "{id:\"STAR_DECORATIONS\"}"
+  },
+  {
+   "index": 29,
+   "id": "minecraft:leather_boots",
+   "count": 1,
+   "name": "§r§9Goblin Boots",
+   "lore": [
+    "§r§7Health: §r§c+60",
+    "§r§7Intelligence: §r§b-1",
+    "§r§7Mining Speed: §r§6+10",
+    "§r§7Mining Fortune: §r§6+4",
+    "§r§7Gemstones: §r§8[§r§7§r§8] §r§8[§r§8§r§8]",
+    "",
+    "§r§6Full Set Bonus: Smart Miner §r§7(0/4)",
+    "§r§7Converts your Intelligence §r§7into",
+    "§r§7Mining Speed§r§7. §r§6+§r§61 Mining Speed §r§7for",
+    "§r§7every §r§b15 Intelligence §r§7removed.",
+    "",
+    "§r§8This item can be reforged!",
+    "§r§9§lRARE BOOTS"
+   ],
+   "data": "{id:\"GOBLIN_BOOTS\",timestamp:1765130068504L,uuid:\"uuid-1e31d795791f\"}"
+  },
+  {
+   "index": 30,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§f◆ Fading White Rune I",
+   "lore": [
+    "§r§8Requires level 3",
+    "§r§8Axes",
+    "",
+    "§r§7Your axe fades into wonderful white",
+    "§r§7particles!",
+    "",
+    "§r§7Apply this rune to axes or fuse two",
+    "§r§7together at the Runic Pedestal!",
+    "",
+    "§r§f§lCOMMON COSMETIC"
+   ],
+   "data": "{id:\"RUNE\",runes:{AXE_FADING_WHITE:1}}"
+  },
+  {
+   "index": 31,
+   "id": "minecraft:paper",
+   "count": 1,
+   "name": "§r§fCommon Foraging Wisdom Booster",
+   "lore": [
+    "§r§8Booster",
+    "§r§8Combinable in Anvil",
+    "",
+    "§r§7Applies the §r§b⸙ Foraging Wisdom",
+    "§r§7booster when combined with Foraging",
+    "§r§7Armor, Equipment, or Axes.",
+    "",
+    "§r§7Grants §r§3☯ Foraging Wisdom§r§7.",
+    "",
+    "§r§f§lCOMMON BOOSTER"
+   ],
+   "data": "{id:\"FORAGING_WISDOM_BOOSTER\"}"
+  },
+  {
+   "index": 32,
+   "id": "minecraft:poppy",
+   "count": 2,
+   "name": "§r§9End Stone Rose",
+   "lore": [
+    "§r§7\"The Zealots have shown me so much",
+    "§r§7love, I hope this simple rose shows",
+    "§r§7how much I care for them.\" - End",
+    "§r§7Stone Protector",
+    "",
+    "§r§9§lRARE"
+   ],
+   "data": "{id:\"ENDSTONE_ROSE\"}"
+  },
+  {
+   "index": 33,
+   "id": "minecraft:heavy_weighted_pressure_plate",
+   "count": 1,
+   "name": "§r§aTrap",
+   "lore": [
+    "§r§7Place an explosive trap that",
+    "§r§7triggers when mobs walk over it",
+    "§r§7dealing §r§c20,000§r§7-§r§c250,000 §r§7damage",
+    "§r§7based on the dungeon floor you are",
+    "§r§7on.",
+    "",
+    "§r§cDungeons only!",
+    "",
+    "§r§a§lUNCOMMON DUNGEON ITEM"
+   ],
+   "data": "{id:\"DUNGEON_TRAP\"}"
+  },
+  {
+   "index": 34,
+   "id": "minecraft:player_head",
+   "count": 2,
+   "name": "§r§fTall Holiday Tree",
+   "lore": [
+    "§r§8Furniture",
+    "§r§8Holiday Cosmetic",
+    "",
+    "§r§7This exclusive §r§cHoliday §r§7cosmetic can",
+    "§r§7be placed on your island or traded.",
+    "",
+    "§r§f§lCOMMON"
+   ],
+   "data": "{id:\"BIG_XTREE\"}"
+  },
+  {
+   "index": 36,
+   "id": "minecraft:player_head",
+   "count": 3,
+   "name": "§r§c◆ Blood Rune I",
+   "lore": [
+    "§r§8Requires level 1",
+    "§r§8Weapons",
+    "",
+    "§r§7Create a blood effect when you kill",
+    "§r§7mobs!",
+    "",
+    "§r§7Apply this rune to weapons or fuse",
+    "§r§7two together at the Runic Pedestal!",
+    "",
+    "§r§f§lCOMMON COSMETIC"
+   ],
+   "data": "{id:\"RUNE\",runes:{BLOOD_2:1}}"
+  },
+  {
+   "index": 38,
+   "id": "minecraft:paper",
+   "count": 2,
+   "name": "§r§9Candycomb",
+   "lore": [
+    "§r§8Hunting Tool",
+    "",
+    "§r§7Grants §r§b1.38❣ Charm Chance §r§7towards",
+    "§r§7mobs inside §r§cThe Catacombs§r§7.",
+    "§r§7Duration: §r§612h",
+    "",
+    "§r§eLeft-click to consume!",
+    "",
+    "§r§9§lRARE SALT"
+   ],
+   "data": "{id:\"CANDYCOMB\"}"
+  },
+  {
+   "index": 41,
+   "id": "minecraft:leather_helmet",
+   "count": 1,
+   "name": "§r§9Smart Rotten Helmet",
+   "lore": [
+    "§r§7Gear Score: §r§d284 §r§8(1622)",
+    "§r§7Health: §r§c+172 §r§9(+9) §r§8(+1,014.8)",
+    "§r§7Defense: §r§a+29 §r§9(+9) §r§8(+171.1)",
+    "§r§7Strength: §r§c+13 §r§8(+76.7)",
+    "§r§7Intelligence: §r§b+60 §r§9(+60) §r§8(+354)",
+    "",
+    "§r§9Growth V, §r§9Protection V, §r§9Thorns III",
+    "",
+    "§r§7This rotten piece of armor grants",
+    "§r§e15% §r§7knockback resistance to arrows",
+    "§r§7per piece worn.",
+    "",
+    "§r§6Full Set Bonus: Sieve Body §r§7(0/4)",
+    "§r§7Gain an additional §r§e20% §r§7knockback",
+    "§r§7resistance to arrows.",
+    "",
+    "§r§2This item is Undead !",
+    "",
+    "§r§9§lRARE DUNGEON HELMET"
+   ],
+   "data": "{baseStatBoostPercentage:25,dungeon_skill_req:\"CATACOMBS:1\",enchantments:{growth:5,protection:5,thorns:3},id:\"ROTTEN_HELMET\",item_tier:1,modifier:\"smart\",timestamp:1764281285590L,uuid:\"uuid-7b177f2a2ccc\"}"
+  },
+  {
+   "index": 43,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§cRed Gift",
+   "lore": [
+    "§r§7Click a stranger while holding to gift!",
+    "§r§7Both players get the rewards!",
+    "",
+    "§r§9§lRARE"
+   ],
+   "data": "{id:\"RED_GIFT\"}"
+  },
+  {
+   "index": 49,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§dAncient Turtle Skin",
+   "lore": [
+    "§r§8Consumed on use",
+    "",
+    "§r§7Pet skins change the look and",
+    "§r§7particle trail of your pet but only",
+    "§r§7one skin can be active at a time!",
+    "",
+    "§r§7This skin can only be applied to",
+    "§r§aTurtle§r§7 pets.",
+    "",
+    "§r§aThis skin is animated!",
+    "",
+    "§r§eRight-click on your summoned pet to",
+    "§r§eapply this skin!",
+    "",
+    "§r§d§lMYTHIC COSMETIC"
+   ],
+   "data": "{id:\"PET_SKIN_TURTLE_ANCIENT\",timestamp:1783013043409L,uuid:\"uuid-010ebe6720eb\"}"
+  },
+  {
+   "index": 50,
+   "id": "minecraft:paper",
+   "count": 7,
+   "name": "§r§5Spooky Fragment",
+   "lore": [
+    "§r§eRight-click to view recipes!",
+    "",
+    "§r§5§lEPIC"
+   ],
+   "data": "{id:\"SPOOKY_SHARD\"}"
+  }
+ ]
+}

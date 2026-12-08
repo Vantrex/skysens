@@ -1,0 +1,731 @@
+{
+ "title": "Runes Sack",
+ "rawTitle": "§rRunes Sack",
+ "menuSize": 54,
+ "slots": [
+  {
+   "index": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 4,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 8,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 9,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 10,
+   "id": "minecraft:player_head",
+   "count": 64,
+   "name": "§r§c◆ Blood Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§a64§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§fCommon",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 11,
+   "id": "minecraft:player_head",
+   "count": 64,
+   "name": "§r§2◆ Gem Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§a64§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§fCommon",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 12,
+   "id": "minecraft:player_head",
+   "count": 64,
+   "name": "§r§4◆ Lava Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§a64§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§fCommon",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 13,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§a◆ Slimy Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e1§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§fCommon",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 14,
+   "id": "minecraft:player_head",
+   "count": 64,
+   "name": "§r§f◆ Snow Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§a64§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§fCommon",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 15,
+   "id": "minecraft:player_head",
+   "count": 64,
+   "name": "§r§c◆ Hot Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§a64§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§aUncommon",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 16,
+   "id": "minecraft:player_head",
+   "count": 64,
+   "name": "§r§f◆ White Spiral Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§a64§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§aUncommon",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 17,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 18,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 19,
+   "id": "minecraft:player_head",
+   "count": 64,
+   "name": "§r§e◆ Zap Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§a64§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§aUncommon",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 20,
+   "id": "minecraft:player_head",
+   "count": 6,
+   "name": "§r§6◆ Fire Spiral Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e6§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§9Rare",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 21,
+   "id": "minecraft:player_head",
+   "count": 64,
+   "name": "§r§d◆ Hearts Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§a64§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§9Rare",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 22,
+   "id": "minecraft:player_head",
+   "count": 35,
+   "name": "§r§f◆ Ice Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e35§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§9Rare",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 23,
+   "id": "minecraft:player_head",
+   "count": 4,
+   "name": "§r§2◆ Pestilence Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e4§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§9Rare",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 24,
+   "id": "minecraft:player_head",
+   "count": 64,
+   "name": "§r§f◆ Sparkling Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§a64§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§9Rare",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 25,
+   "id": "minecraft:player_head",
+   "count": 64,
+   "name": "§r§a◆ Bite Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§a64§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§5Epic",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 26,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 27,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 28,
+   "id": "minecraft:player_head",
+   "count": 32,
+   "name": "§r§f◆ Clouds Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e32§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§5Epic",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 29,
+   "id": "minecraft:player_head",
+   "count": 19,
+   "name": "§r§5◆ End Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e19§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§5Epic",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 30,
+   "id": "minecraft:player_head",
+   "count": 37,
+   "name": "§r§e◆ Golden Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e37§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§5Epic",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 31,
+   "id": "minecraft:player_head",
+   "count": 53,
+   "name": "§r§8◆ Darkness Within Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e53§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§6Legendary",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 32,
+   "id": "minecraft:player_head",
+   "count": 2,
+   "name": "§r§7◆ Enchant Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e2§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§6Legendary",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 33,
+   "id": "minecraft:player_head",
+   "count": 34,
+   "name": "§r§5◆ Endersnake Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e34§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§6Legendary",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 34,
+   "id": "minecraft:player_head",
+   "count": 64,
+   "name": "§r§c◆ Fiery Burst Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§a64§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§6Legendary",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 35,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 36,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 37,
+   "id": "minecraft:player_head",
+   "count": 64,
+   "name": "§r§c◆ Lavatears Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§a64§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§6Legendary",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 38,
+   "id": "minecraft:player_head",
+   "count": 11,
+   "name": "§r§9◆ Lightning Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e11§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§6Legendary",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 39,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§r§a◆ Snake Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e1§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§6Legendary",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 40,
+   "id": "minecraft:player_head",
+   "count": 10,
+   "name": "§r§9◆ Wake Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e10§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§6Legendary",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 41,
+   "id": "minecraft:player_head",
+   "count": 7,
+   "name": "§r§1◆ §r§1§lTidal Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e7§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§6Legendary",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 42,
+   "id": "minecraft:player_head",
+   "count": 11,
+   "name": "§r§d◆ §r§cR§r§6a§r§ei§r§an§r§bb§r§9o§r§dw§r§9 Rune",
+   "lore": [
+    "§r§8Rune Sack",
+    "",
+    "§r§eI§r§7: §r§e11§r§7/64",
+    "§r§eII§r§7: §r§80§r§7/64",
+    "§r§eIII§r§7: §r§80§r§7/64",
+    "",
+    "§r§7Tier: §r§6Legendary",
+    "",
+    "§r§eClick to pickup!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 44,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 45,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 46,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 47,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 48,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§r§aGo Back",
+   "lore": [
+    "§r§7To Sack of Sacks"
+   ],
+   "data": ""
+  },
+  {
+   "index": 49,
+   "id": "minecraft:barrier",
+   "count": 1,
+   "name": "§r§cClose",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 50,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  },
+  {
+   "index": 51,
+   "id": "minecraft:ender_eye",
+   "count": 1,
+   "name": "§r§aRarity",
+   "lore": [
+    "",
+    "§r§a▶ None",
+    "§r§7  Common",
+    "§r§7  Uncommon",
+    "§r§7  Rare",
+    "§r§7  Epic",
+    "§r§7  Legendary",
+    "§r§7  Mythic",
+    "§r§7  Divine",
+    "§r  §r§eAnd 2 more options",
+    "",
+    "§r§eClick to switch rarity!",
+    "§r§bRight-Click to go backwards!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 52,
+   "id": "minecraft:ender_eye",
+   "count": 1,
+   "name": "§r§aRune Type Filter",
+   "lore": [
+    "",
+    "§r§a▶ None",
+    "§r§7  Boots",
+    "§r§7  Bows",
+    "§r§7  Weapons",
+    "§r§7  Chestplates",
+    "§r§7  Tools",
+    "§r§7  Farming Tools",
+    "§r§7  Helmet",
+    "§r§7  Axes",
+    "",
+    "§r§eClick to switch filter!",
+    "§r§bRight-Click to go backwards!"
+   ],
+   "data": ""
+  },
+  {
+   "index": 53,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": "",
+   "lore": [],
+   "data": ""
+  }
+ ]
+}

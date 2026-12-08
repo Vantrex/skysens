@@ -28,7 +28,7 @@ Package `skyblock/networth/` (mod). Read-only: the readers never click, page or 
 
 | Class | Role |
 |---|---|
-| `ContainerReader` (`AfterTickFeature`, registered in `FeatureService`) | Every 5 ticks: the open menu, if `NetworthMenus` knows its title. Stored once the same content was seen on two polls in a row and the menu's frame has loaded (storage: top row; wardrobe: selector row), and again after each change. Every 30 s: player inventory, armor and the purse (sidebar), not within 5 s of joining or a server switch. Nothing in the Rift (own inventory, armor and equipment). Applies sack chat deltas |
+| `ContainerReader` (`AfterTickFeature`, registered in `FeatureService`) | Every tick: the open menu, if `NetworthMenus` knows its title. Stored once its content stayed the same for 2 ticks (players flip pages in well under a second; the game sends a page in one go) and the menu's frame has loaded (storage: top row; wardrobes: selector row; pets/accessory bag: at least one pet or accessory), and again after each change. A pets or accessory bag page `(n/m)` drops the stored pages above m. Banker and essence menus give coin and essence amounts. Every 30 s: player inventory, armor, the purse (sidebar), bank and essence (tab list), not within 5 s of joining or a server switch. Nothing in the Rift (own inventory, armor and equipment). Applies sack chat deltas |
 | `NetworthMenus` (pure, tested) | Title -> `ContainerKind` + container key; which slots hold items. Only items with a SkyBlock id count (pets: `petInfo`); glass panes, buttons and the SkyBlock menu star don't |
 | `ContainerKind` (persisted names) | Kind, its `NetworthCategories` category and whether it is read yet (`isActive`) |
 | `ItemSnapshot`, `ContainerSnapshot`, `ScalarReading` | What is kept: Hypixel id, name, count, custom data as SNBT, SkyBlock uuid, soulbound / co-op soulbound lore flags, last lore line; per container `readAt` ("last seen") and `source` |
@@ -39,7 +39,7 @@ Package `skyblock/networth/` (mod). Read-only: the readers never click, page or 
 profile id is known (the design's in-memory hold before that was not needed). "Delete my data" deletes the account's
 directory (`BiUploader`, after the queue purge). The store is never uploaded.
 
-| Container | Title (from other mods' sources, to confirm with dumps) | Key | Read |
+| Container | Title (confirmed by dumps where the tests have a fixture, `mod/src/test/resources/networth/menus/`) | Key | Read |
 |---|---|---|---|
 | Inventory, armor | player inventory 0-35, armor slots | `INVENTORY`, `ARMOR` | yes, every 30 s; skips the SkyBlock menu and the quiver's arrow item (`quiver_arrow`) |
 | Purse | sidebar (`PurseParser`) | scalar `PURSE` | yes, every 30 s |
@@ -47,16 +47,17 @@ directory (`BiUploader`, after the queue purge). The store is never uploaded.
 | Ender chest | `Ender Chest (n/m)`, content from slot 9 | `ENDER_CHEST_<n>` | yes |
 | Backpacks | `<Type> Backpack (Slot #n)` (optional `✦`), content from slot 9 | `BACKPACK_<n>` | yes; the `Storage` overview is not read |
 | Wardrobe | `(n/m) Armor Sets`, armor in slots 0-35, selector row 36-44 | `WARDROBE_<n>` | yes; the worn set is deduped by uuid |
-| Pets | `Pets`, `(n/m) Pets`, `Pets (n/m)`; slots 10-43 without the side columns | `PETS_<n>` | yes; a search view (`Pets: "..."`) is never stored |
-| Accessory bag | `Accessory Bag`, `(n/m) Accessory Bag`, `Accessory Bag (n/m)` | `ACCESSORY_BAG_<n>` | yes |
+| Equipment wardrobe | `(n/m) Equipment Sets`, same layout as the armor wardrobe (necklace, cloak, belt, gloves) | `EQUIPMENT_WARDROBE_<n>` | yes, category `EQUIPMENT`; the worn set is deduped by uuid against `EQUIPMENT` |
+| Pets | `Pets`, `(n/m) Pets`, `Pets (n/m)`; slots 10-43 without the side columns | `PETS_<n>` | yes; a search view (`Pets: "..."`) is never stored; a page without pets counts as still loading (never stored); pages above m are dropped; uuid = `petInfo.uuid`, else `petInfo.uniqueId` (old pets), so pets are deduped across pages |
+| Accessory bag | `Accessory Bag`, `(n/m) Accessory Bag`, `Accessory Bag (n/m)`; missing accessories show as gray dye (no id) | `ACCESSORY_BAG_<n>` | yes; a page without accessories counts as still loading (never stored); pages above m are dropped |
 | Sacks | `<name> Sack`, lore `Stored: n/...`; Gemstones Sack: `Rough:`/`Flawed:`/`Fine:` lines, one entry per quality | `SACK_<NAME>` | yes, plus chat deltas (below) |
-| Museum | `Museum ➜ <category>`; gray dye = not donated, lime dye = donated but retrieved | `MUSEUM_<CATEGORY>` | yes, merged per item id across pages (titles have no page number); a lime dye removes the stored item whose name contains its name; retrieved items count where they are |
-| Personal vault | `Personal Vault` | `PERSONAL_VAULT` | yes |
+| Museum | `Museum ➜ <category>`, `(n/m) Museum ➜ <category>`; gray dye = not donated, lime dye = donated but retrieved | `MUSEUM_<CATEGORY>` | yes, merged per item id across pages (one container per category: the page content depends on the sort); a lime dye removes the stored item whose name contains its name; retrieved items count where they are; armor set icons are skipped (TODO: expand to pieces) |
+| Personal vault | `Personal Vault` (not in a dump yet) | `PERSONAL_VAULT` | yes |
 | Quiver | `Quiver` | `QUIVER` | yes |
-| Banks | banker menu, tab list Profile widget | `BANK_COOP`, `BANK_PERSONAL` | **no** (TODO, format unknown) |
-| Fishing bag, potion bag | `Fishing Bag`, `Potion Bag` (guessed) | `FISHING_BAG_<n>`, `POTION_BAG_<n>` | **no** (TODO) |
-| Essence | tab widget or `/essence` | `ESSENCE` | **no** (TODO, no exact amounts known) |
-| Sack of Sacks, Runes Sack | | `SACK_OF_SACKS`, `SACK_RUNES` | **no** (TODO); museum armor set icons are skipped (TODO: expand to pieces) |
+| Banks | banker menus `Bank` (`Balance:` on the Co-op / Personal Bank Account icons), `Co-op Bank Account`, `Personal Bank Account`, `Bank Account` (`Current balance:`): exact, source `MENU`; else tab list Profile widget `Bank: <co-op> / <personal>` (one balance: profile bank), `BankTabLine` | scalars `BANK_COOP`, `BANK_PERSONAL` | yes; the tab line every 30 s, source `TAB_LIST`; the game may round it (`1B`, `250.5M`: approximate) or show it in full (exact); a rounded tab value does not replace a menu value it is a rounding of; a co-op balance shown as `...` is skipped; SkyBlockAPI (Custom Scoreboard) reads the same line, no mod has a more exact value |
+| Fishing bag, potion bag | `Potion Bag` (dump), `Fishing Bag` (assumed, not in a dump yet), optional `(n/m)` | `FISHING_BAG_<n>`, `POTION_BAG_<n>` | yes, every item with a SkyBlock id |
+| Essence | `Your <Type> Essence: n` in menus whose title contains `Essence` (Essence Guide: all types; essence shops: one), and the tab list Essence widget if shown (`EssenceReadings`) | `ESSENCE`, items `ESSENCE_<TYPE>` | yes; types not shown keep their amount (`NetworthEssence`) |
+| Sack of Sacks, Runes Sack | Sack of Sacks lists the sacks, not their content (read from each sack's menu); Runes Sack: runes without SkyBlock id, lore `I: n/64`, `II: ...`, `III: ...` | `SACK_OF_SACKS`, `SACK_RUNES` | **no**: Sack of Sacks never (no content); Runes Sack TODO (rune names don't map to ids: `Blood Rune` = `BLOOD_2`) |
 
 **Container keys** are persisted. Page and slot numbers in them are 1-based and taken as they appear in the game's
 title: `Ender Chest (3/9)` = `ENDER_CHEST_3`, `... Backpack (Slot #5)` = `BACKPACK_5`, `(2/3) Armor Sets` =
