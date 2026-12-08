@@ -20,6 +20,11 @@ public class QolCategory {
     @Expose
     public JunkHighlightSubCategory junkHighlight = new JunkHighlightSubCategory();
 
+    @ConfigOption(name = "Gemstone Sack Sell Hint", desc = "In the Gemstones Sack menu, add to a gem's tooltip which quality to craft it to and where to sell it (NPC, bazaar insta-sell or sell offer), per Rough gemstone and for your stored amounts. Bazaar prices have your bazaar tax taken off; open the Community Shop once so SkySens knows it. Tooltip text only.")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean gemstoneSackSellHint = true;
+
     @ConfigOption(name = "Hide Armor Bar", desc = "Hide the vanilla armor bar above the health bar")
     @ConfigEditorBoolean
     @Expose
