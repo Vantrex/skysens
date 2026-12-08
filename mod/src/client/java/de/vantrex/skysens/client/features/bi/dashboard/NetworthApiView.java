@@ -16,9 +16,11 @@ import de.vantrex.skysens.client.features.bi.dashboard.NetworthTab.Settings;
 import de.vantrex.skysens.shared.bi.api.NetworthApi;
 import de.vantrex.skysens.shared.bi.api.NetworthApiCategoryDto;
 import de.vantrex.skysens.shared.bi.api.NetworthApiMemberDto;
+import de.vantrex.skysens.shared.bi.api.NetworthApiPetDto;
 import de.vantrex.skysens.shared.bi.api.NetworthApiResponse;
 import de.vantrex.skysens.shared.bi.api.NetworthCategoryDto;
 import de.vantrex.skysens.shared.bi.api.NetworthLatestResponse;
+import de.vantrex.skysens.shared.bi.api.NetworthMemberDto;
 import de.vantrex.skysens.shared.bi.api.NetworthValues;
 import de.vantrex.skysens.shared.bi.api.QueryParams;
 import de.vantrex.skysens.shared.bi.event.NetworthCategories;
@@ -47,6 +49,7 @@ final class NetworthApiView {
     private static final List<String> TRANSIENT = List.of(NetworthApi.REASON_THROTTLED, NetworthApi.REASON_DOWN,
             NetworthApi.REASON_NO_PRICES);
     private static final long MIN_POLL_MS = 1_000;
+    private static final int PET_ROWS = 30;
     /** The ready view is rebuilt this often from the same answer (ages, the refresh chip); no new request. */
     private static final long REBUILD_MS = 5_000;
 
@@ -193,13 +196,18 @@ final class NetworthApiView {
             final boolean coop = QueryParams.MEMBER_ALL.equals(member);
             final List<NetworthApiMemberDto> chosen = chosen(members);
             if (chosen.isEmpty()) {
-                out.add(new Note("This member doesn't share", "Hypixel's API lists this member, but they don't share "
-                        + "this profile with you in SkySens, so their values aren't shown.", NoteKind.INFO));
+                out.add(new Note("Member not on this profile", "Hypixel's API doesn't list this member on the "
+                        + "profile any more.", NoteKind.INFO));
                 return new NetworthTab.Result(out, null);
             }
+            // the comparison with the tracker: own values always, another member's only if they share with you
+            final List<NetworthApiMemberDto> compared = chosen.stream().filter(NetworthApiMemberDto::shared).toList();
+            final boolean compare = !compared.isEmpty();
+            final boolean partly = compare && compared.size() < chosen.size();
             final Map<String, ApiCategory> api = combine(chosen);
+            final Map<String, ApiCategory> apiCompared = partly ? combine(compared) : api;
             final Map<String, NetworthValues> trackedValues = new LinkedHashMap<>();
-            if (trackedNow != null && trackedNow.categories() != null) {
+            if (compare && trackedNow != null && trackedNow.categories() != null) {
                 for (NetworthCategoryDto c : trackedNow.categories()) {
                     if (c.values() != null) {
                         trackedValues.put(c.category(), c.values());
@@ -207,25 +215,28 @@ final class NetworthApiView {
                 }
             }
 
-            double apiTotal = 0;
+            final double apiTotal = total(api);
+            final double comparedTotal = total(apiCompared);
             double trackedTotal = 0;
-            for (Map.Entry<String, ApiCategory> e : api.entrySet()) {
-                if (e.getValue().values() != null) {
-                    apiTotal += settings.pick(e.getValue().values());
-                }
-            }
             for (NetworthValues v : trackedValues.values()) {
                 trackedTotal += settings.pick(v);
             }
             final long fetchedAt = response.fetchedAt() == null ? now : response.fetchedAt();
-            out.add(new KpiRow(List.of(
-                    new Kpi("Networth (API)", Format.compact(apiTotal), settings.insta() ? "insta buy" : "buy order"),
-                    new Kpi("Tracked", trackedValues.isEmpty() ? "-" : Format.compact(trackedTotal),
-                            trackedValues.isEmpty() ? "nothing recorded yet" : "last readings"),
-                    new Kpi("Not tracked", trackedValues.isEmpty() ? "-" : Format.signedCoins(apiTotal - trackedTotal),
-                            "API minus tracked"),
-                    new Kpi("Hypixel data", NetworthTab.age(now, fetchedAt) + " ago",
-                            response.profileName() == null ? null : "profile " + response.profileName()))));
+            final List<Kpi> kpis = new ArrayList<>();
+            kpis.add(new Kpi("Networth (API)", Format.compact(apiTotal), settings.insta() ? "insta buy" : "buy order"));
+            if (compare) {
+                kpis.add(new Kpi("Tracked", trackedValues.isEmpty() ? "-" : Format.compact(trackedTotal),
+                        trackedValues.isEmpty() ? "nothing recorded yet" : partly ? "members who share" : "last readings"));
+                kpis.add(new Kpi("Not tracked", trackedValues.isEmpty() ? "-"
+                        : Format.signedCoins(comparedTotal - trackedTotal), "API minus tracked"));
+            }
+            kpis.add(new Kpi("Hypixel data", NetworthTab.age(now, fetchedAt) + " ago",
+                    response.profileName() == null ? null : "profile " + response.profileName()));
+            out.add(new KpiRow(kpis));
+            if (!compare) {
+                out.add(new Note("API values only", "This member doesn't share this profile with you in SkySens, so "
+                        + "only Hypixel's API values are shown, without the tracker comparison.", NoteKind.INFO));
+            }
 
             final List<Row> rows = new ArrayList<>();
             final List<String> hints = new ArrayList<>();
@@ -239,60 +250,177 @@ final class NetworthApiView {
             for (Map.Entry<String, ApiCategory> e : api.entrySet()) {
                 final String category = e.getKey();
                 final ApiCategory c = e.getValue();
-                final NetworthValues trackedV = trackedValues.get(category);
-                final double trackedValue = trackedV == null ? 0 : settings.pick(trackedV);
-                final String trackedCell = NetworthApi.CATEGORY_OTHER.equals(category) ? "not tracked"
-                        : trackedV == null ? "-" : Format.compact(trackedValue);
+                final boolean other = NetworthApi.CATEGORY_OTHER.equals(category);
+                final List<String> cells = new ArrayList<>();
+                cells.add(NetworthTab.pretty(category));
                 if (c.values() == null) {
-                    if (NetworthApi.STATE_API_OFF.equals(c.state())) {
+                    final boolean off = NetworthApi.STATE_API_OFF.equals(c.state());
+                    if (off) {
                         apiOff.add(NetworthTab.pretty(category));
                     }
-                    rows.add(new Row(List.of(NetworthTab.pretty(category),
-                            NetworthApi.STATE_API_OFF.equals(c.state()) ? "API off" : "not fetched", trackedCell, "-"),
-                            -1f));
+                    cells.add(off ? "API off" : "not fetched");
+                    if (partly) {
+                        cells.add("-");
+                    }
+                    if (compare) {
+                        final NetworthValues t = trackedValues.get(category);
+                        cells.add(other ? "not tracked" : t == null ? "-" : Format.compact(settings.pick(t)));
+                        cells.add("-");
+                    }
+                    rows.add(new Row(cells, -1f));
                     continue;
                 }
                 final double apiValue = settings.pick(c.values());
-                if (apiValue <= 0 && trackedValue <= 0) {
-                    continue;
+                cells.add(Format.compact(apiValue));
+                if (compare) {
+                    final ApiCategory cc = apiCompared.get(category);
+                    final double comparedValue = cc == null || cc.values() == null ? 0 : settings.pick(cc.values());
+                    if (partly) {
+                        cells.add(Format.compact(comparedValue));
+                    }
+                    final NetworthValues t = trackedValues.get(category);
+                    final double trackedValue = t == null ? 0 : settings.pick(t);
+                    cells.add(other ? "not tracked" : t == null ? "-" : Format.compact(trackedValue));
+                    final double gap = comparedValue - trackedValue;
+                    cells.add(other ? "-" : Format.signedCoins(gap));
+                    if (!other && gap >= GAP_MIN_COINS && gap >= GAP_MIN_SHARE * comparedValue) {
+                        hints.add(NetworthTab.pretty(category) + ": " + Format.compact(gap) + " more in the API. "
+                                + hint(category));
+                    }
                 }
-                final double gap = apiValue - trackedValue;
-                rows.add(new Row(List.of(NetworthTab.pretty(category), Format.compact(apiValue), trackedCell,
-                        NetworthApi.CATEGORY_OTHER.equals(category) ? "-" : Format.signedCoins(gap)),
-                        (float) Math.min(1, apiValue / max)));
-                if (!NetworthApi.CATEGORY_OTHER.equals(category) && gap >= GAP_MIN_COINS
-                        && gap >= GAP_MIN_SHARE * apiValue) {
-                    hints.add(NetworthTab.pretty(category) + ": " + Format.compact(gap) + " more in the API. "
-                            + hint(category));
-                }
+                rows.add(new Row(cells, (float) Math.min(1, apiValue / max)));
             }
-            out.add(new Table("By category: API and tracked", List.of("Category", "API", "Tracked", "Gap"), rows,
+            final List<String> headers = new ArrayList<>(List.of("Category", partly ? "API (all)" : "API"));
+            if (partly) {
+                headers.add("API (sharing)");
+            }
+            if (compare) {
+                headers.add("Tracked");
+                headers.add("Gap");
+            }
+            out.add(new Table(compare ? "By category: API and tracked" : "By category (API)", headers, rows,
                     "Nothing to show"));
-            if (!hints.isEmpty()) {
+            if (compare && !hints.isEmpty()) {
                 out.add(new Note("Where the tracker is behind", String.join("  ", hints), NoteKind.WARNING));
-            } else if (!trackedValues.isEmpty()) {
+            } else if (compare && !trackedValues.isEmpty()) {
                 out.add(new Note("The tracker is complete", "No category is far below the API's value.",
                         NoteKind.INFO));
             }
             if (!apiOff.isEmpty()) {
                 out.add(new Note("Hidden by API settings", String.join(", ", apiOff) + ": "
-                        + (coop ? "a member's" : "your") + " SkyBlock API settings hide this (SkyBlock Menu, "
-                        + "Settings, API Settings). It is not counted above.", NoteKind.INFO));
+                        + (coop || chosen.size() > 1 || !chosen.getFirst().self() ? "a member's" : "your")
+                        + " SkyBlock API settings hide this (SkyBlock Menu, Settings, API Settings). It is not "
+                        + "counted above.", NoteKind.INFO));
             }
             if (coop) {
-                final int hidden = response.hiddenMembers() == null ? 0 : response.hiddenMembers();
-                out.add(new Note("Co-op", chosen.size() + (chosen.size() == 1 ? " member" : " members")
-                        + " shown" + (hidden > 0 ? ", " + hidden + " not shown because they don't share this profile "
-                        + "with you" : "") + ". The co-op bank counts once.", NoteKind.INFO));
+                membersTable(out, members, trackedNow);
             }
+            petsTable(out, chosen, coop);
             // before expiresAt the backend answers the same values again, after it Hypixel is asked anew
             out.add(new Chips("", List.of(new Chip(response.expiresAt() != null && now >= response.expiresAt()
                     ? "Ask Hypixel again" : "Reload", false, NetworthTab::bump))));
             out.add(new Note("About these numbers", "Computed by SkySens' backend from the Hypixel API with the same "
                     + "prices and rules as the tracker; nothing of it is stored. Hypixel's data is its last save of "
-                    + "your profile (it can lag behind what you see in game), and the backend reuses an answer for 2 "
-                    + "minutes. The tracked side is the last reading of each container.", NoteKind.INFO));
+                    + "the profile (it can lag behind what you see in game), and the backend reuses an answer for 2 "
+                    + "minutes. The tracked side is the last reading of each container; it is compared only for you "
+                    + "and members who share the profile with you.", NoteKind.INFO));
             return new NetworthTab.Result(out, null);
+        }
+
+        private double total(Map<String, ApiCategory> categories) {
+            double sum = 0;
+            for (ApiCategory c : categories.values()) {
+                if (c.values() != null) {
+                    sum += settings.pick(c.values());
+                }
+            }
+            return sum;
+        }
+
+        /** Co-op: every member's API networth, and their tracked total if they share (or it is you). */
+        private void membersTable(List<Block> out, List<NetworthApiMemberDto> members,
+                                  @Nullable NetworthLatestResponse trackedNow) {
+            final Map<String, NetworthValues> tracked = new LinkedHashMap<>();
+            if (trackedNow != null && trackedNow.members() != null) {
+                for (NetworthMemberDto m : trackedNow.members()) {
+                    if (m.member() != null && m.totals() != null) {
+                        tracked.put(m.member().toLowerCase(java.util.Locale.ROOT), m.totals());
+                    }
+                }
+            }
+            double max = 1;
+            for (NetworthApiMemberDto m : members) {
+                if (m.totals() != null) {
+                    max = Math.max(max, settings.pick(m.totals()));
+                }
+            }
+            final List<Row> rows = new ArrayList<>();
+            for (NetworthApiMemberDto m : members) {
+                final double value = m.totals() == null ? 0 : settings.pick(m.totals());
+                final NetworthValues t = tracked.get(m.member().toLowerCase(java.util.Locale.ROOT));
+                final String trackedCell = !m.shared() ? "not shared" : t == null ? "-" : Format.compact(settings.pick(t));
+                final String name = (m.name() == null ? NetworthTab.shortId(m.member()) : m.name())
+                        + (m.self() ? " (you)" : "");
+                rows.add(new Row(List.of(name, Format.compact(value), trackedCell), (float) (value / max)));
+            }
+            out.add(new Table("Co-op members", List.of("Member", "API", "Tracked"), rows, "No members"));
+        }
+
+        /** The pets of the chosen members, most valuable first (under the current switches). */
+        private void petsTable(List<Block> out, List<NetworthApiMemberDto> chosen, boolean coop) {
+            record OwnedPet(NetworthApiPetDto pet, String owner) {
+            }
+            final List<OwnedPet> pets = new ArrayList<>();
+            for (NetworthApiMemberDto m : chosen) {
+                final String owner = m.name() == null ? NetworthTab.shortId(m.member()) : m.name();
+                for (NetworthApiPetDto pet : m.pets() == null ? List.<NetworthApiPetDto>of() : m.pets()) {
+                    pets.add(new OwnedPet(pet, owner));
+                }
+            }
+            pets.sort(java.util.Comparator.comparingDouble((OwnedPet p) -> petValue(p.pet())).reversed());
+            final double max = pets.isEmpty() ? 1 : Math.max(1, petValue(pets.getFirst().pet()));
+            final List<Row> rows = new ArrayList<>();
+            for (int i = 0; i < Math.min(PET_ROWS, pets.size()); i++) {
+                final NetworthApiPetDto pet = pets.get(i).pet();
+                final double value = petValue(pet);
+                final List<String> cells = new ArrayList<>();
+                cells.add(petLabel(pet));
+                if (coop) {
+                    cells.add(pets.get(i).owner());
+                }
+                cells.add(pet.heldItem() == null ? "-" : NetworthTab.pretty(pet.heldItem()));
+                cells.add(pet.skin() == null ? "-" : NetworthTab.pretty(pet.skin()));
+                cells.add(pet.unpriced() ? "?" : Format.compact(value));
+                rows.add(new Row(cells, (float) Math.min(1, value / max)));
+            }
+            if (pets.size() > PET_ROWS) {
+                rows.add(new Row(List.of("+" + (pets.size() - PET_ROWS) + " more"), -2f));
+            }
+            out.add(new Table("Pets (API)", coop ? List.of("Pet", "Owner", "Held item", "Skin", "Value")
+                    : List.of("Pet", "Held item", "Skin", "Value"), rows, "No pets"));
+        }
+
+        /** A pet's value under the switches (a soulbound pet is 0 with soulbound items left out). */
+        private double petValue(NetworthApiPetDto pet) {
+            if (!settings.soulbound() && pet.soulbound()) {
+                return 0;
+            }
+            return settings.cosmetics() ? (settings.insta() ? pet.valueIb() : pet.valueBo())
+                    : (settings.insta() ? pet.ncIb() : pet.ncBo());
+        }
+
+        private static String petLabel(NetworthApiPetDto pet) {
+            final String name = pet.name() != null ? pet.name()
+                    : NetworthTab.pretty(pet.tier() == null ? pet.type() : pet.tier() + "_" + pet.type());
+            final StringBuilder out = new StringBuilder();
+            if (pet.level() != null) {
+                out.append("[Lvl ").append(pet.level()).append("] ");
+            }
+            out.append(name);
+            if (pet.active()) {
+                out.append(" (active)");
+            }
+            return out.toString();
         }
 
         /** The members the selector picks: me, one member, or all shown (co-op). */
@@ -311,7 +439,7 @@ final class NetworthApiView {
     private record ApiCategory(String state, @Nullable NetworthValues values) {
     }
 
-    /** Sums the members' categories; a category hidden for one member makes the sum "API off" only if none has it. */
+    /** Sums the members' categories; a category hidden for a member is "API off" in the sum only if none has it. */
     private static Map<String, ApiCategory> combine(List<NetworthApiMemberDto> members) {
         final Map<String, ApiCategory> out = new LinkedHashMap<>();
         for (NetworthApiMemberDto m : members) {

@@ -61,8 +61,9 @@ import org.springframework.stereotype.Service;
  *     one fetch; a member is answered only if Hypixel lists them on it. A running fetch is shared (single flight).</li>
  *     <li><b>Never waits for Hypixel.</b> The first request starts the fetch on a small pool and answers
  *     {@code PENDING}; the mod asks again after {@code retryAfter}.</li>
- *     <li><b>Co-op:</b> other members' values only for members who share the profile with the caller (co-op grants),
- *     as everywhere else.</li>
+ *     <li><b>Co-op:</b> every current member's API values are shown to every member (Hypixel's API shows them to
+ *     anyone); a member is marked {@code shared} (the mod compares with their tracked values) only when they share
+ *     the profile with the caller through the co-op grants, or it is the caller.</li>
  * </ul>
  */
 @Service
@@ -177,7 +178,7 @@ public class HypixelNetworthService implements HypixelNetworthUseCase {
                     job.waiting().add(player);
                 }
                 return new NetworthApiResponse(NetworthApi.PENDING, null, PENDING_RETRY_SECONDS,
-                        profileId.toString(), null, null, null, null, null, null);
+                        profileId.toString(), null, null, null, null, null);
             }
         }
         return ready(player, ready);
@@ -334,28 +335,27 @@ public class HypixelNetworthService implements HypixelNetworthUseCase {
 
     // ------------------------------------------------------------------ answers
 
-    /** The caller first, then the members who share the profile with them (co-op grants). */
+    /** The caller first, then every other member; {@code shared}: the caller or sharing with them (co-op grants). */
     private NetworthApiResponse ready(UUID player, Computed values) {
         Set<UUID> sharing = new HashSet<>(grants.ownersSharingWith(player, values.profileId()));
-        List<UUID> visible = new ArrayList<>();
-        visible.add(player);
-        values.members().keySet().stream().filter(m -> !m.equals(player) && sharing.contains(m)).forEach(visible::add);
-        Map<UUID, String> known = names.names(visible);
+        List<UUID> order = new ArrayList<>();
+        order.add(player);
+        values.members().keySet().stream().filter(m -> !m.equals(player)).forEach(order::add);
+        Map<UUID, String> known = names.names(order);
         List<NetworthApiMemberDto> members = new ArrayList<>();
-        for (UUID member : visible) {
+        for (UUID member : order) {
             MemberValues v = values.members().get(member);
-            members.add(new NetworthApiMemberDto(member.toString(), known.get(member), member.equals(player),
-                    v.categories(), v.totals()));
+            boolean self = member.equals(player);
+            members.add(new NetworthApiMemberDto(member.toString(), known.get(member), self,
+                    self || sharing.contains(member), v.categories(), v.totals(), v.pets()));
         }
-        int count = values.members().size();
         return new NetworthApiResponse(NetworthApi.READY, null, null, values.profileId().toString(),
-                values.profileName(), values.fetchedAt(), values.expiresAt(), members, count,
-                count - visible.size());
+                values.profileName(), values.fetchedAt(), values.expiresAt(), members, members.size());
     }
 
     private static NetworthApiResponse unavailable(UUID profileId, String reason, Integer retryAfter) {
         return new NetworthApiResponse(NetworthApi.UNAVAILABLE, reason, retryAfter, profileId.toString(), null, null,
-                null, null, null, null);
+                null, null, null);
     }
 
     // ------------------------------------------------------------------ state

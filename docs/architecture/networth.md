@@ -341,7 +341,7 @@ backend keeps the computed numbers (never the raw answer) in memory for 2 minute
   **same `HypixelGate`** as collections and minions (one key, one 80 % share, the same pauses after 429, 403 and
   errors). Without budget for the museum, MUSEUM is `NOT_FETCHED`. Prices are checked first, so a fetch never costs
   budget for nothing (`NO_PRICES` while the price feeds aren't loaded).
-- **Limits**: 6 fetch starts and 300 calls per player and 10 minutes (`skysens.networth.hypixel.*`, see
+- **Limits**: 5 fetch starts and 300 calls per player and 10 minutes (`skysens.networth.hypixel.*`, see
   [testing.md](../testing.md#backend-configuration)).
 - **Mapping** (`networth.domain.api`, pure Java, unit tested with constructed fixtures `hypixel/networth-*.json` whose
   item data the test encodes as Hypixel does): `Nbt` reads base64 gzipped NBT (as SkyHelper's `decodeNbtData`);
@@ -367,9 +367,14 @@ backend keeps the computed numbers (never the raw answer) in memory for 2 minute
 - **Prices**: the `prices` feature's market and catalog feeds (parsed once per ETag) and Hypixel's public bazaar
   (`/v2/skyblock/bazaar`, no key, reused 5 minutes) for the buy order / insta buy switch. No lowest-BIN fallback
   (SkyHelper's market covers auction items).
-- **Co-op**: the caller's own values always; other members' only if they share the profile with the caller (co-op
-  grants, as the Networth tab). `hiddenMembers` counts the others. Every member's categories include BANK_COOP; a
-  co-op sum counts it once.
+- **Co-op** (PO 2026-12-08): every current member's API values are shown to every member of the profile (Hypixel's
+  API shows them to anyone). The comparison with the tracker (tracked column, gap, hints) for another member only if
+  they share the profile with the caller (co-op grants; `shared` in the answer); the caller's own always. Every
+  member's categories include BANK_COOP; a co-op sum counts it once.
+- **Rows and pets**: every category the API can show is in the answer (PURSE, both banks, inventory sections incl.
+  fishing/potion bag, quiver, personal vault, sacks with the sack of sacks contents, pets, essence, museum), `API_OFF`
+  or `NOT_FETCHED` when there is no value, never a silent 0. Each member also gets their pets
+  (`NetworthApiPetDto`: type, name, rarity, level, held item, skin, active, the four values), most valuable first.
 - **States**: `READY`, `PENDING`, `UNAVAILABLE` with `DISABLED` (no key), `KEY_INVALID`, `THROTTLED`, `DOWN`,
   `NO_PRICES`, `NOT_FOUND` (Hypixel doesn't list the caller on the profile), `ERROR`.
 - `DELETE /me/data` drops what is in memory for profiles the player is on.
@@ -377,8 +382,11 @@ backend keeps the computed numbers (never the raw answer) in memory for 2 minute
 **Mod** (`features/bi/dashboard/NetworthApiView`): `BiQueryService.networthHypixel` (not cached in the mod) plus the
 tracked `/networth/latest` for the same member. Skeleton cards while `PENDING`; KPIs (API, tracked, not tracked, age
 of Hypixel's data); a table per category (API, tracked, gap) with the price, cosmetics and soulbound switches and the
-member selector of the tab; a hint per category the tracker is far behind (at least 1M coins and 10 %: "open your
-accessory bag", ...); notes for hidden sections and hidden members. Transient failures (`THROTTLED`, `DOWN`,
+member selector of the tab; every category is a row ("API off" / "not fetched" instead of a value when there is
+none); a hint per category the tracker is far behind (at least 1M coins and 10 %: "open your accessory bag", ...);
+the pets (level, held item, skin, value) of the selected member(s). Tracked, gap and hints only for you and members
+who share with you; with "all members", a members table (API networth of everyone, tracked of those who share) and,
+when not everyone shares, an extra "API (sharing)" column that the gap is computed from. Transient failures (`THROTTLED`, `DOWN`,
 `NO_PRICES`) are asked again after `retryAfter`.
 
 ## Tickets

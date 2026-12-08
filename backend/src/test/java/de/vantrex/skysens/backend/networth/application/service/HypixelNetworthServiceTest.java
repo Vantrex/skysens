@@ -98,7 +98,7 @@ class HypixelNetworthServiceTest {
             }
         };
         PlayerNamesQuery names = (Collection<UUID> players) -> Map.of(MEMBER, "Member");
-        HypixelNetworthProperties properties = new HypixelNetworthProperties(Duration.ofMinutes(2), 6, 300,
+        HypixelNetworthProperties properties = new HypixelNetworthProperties(Duration.ofMinutes(2), 5, 300,
                 Duration.ofMinutes(10), Duration.ofSeconds(10), Duration.ofMinutes(5), 1);
         return new HypixelNetworthService(hypixel, () -> availability, feeds, reader, bazaar, grants, names, clock,
                 properties, Runnable::run);
@@ -118,10 +118,14 @@ class HypixelNetworthServiceTest {
         assertThat(ready.fetchedAt()).isEqualTo(clock.millis());
         assertThat(ready.expiresAt()).isEqualTo(clock.millis() + Duration.ofMinutes(2).toMillis());
         assertThat(ready.memberCount()).isEqualTo(2);
-        assertThat(ready.hiddenMembers()).isEqualTo(1); // the member doesn't share with the player
+        // every member is listed; the one who doesn't share with the player is not for comparison
+        assertThat(ready.members()).extracting(NetworthApiMemberDto::member)
+                .containsExactly(PLAYER.toString(), MEMBER.toString());
+        assertThat(ready.members()).extracting(NetworthApiMemberDto::shared).containsExactly(true, false);
         NetworthApiMemberDto self = ready.members().getFirst();
-        assertThat(ready.members()).hasSize(1);
         assertThat(self.self()).isTrue();
+        assertThat(self.pets()).extracting(p -> p.type()).containsExactly("BEE");
+        assertThat(category(ready.members().get(1), NetworthCategories.PURSE).values().valueBo()).isEqualTo(10.0);
         assertThat(category(self, NetworthCategories.PURSE).values().valueBo()).isEqualTo(123456.7);
         assertThat(category(self, NetworthCategories.MUSEUM).state()).isEqualTo(NetworthApi.STATE_OK);
         assertThat(category(self, NetworthCategories.SACKS).values().valueIb()).isEqualTo(300 * 3.0);
@@ -146,7 +150,7 @@ class HypixelNetworthServiceTest {
         assertThat(member.members()).extracting(NetworthApiMemberDto::member)
                 .containsExactly(MEMBER.toString(), PLAYER.toString());
         assertThat(member.members().getFirst().name()).isEqualTo("Member");
-        assertThat(member.hiddenMembers()).isZero();
+        assertThat(member.members()).extracting(NetworthApiMemberDto::shared).containsExactly(true, true);
         // the member's inventory API is off: hidden, not 0
         assertThat(category(member.members().getFirst(), NetworthCategories.INVENTORY).state())
                 .isEqualTo(NetworthApi.STATE_API_OFF);
@@ -229,9 +233,9 @@ class HypixelNetworthServiceTest {
     }
 
     @Test
-    void aPlayerStartsAtMostSixFetchesPerWindow() {
+    void aPlayerStartsAtMostFiveFetchesPerWindow() {
         HypixelNetworthService service = service();
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 5; i++) {
             service.networth(PLAYER, PROFILE);
             service.forget(PLAYER);
         }

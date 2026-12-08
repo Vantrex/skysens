@@ -15,11 +15,9 @@ import java.util.List;
  * @param profileName   Hypixel's name of the profile ({@code cute_name}), or {@code null}
  * @param fetchedAt     epoch millis of the Hypixel answer (READY)
  * @param expiresAt     epoch millis until which the same answer is served (READY)
- * @param members       the caller first, then the co-op members who share with the caller (READY)
+ * @param members       the caller first, then every other current member (READY)
  * @param memberCount   current members of the profile (READY)
- * @param hiddenMembers members not shown because they don't share with the caller (READY)
  */
 public record NetworthApiResponse(String status, String reason, Integer retryAfter, String profile,
-        String profileName, Long fetchedAt, Long expiresAt, List<NetworthApiMemberDto> members, Integer memberCount,
-        Integer hiddenMembers) {
+        String profileName, Long fetchedAt, Long expiresAt, List<NetworthApiMemberDto> members, Integer memberCount) {
 }

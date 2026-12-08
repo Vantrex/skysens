@@ -51,6 +51,20 @@ class ApiValuationTest {
         assertThat(values.categories().getFirst().category()).isEqualTo(NetworthCategories.PURSE);
         assertThat(values.categories().getLast().category()).isEqualTo(NetworthApi.CATEGORY_OTHER);
 
+        // pets: their own row and the list with their values in all runs
+        assertThat(category(values, NetworthCategories.PETS).state()).isEqualTo(NetworthApi.STATE_OK);
+        assertThat(values.pets()).hasSize(1);
+        assertThat(values.pets().getFirst().type()).isEqualTo("BEE");
+        assertThat(values.pets().getFirst().tier()).isEqualTo("LEGENDARY");
+        assertThat(values.pets().getFirst().active()).isTrue();
+        assertThat(values.pets().getFirst().level()).isNotNull();
+        // every category the API can show is a row, also when empty or hidden
+        assertThat(values.categories()).extracting(NetworthApiCategoryDto::category).contains(
+                NetworthCategories.ESSENCE, NetworthCategories.SACKS, NetworthCategories.FISHING_BAG,
+                NetworthCategories.POTION_BAG, NetworthCategories.QUIVER, NetworthCategories.PERSONAL_VAULT,
+                NetworthCategories.MUSEUM, NetworthCategories.BANK_COOP, NetworthCategories.BANK_PERSONAL,
+                NetworthCategories.PETS);
+
         double sum = values.categories().stream().filter(c -> c.values() != null)
                 .mapToDouble(c -> c.values().valueBo()).sum();
         assertThat(values.totals().valueBo()).isCloseTo(sum, within(1e-6));

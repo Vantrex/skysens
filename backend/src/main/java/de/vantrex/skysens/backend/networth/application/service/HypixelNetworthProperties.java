@@ -19,7 +19,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("skysens.networth.hypixel")
 public record HypixelNetworthProperties(
         @DefaultValue("2m") Duration ttl,
-        @DefaultValue("6") int fetchLimit,
+        @DefaultValue("5") int fetchLimit,
         @DefaultValue("300") int pollLimit,
         @DefaultValue("10m") Duration window,
         @DefaultValue("10s") Duration failureHold,

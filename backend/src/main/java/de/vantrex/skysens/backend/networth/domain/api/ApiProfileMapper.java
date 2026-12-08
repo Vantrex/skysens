@@ -53,6 +53,9 @@ public final class ApiProfileMapper {
             NetworthCategories.QUIVER, NetworthCategories.FISHING_BAG, NetworthCategories.POTION_BAG,
             NetworthCategories.PERSONAL_VAULT, NetworthCategories.SACKS);
 
+    /** Identity prefix of pets ({@code pet:<index in pets_data.pets>}). */
+    public static final String PET_IDENTITY = "pet:";
+
     private ApiProfileMapper() {
     }
 
@@ -141,13 +144,16 @@ public final class ApiProfileMapper {
         List<?> petList = pets == null ? null : pets.get("pets") instanceof List<?> l ? l : null;
         states.put(NetworthCategories.PETS, petList == null ? NetworthApi.STATE_API_OFF : NetworthApi.STATE_OK);
         if (petList != null) {
+            int index = 0;
             for (Object pet : petList) {
                 Map<String, Object> info = map(pet);
                 if (info != null) {
+                    // the identity matches a pet's values across the four engine runs (ApiValuation)
                     items.computeIfAbsent(NetworthCategories.PETS, k -> new ArrayList<>())
                             .add(new NwItem("PET", 1, null, List.of(), Map.of("petInfo", new LinkedHashMap<>(info)),
-                                    null));
+                                    PET_IDENTITY + index));
                 }
+                index++;
             }
         }
 
