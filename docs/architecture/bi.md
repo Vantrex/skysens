@@ -458,7 +458,7 @@ record into it). The dashboard screen and `/skysens bi` commands are T012 and li
 
 | Class (package `bi/`) | Responsibility |
 |---|---|
-| `BiRecorder` | The API features call: `record(BiEvent)` (`BiEvent.delta/snapshot/span/mark(type).key(..).amount(..).coins(..).attribute(..)`). Fills `eventId`, `occurredAt`, `sessionId`, `profileId`, `island`, `zone` from `BiSessionTracker`/`ProfileService`/`LocationService`. Always feeds `BiSessionCache`; hands the event to `BiQueue` only while a tracked session runs (BI on and on SkyBlock, [logged in or not](#opt-in-boundary)). Called on the client thread, never blocks. Also wires the BI services at startup (`init()`, called from `SkysensClient`) |
+| `BiRecorder` | The API features call: `record(BiEvent)` (`BiEvent.delta/snapshot/span/mark(type).key(..).amount(..).coins(..).attribute(..)`). Fills `eventId`, `occurredAt`, `sessionId`, `profileId`, `island`, `zone` from `BiSessionTracker`/`ProfileService`/`LocationService`. Always feeds `BiSessionCache` (except `networth.*`: values held, not gains); hands the event to `BiQueue` only while a tracked session runs (BI on and on SkyBlock, [logged in or not](#opt-in-boundary)). Called on the client thread, never blocks. Also wires the BI services at startup (`init()`, called from `SkysensClient`) |
 | `BiEvent` | Builder for what a feature records (type, kind, key, amount, coins, attributes); the recorder adds the envelope |
 | `BiSessionTracker` | `session.start`/`session.end` markers and `time.active` spans, see [Tracked and not tracked](#tracked-and-not-tracked-periods) |
 | `BiStatus` | Upload state for the options (off / logging in / backend unreachable / login failed / uploading / up to date, queue size, last upload, last error) |
@@ -1049,7 +1049,7 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   `BiUploader.requestDelete()` runs it on the uploader thread between two uploads (so no batch is in flight):
   `DELETE /me/data` for all profiles, then **this account's local upload queue is deleted** (`BiQueue.purge`, after
   the lines already submitted), so events recorded before the delete are not uploaded again afterwards, and the
-  account's local networth snapshot store (`config/skysens/networth/<playerUuid>/`, see [networth.md](networth.md)) is deleted. With BI off
+  account's local networth snapshot store and sent item lists (`config/skysens/networth/<playerUuid>/`, see [networth.md](networth.md)) are deleted, so the next networth item list is sent in full. With BI off
   it logs in once for the request (the token stays in memory, the login is shared, see [Auth](#auth)). The `bi.migrated.<uuid>` flag stays, so the legacy import
   is not imported again.
 - **Per member**: on a single profile that someone shares with the player, a member selector left of the profile

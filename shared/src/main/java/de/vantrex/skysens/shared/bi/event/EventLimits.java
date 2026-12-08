@@ -50,7 +50,10 @@ public final class EventLimits {
     public static final int MAX_NETWORTH_ITEMS_PAGE = 500;
     /** Default page size of {@code GET /networth/items}. */
     public static final int DEFAULT_NETWORTH_ITEMS_PAGE = 100;
-    /** Longest {@code networth.item} identity ({@code u:} + 16 hex, or {@code s:<container>|<id>|<variant>}). */
+    /**
+     * Longest {@code networth.item} identity ({@code u:} + 16 hex, or {@code s:<container hash>|<id>|<variant>}; the
+     * mod hashes the container key and, if still too long, the id, see {@code docs/architecture/networth.md}).
+     */
     public static final int MAX_NETWORTH_IDENTITY_LENGTH = 64;
     /** A category is recorded again after a relative change of this fraction (0.5 %)... */
     public static final double NETWORTH_MIN_CHANGE_FRACTION = 0.005;

@@ -128,6 +128,22 @@ public final class HypixelPriceProvider implements ItemPriceProvider {
     }
 
     /**
+     * The lowest BIN of a NEU id ({@code HYPERION}, {@code ENDER_DRAGON;4}), without the bazaar and without the
+     * soulbound rule of {@link #priceById}: the networth fallback counts soulbound items at their market price. Empty if
+     * there is no such auction price (yet).
+     */
+    public @NotNull OptionalDouble lowestBin(@NotNull String id) {
+        this.refresh();
+        final Double bin = this.lowestBins.get(id);
+        return bin != null && bin > 0 ? OptionalDouble.of(bin) : OptionalDouble.empty();
+    }
+
+    /** Whether the lowest BIN prices were loaded at least once. */
+    public boolean hasLowestBins() {
+        return !this.lowestBins.isEmpty();
+    }
+
+    /**
      * The id an item is listed under on the bazaar: the Nether Star item is {@code NETHER_STAR} (soulbound), but the bazaar
      * trades it as {@code CORRUPTED_NETHER_STAR}.
      */

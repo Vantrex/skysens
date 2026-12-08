@@ -1,7 +1,7 @@
 package de.vantrex.skysens.client.features.bi.dashboard;
 
 import de.vantrex.skysens.client.SkysensClient;
-import de.vantrex.skysens.client.features.bazaar.BazaarOrderBook;
+import de.vantrex.skysens.client.skyblock.price.BazaarOrderBook;
 import de.vantrex.skysens.client.skyblock.price.ItemPriceService;
 import de.vantrex.skysens.client.skyblock.recipe.MinionRecipeService;
 import de.vantrex.skysens.client.skyblock.recipe.MinionRecipes;

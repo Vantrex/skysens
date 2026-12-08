@@ -83,6 +83,9 @@ public final class BiQueue {
         return t;
     });
 
+    /** Segments dropped at the size cap since start, of any account ({@link #droppedSegments()}). */
+    private final java.util.concurrent.atomic.AtomicLong droppedSegments = new java.util.concurrent.atomic.AtomicLong();
+
     // guarded by this
     private @Nullable UUID openAccount;
     private @Nullable Path openPath;
@@ -544,11 +547,20 @@ public final class BiQueue {
                 total -= size;
                 count--;
                 dropped++;
+                droppedSegments.incrementAndGet();
             } catch (IOException e) {
                 LOGGER.warn("[SkySens] Could not drop BI queue segment {} ({})", path.getFileName(), e.toString());
             }
         }
         return dropped;
+    }
+
+    /**
+     * How many segments {@link #enforceLimit} dropped since the game started, of any account. Events were lost when it
+     * grows: the networth recorder then sends its next item list in full. Any thread.
+     */
+    long droppedSegments() {
+        return droppedSegments.get();
     }
 
     private Path accountDir(UUID account) {

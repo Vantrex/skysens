@@ -3,6 +3,7 @@ package de.vantrex.skysens.client.features.bazaar;
 import de.vantrex.skysens.client.notification.NotificationLevelEnum;
 import de.vantrex.skysens.client.notification.NotificationService;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
+import de.vantrex.skysens.client.skyblock.price.BazaarOrderBook;
 
 import de.vantrex.skysens.client.SkysensClient;
 import de.vantrex.skysens.client.config.SkysensConfig;

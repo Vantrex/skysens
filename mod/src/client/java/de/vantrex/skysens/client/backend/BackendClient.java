@@ -7,16 +7,19 @@ import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import de.vantrex.skysens.shared.bi.api.ChallengeRequest;
 import de.vantrex.skysens.shared.bi.api.ChallengeResponse;
 import de.vantrex.skysens.shared.bi.api.IngestResult;
+import de.vantrex.skysens.shared.bi.api.PriceFeedHeaders;
 import de.vantrex.skysens.shared.bi.api.TokenResponse;
 import de.vantrex.skysens.shared.bi.api.VerifyRequest;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import net.fabricmc.loader.api.FabricLoader;
 import java.lang.reflect.Type;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
@@ -26,6 +29,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.zip.GZIPInputStream;
 
 /**
  * HTTP calls to the SkySens backend ({@code java.net.http}, Gson for the shared DTOs), used by every feature that talks
@@ -140,9 +144,53 @@ public final class BackendClient {
         return parse(exchange(origin, path, token, method, body, timeout, null), path, type);
     }
 
+    /**
+     * Answer of {@link #getFeed}: {@code body} (unzipped) is null when the backend answered 304 (unchanged).
+     *
+     * @param fetchedAt the backend's {@code X-SkySens-Fetched-At}, or null
+     */
+    public record FeedResponse(byte @Nullable [] body, @Nullable String etag, @Nullable Long fetchedAt) {
+    }
+
+    /**
+     * {@code GET path} of an authenticated feed ({@code /prices/market}, {@code /prices/catalog}) with
+     * {@code If-None-Match} when {@code etag} is known, asking for gzip. The body is unzipped if it came zipped.
+     */
+    public FeedResponse getFeed(@NotNull String origin, @NotNull String path, @NotNull String token,
+                                @Nullable String etag) throws IOException {
+        final HttpResponse<byte[]> response = exchange(origin, path, token, "GET", null, QUERY_TIMEOUT, etag,
+                HttpResponse.BodyHandlers.ofByteArray(), true);
+        final String newEtag = response.headers().firstValue("ETag").orElse(etag);
+        Long fetchedAt = null;
+        try {
+            final String header = response.headers().firstValue(PriceFeedHeaders.FETCHED_AT).orElse(null);
+            fetchedAt = header == null ? null : Long.parseLong(header.trim());
+        } catch (NumberFormatException ignored) {
+            // display only
+        }
+        if (response.statusCode() == 304) {
+            return new FeedResponse(null, newEtag, fetchedAt);
+        }
+        byte[] body = response.body();
+        if (response.headers().firstValue("Content-Encoding").map(v -> v.trim().equalsIgnoreCase("gzip")).orElse(false)) {
+            try (GZIPInputStream in = new GZIPInputStream(new ByteArrayInputStream(body))) {
+                body = in.readAllBytes();
+            }
+        }
+        return new FeedResponse(body, newEtag, fetchedAt);
+    }
+
     /** Runs the request; a status other than 2xx or 304 becomes a {@link BackendHttpException}. */
     private HttpResponse<String> exchange(String origin, String path, @Nullable String token, String method,
                                           @Nullable String body, Duration timeout, @Nullable String ifNoneMatch)
+            throws IOException {
+        return exchange(origin, path, token, method, body, timeout, ifNoneMatch,
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), false);
+    }
+
+    private <B> HttpResponse<B> exchange(String origin, String path, @Nullable String token, String method,
+                                         @Nullable String body, Duration timeout, @Nullable String ifNoneMatch,
+                                         HttpResponse.BodyHandler<B> handler, boolean acceptGzip)
             throws IOException {
         final HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(origin + path))
                 .timeout(timeout)
@@ -160,9 +208,11 @@ public final class BackendClient {
         if (ifNoneMatch != null) {
             request.header("If-None-Match", ifNoneMatch);
         }
-        final HttpResponse<String> response;
-        final CompletableFuture<HttpResponse<String>> exchange =
-                http.sendAsync(request.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (acceptGzip) {
+            request.header("Accept-Encoding", "gzip");
+        }
+        final HttpResponse<B> response;
+        final CompletableFuture<HttpResponse<B>> exchange = http.sendAsync(request.build(), handler);
         try {
             response = exchange.get(timeout.plus(BODY_TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
@@ -181,9 +231,20 @@ public final class BackendClient {
         }
         final int status = response.statusCode();
         if (status / 100 != 2 && !(status == 304 && ifNoneMatch != null)) {
-            throw error(response);
+            throw error(response.statusCode(), response.headers(), errorBody(response.body()));
         }
         return response;
+    }
+
+    /** An error body as text (JSON {@code ApiError} or a proxy page); gzip bodies are not decoded. */
+    private static String errorBody(@Nullable Object body) {
+        if (body instanceof String text) {
+            return text;
+        }
+        if (body instanceof byte[] bytes) {
+            return new String(bytes, StandardCharsets.UTF_8);
+        }
+        return "";
     }
 
     private static <T> T parse(HttpResponse<String> response, String path, Type type) throws IOException {
@@ -198,11 +259,11 @@ public final class BackendClient {
         }
     }
 
-    private static BackendHttpException error(HttpResponse<String> response) {
+    private static BackendHttpException error(int status, HttpHeaders headers, String body) {
         String code = null;
         String message = null;
         try {
-            final ApiError error = GSON.fromJson(response.body(), ApiError.class);
+            final ApiError error = GSON.fromJson(body, ApiError.class);
             if (error != null) {
                 code = error.code();
                 message = error.message();
@@ -211,7 +272,7 @@ public final class BackendClient {
             // not an ApiError body (proxy error page, ...)
         }
         long retryAfterMs = -1;
-        final String retryAfter = response.headers().firstValue("Retry-After").orElse(null);
+        final String retryAfter = headers.firstValue("Retry-After").orElse(null);
         if (retryAfter != null) {
             try {
                 retryAfterMs = Math.max(0, Long.parseLong(retryAfter.trim())) * 1000L;
@@ -219,6 +280,6 @@ public final class BackendClient {
                 // HTTP-date form: use the normal backoff
             }
         }
-        return new BackendHttpException(response.statusCode(), code, message, retryAfterMs);
+        return new BackendHttpException(status, code, message, retryAfterMs);
     }
 }

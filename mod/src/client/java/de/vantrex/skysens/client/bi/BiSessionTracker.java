@@ -247,6 +247,11 @@ final class BiSessionTracker {
             return;
         }
         writeStart(true, null);
+        try {
+            recorder.networth().beforeSessionEnd(); // last networth reading while the store is still on
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("skysens").warn("[SkySens] Networth: no reading at session end", e);
+        }
         recorder.record(BiEvent.mark(EventTypes.SESSION_END)
                 .profileId(sessionProfileId)
                 .attribute(AttributeKeys.MOD_VERSION, modVersion)
