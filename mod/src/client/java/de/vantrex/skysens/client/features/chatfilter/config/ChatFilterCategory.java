@@ -25,7 +25,7 @@ public class ChatFilterCategory {
     public boolean cheapDropsToActionBar = false;
 
     @ConfigOption(name = "Cheap drop limit (thousands)", desc = "Drops worth less than this many thousand coins count as cheap. 500 = 500,000 coins")
-    @ConfigEditorSlider(minValue = 10f, maxValue = 5000f, minStep = 10f)
+    @ConfigEditorSlider(minValue = 0f, maxValue = 100000f, minStep = 10f)
     @Expose
     public float cheapDropLimitThousands = 500f;
 
