@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Feeds {@link ServerTickCounter} with ping packets, one per server tick on Hypixel. */
+/** Feeds {@link ServerTickCounter} with ping packets, counted only for its debug line (not one per tick on Hypixel). */
 @Mixin(ClientCommonPacketListenerImpl.class)
 public abstract class ServerTickMixin {
 

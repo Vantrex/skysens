@@ -189,7 +189,7 @@ public class DungeonRunDetector implements GameMessageListeningFeature {
         this.deaths = 0;
         final ServerTickCounter.Mark start = this.runStart;
         this.runStart = null;
-        final LagMeasurement lag = start == null ? null : ServerTickCounter.getInstance().measureSince(start);
+        final LagMeasurement lag = start == null ? null : ServerTickCounter.getInstance().measureSince(start, "dungeon " + floor);
         EventListenerRegistry.REGISTRY.fireEvent(new DungeonRunCompleteEvent(floor, this.pendingSeconds, score, rank, deaths, lag));
     }
 

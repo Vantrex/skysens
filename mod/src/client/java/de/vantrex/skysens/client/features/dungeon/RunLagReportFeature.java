@@ -23,8 +23,9 @@ import java.util.concurrent.TimeUnit;
 /**
  * After a dungeon or Kuudra run, reports the time lost to server lag (T089), e.g.
  * "Lost 4.3s due to lag. Time without lag: 5m58s. Lag in ticks: 86". The run is measured by {@link DungeonRunDetector}
- * and {@code KuudraRunTracker} with the server tick count of {@code ServerTickCounter}. Sent to party chat while in a
- * party (if enabled), else shown only to the player, after a delay so it comes after the end-of-run messages.
+ * and {@code KuudraRunTracker} with the server ticks of {@code ServerTickCounter} (from the game time of time packets).
+ * Sent to party chat while in a party (if enabled), else shown only to the player, after a delay so it comes after the
+ * end-of-run messages. In debug mode every run logs "[lag] ..." lines: the measurement, then whether it was reported.
  * <p>
  * "Time without lag" is the run time minus the lost time: for dungeons Hypixel's own run time from the summary, for
  * Kuudra (no time in chat) the measured time from Elle's start line.
@@ -44,11 +45,13 @@ public class RunLagReportFeature implements Feature {
     }
 
     private void onDungeonRun(DungeonRunCompleteEvent event) {
+        debugRun("dungeon " + event.getFloor() + ": Hypixel run time " + event.getSeconds() + " s", event.getLag());
         this.report(event.getLag(), event.lagFreeMillis());
     }
 
     private void onKuudraRun(KuudraRunCompleteEvent event) {
         final LagMeasurement lag = event.getLag();
+        debugRun("kuudra T" + event.getTier() + ": measured run time " + event.getDurationMs() / 1000 + " s", lag);
         this.report(lag, lag == null ? 0 : lag.lagFreeMillis());
     }
 
@@ -62,6 +65,17 @@ public class RunLagReportFeature implements Feature {
         final long delayMs = Math.max(0L, Math.round(config.delaySeconds * 1000.0));
         SkysensClient.SCHEDULER.schedule(() -> Minecraft.getInstance().execute(() -> send(message)),
                 delayMs, TimeUnit.MILLISECONDS);
+    }
+
+    /** "[lag] dungeon M2: Hypixel run time 87 s, lost 1234 ms, threshold 1000 ms, reported" in debug mode. */
+    private static void debugRun(String run, @Nullable LagMeasurement lag) {
+        final LagReportAccordion config = config();
+        final long threshold = Math.round(config.minimumLostSeconds * 1000.0);
+        final String outcome = !config.enabled ? "report disabled"
+                : lag == null ? "not reported (no measurement)"
+                : lag.lostMillis() <= 0 || lag.lostMillis() < threshold ? "not reported (below threshold)" : "reported";
+        ClientUtil.sendDebug("[lag] " + run + ", lost " + (lag == null ? "?" : lag.lostMillis()) + " ms, threshold "
+                + threshold + " ms, " + outcome);
     }
 
     /** Client thread. Party chat while in a party (asks Hypixel if the party state is unknown), else locally. */

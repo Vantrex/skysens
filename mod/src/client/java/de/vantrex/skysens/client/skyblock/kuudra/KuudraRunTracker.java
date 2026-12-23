@@ -78,7 +78,7 @@ public final class KuudraRunTracker implements RawGameMessageListeningFeature {
         } else if (matchesDown(text)) {
             final long duration = Math.max(0L, System.currentTimeMillis() - this.enteredAtMs);
             final int finished = this.tier;
-            final LagMeasurement lag = this.runStart == null ? null : ServerTickCounter.getInstance().measureSince(this.runStart);
+            final LagMeasurement lag = this.runStart == null ? null : ServerTickCounter.getInstance().measureSince(this.runStart, "kuudra T" + finished);
             reset();
             EventListenerRegistry.REGISTRY.fireEvent(new KuudraRunCompleteEvent(finished, duration, lag));
         }
