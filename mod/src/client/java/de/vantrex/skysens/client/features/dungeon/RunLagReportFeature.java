@@ -62,7 +62,10 @@ public class RunLagReportFeature implements Feature {
             return;
         }
         final String message = message(lag.lostMillis(), lagFreeMillis, lag.missingTicks());
-        final long delayMs = Math.max(0L, Math.round(config.delaySeconds * 1000.0));
+        // the report waits for the measurement (up to a time packet after the end line); the delay is a minimum from
+        // the end line, not added on top
+        final long sinceEndMs = (System.nanoTime() - lag.endNanos()) / 1_000_000L;
+        final long delayMs = Math.max(0L, Math.round(config.delaySeconds * 1000.0) - sinceEndMs);
         SkysensClient.SCHEDULER.schedule(() -> Minecraft.getInstance().execute(() -> send(message)),
                 delayMs, TimeUnit.MILLISECONDS);
     }

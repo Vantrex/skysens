@@ -31,7 +31,8 @@ import java.util.function.Consumer;
  * <b>Boundaries:</b> a run starts and ends with a chat line. The game time when that line arrived is interpolated
  * between the time packet just before and the one just after it ({@link Boundary#estimate()}), so only lag inside
  * those two gaps (about a second each) can be misjudged, and then only partly. At the end this means waiting for the
- * next time packet, at most {@value #END_WAIT_MS} ms; without it the end is extrapolated from the packet before.
+ * next time packet, at most {@value #END_WAIT_MS} ms; without it (or when it is from another world, e.g. a warp out) the
+ * end is extrapolated from the packet before at the tick rate of the interval before that.
  * <p>
  * All arrival times are taken on the network thread, so a stutter of this client doesn't shift them: time packets by
  * {@code ServerStatsMixin}, chat packets by {@code SystemChatPacketMixin} (looked up again when the line is handled on
@@ -43,7 +44,7 @@ public final class ServerTickCounter {
     private static final ServerTickCounter instance = new ServerTickCounter();
 
     /** How long the end of a run waits for the next time packet. */
-    static final long END_WAIT_MS = 3000L;
+    static final long END_WAIT_MS = 2000L;
     /** Recent time packets, enough to find the ones around a chat line that waited in the client's queue. */
     private static final int KEPT_SAMPLES = 32;
     /** Chat packets that arrived but weren't handled yet; more than this means some were never handled. */
@@ -114,6 +115,7 @@ public final class ServerTickCounter {
             final TimeSample sample = newestFirst.next();
             if (sample.nanos() <= nanos) {
                 mark.before = sample;
+                mark.previous = newestFirst.hasNext() ? newestFirst.next() : null;
                 break;
             }
             mark.after = sample;
@@ -185,6 +187,7 @@ public final class ServerTickCounter {
         private final long nanos;
         private final boolean fromChat;
         private final long pings;
+        private @Nullable TimeSample previous;
         private @Nullable TimeSample before;
         private @Nullable TimeSample after;
         /** For an end: finishes the measurement once {@link #after} is known. */
@@ -198,7 +201,7 @@ public final class ServerTickCounter {
         }
 
         private Boundary boundary() {
-            return new Boundary(this.nanos, this.before, this.after);
+            return new Boundary(this.nanos, this.previous, this.before, this.after);
         }
     }
 

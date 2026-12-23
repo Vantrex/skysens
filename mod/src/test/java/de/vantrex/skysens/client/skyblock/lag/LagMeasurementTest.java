@@ -116,9 +116,26 @@ class LagMeasurementTest {
         final Boundary end = new Boundary(9_400 * MS, s[9], null);
         final LagMeasurement lag = LagMeasurement.between(at(s, 0, 500), end).measurement();
         assertNotNull(lag);
-        assertEquals("interpolated/extrapolated", lag.boundaries());
+        assertEquals("interpolated/extrapolated-20tps", lag.boundaries());
         assertEquals(400, lag.edgeErrorMillis());
         assertEquals(0, lag.lostMillis());
+    }
+
+    @Test
+    void extrapolatesAtTheRateOfTheLastInterval() {
+        // the last interval ran at 10 TPS (20 ticks in 2 s); no packet after the line
+        final TimeSample previous = TimeSample.next(null, 5000, 0);
+        final TimeSample before = TimeSample.next(previous, 5020, 2000 * MS);
+        final Estimate estimate = new Boundary(3000 * MS, previous, before, null).estimate();
+        assertNotNull(estimate);
+        assertEquals("extrapolated-last-rate", estimate.method());
+        assertEquals(5030.0, estimate.gameTime(), 1e-9);
+        assertEquals(1000, estimate.maxErrorMillis());
+        // never faster than 20 TPS
+        final TimeSample fast = TimeSample.next(before, 5080, 3000 * MS);
+        final Estimate capped = new Boundary(3500 * MS, before, fast, null).estimate();
+        assertNotNull(capped);
+        assertEquals(5090.0, capped.gameTime(), 1e-9);
     }
 
     @Test
@@ -128,7 +145,7 @@ class LagMeasurementTest {
         assertEquals(s[9].epoch() + 1, otherWorld.epoch());
         final Estimate estimate = new Boundary(9_500 * MS, s[9], otherWorld).estimate();
         assertNotNull(estimate);
-        assertEquals("extrapolated", estimate.method());
+        assertEquals("extrapolated-20tps", estimate.method());
         assertEquals(5190.0, estimate.gameTime(), 1e-9);
     }
 

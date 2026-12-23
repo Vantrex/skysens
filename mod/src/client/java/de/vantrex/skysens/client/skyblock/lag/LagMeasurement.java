@@ -13,9 +13,10 @@ import org.jetbrains.annotations.Nullable;
  * @param boundaries      how the game time at the start and the end was found, e.g. "interpolated/interpolated"
  * @param edgeErrorMillis at most this much of {@code lostMillis} may be wrong: the lag inside the time packet gaps
  *                        around the start and the end, which the estimate splits evenly over the gap
+ * @param endNanos        arrival of the end line ({@link System#nanoTime()}), to time the report from
  */
 public record LagMeasurement(long realMillis, long ticks, long lostMillis, @NotNull String boundaries,
-                             long edgeErrorMillis) {
+                             long edgeErrorMillis, long endNanos) {
 
     /** Milliseconds per server tick at 20 TPS. */
     public static final long TICK_MS = 50L;
@@ -61,7 +62,7 @@ public record LagMeasurement(long realMillis, long ticks, long lostMillis, @NotN
         }
         final long lost = Math.max(0L, Math.round(realMillis - ticks * TICK_MS));
         return new Result(new LagMeasurement(Math.round(realMillis), Math.round(ticks), lost,
-                from.method() + "/" + to.method(), from.maxErrorMillis() + to.maxErrorMillis()), null);
+                from.method() + "/" + to.method(), from.maxErrorMillis() + to.maxErrorMillis(), end.nanos()), null);
     }
 
     /**
@@ -88,19 +89,27 @@ public record LagMeasurement(long realMillis, long ticks, long lostMillis, @NotN
     /**
      * The start or end of a run: when its chat line arrived, and the time packets just before and just after it.
      *
-     * @param nanos  arrival of the line ({@link System#nanoTime()})
-     * @param before the last time packet that arrived at or before {@code nanos}, null if none is known
-     * @param after  the first time packet that arrived after {@code nanos}, null if none came (in time)
+     * @param nanos    arrival of the line ({@link System#nanoTime()})
+     * @param previous the time packet before {@code before}, for the tick rate when extrapolating; null if unknown
+     * @param before   the last time packet that arrived at or before {@code nanos}, null if none is known
+     * @param after    the first time packet that arrived after {@code nanos}, null if none came (in time)
      */
-    public record Boundary(long nanos, @Nullable TimeSample before, @Nullable TimeSample after) {
+    public record Boundary(long nanos, @Nullable TimeSample previous, @Nullable TimeSample before,
+                           @Nullable TimeSample after) {
+
+        public Boundary(long nanos, @Nullable TimeSample before, @Nullable TimeSample after) {
+            this(nanos, null, before, after);
+        }
 
         /**
          * The server's game time when the line arrived, null if it can't be told.
          * <ul>
          *   <li>Both packets (same world): linear interpolation between them. Lag inside the gap is spread evenly
          *   over it, so the error is at most the gap's lag (gap time − its ticks × 50 ms).</li>
-         *   <li>Only one of them: extrapolated at 20 TPS from it. Lag between it and the line is missed, at most the
-         *   time between them.</li>
+         *   <li>Only the packet before (none after in time, or it is from another world): extrapolated from it at
+         *   the tick rate between {@code previous} and {@code before} (at most 20 TPS), else at 20 TPS. Lag between it
+         *   and the line that this rate doesn't show is missed, at most the time between them.</li>
+         *   <li>Only the packet after: extrapolated back at 20 TPS.</li>
          * </ul>
          */
         public @Nullable Estimate estimate() {
@@ -119,15 +128,27 @@ public record LagMeasurement(long realMillis, long ticks, long lostMillis, @NotN
             }
             if (before != null) {
                 final double sinceMillis = Math.max(0L, this.nanos - before.nanos()) / 1e6;
-                return new Estimate(before.gameTime() + sinceMillis / TICK_MS, before.epoch(), "extrapolated",
+                final Double rate = ticksPerMilli(this.previous, before);
+                return new Estimate(before.gameTime() + sinceMillis * (rate == null ? 1.0 / TICK_MS : rate),
+                        before.epoch(), rate == null ? "extrapolated-20tps" : "extrapolated-last-rate",
                         Math.round(sinceMillis));
             }
             if (after != null) {
                 final double untilMillis = Math.max(0L, after.nanos() - this.nanos) / 1e6;
-                return new Estimate(after.gameTime() - untilMillis / TICK_MS, after.epoch(), "extrapolated",
+                return new Estimate(after.gameTime() - untilMillis / TICK_MS, after.epoch(), "extrapolated-20tps",
                         Math.round(untilMillis));
             }
             return null;
+        }
+
+        /** Ticks per millisecond between two packets of one world, at most 20 TPS; null if unknown. */
+        private static @Nullable Double ticksPerMilli(@Nullable TimeSample previous, TimeSample before) {
+            if (previous == null || previous.epoch() != before.epoch() || before.nanos() <= previous.nanos()
+                    || before.gameTime() <= previous.gameTime()) {
+                return null;
+            }
+            final double rate = (before.gameTime() - previous.gameTime()) / ((before.nanos() - previous.nanos()) / 1e6);
+            return Math.min(rate, 1.0 / TICK_MS);
         }
     }
 
