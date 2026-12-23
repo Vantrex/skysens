@@ -4,6 +4,7 @@ import de.vantrex.skysens.client.chatcommand.ChatCommand;
 import de.vantrex.skysens.client.chatcommand.ChatCommandContext;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.activity.config.ActivityAccordion;
+import de.vantrex.skysens.client.util.ChatLimits;
 import de.vantrex.skysens.client.util.TimeUtil;
 import org.jetbrains.annotations.NotNull;
 
@@ -13,12 +14,10 @@ import java.util.List;
 /**
  * {@code !activity [n]} sends the latest activities, most recent first, with counts, durations and how long ago,
  * e.g. "Recent: M7 x5 (32m, 3m ago) | Inferno Demonlord IV x14 (25m, 40m ago) | now: Dungeon Hub".
- * Entries that don't fit into a chat message are dropped.
+ * The oldest entries that don't fit into a chat message are dropped.
  */
 public class ActivityCommand implements ChatCommand {
 
-    /** Room left for the channel command ("/cchat ") in front of the reply. */
-    private static final int MAX_LENGTH = 245;
     private static final int MAX_COUNT = 10;
 
     @Override
@@ -63,29 +62,18 @@ public class ActivityCommand implements ChatCommand {
         final String current = config.includeCurrent ? tracker.currentLocation() : null;
         final String nowPart = current == null ? "" : "now: " + current;
 
-        final StringBuilder reply = new StringBuilder();
-        if (!parts.isEmpty()) {
-            reply.append("Recent: ");
-            int shown = 0;
-            for (final String part : parts) {
-                final int needed = reply.length() + (shown > 0 ? 3 : 0) + part.length() + (nowPart.isEmpty() ? 0 : 3 + nowPart.length());
-                if (needed > MAX_LENGTH && shown > 0) {
-                    break;
-                }
-                if (shown > 0) {
-                    reply.append(" | ");
-                }
-                reply.append(part);
-                shown++;
-            }
+        final int maxLength = context.maxReplyLength();
+        final String tail = nowPart.isEmpty() ? "" : " | " + nowPart;
+        final String reply;
+        if (parts.isEmpty()) {
+            reply = nowPart.isEmpty() ? "No recent activity" : nowPart;
+        } else {
+            // most recent first, so the oldest entries are the ones dropped
+            final String head = "Recent: ";
+            final String recent = ChatLimits.joinFitting(parts, " | ", Math.max(0, maxLength - head.length() - tail.length()));
+            reply = recent.isEmpty() ? nowPart : head + recent + tail;
         }
-        if (!nowPart.isEmpty()) {
-            reply.append(reply.isEmpty() ? "" : " | ").append(nowPart);
-        }
-        if (reply.isEmpty()) {
-            reply.append("No recent activity");
-        }
-        context.reply(reply.length() > MAX_LENGTH ? reply.substring(0, MAX_LENGTH) : reply.toString());
+        context.reply(reply);
     }
 
     private static String format(ActivityTracker.Entry entry, long now) {

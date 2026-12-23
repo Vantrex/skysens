@@ -30,7 +30,7 @@ public class SlayerCommand implements ChatCommand {
 
     @Override
     public void execute(@NotNull ChatCommandContext context) {
-        context.reply(SlayerService.getInstance().summary());
+        context.reply(SlayerService.getInstance().summary(context.maxReplyLength()));
     }
 
 }

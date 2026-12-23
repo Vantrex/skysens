@@ -15,6 +15,7 @@ import de.vantrex.skysens.client.integration.skyhanni.SkyHanniPartyCommandsBridg
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.chatcommand.config.ChatCommandsCategory;
 import de.vantrex.skysens.client.util.Brand;
+import de.vantrex.skysens.client.util.ChatLimits;
 import de.vantrex.skysens.client.util.ChatUtil;
 import de.vantrex.skysens.client.util.ClientUtil;
 import lombok.Getter;
@@ -38,7 +39,6 @@ public final class ChatCommandService {
     /** Short delay so the reply appears after the command in chat, like a human answer. */
     private static final long REPLY_DELAY_MS = 250;
     private static final long MIN_SEND_GAP_MS = 1000;
-    private static final int MAX_CHAT_LENGTH = 256;
 
     @Getter
     private static final ChatCommandService instance = new ChatCommandService();
@@ -164,7 +164,20 @@ public final class ChatCommandService {
         if (channel == ChatChannel.PRIVATE) {
             throw new IllegalArgumentException("Private messages need a receiver, use sendPrivateMessage");
         }
-        this.sendCommand(channel.getReplyCommand() + " " + Brand.uncoloredPrefix() + sanitize(message));
+        this.sendCommand(channel.getReplyCommand() + " " + Brand.uncoloredPrefix()
+                + ChatLimits.truncate(sanitize(message), this.maxReplyLength(channel)));
+    }
+
+    /**
+     * How long a reply sent with {@link #send(ChatChannel, String)} may be: the command limit minus the channel command,
+     * the brand prefix and the anti-spam suffix. Longer replies are cut at a word with "...", so commands that list
+     * entries should drop whole entries to stay within this (see {@link ChatLimits#joinFitting}).
+     * For {@link ChatChannel#PRIVATE} it assumes the longest possible player name.
+     */
+    public int maxReplyLength(@NotNull ChatChannel channel) {
+        final String receiver = channel == ChatChannel.PRIVATE ? " " + "x".repeat(16) : "";
+        return ChatLimits.MAX_COMMAND_LENGTH - ChatUtil.ANTI_SPAM_SUFFIX_LENGTH
+                - (channel.getReplyCommand() + receiver + " " + Brand.uncoloredPrefix()).length();
     }
 
     /**
@@ -175,7 +188,8 @@ public final class ChatCommandService {
         if (!playerName.matches("\\w{1,16}")) {
             return;
         }
-        this.sendCommand("msg " + playerName + " " + Brand.uncoloredPrefix() + sanitize(message));
+        this.sendCommand("msg " + playerName + " " + Brand.uncoloredPrefix()
+                + ChatLimits.truncate(sanitize(message), this.maxReplyLength(ChatChannel.PRIVATE)));
     }
 
     /**
@@ -200,18 +214,22 @@ public final class ChatCommandService {
     }
 
     private String withAntiSpamIfRepeat(String command) {
-        final String full = command.length() > MAX_CHAT_LENGTH ? command.substring(0, MAX_CHAT_LENGTH) : command;
+        final int max = ChatLimits.MAX_COMMAND_LENGTH;
+        final String full = command.length() > max ? command.substring(0, max) : command;
         if (!this.recentMessages.isRepeat(full)) {
             return full;
         }
-        final int maxLength = MAX_CHAT_LENGTH - ChatUtil.ANTI_SPAM_SUFFIX_LENGTH;
+        final int maxLength = max - ChatUtil.ANTI_SPAM_SUFFIX_LENGTH;
         return ChatUtil.withAntiSpam(command.length() > maxLength ? command.substring(0, maxLength) : command);
     }
 
-    /** Removes formatting and line breaks, and makes sure a reply can never trigger a command itself. */
+    /**
+     * Removes formatting, line breaks and characters Hypixel rejects (control characters kick the sender), and makes
+     * sure a reply can never trigger a command itself.
+     */
     private static String sanitize(String reply) {
         String clean = ChatFormatting.stripFormatting(reply);
-        clean = clean == null ? "" : clean.replaceAll("[\\r\\n§]", " ").trim();
+        clean = clean == null ? "" : ChatLimits.replaceIllegalCharacters(clean.replace('§', ' ')).trim();
         while (clean.startsWith(PREFIX) || clean.startsWith("/")) {
             clean = clean.substring(1).trim();
         }

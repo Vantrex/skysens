@@ -159,7 +159,8 @@ Nothing is discovered by scanning. Everything below is an explicit `register(...
    *Cooldown (ms)*), `summary(node)`, `validate(node, issues)`, and
    `execute(node, ctx)` returning an `ActionOutcome` (`ran()`, `failed(msg)`, ...).
 2. Text parameters use `ParamKind.TEMPLATE_TEXT` and `PlaceholderRenderer.render(...)`; send through `MacroSender` (it
-   sanitises colour codes/newlines, caps at 256 characters and applies the global rate limit). Return `true` from
+   sanitises colour codes/newlines/control characters, refuses chat over 256 and commands over 255 characters
+   (the "/" counts on Hypixel's side) and applies the global rate limit). Return `true` from
    `sendsToServer()` if the action goes to the server so the 500 ms limit applies.
 3. `execute` must not throw and must not block. Cooldown, rate limit and close-screen are done by the engine, not by the node.
 4. Register it in `NodeTypes`. The picker lists it under "Actions" automatically.
