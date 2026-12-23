@@ -46,6 +46,9 @@ public final class ChatCommandService {
     @Getter
     private final ChatCommandRegistry registry = new ChatCommandRegistry();
     private final List<ChatCommandBridge> bridges = List.of(new OdinChatCommandsBridge(), new SkyHanniPartyCommandsBridge());
+    /** The last sent chat messages, filled from the send events in {@code ChatHandler}. */
+    @Getter
+    private final RecentMessages recentMessages = new RecentMessages();
     private long lastAnsweredAt;
     private long nextSendAt;
 
@@ -176,13 +179,11 @@ public final class ChatCommandService {
     }
 
     /**
-     * Sends the command with a random anti-spam suffix (see {@link ChatUtil#withAntiSpam(String)}), so Hypixel never
-     * blocks a reply as "the same message twice". The message is shortened first, so the suffix always fits.
+     * Sends the command, with a random anti-spam suffix (see {@link ChatUtil#withAntiSpam(String)}) only if it repeats
+     * one of the last sent messages, so Hypixel doesn't block it as "the same message twice". The message is shortened
+     * first so the suffix always fits. Whether it repeats is checked when it is sent, after earlier replies went out.
      */
     private void sendCommand(@NotNull String command) {
-        final int maxLength = MAX_CHAT_LENGTH - ChatUtil.ANTI_SPAM_SUFFIX_LENGTH;
-        final String trimmed = ChatUtil.withAntiSpam(command.length() > maxLength ? command.substring(0, maxLength) : command);
-
         final long delay;
         synchronized (this) {
             final long now = System.currentTimeMillis();
@@ -193,9 +194,18 @@ public final class ChatCommandService {
         SkysensClient.SCHEDULER.schedule(() -> Minecraft.getInstance().execute(() -> {
             final ClientPacketListener connection = Minecraft.getInstance().getConnection();
             if (connection != null) {
-                connection.sendCommand(trimmed);
+                connection.sendCommand(this.withAntiSpamIfRepeat(command));
             }
         }), delay, TimeUnit.MILLISECONDS);
+    }
+
+    private String withAntiSpamIfRepeat(String command) {
+        final String full = command.length() > MAX_CHAT_LENGTH ? command.substring(0, MAX_CHAT_LENGTH) : command;
+        if (!this.recentMessages.isRepeat(full)) {
+            return full;
+        }
+        final int maxLength = MAX_CHAT_LENGTH - ChatUtil.ANTI_SPAM_SUFFIX_LENGTH;
+        return ChatUtil.withAntiSpam(command.length() > maxLength ? command.substring(0, maxLength) : command);
     }
 
     /** Removes formatting and line breaks, and makes sure a reply can never trigger a command itself. */
