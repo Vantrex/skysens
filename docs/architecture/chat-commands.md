@@ -16,7 +16,19 @@ Other players type `!<command> [args]` in co-op or party chat, or send it via `/
    whether the command is enabled, whether it's allowed in this channel, the "only my messages" option, the global
    cooldown (`usesCooldown()`), and whether another mod answers it already (below).
 4. `execute(ChatCommandContext)` runs on the client thread. Replies go through `context.reply(...)` from any thread
-   and are sent after a short human-like delay. Replies are sanitised so they can never trigger a command themselves.
+   and are sent after a short human-like delay. Replies are sanitised so they can never trigger a command themselves
+   (formatting, line breaks and control characters, which make Hypixel kick the sender, are removed).
+
+## Reply length
+
+Hypixel kicks the sender for a command longer than 256 characters **including the "/"**, while the client sends
+commands without it, so every command is capped at `ChatLimits.MAX_COMMAND_LENGTH` (255). A reply has to share that
+with the channel command (`cchat `, `pc `, `msg <name> `), the `[SkySens] ` brand and the anti-spam suffix;
+`context.maxReplyLength()` (or `ChatCommandService.maxReplyLength(channel)` for direct `send(...)` calls) is what is
+left. Longer replies are cut at a word with "...", so a reply that lists entries should build them in order of
+importance and use `ChatLimits.joinFitting(parts, separator, maxLength)` to drop whole entries instead
+(`!activity` drops the oldest activities, `!slayer` its optional fields and then the least killed bosses, `!runs`
+and `!help` their last parts).
 
 ## Adding a command
 

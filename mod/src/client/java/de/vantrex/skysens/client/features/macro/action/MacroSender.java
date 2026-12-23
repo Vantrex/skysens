@@ -2,6 +2,7 @@ package de.vantrex.skysens.client.features.macro.action;
 
 import de.vantrex.skysens.client.features.macro.MacroConstants;
 import de.vantrex.skysens.client.skyblock.server.TransferCooldownTracker;
+import de.vantrex.skysens.client.util.ChatLimits;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 
@@ -21,7 +22,9 @@ import java.util.Deque;
 public final class MacroSender {
 
     /** Hypixel's chat length limit. Longer text is refused, never truncated. */
-    public static final int MAX_LENGTH = 256;
+    public static final int MAX_LENGTH = ChatLimits.MAX_CHAT_LENGTH;
+    /** The same limit for a command, which counts its "/" (see {@link ChatLimits}). */
+    public static final int MAX_COMMAND_LENGTH = ChatLimits.MAX_COMMAND_LENGTH;
 
     private static long lastSentAt;
     /** Accept times of recent server-bound presses, oldest first. */
@@ -30,9 +33,9 @@ public final class MacroSender {
     private MacroSender() {
     }
 
-    /** Strips colour codes and newlines and collapses whitespace. */
+    /** Strips colour codes, newlines and characters Hypixel rejects, and collapses whitespace. */
     public static String sanitize(String text) {
-        return text.replaceAll("§.?", "").replaceAll("[\\r\\n]+", " ").replaceAll("\\s+", " ").trim();
+        return ChatLimits.replaceIllegalCharacters(text.replaceAll("§.?", "")).replaceAll("\\s+", " ").trim();
     }
 
     /** Milliseconds until the next server-bound press is accepted, 0 when allowed now. */
@@ -74,7 +77,7 @@ public final class MacroSender {
         if (command.isBlank()) {
             return ActionOutcome.failed("empty command");
         }
-        if (command.length() <= MAX_LENGTH && TransferWaitQueue.shouldWait(command)) {
+        if (command.length() <= MAX_COMMAND_LENGTH && TransferWaitQueue.shouldWait(command)) {
             if (!TransferWaitQueue.enqueue(command)) {
                 return ActionOutcome.failed("too many commands waiting for the transfer cooldown");
             }
@@ -100,8 +103,9 @@ public final class MacroSender {
     }
 
     private static ActionOutcome send(String text, boolean command) {
-        if (text.length() > MAX_LENGTH) {
-            return ActionOutcome.failed("too long (" + text.length() + " > " + MAX_LENGTH + ")");
+        final int maxLength = command ? MAX_COMMAND_LENGTH : MAX_LENGTH;
+        if (text.length() > maxLength) {
+            return ActionOutcome.failed("too long (" + text.length() + " > " + maxLength + ")");
         }
         final ClientPacketListener connection = Minecraft.getInstance().getConnection();
         if (connection == null) {

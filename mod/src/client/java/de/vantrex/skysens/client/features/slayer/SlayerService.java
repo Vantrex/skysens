@@ -12,6 +12,7 @@ import de.vantrex.skysens.client.skyblock.event.SlayerBossSpawnEvent;
 import de.vantrex.skysens.client.skyblock.event.SlayerQuestEndEvent;
 import de.vantrex.skysens.client.skyblock.event.SlayerQuestStartEvent;
 import de.vantrex.skysens.client.skyblock.slayer.SlayerTracker;
+import de.vantrex.skysens.client.util.ChatLimits;
 import de.vantrex.skysens.client.util.ChatUtil;
 import de.vantrex.skysens.client.util.ClientUtil;
 import de.vantrex.skysens.client.util.NumberUtil;
@@ -41,6 +42,8 @@ public final class SlayerService {
 
     private static final Pattern SLAYER_LEVEL = Pattern.compile("^(\\w+) Slayer LVL \\d+ - .*$");
     private static final Pattern RNG_METER = Pattern.compile("^RNG Meter - ([\\d,]+) Stored XP$");
+    /** The number of optional fields per boss in the summary, see {@link #describe}. */
+    private static final int OPTIONAL_FIELDS = 5;
     /** The sidebar line with the quest progress before the boss spawns, e.g. "(1,200/2,400) Combat XP". */
     private static final Pattern QUEST_PROGRESS = Pattern.compile("^\\([\\d,.kKmM]+/[\\d,.kKmM]+\\) .+$");
     /** The boss names as shown on the spawn message, mapped to the slayer's name used in the level lines. */
@@ -184,10 +187,10 @@ public final class SlayerService {
         this.endQuest();
         final int every = (int) config().summaryEveryBosses;
         if (every > 0 && this.totalKills % every == 0) {
-            final String summary = this.summary();
-            ClientUtil.sendPrefixed("Slayer: " + summary);
+            ClientUtil.sendPrefixed("Slayer: " + this.summary());
             if (config().summaryToCoopChat) {
-                ChatCommandService.getInstance().send(ChatChannel.COOP, summary);
+                final ChatCommandService chat = ChatCommandService.getInstance();
+                chat.send(ChatChannel.COOP, this.summary(chat.maxReplyLength(ChatChannel.COOP)));
             }
         }
     }
@@ -273,28 +276,54 @@ public final class SlayerService {
         return this.bosses.computeIfAbsent(boss == null ? "Unknown boss" : boss, name -> new BossStats());
     }
 
-    /** A short summary of this session, at most three boss types, for {@code !slayer} and the chat summary. */
+    /** A short summary of this session, at most three boss types, for the local chat summary. */
     public @NotNull String summary() {
+        return this.summary(Integer.MAX_VALUE);
+    }
+
+    /**
+     * A short summary of this session, at most three boss types, that fits into {@code maxLength} characters, for
+     * {@code !slayer} and the co-op chat summary. When it is too long, the optional fields are dropped first (RNG meter,
+     * failed, average quest time, average kill time, profit; for all bosses at once), then whole boss types, those
+     * with the fewest bosses first. The last resort cuts the text at a word.
+     */
+    public @NotNull String summary(int maxLength) {
         if (this.bosses.isEmpty()) {
             return "No slayer bosses this session";
         }
         final SlayerFieldsAccordion fields = config().fields;
         final List<Map.Entry<String, BossStats>> entries = new ArrayList<>(this.bosses.entrySet());
         entries.sort(Comparator.comparingInt((Map.Entry<String, BossStats> e) -> e.getValue().kills + e.getValue().failed).reversed());
-        final List<String> parts = new ArrayList<>();
-        for (final Map.Entry<String, BossStats> entry : entries.subList(0, Math.min(3, entries.size()))) {
-            parts.add(describe(entry.getKey(), entry.getValue(), fields));
+        final List<Map.Entry<String, BossStats>> shown = entries.subList(0, Math.min(3, entries.size()));
+        String summary = "";
+        for (int dropped = 0; dropped <= OPTIONAL_FIELDS; dropped++) {
+            final List<String> parts = new ArrayList<>();
+            for (final Map.Entry<String, BossStats> entry : shown) {
+                parts.add(this.describe(entry.getKey(), entry.getValue(), fields, dropped));
+            }
+            summary = String.join(" | ", parts);
+            if (summary.length() <= maxLength) {
+                return summary;
+            }
+            if (dropped == OPTIONAL_FIELDS) {
+                // whole boss types, the most killed first
+                return ChatLimits.joinFitting(parts, " | ", maxLength);
+            }
         }
-        return String.join(" | ", parts);
+        return ChatLimits.truncate(summary, maxLength);
     }
 
-    private String describe(String boss, BossStats stats, SlayerFieldsAccordion fields) {
+    /**
+     * The boss's headline and its enabled optional fields, without the last {@code dropped} of them in the order
+     * they are dropped: RNG meter, failed, average quest time, average kill time, profit.
+     */
+    private String describe(String boss, BossStats stats, SlayerFieldsAccordion fields, int dropped) {
         final Stream<String> details = Stream.of(
-                fields.averageKillTime ? averageTime("avg kill", stats.killTimeMs, stats.killTimed) : null,
-                fields.averageQuestTime ? averageTime("avg quest", stats.questTimeMs, stats.questTimed) : null,
-                fields.failed && stats.failed > 0 ? stats.failed + " failed" : null,
-                fields.rngMeter ? this.rngMeterOf(boss) : null,
-                fields.profit ? profitOf(boss) : null);
+                fields.averageKillTime && dropped < 4 ? averageTime("avg kill", stats.killTimeMs, stats.killTimed) : null,
+                fields.averageQuestTime && dropped < 3 ? averageTime("avg quest", stats.questTimeMs, stats.questTimed) : null,
+                fields.failed && dropped < 2 && stats.failed > 0 ? stats.failed + " failed" : null,
+                fields.rngMeter && dropped < 1 ? this.rngMeterOf(boss) : null,
+                fields.profit && dropped < 5 ? profitOf(boss) : null);
         return Stream.concat(Stream.of(headline(boss, stats, fields)), details.filter(Objects::nonNull))
                 .collect(Collectors.joining(" | "));
     }

@@ -4,10 +4,13 @@ import de.vantrex.skysens.client.chatcommand.ChatCommand;
 import de.vantrex.skysens.client.chatcommand.ChatCommandContext;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.dungeon.config.RunStatsAccordion;
+import de.vantrex.skysens.client.util.ChatLimits;
 import de.vantrex.skysens.client.util.NumberUtil;
 import de.vantrex.skysens.client.util.TimeUtil;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -61,42 +64,46 @@ public class RunsCommand implements ChatCommand {
             return;
         }
         final RunStatsAccordion config = SkysensConfig.getInstance().dungeonCategory.runStats;
-        final StringBuilder reply = new StringBuilder(switch (scope) {
+        // the most important parts first: parts at the end are dropped when the reply would be too long
+        final List<String> parts = new ArrayList<>();
+        parts.add(switch (scope) {
             case SESSION -> "";
             case DAY -> "Today ";
             case ALL_TIME -> "All-time ";
-        }).append(floor).append(": ").append(floorStats.runs).append(floorStats.runs == 1 ? " run" : " runs");
+        } + floor + ": " + floorStats.runs + (floorStats.runs == 1 ? " run" : " runs"));
         if (floorStats.runs > 0) {
             if (config.replyTimes) {
-                reply.append(" | avg ").append(TimeUtil.formatRunTime(floorStats.avgSeconds()));
+                final StringBuilder times = new StringBuilder("avg ").append(TimeUtil.formatRunTime(floorStats.avgSeconds()));
                 if (floorStats.lagMillis > 0) {
-                    reply.append(", ").append(TimeUtil.formatRunTime(floorStats.avgLagFreeSeconds())).append(" without lag");
+                    times.append(", ").append(TimeUtil.formatRunTime(floorStats.avgLagFreeSeconds())).append(" without lag");
                 }
-                reply.append(" (best ").append(TimeUtil.formatRunTime(floorStats.bestSeconds)).append(")");
+                parts.add(times.append(" (best ").append(TimeUtil.formatRunTime(floorStats.bestSeconds)).append(")").toString());
             }
             if (config.replyScore) {
-                reply.append(" | S+ ").append(Math.round(floorStats.sPlusRate() * 100)).append("%");
+                parts.add("S+ " + Math.round(floorStats.sPlusRate() * 100) + "%");
             }
             if (config.replyDeaths) {
-                reply.append(String.format(Locale.ROOT, " | %.1f deaths/run", floorStats.deathsPerRun()));
+                parts.add(String.format(Locale.ROOT, "%.1f deaths/run", floorStats.deathsPerRun()));
             }
         }
         if (config.replyProfit && floorStats.chests > 0) {
-            reply.append(" | chests ").append(signed(floorStats.chestProfit));
+            final StringBuilder chests = new StringBuilder("chests ").append(signed(floorStats.chestProfit));
             if (floorStats.runs > 0) {
-                reply.append(" (").append(signed(floorStats.chestProfitPerRun())).append("/run, ")
+                chests.append(" (").append(signed(floorStats.chestProfitPerRun())).append("/run, ")
                         .append(signed(floorStats.chestProfitPerHour())).append("/h)");
             }
+            parts.add(chests.toString());
         }
         final int totalRuns = stats.getTotalRuns(scope);
         if (totalRuns > floorStats.runs) {
-            reply.append(" | ").append(totalRuns).append(" runs total");
+            final StringBuilder total = new StringBuilder().append(totalRuns).append(" runs total");
             final double totalProfit = stats.getTotalChestProfit(scope);
             if (config.replyProfit && totalProfit != floorStats.chestProfit) {
-                reply.append(", chests ").append(signed(totalProfit));
+                total.append(", chests ").append(signed(totalProfit));
             }
+            parts.add(total.toString());
         }
-        context.reply(reply.toString());
+        context.reply(ChatLimits.joinFitting(parts, " | ", context.maxReplyLength()));
     }
 
     private static String signed(double coins) {

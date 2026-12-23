@@ -5,10 +5,10 @@ import de.vantrex.skysens.client.chatcommand.ChatCommandContext;
 import de.vantrex.skysens.client.chatcommand.ChatCommandRegistry;
 import de.vantrex.skysens.client.chatcommand.ChatCommandService;
 import de.vantrex.skysens.client.config.SkysensConfig;
+import de.vantrex.skysens.client.util.ChatLimits;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /** {@code !help} lists all enabled commands, {@code !help <command>} explains one. */
 public class HelpCommand implements ChatCommand {
@@ -65,11 +65,15 @@ public class HelpCommand implements ChatCommand {
                             () -> context.reply("Unknown command: " + finalLabel));
             return;
         }
-        final String commands = this.registry.getCommands().stream()
+        final List<String> commands = this.registry.getCommands().stream()
                 .filter(command -> isAvailable(command, context))
                 .map(command -> ChatCommandService.PREFIX + command.name())
-                .collect(Collectors.joining(", "));
-        context.reply("Commands: " + commands + " (" + ChatCommandService.PREFIX + "help <command> for details)");
+                .toList();
+        final String head = "Commands: ";
+        final String tail = " (" + ChatCommandService.PREFIX + "help <command> for details)";
+        // commands that don't fit are left out whole
+        final String fitting = ChatLimits.joinFitting(commands, ", ", context.maxReplyLength() - head.length() - tail.length());
+        context.reply(head + fitting + tail);
     }
 
     private static boolean isAvailable(ChatCommand command, ChatCommandContext context) {

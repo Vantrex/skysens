@@ -22,6 +22,14 @@ public record ChatCommandContext(@NotNull ChatChannel channel,
         this.replySender.accept(message);
     }
 
+    /**
+     * The longest reply that is sent unchanged; longer ones are cut at a word with "...". Replies that list entries
+     * should drop whole entries to fit, see {@link de.vantrex.skysens.client.util.ChatLimits#joinFitting}.
+     */
+    public int maxReplyLength() {
+        return ChatCommandService.getInstance().maxReplyLength(this.channel);
+    }
+
     public boolean hasArgs() {
         return !this.args.isEmpty();
     }
