@@ -4,6 +4,7 @@ import de.vantrex.skysens.client.config.annotation.ConfigMasterToggle;
 import com.google.gson.annotations.Expose;
 import io.github.notenoughupdates.moulconfig.annotations.Accordion;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean;
+import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorSlider;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigOption;
 
 /**
@@ -17,6 +18,16 @@ public class ChatFilterCategory {
     @ConfigMasterToggle
     @Expose
     public boolean enabled = true;
+
+    @ConfigOption(name = "Cheap drops to action bar", desc = "Show drops worth less than the limit below in the second action bar instead of the chat. Drops with an unknown price, boss drops (slayer, dungeons, Kuudra, dragons, Diana) and drops worth more stay in the chat. Trackers and loot share still see every drop")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean cheapDropsToActionBar = false;
+
+    @ConfigOption(name = "Cheap drop limit (thousands)", desc = "Drops worth less than this many thousand coins count as cheap. 500 = 500,000 coins")
+    @ConfigEditorSlider(minValue = 0f, maxValue = 100000f, minStep = 10f)
+    @Expose
+    public float cheapDropLimitThousands = 500f;
 
     @ConfigOption(name = "Abilities", desc = "Ability damage and ready messages")
     @Accordion

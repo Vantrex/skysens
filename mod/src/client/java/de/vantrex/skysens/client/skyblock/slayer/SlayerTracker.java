@@ -59,6 +59,8 @@ public class SlayerTracker implements GameMessageListeningFeature, AfterTickFeat
     private final QuestProgress progress = new QuestProgress();
     private long questSeenSinceMs;
     private long questEndedByChatMs;
+    /** When the last quest ended (any reason), 0 = never. */
+    private volatile long questEndedMs;
     private int ticks;
 
     private SlayerTracker() {
@@ -82,6 +84,14 @@ public class SlayerTracker implements GameMessageListeningFeature, AfterTickFeat
 
     public boolean isBossSpawned() {
         return this.bossSpawned;
+    }
+
+    /** A boss drop line can arrive a moment after the quest ended, see {@link #isBossFightOrJustEnded}. */
+    private static final long BOSS_END_GRACE_MS = 5_000;
+
+    /** Whether the slayer boss is up or the quest ended a few seconds ago (the boss' drops come around then). */
+    public boolean isBossFightOrJustEnded() {
+        return this.bossSpawned || this.questEndedMs > 0 && System.currentTimeMillis() - this.questEndedMs <= BOSS_END_GRACE_MS;
     }
 
     public boolean isBossCocooned() {
@@ -234,6 +244,7 @@ public class SlayerTracker implements GameMessageListeningFeature, AfterTickFeat
     }
 
     private void endQuest(SlayerQuestEndEvent.Reason reason) {
+        this.questEndedMs = System.currentTimeMillis();
         this.progress.resetBaseline();
         this.questActive = false;
         this.bossSpawned = false;
