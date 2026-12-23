@@ -39,7 +39,8 @@ injection point and delegates to them.
 | `KeyboardHandlerMixin` | `KeyboardHandler` | `RawInputFeature`: `keyPress` HEAD inject, see [Raw input hooks](#raw-input-hooks) |
 | `ClientPlayNetworkMixin` | `ClientPacketListener` | Strips "Don't <action>!" from titles |
 | `ServerCommandTreeMixin` | `ClientPacketListener` | Reads the server's command tree (priority 500, before Fabric merges client commands) for `CommandAliases` |
-| `ServerStatsMixin` | `ClientPacketListener` | Feeds time and pong packets to `InternalStatsProvider` |
+| `ServerStatsMixin` | `ClientPacketListener` | Feeds time and pong packets to `InternalStatsProvider`, time packets to `ServerTickCounter` |
+| `ServerTickMixin` | `ClientCommonPacketListenerImpl` | `handlePing` (after `ensureRunningOnSameThread`, client thread): every `ClientboundPingPacket` → `ServerTickCounter`, one per server tick on Hypixel (run lag report, T089) |
 | `SystemChatPacketMixin` | `ClientPacketListener` | `RawGameMessageListeningFeature`: system chat before Fabric's message events and other mods |
 | `ChatComponentMixin` | `ChatComponent` | Messages other mods add straight to chat (no game message event) → `DungeonRunDetector` |
 | `PlayerTabOverlayAccessor` | `PlayerTabOverlay` | `@Invoker` for the tab list entries |

@@ -17,6 +17,7 @@ conditional macros read ([macros.md](macros.md)), but any feature can use them.
 | `dungeon/` | `DungeonClassTracker` + `DungeonClassRepository`, `DungeonClass`, `DungeonPartyMember`: selected class, run, floor, party classes. See [Dungeon classes](#dungeon-classes-and-runs) |
 | `pet/` | `PetTracker` + `ActivePetRepository`, `Pet`, `PetRarity`, `PetInfoParser`, `PetChangeSource`: the active pet. See [Pets](#pets) |
 | `diana/` | `DianaTracker`, `MythologicalMob`: the Mythological Ritual. See [Diana](#diana) |
+| `lag/` | `ServerTickCounter`, `LagMeasurement`: server ticks (one `ClientboundPingPacket` with a non-zero id per tick; time updates only as a plausibility check) against real time between two marks. `DungeonRunDetector` and `KuudraRunTracker` put a run's measurement into `DungeonRunCompleteEvent`/`KuudraRunCompleteEvent`; lost time = real time − ticks × 50 ms. Used by the run lag report (`features/dungeon/RunLagReportFeature`) and the lag-free average of `!runs` |
 | `sidebar/` | `SidebarEventTracker`, `SidebarEventType`: timed events, mining event, Jacob's contest, Kuudra, Garden, heat and Bingo from the sidebar. See [Sidebar events](#sidebar-events) |
 | `time/` | `SkyblockCalendar`, `SkyblockDate`, `SkyblockMonth`, `SkyblockEventCalendar`, `SkyblockCalendarEvent`: the SkyBlock clock and fixed event windows. See [Calendar](#calendar) |
 | `mayor/` | `MayorService`: election data from the Hypixel API (mayor, minister, perks). See [Mayor](#mayor) |

@@ -7,9 +7,12 @@ import de.vantrex.skysens.client.skyblock.event.KuudraRunCompleteEvent;
 import de.vantrex.skysens.client.skyblock.event.KuudraTierChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
+import de.vantrex.skysens.client.skyblock.lag.LagMeasurement;
+import de.vantrex.skysens.client.skyblock.lag.ServerTickCounter;
 import lombok.Getter;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.regex.Pattern;
 
@@ -21,6 +24,10 @@ import java.util.regex.Pattern;
  * ({@code " ⏣ Kuudra's Hollow (T5)"}, already read by {@code SidebarEventTracker}) and the end from
  * {@code completePattern} ({@code "KUUDRA DOWN!"}). SkyHanni has no pattern for a failed run or for phase times, so
  * only completed runs are recorded and there is no {@code phaseTimes}. The duration starts when the tier first shows.
+ * <p>
+ * For the lag report (T089) the run is also timed in real time and server ticks ({@link ServerTickCounter}) from Elle's
+ * "[NPC] Elle: Okay adventurers, I will go and fish up Kuudra!" (the run start, <b>unverified in game</b>), or from the
+ * tier showing if that line was missed, to "KUUDRA DOWN!".
  */
 public final class KuudraRunTracker implements RawGameMessageListeningFeature {
 
@@ -28,9 +35,12 @@ public final class KuudraRunTracker implements RawGameMessageListeningFeature {
     private static final KuudraRunTracker instance = new KuudraRunTracker();
 
     private static final Pattern DOWN = Pattern.compile("^\\s*KUUDRA DOWN!.*");
+    private static final Pattern START = Pattern.compile("^\\s*\\[NPC] Elle: Okay adventurers, I will go and fish up Kuudra!\\s*$");
 
     private int tier;
     private long enteredAtMs;
+    private ServerTickCounter.@Nullable Mark runStart;
+    private boolean startSeen;
 
     private KuudraRunTracker() {
         final EventListenerRegistry registry = EventListenerRegistry.REGISTRY;
@@ -42,11 +52,15 @@ public final class KuudraRunTracker implements RawGameMessageListeningFeature {
     private void reset() {
         this.tier = 0;
         this.enteredAtMs = 0;
+        this.runStart = null;
+        this.startSeen = false;
     }
 
     private void onTier(KuudraTierChangeEvent event) {
         this.tier = event.getTier();
         this.enteredAtMs = event.getTier() > 0 ? System.currentTimeMillis() : 0;
+        this.runStart = event.getTier() > 0 ? ServerTickCounter.getInstance().mark() : null;
+        this.startSeen = false;
     }
 
     @Override
@@ -55,11 +69,18 @@ public final class KuudraRunTracker implements RawGameMessageListeningFeature {
             return;
         }
         final String text = ChatFormatting.stripFormatting(message.getString());
-        if (text != null && matchesDown(text)) {
+        if (text == null) {
+            return;
+        }
+        if (!this.startSeen && START.matcher(text).matches()) {
+            this.startSeen = true;
+            this.runStart = ServerTickCounter.getInstance().mark();
+        } else if (matchesDown(text)) {
             final long duration = Math.max(0L, System.currentTimeMillis() - this.enteredAtMs);
             final int finished = this.tier;
+            final LagMeasurement lag = this.runStart == null ? null : ServerTickCounter.getInstance().measureSince(this.runStart);
             reset();
-            EventListenerRegistry.REGISTRY.fireEvent(new KuudraRunCompleteEvent(finished, duration));
+            EventListenerRegistry.REGISTRY.fireEvent(new KuudraRunCompleteEvent(finished, duration, lag));
         }
     }
 

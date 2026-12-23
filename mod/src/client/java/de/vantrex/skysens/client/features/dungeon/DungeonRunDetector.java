@@ -3,6 +3,8 @@ package de.vantrex.skysens.client.features.dungeon;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.core.feature.GameMessageListeningFeature;
+import de.vantrex.skysens.client.skyblock.lag.LagMeasurement;
+import de.vantrex.skysens.client.skyblock.lag.ServerTickCounter;
 import de.vantrex.skysens.client.util.ClientUtil;
 import de.vantrex.skysens.client.skyblock.item.ItemIdUtil;
 import lombok.Getter;
@@ -30,6 +32,9 @@ import java.util.regex.Pattern;
  * counts. The floor entry message ("Vantrex entered MM The Catacombs, Floor VII!") sets the floor that reward chests
  * opened in the instance count for. Own deaths ("☠ You were killed by Storm and became a ghost.") are counted
  * between the floor entry message and the summary.
+ * <p>
+ * For the lag report (T089) the run is timed in real time and server ticks ({@link ServerTickCounter}) from the start
+ * ("Starting in 1 second.", or Mort's first line if that was missed) to the summary.
  */
 public class DungeonRunDetector implements GameMessageListeningFeature {
 
@@ -43,6 +48,8 @@ public class DungeonRunDetector implements GameMessageListeningFeature {
     private static final Pattern TIME = Pattern.compile("^\\s*Defeated .+ in (?:(\\d+)h )?(?:(\\d+)m )?(\\d+)s(?:\\s*\\(NEW RECORD!\\))?\\s*$");
     private static final Pattern SCORE = Pattern.compile("^\\s*(?:Team )?Score: (\\d+) \\(([A-Z+]+)\\)");
     private static final Pattern ENTERED = Pattern.compile("entered (MM )?The Catacombs, (?:Floor ([IVX]+)|Entrance)!");
+    /** The run start: the countdown's last line, or Mort's first line once the doors open. */
+    private static final Pattern RUN_START = Pattern.compile("^\\s*(?:Starting in 1 second\\.|\\[NPC] Mort: Here, I found this map when I first entered the dungeon\\.)\\s*$");
     private static final Pattern OWN_DEATH = Pattern.compile("^\\s*☠ You (?:were killed by .+|died) and became a ghost\\.");
     /** No two runs end this close together, so a second summary within it is the same run in another format. */
     private static final long SAME_RUN_MS = 60_000L;
@@ -54,6 +61,8 @@ public class DungeonRunDetector implements GameMessageListeningFeature {
     private long pendingSeconds = -1;
     private int deaths;
     private long lastRunAt;
+    /** When the current run started, null before the start or after its summary. */
+    private ServerTickCounter.@Nullable Mark runStart;
 
     private DungeonRunDetector() {
         ClientReceiveMessageEvents.GAME_CANCELED.register((message, overlay) -> {
@@ -66,7 +75,8 @@ public class DungeonRunDetector implements GameMessageListeningFeature {
     @Override
     public boolean isActive() {
         final SkysensConfig config = SkysensConfig.getInstance();
-        return config.dungeonCategory.runStats.enabled || config.chatCommandsCategory.commands.activity;
+        return config.dungeonCategory.runStats.enabled || config.dungeonCategory.lagReport.enabled
+                || config.chatCommandsCategory.commands.activity;
     }
 
     @Override
@@ -94,7 +104,7 @@ public class DungeonRunDetector implements GameMessageListeningFeature {
     }
 
     private void handleLine(String line) {
-        if (this.handleOwnDeath(line) || this.handleFloorEntered(line) || this.handleHeader(line)
+        if (this.handleOwnDeath(line) || this.handleFloorEntered(line) || this.handleRunStart(line) || this.handleHeader(line)
                 || this.pendingFloor == null || this.handleTime(line)) {
             return;
         }
@@ -117,8 +127,19 @@ public class DungeonRunDetector implements GameMessageListeningFeature {
         this.deaths = 0;
         this.pendingFloor = null;
         this.lastRunAt = 0;
+        this.runStart = null;
         // the reward chests of this instance count for its floor
         DungeonRunStats.getInstance().setCurrentFloor(floorName(entered.group(1) != null, entered.group(2)));
+        return true;
+    }
+
+    private boolean handleRunStart(String line) {
+        if (!RUN_START.matcher(line).matches()) {
+            return false;
+        }
+        if (this.runStart == null) {
+            this.runStart = ServerTickCounter.getInstance().mark();
+        }
         return true;
     }
 
@@ -166,7 +187,10 @@ public class DungeonRunDetector implements GameMessageListeningFeature {
         }
         final int deaths = this.deaths;
         this.deaths = 0;
-        EventListenerRegistry.REGISTRY.fireEvent(new DungeonRunCompleteEvent(floor, this.pendingSeconds, score, rank, deaths));
+        final ServerTickCounter.Mark start = this.runStart;
+        this.runStart = null;
+        final LagMeasurement lag = start == null ? null : ServerTickCounter.getInstance().measureSince(start);
+        EventListenerRegistry.REGISTRY.fireEvent(new DungeonRunCompleteEvent(floor, this.pendingSeconds, score, rank, deaths, lag));
     }
 
     /** Whether a run was completed moments ago, i.e. this summary is the same run in the other format. */

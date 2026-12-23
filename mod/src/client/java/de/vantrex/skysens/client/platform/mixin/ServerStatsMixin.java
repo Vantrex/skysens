@@ -1,5 +1,6 @@
 package de.vantrex.skysens.client.platform.mixin;
 
+import de.vantrex.skysens.client.skyblock.lag.ServerTickCounter;
 import de.vantrex.skysens.client.stats.InternalStatsProvider;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
@@ -9,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Feeds {@link InternalStatsProvider} with time update and pong packets. */
+/** Feeds {@link InternalStatsProvider} with time update and pong packets, and {@link ServerTickCounter} with time updates. */
 @Mixin(ClientPacketListener.class)
 public abstract class ServerStatsMixin {
 
@@ -24,6 +25,7 @@ public abstract class ServerStatsMixin {
     )
     private void skysens$onSetTime(ClientboundSetTimePacket packet, CallbackInfo ci) {
         InternalStatsProvider.getInstance().onTimeUpdate();
+        ServerTickCounter.getInstance().onTimeUpdate();
     }
 
     // runs on the network thread
