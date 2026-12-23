@@ -16,7 +16,8 @@ import java.util.regex.Pattern;
 
 /**
  * Hides spammy chat messages, each message type has its own option. The first rule whose pattern matches decides,
- * so specific rules come before generic ones. A hidden message is still handed to the other game message features,
+ * so specific rules come before generic ones. Cheap non-boss drops go to the second action bar, see
+ * {@link CheapDropFilter}. A hidden message is still handed to the other game message features,
  * it is only kept out of the chat. Matching is done on the plain text without a trailing " (N)" counter.
  */
 @SkySensFeature
@@ -88,7 +89,7 @@ public class ChatSpamFilterFeature implements GameMessageListeningFeature {
                     || ClientUtil.isSendingOwnMessage()) {
                 return true;
             }
-            if (!shouldHide(message.getString())) {
+            if (!shouldHide(message.getString()) && !CheapDropFilter.moveToActionBar(message)) {
                 return true;
             }
             FeatureService.getInstance().getFeatureRegistry().getGameMessageListeningFeatures()
