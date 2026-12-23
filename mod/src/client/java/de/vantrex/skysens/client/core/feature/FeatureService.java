@@ -81,6 +81,7 @@ public class FeatureService {
         this.featureRegistry.register(new de.vantrex.skysens.client.features.trading.TradeTrackingFeature());
         this.featureRegistry.register(DungeonRunDetector.getInstance());
         this.featureRegistry.register(new DungeonRunStatsFeature());
+        this.featureRegistry.register(new de.vantrex.skysens.client.features.dungeon.RunLagReportFeature());
         this.featureRegistry.register(new SlayerTrackingFeature());
         this.featureRegistry.register(new SlayerRngMeterFeature());
         this.featureRegistry.register(new de.vantrex.skysens.client.features.dungeon.KismetAdvisorFeature());

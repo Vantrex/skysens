@@ -57,9 +57,19 @@ public final class DungeonRunStats {
         public int chests;
         /** Profit of {@link #chests}, rewards minus open cost. */
         public double chestProfit;
+        /**
+         * Time lost to server lag over all {@link #runs}, in milliseconds (T089). Runs without a lag measurement (older
+         * saved runs, missed run start) count as lag-free, so the lag-free average falls back to their real time.
+         */
+        public long lagMillis;
 
         public double avgSeconds() {
             return (double) this.totalSeconds / this.runs;
+        }
+
+        /** Average run time without the time lost to lag. */
+        public double avgLagFreeSeconds() {
+            return (this.totalSeconds - this.lagMillis / 1000.0) / this.runs;
         }
 
         public double avgScore() {
@@ -87,7 +97,8 @@ public final class DungeonRunStats {
     /** Insertion ordered, a floor moves to the end when it gets a new run. */
     private final Map<String, FloorStats> session = new LinkedHashMap<>();
     /** Records a finished run and returns the session stats of its floor, now including it. */
-    public synchronized @NotNull FloorStats record(@NotNull String floor, long seconds, int score, boolean sPlus, int deaths) {
+    public synchronized @NotNull FloorStats record(@NotNull String floor, long seconds, int score, boolean sPlus, int deaths,
+                                                   long lagMillis) {
         FloorStats sessionStats = null;
         for (final Map<String, FloorStats> floors : this.allScopes()) {
             final FloorStats target = moveToEnd(floors, floor);
@@ -96,6 +107,7 @@ public final class DungeonRunStats {
             target.bestSeconds = Math.min(target.bestSeconds, seconds);
             target.totalScore += score;
             target.deaths += deaths;
+            target.lagMillis += lagMillis;
             if (sPlus) {
                 target.sPlusRuns++;
             }

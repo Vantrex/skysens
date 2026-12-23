@@ -25,7 +25,8 @@ public class DungeonRunStatsFeature implements Feature, SkysensListener<DungeonR
             return;
         }
         final DungeonRunStats.FloorStats floorStats = DungeonRunStats.getInstance().record(event.getFloor(),
-                event.getSeconds(), event.getScore(), event.getRank().equals("S+"), event.getDeaths());
+                event.getSeconds(), event.getScore(), event.getRank().equals("S+"), event.getDeaths(),
+                event.getSeconds() * 1000L - event.lagFreeMillis());
         if (SkysensConfig.getInstance().dungeonCategory.runStats.chatSummary) {
             sendRunSummary(event, floorStats);
         }

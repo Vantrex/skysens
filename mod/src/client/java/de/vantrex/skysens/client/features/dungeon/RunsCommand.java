@@ -14,6 +14,7 @@ import java.util.Locale;
  * {@code !runs [floor] [day|alltime]} sends the dungeon run stats of this session (or today, or all time) for the most
  * recent floor (or the given one), e.g.
  * "M7: 5 runs | avg 6m02s (best 5m41s) | S+ 80% | 0.4 deaths/run | chests +38.2M (7.6M/run, 76.0M/h)".
+ * When runs lost time to server lag, the average without lag follows the average: "avg 6m02s, 5m55s without lag".
  * The fields are configurable. When several floors were run, the total run count and chest profit are appended.
  */
 public class RunsCommand implements ChatCommand {
@@ -67,8 +68,11 @@ public class RunsCommand implements ChatCommand {
         }).append(floor).append(": ").append(floorStats.runs).append(floorStats.runs == 1 ? " run" : " runs");
         if (floorStats.runs > 0) {
             if (config.replyTimes) {
-                reply.append(" | avg ").append(TimeUtil.formatRunTime(floorStats.avgSeconds()))
-                        .append(" (best ").append(TimeUtil.formatRunTime(floorStats.bestSeconds)).append(")");
+                reply.append(" | avg ").append(TimeUtil.formatRunTime(floorStats.avgSeconds()));
+                if (floorStats.lagMillis > 0) {
+                    reply.append(", ").append(TimeUtil.formatRunTime(floorStats.avgLagFreeSeconds())).append(" without lag");
+                }
+                reply.append(" (best ").append(TimeUtil.formatRunTime(floorStats.bestSeconds)).append(")");
             }
             if (config.replyScore) {
                 reply.append(" | S+ ").append(Math.round(floorStats.sPlusRate() * 100)).append("%");

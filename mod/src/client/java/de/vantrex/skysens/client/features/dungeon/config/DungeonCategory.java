@@ -20,6 +20,11 @@ public class DungeonCategory {
     @Accordion
     @Expose
     public RunStatsAccordion runStats = new RunStatsAccordion();
+
+    @ConfigOption(name = "Lag Report", desc = "Time lost to server lag in dungeon and Kuudra runs, sent after the run")
+    @Accordion
+    @Expose
+    public LagReportAccordion lagReport = new LagReportAccordion();
     @ConfigOption(name = "Kismet Reroll Advisor", desc = "Shows whether rerolling a reward chest with a Kismet Feather is worth it")
     @Accordion
     @Expose

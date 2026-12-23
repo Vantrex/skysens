@@ -79,7 +79,7 @@ final class BiDevCommand {
         bus.fireEvent(new SlayerQuestStartEvent(true));
         bus.fireEvent(new SlayerBossSpawnEvent("Revenant Horror IV"));
         bus.fireEvent(new SlayerQuestEndEvent(SlayerQuestEndEvent.Reason.COMPLETED));
-        bus.fireEvent(new DungeonRunCompleteEvent("F7", 540, 310, "S+", 1));
+        bus.fireEvent(new DungeonRunCompleteEvent("F7", 540, 310, "S+", 1, null));
         bus.fireEvent(new GriffinBurrowDugEvent(1, 4, false));
         bus.fireEvent(new MythologicalMobSpawnEvent(MythologicalMob.MINOTAUR, false));
         bus.fireEvent(new DianaTreasureEvent("12,345 coins", 12_345L));
@@ -99,7 +99,7 @@ final class BiDevCommand {
         bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.SkillXpEvent("FARMING", 10.5));
         bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.SkillLevelUpEvent("FARMING", 15));
         bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.EssenceGainEvent("WITHER", 120));
-        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.KuudraRunCompleteEvent(5, 300_000L));
+        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.KuudraRunCompleteEvent(5, 300_000L, null));
     }
 
     private static int coop(BiRecorder recorder, String profileId, String names) {
