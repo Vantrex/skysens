@@ -5,13 +5,17 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Real time and server ticks of a run (see {@link ServerTickCounter}). At 20 TPS every tick is 50 ms, so the time lost
- * to lag is the real time the ticks were measured over minus ticks × 50 ms. Pure.
+ * to lag is the real time minus ticks × 50 ms. Pure.
  *
- * @param realMillis   wall-clock time of the run on this client (start line to end line)
- * @param windowMillis real time between the two time packets the ticks were counted between, inside the run
- * @param ticks        server ticks in that window
+ * @param realMillis      real time from the run's start line to its end line (their arrival on the network thread)
+ * @param ticks           server ticks in that time, rounded
+ * @param lostMillis      real time the server spent beyond its ticks, never negative
+ * @param boundaries      how the game time at the start and the end was found, e.g. "interpolated/interpolated"
+ * @param edgeErrorMillis at most this much of {@code lostMillis} may be wrong: the lag inside the time packet gaps
+ *                        around the start and the end, which the estimate splits evenly over the gap
  */
-public record LagMeasurement(long realMillis, long windowMillis, long ticks) {
+public record LagMeasurement(long realMillis, long ticks, long lostMillis, @NotNull String boundaries,
+                             long edgeErrorMillis) {
 
     /** Milliseconds per server tick at 20 TPS. */
     public static final long TICK_MS = 50L;
@@ -21,47 +25,43 @@ public record LagMeasurement(long realMillis, long windowMillis, long ticks) {
      */
     static final long MAX_EXTRA_TICKS = 100L;
 
-    /** Real time the server spent beyond its ticks, never negative. */
-    public long lostMillis() {
-        return Math.max(0L, this.windowMillis - this.ticks * TICK_MS);
-    }
-
-    /** Ticks the server should have run in the window but didn't. */
+    /** Ticks the server should have run in the real time but didn't. */
     public long missingTicks() {
-        return Math.max(0L, Math.round((double) this.windowMillis / TICK_MS) - this.ticks);
+        return Math.round((double) this.lostMillis / TICK_MS);
     }
 
     /** The run's time at a steady 20 TPS. */
     public long lagFreeMillis() {
-        return Math.max(0L, this.realMillis - this.lostMillis());
+        return Math.max(0L, this.realMillis - this.lostMillis);
     }
 
-    /**
-     * The measurement between two time packets, or why there is none.
-     *
-     * @param realMillis the run's wall-clock time
-     * @param start      the first time packet after the run started, null if none came
-     * @param end        the last time packet before the run ended
-     */
-    public static @NotNull Result between(long realMillis, @Nullable TimeSample start, @NotNull TimeSample end) {
-        if (start == null) {
-            return Result.failed("no time packet since the run start");
+    /** The measurement from the {@code start} boundary to the {@code end} boundary, or why there is none. */
+    public static @NotNull Result between(@NotNull Boundary start, @NotNull Boundary end) {
+        final Estimate from = start.estimate();
+        if (from == null) {
+            return Result.failed("no usable time packets around the start");
         }
-        if (start.epoch() != end.epoch()) {
+        final Estimate to = end.estimate();
+        if (to == null) {
+            return Result.failed("no usable time packets around the end");
+        }
+        if (from.epoch() != to.epoch()) {
             return Result.failed("world changed during the run");
         }
-        final long windowMillis = (end.nanos() - start.nanos()) / 1_000_000L;
-        final long ticks = end.gameTime() - start.gameTime();
-        if (windowMillis <= 0 || end.sequence() <= start.sequence()) {
-            return Result.failed("fewer than two time packets in the run");
+        final double realMillis = (end.nanos() - start.nanos()) / 1e6;
+        final double ticks = to.gameTime() - from.gameTime();
+        if (realMillis <= 0) {
+            return Result.failed("the end is not after the start");
         }
         if (ticks <= 0) {
-            return Result.failed("game time did not advance (" + ticks + " ticks)");
+            return Result.failed("game time did not advance");
         }
-        if (ticks > windowMillis / TICK_MS + MAX_EXTRA_TICKS) {
-            return Result.failed("game time jumped (" + ticks + " ticks in " + windowMillis + " ms)");
+        if (ticks > realMillis / TICK_MS + MAX_EXTRA_TICKS) {
+            return Result.failed("game time jumped (" + Math.round(ticks) + " ticks in " + Math.round(realMillis) + " ms)");
         }
-        return new Result(new LagMeasurement(realMillis, windowMillis, ticks), null);
+        final long lost = Math.max(0L, Math.round(realMillis - ticks * TICK_MS));
+        return new Result(new LagMeasurement(Math.round(realMillis), Math.round(ticks), lost,
+                from.method() + "/" + to.method(), from.maxErrorMillis() + to.maxErrorMillis()), null);
     }
 
     /**
@@ -83,6 +83,56 @@ public record LagMeasurement(long realMillis, long windowMillis, long ticks) {
             return new TimeSample(gameTime, nanos, previous.sequence() + 1,
                     continuous ? previous.epoch() : previous.epoch() + 1);
         }
+    }
+
+    /**
+     * The start or end of a run: when its chat line arrived, and the time packets just before and just after it.
+     *
+     * @param nanos  arrival of the line ({@link System#nanoTime()})
+     * @param before the last time packet that arrived at or before {@code nanos}, null if none is known
+     * @param after  the first time packet that arrived after {@code nanos}, null if none came (in time)
+     */
+    public record Boundary(long nanos, @Nullable TimeSample before, @Nullable TimeSample after) {
+
+        /**
+         * The server's game time when the line arrived, null if it can't be told.
+         * <ul>
+         *   <li>Both packets (same world): linear interpolation between them. Lag inside the gap is spread evenly
+         *   over it, so the error is at most the gap's lag (gap time − its ticks × 50 ms).</li>
+         *   <li>Only one of them: extrapolated at 20 TPS from it. Lag between it and the line is missed, at most the
+         *   time between them.</li>
+         * </ul>
+         */
+        public @Nullable Estimate estimate() {
+            final TimeSample before = this.before;
+            final TimeSample after = this.after != null && (before == null || this.after.epoch() == before.epoch())
+                    ? this.after : null;
+            if (before != null && after != null) {
+                final long gapNanos = after.nanos() - before.nanos();
+                final long gapTicks = after.gameTime() - before.gameTime();
+                if (gapNanos <= 0 || gapTicks <= 0) {
+                    return null;
+                }
+                final double fraction = Math.clamp((double) (this.nanos - before.nanos()) / gapNanos, 0.0, 1.0);
+                final long gapLag = Math.max(0L, Math.round(gapNanos / 1e6 - gapTicks * TICK_MS));
+                return new Estimate(before.gameTime() + gapTicks * fraction, before.epoch(), "interpolated", gapLag);
+            }
+            if (before != null) {
+                final double sinceMillis = Math.max(0L, this.nanos - before.nanos()) / 1e6;
+                return new Estimate(before.gameTime() + sinceMillis / TICK_MS, before.epoch(), "extrapolated",
+                        Math.round(sinceMillis));
+            }
+            if (after != null) {
+                final double untilMillis = Math.max(0L, after.nanos() - this.nanos) / 1e6;
+                return new Estimate(after.gameTime() - untilMillis / TICK_MS, after.epoch(), "extrapolated",
+                        Math.round(untilMillis));
+            }
+            return null;
+        }
+    }
+
+    /** The game time at a boundary, how it was found and how far off the lost time may be because of it. */
+    public record Estimate(double gameTime, long epoch, @NotNull String method, long maxErrorMillis) {
     }
 
     /** A measurement, or the reason there is none (for the debug log). */

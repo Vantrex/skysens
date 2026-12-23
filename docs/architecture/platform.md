@@ -41,7 +41,7 @@ injection point and delegates to them.
 | `ServerCommandTreeMixin` | `ClientPacketListener` | Reads the server's command tree (priority 500, before Fabric merges client commands) for `CommandAliases` |
 | `ServerStatsMixin` | `ClientPacketListener` | Feeds time and pong packets to `InternalStatsProvider`; the game time of time packets to `ServerTickCounter` from `handleSetTime` HEAD on the network thread (arrival time, the client-thread second call is skipped) |
 | `ServerTickMixin` | `ClientCommonPacketListenerImpl` | `handlePing` (after `ensureRunningOnSameThread`, client thread): every `ClientboundPingPacket` → `ServerTickCounter`, only counted for the lag debug line (Hypixel doesn't send one per tick, T094) |
-| `SystemChatPacketMixin` | `ClientPacketListener` | `RawGameMessageListeningFeature`: system chat before Fabric's message events and other mods |
+| `SystemChatPacketMixin` | `ClientPacketListener` | `RawGameMessageListeningFeature`: system chat before Fabric's message events and other mods. Also `ServerTickCounter`: network-thread arrival time of each non-overlay chat packet (HEAD, off the client thread), and which packet the client thread is handling (until RETURN), so run start/end marks use the line's arrival time |
 | `ChatComponentMixin` | `ChatComponent` | Messages other mods add straight to chat (no game message event) → `DungeonRunDetector` |
 | `PlayerTabOverlayAccessor` | `PlayerTabOverlay` | `@Invoker` for the tab list entries |
 | `InventoryHudKeyActionMixin` | Inventory HUD+ `KeyAction` (`@Pseudo`, `require = 0`) | Its key bindings ran → `ActionBarLayout.markDirty()` |
