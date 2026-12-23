@@ -14,7 +14,7 @@ conditional macros read ([macros.md](macros.md)), but any feature can use them.
 | `coop/` | `CoopMemberTracker` (co-op members and online status per profile from the tab list and chat, always-on feature, fires the co-op events), `CoopRepository` |
 | `slayer/` | `SlayerTracker` (registered as a feature): whether a slayer quest is running, its boss and tier, whether the boss spawned or was cocooned, from chat and the sidebar. Always on; the slayer stats in `features/slayer/` build on its events, as does the RNG meter tracking in `features/slayer/rng/` (drop data from the community wiki, exact XP read from the /rng menu) and the kills-left line above the action bar (XP per kill learned from sidebar progress). See [Slayer](#slayer) |
 | `server/` | `TransferCooldownTracker` + `TransferCooldownRepository`: Hypixel's command cooldown after a server switch. See [Transfer cooldown](#transfer-cooldown) |
-| `dungeon/` | `DungeonClassTracker` + `DungeonClassRepository`, `DungeonClass`, `DungeonPartyMember`: selected class, run, floor, party classes. See [Dungeon classes](#dungeon-classes-and-runs) |
+| `dungeon/` | `DungeonClassTracker` + `DungeonClassRepository`, `DungeonClass`, `DungeonPartyMember`: selected class, run, floor, party classes. See [Dungeon classes](#dungeon-classes-and-runs). `dungeon/map/`: `DungeonMapTracker` + `DungeonMapLayout`, rooms and doors from the dungeon map, blood opened. See [Dungeon map](#dungeon-map) |
 | `pet/` | `PetTracker` + `ActivePetRepository`, `Pet`, `PetRarity`, `PetInfoParser`, `PetChangeSource`: the active pet. See [Pets](#pets) |
 | `diana/` | `DianaTracker`, `MythologicalMob`: the Mythological Ritual. See [Diana](#diana) |
 | `lag/` | `ServerTickCounter`, `LagMeasurement`: server ticks (one `ClientboundPingPacket` with a non-zero id per tick; time updates only as a plausibility check) against real time between two marks. `DungeonRunDetector` and `KuudraRunTracker` put a run's measurement into `DungeonRunCompleteEvent`/`KuudraRunCompleteEvent`; lost time = real time − ticks × 50 ms. Used by the run lag report (`features/dungeon/RunLagReportFeature`) and the lag-free average of `!runs` |
@@ -110,6 +110,31 @@ the player; `DungeonPartyMember(name, dungeonClass, level, alive)`), `getPartyMe
 the floor comes from the sidebar in the Catacombs. The own class and level are saved per profile in `DungeonClassRepository`
 (`selectedClasses`, `classLevels`) and restored silently on `ProfileChangeEvent`. Events: `DungeonClassChangeEvent`,
 `DungeonClassLevelUpEvent`, `DungeonPartyClassesUpdateEvent`, only on real changes.
+
+### Dungeon map
+
+`skyblock/dungeon/map/` reads the Catacombs layout from the dungeon map (the filled map in the last hotbar slot; its
+`MapId` is cached for the run). `DungeonMapTracker.getInstance()` (registered as a feature, active only in the
+Catacombs) reads the map every 5 ticks and keeps:
+
+- `getLayout()`: a `DungeonMapLayout`, null until the map shows the entrance. The dungeon is a 6x6 grid of tiles
+  (`x + 6 * z`); `roomAt(tile)` gives a room id (its smallest tile index, so 1x2/1x4/L rooms are one room), `typeAt(tile)` a
+  `DungeonRoomType` (by map colour: entrance 30, normal 63, blood 18, miniboss 74, puzzle 66, trap 62, fairy 82; null for
+  empty or unexplored), `doors()` the doors between tiles (`DungeonDoorType` `NORMAL`, `WITHER` colour 119, `BLOOD` colour
+  18) and `roomsNextToBlood()` the rooms joined to the blood room by the blood door.
+- `getPlayerTile()`: the player's tile from world coordinates (`DungeonMapLayout.tileAt`: tile `x` spans the blocks
+  `-201 + 32x` to `-170 + 32x`); -1 off the grid, e.g. in the boss room.
+- `isBloodOpened()`: "The BLOOD DOOR has been opened!" or any "[BOSS] The Watcher:" line.
+- `getRunId()`: changes whenever the state is reset (new instance/world, leaving SkyBlock), so consumers can reset their
+  own per-run state.
+
+Map parsing: the first row of entrance pixels that is a full tile wide (16 px, 18 on the small floors) gives the room
+size and, modulo the tile pitch (room size + 4), the grid offset. A tile's type is its top-left pixel; two tiles of the
+same type are one room when the gap between them is filled at the tile's edge row; otherwise a pixel in the middle of
+the gap with an empty pixel 4 to the side is a door. Map tile `i` and world tile `i` are the same tile on every floor;
+with Dev → Debug Mode on, the first read per run prints the grid and the player's tile type
+(expected `ENTRANCE`) to check that. Used by `LastRoomAlertFeature` (Dungeon →
+Last Room Alert).
 
 ### Diana
 
