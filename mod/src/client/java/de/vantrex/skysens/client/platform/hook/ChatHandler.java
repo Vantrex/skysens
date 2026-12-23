@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client.platform.hook;
 
 import de.vantrex.skysens.client.SkysensClient;
+import de.vantrex.skysens.client.chatcommand.ChatCommandService;
 import de.vantrex.skysens.client.ui.WarpToMenuScreen;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.core.feature.FeatureRegistry;
@@ -33,6 +34,9 @@ public class ChatHandler {
         });
         ClientSendMessageEvents.ALLOW_CHAT.register(message -> !openWarpToMenu(BARE_WARPTO_CHAT, message));
         ClientSendMessageEvents.ALLOW_COMMAND.register(command -> !openWarpToMenu(BARE_WARPTO_COMMAND, command));
+        // after other mods modified the text; also fires for messages the mod sends itself
+        ClientSendMessageEvents.CHAT.register(message -> ChatCommandService.getInstance().getRecentMessages().recordChat(message));
+        ClientSendMessageEvents.COMMAND.register(command -> ChatCommandService.getInstance().getRecentMessages().recordCommand(command));
     }
 
     /**
