@@ -7,7 +7,6 @@ import de.vantrex.skysens.client.skyblock.event.KuudraRunCompleteEvent;
 import de.vantrex.skysens.client.skyblock.event.KuudraTierChangeEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockJoinEvent;
 import de.vantrex.skysens.client.skyblock.event.SkyblockQuitEvent;
-import de.vantrex.skysens.client.skyblock.lag.LagMeasurement;
 import de.vantrex.skysens.client.skyblock.lag.ServerTickCounter;
 import lombok.Getter;
 import net.minecraft.ChatFormatting;
@@ -78,9 +77,15 @@ public final class KuudraRunTracker implements RawGameMessageListeningFeature {
         } else if (matchesDown(text)) {
             final long duration = Math.max(0L, System.currentTimeMillis() - this.enteredAtMs);
             final int finished = this.tier;
-            final LagMeasurement lag = this.runStart == null ? null : ServerTickCounter.getInstance().measureSince(this.runStart);
+            final ServerTickCounter.Mark start = this.runStart;
             reset();
-            EventListenerRegistry.REGISTRY.fireEvent(new KuudraRunCompleteEvent(finished, duration, lag));
+            if (start == null) {
+                EventListenerRegistry.REGISTRY.fireEvent(new KuudraRunCompleteEvent(finished, duration, null));
+                return;
+            }
+            // fired once the end is measured, at most a few seconds later (the time packet after the line)
+            ServerTickCounter.getInstance().measureSince(start, "kuudra T" + finished, lag -> EventListenerRegistry.REGISTRY
+                    .fireEvent(new KuudraRunCompleteEvent(finished, duration, lag)));
         }
     }
 

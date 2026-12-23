@@ -3,7 +3,6 @@ package de.vantrex.skysens.client.features.dungeon;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.core.feature.GameMessageListeningFeature;
-import de.vantrex.skysens.client.skyblock.lag.LagMeasurement;
 import de.vantrex.skysens.client.skyblock.lag.ServerTickCounter;
 import de.vantrex.skysens.client.util.ClientUtil;
 import de.vantrex.skysens.client.skyblock.item.ItemIdUtil;
@@ -34,7 +33,8 @@ import java.util.regex.Pattern;
  * between the floor entry message and the summary.
  * <p>
  * For the lag report (T089) the run is timed in real time and server ticks ({@link ServerTickCounter}) from the start
- * ("Starting in 1 second.", or Mort's first line if that was missed) to the summary.
+ * ("Starting in 1 second.", or Mort's first line if that was missed) to the summary. The event comes when the end is
+ * measured, up to a few seconds after the summary.
  */
 public class DungeonRunDetector implements GameMessageListeningFeature {
 
@@ -189,8 +189,14 @@ public class DungeonRunDetector implements GameMessageListeningFeature {
         this.deaths = 0;
         final ServerTickCounter.Mark start = this.runStart;
         this.runStart = null;
-        final LagMeasurement lag = start == null ? null : ServerTickCounter.getInstance().measureSince(start);
-        EventListenerRegistry.REGISTRY.fireEvent(new DungeonRunCompleteEvent(floor, this.pendingSeconds, score, rank, deaths, lag));
+        final long seconds = this.pendingSeconds;
+        if (start == null) {
+            EventListenerRegistry.REGISTRY.fireEvent(new DungeonRunCompleteEvent(floor, seconds, score, rank, deaths, null));
+            return;
+        }
+        // fired once the end is measured, at most a few seconds later (the time packet after the summary)
+        ServerTickCounter.getInstance().measureSince(start, "dungeon " + floor, lag -> EventListenerRegistry.REGISTRY
+                .fireEvent(new DungeonRunCompleteEvent(floor, seconds, score, rank, deaths, lag)));
     }
 
     /** Whether a run was completed moments ago, i.e. this summary is the same run in the other format. */
