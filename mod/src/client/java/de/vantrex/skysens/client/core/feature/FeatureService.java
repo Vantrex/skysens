@@ -130,6 +130,8 @@ public class FeatureService {
         this.featureRegistry.register(new de.vantrex.skysens.client.features.bi.session.SessionGraphFeature());
         this.featureRegistry.register(de.vantrex.skysens.client.skyblock.bazaar.BazaarTaxTracker.getInstance());
         this.featureRegistry.register(new de.vantrex.skysens.client.features.gemstone.GemstoneSellHintFeature());
+        this.featureRegistry.register(de.vantrex.skysens.client.skyblock.dungeon.map.DungeonMapTracker.getInstance());
+        this.featureRegistry.register(new de.vantrex.skysens.client.features.dungeon.LastRoomAlertFeature());
 
     }
 

@@ -25,4 +25,9 @@ public class DungeonCategory {
     @Expose
     public KismetAdvisorAccordion kismetAdvisor = new KismetAdvisorAccordion();
 
+    @ConfigOption(name = "Last Room Alert", desc = "Shows \"Last Room!\" in the room next to the blood door while blood isn't open")
+    @Accordion
+    @Expose
+    public LastRoomAlertAccordion lastRoomAlert = new LastRoomAlertAccordion();
+
 }
