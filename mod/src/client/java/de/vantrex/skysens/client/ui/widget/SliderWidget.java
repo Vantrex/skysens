@@ -233,7 +233,8 @@ public class SliderWidget extends CardWidget {
         int labelY = cy + (H - UiText.lineHeight()) / 2 + 1;
         RenderUtil.scissor(g, chipX + 1, cy, chipWidth - 2, H);
         if (focused && untouched) {
-            RenderUtil.rect(g, labelX - 1, labelY - 1, labelW + 2, UiText.lineHeight() + 1, Theme.ACCENT_SOFT);
+            RenderUtil.rect(g, labelX - 1, labelY - 1, labelW + 2, UiText.lineHeight() + 1,
+                    RenderUtil.withAlpha(Theme.ACCENT, 0.4f));
         }
         UiText.draw(g, label, labelX, labelY, Theme.TEXT);
         if (focused && !untouched && (Util.getMillis() / 500) % 2 == 0) {
