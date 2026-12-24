@@ -42,6 +42,8 @@ Conventions:
   options. The theme picker in the screen header edits them.
 - `@ConfirmEnable(title, message)` on a boolean option makes the toggle open a confirmation screen before it
   turns on (used by General → Updates → Auto-Update to Dev Builds). Turning it off needs no confirmation.
+- `@ConfigDangerButton` on a button option that leads to deleting data draws it outlined in the theme's danger
+  colour instead of the accent fill (BI → Delete My Data).
 - `@ConfigShownWhen(SomeCondition.class)` (a `BooleanSupplier` with a no-argument constructor) shows an option in
   the config screen and its search only while the condition is true; `ConfigTree.build` checks it when the screen
   opens (a hidden accordion hides its children). The value is kept and used while hidden. Used by "Share my scale"
@@ -70,12 +72,24 @@ Conventions:
 `/skysens` opens `SkysensConfigScreen`, a fully custom screen. MoulConfig's own GUI is not used.
 
 - `ui/model/ConfigTree` builds `CategoryNode`/`OptionNode`s from MoulConfig's processor every time the screen
-  opens, and assigns each option an `OptionKind`.
+  opens, and assigns each option an `OptionKind`. A category's id is the name of its field in `SkysensConfig`
+  (`biCategory`), which is what `SkysensConfigScreen.openOnCategory` takes. MoulConfig's own identifier (the field's
+  `toString()`) is only used inside `ConfigTree` to find parent categories.
+- The Dev category is only shown in a development environment, with debug mode on, or when the screen is opened with
+  `showDev` (`ui/model/CategoryIds.visible`).
 - `ui/WidgetFactory` maps `OptionKind` → widget in `ui/widget/`. A new editor type needs an `OptionKind`, a
   `kindOf` branch and a widget.
 - `ui/render/`: themes (`ThemePreset`), fonts (`FontFamily`, TTFs in `assets/skysens/font/`), animation and drawing
-  helpers. The search field filters all leaf options (`ConfigTree.allLeaves` + `OptionNode.matches`) and shows
-  them with a breadcrumb.
+  helpers.
+- **Search** covers all leaf options (`ConfigTree.allLeaves`). Every word of the query has to occur, in any order,
+  in the name, description, section or category names (`ui/model/SearchRank`); name hits come first and options
+  that only match by section or category come last. Results show a breadcrumb; without any, a "Clear search"
+  button is offered.
+- **Sidebar sections:** none is marked while the page is at the top; scrolling one into the upper third (or clicking
+  it) marks it.
+- **Typing values:** every slider's value chip takes typed input (Enter or a click elsewhere applies it). It is
+  clamped to the slider's `minValue`/`maxValue`, or to the wider limits of `@ConfigSliderManualInput`. Esc drops the
+  edit, in text boxes too (they write live, so Esc restores the old text), without closing the screen.
 - Widgets write straight into the config object, so features see changes at once. The file is written when the
   screen closes (`SkysensConfigScreen.removed()` → `saveToFile()`) and in the shutdown hook.
 

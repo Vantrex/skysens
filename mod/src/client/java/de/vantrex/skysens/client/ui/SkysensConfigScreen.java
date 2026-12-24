@@ -5,10 +5,12 @@ import de.vantrex.skysens.client.backend.BackendAuth;
 import de.vantrex.skysens.client.backend.PremiumStatus;
 import de.vantrex.skysens.client.backend.SkysensBackend;
 import de.vantrex.skysens.client.config.SkysensConfig;
+import de.vantrex.skysens.client.ui.model.CategoryIds;
 import de.vantrex.skysens.client.ui.model.CategoryNode;
 import de.vantrex.skysens.client.ui.model.ConfigTree;
 import de.vantrex.skysens.client.ui.model.OptionKind;
 import de.vantrex.skysens.client.ui.model.OptionNode;
+import de.vantrex.skysens.client.ui.model.SearchRank;
 import de.vantrex.skysens.client.ui.preview.PreviewPanel;
 import de.vantrex.skysens.client.ui.render.Animated;
 import de.vantrex.skysens.client.ui.render.RenderUtil;
@@ -19,6 +21,7 @@ import de.vantrex.skysens.client.ui.widget.AccordionWidget;
 import de.vantrex.skysens.client.ui.widget.ConfirmButtons;
 import de.vantrex.skysens.client.ui.widget.OptionWidget;
 import de.vantrex.skysens.client.ui.widget.SliderWidget;
+import de.vantrex.skysens.client.ui.widget.TextWidget;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -31,9 +34,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -71,6 +74,7 @@ public class SkysensConfigScreen extends Screen {
     private static final int DIALOG_BTN_H = 18;
     private static final int DIALOG_BTN_GAP = 8;
     private static final int PROGRESS_H = 2;
+    private static final String CLEAR_SEARCH = "Clear search";
     /** How often the "anything to reset?" check re-reads the config. */
     private static final long RESETTABLE_CHECK_MS = 250;
 
@@ -223,20 +227,11 @@ public class SkysensConfigScreen extends Screen {
         lastScroll = 0f;
     }
 
-    /** MoulConfig identifier of the Dev category: the name of its field in {@link SkysensConfig}. */
-    private static final String DEV_CATEGORY_ID = "devCategory";
-
     /** The config tree without the Dev category, unless it should be shown. Search uses this same list. */
     private static List<CategoryNode> visibleTree(boolean showDev) {
-        List<CategoryNode> all = ConfigTree.build();
-        boolean dev = showDev || FabricLoader.getInstance().isDevelopmentEnvironment()
-                || SkysensConfig.getInstance().devCategory.debugMode;
-        if (dev) {
-            return all;
-        }
-        List<CategoryNode> visible = new ArrayList<>(all);
-        visible.removeIf(c -> DEV_CATEGORY_ID.equals(c.id()));
-        return visible;
+        return CategoryIds.visible(ConfigTree.build(), showDev,
+                FabricLoader.getInstance().isDevelopmentEnvironment(),
+                SkysensConfig.getInstance().devCategory.debugMode);
     }
 
     private void addNav(CategoryNode node, int depth) {
@@ -294,6 +289,8 @@ public class SkysensConfigScreen extends Screen {
     public void removed() {
         lastCategoryId = active == null ? null : active.id();
         lastScroll = query.isBlank() ? scrollTarget : 0f;
+        // a half-typed slider value is dropped; text is already written
+        SliderWidget.cancelFocusedEdit();
         closeAllOverlays();
         UiScale.end();
         SkysensConfig.getConfig().saveToFile();
@@ -381,13 +378,22 @@ public class SkysensConfigScreen extends Screen {
         searchWidgets = new ArrayList<>();
         searchMatchCount = 0;
         if (searching()) {
-            String lower = query.trim().toLowerCase(Locale.ROOT);
+            List<String> words = SearchRank.words(query);
+            record Hit(OptionNode node, int rank) {
+            }
+            List<Hit> hits = new ArrayList<>();
             for (OptionNode leaf : ConfigTree.allLeaves(tree)) {
-                if (leaf.matches(lower)) {
-                    OptionWidget w = WidgetFactory.create(leaf);
-                    w.setShowBreadcrumb(true);
-                    searchWidgets.add(w);
+                int rank = leaf.searchRank(words);
+                if (rank != SearchRank.NO_MATCH) {
+                    hits.add(new Hit(leaf, rank));
                 }
+            }
+            // stable: equal ranks keep the order of the tree
+            hits.sort(Comparator.comparingInt(Hit::rank));
+            for (Hit hit : hits) {
+                OptionWidget w = WidgetFactory.create(hit.node());
+                w.setShowBreadcrumb(true);
+                searchWidgets.add(w);
             }
             searchMatchCount = searchWidgets.size();
         }
@@ -520,17 +526,20 @@ public class SkysensConfigScreen extends Screen {
         anchor = null;
     }
 
-    /** The section the sidebar marks as current: the pinned one, else the last one above 1/3 of the viewport. */
+    /**
+     * The section the sidebar marks as current: the pinned one, else the last one scrolled into the upper third of
+     * the viewport. None while the page is at the top or no section got that far.
+     */
     private OptionNode currentSection() {
         if (pinnedSection != null) {
             return pinnedSection;
         }
         List<OptionNode> sections = sectionNodes();
-        if (sections.isEmpty()) {
+        if (sections.isEmpty() || scroll < 1f) {
             return null;
         }
         int threshold = vy + vh / 3;
-        OptionNode current = sections.get(0);
+        OptionNode current = null;
         for (OptionWidget w : currentWidgets()) {
             if (sections.contains(w.node()) && w.top() <= threshold) {
                 current = w.node();
@@ -550,7 +559,10 @@ public class SkysensConfigScreen extends Screen {
         }
     }
 
+    /** Closes popovers and ends typing in a value box (keeping what was typed). */
     private void closeAllOverlays() {
+        SliderWidget.commitFocusedEdit();
+        TextWidget.endEdit();
         themePicker.close();
         for (OptionWidget w : searchWidgets) {
             w.closeOverlay();
@@ -950,7 +962,7 @@ public class SkysensConfigScreen extends Screen {
         }
         previewPanel.render(g, hx, hy);
         if (widgets.isEmpty()) {
-            renderEmptyState(g);
+            renderEmptyState(g, hx, hy);
         }
         RenderUtil.unscissor(g);
 
@@ -1030,11 +1042,28 @@ public class SkysensConfigScreen extends Screen {
                 RenderUtil.lerpColor(hover, Theme.TEXT_MUTED, Theme.TEXT));
     }
 
-    private void renderEmptyState(GuiGraphicsExtractor g) {
-        String msg = searching()
-                ? "No settings match “" + query.trim() + "”"
-                : "Nothing to configure here yet";
-        UiText.drawCentered(g, msg, vx + vw / 2, vy + vh / 2 - UiText.lineHeight() / 2, Theme.TEXT_MUTED);
+    private void renderEmptyState(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        int textY = vy + vh / 2 - UiText.lineHeight() / 2;
+        if (!searching()) {
+            UiText.drawCentered(g, "Nothing to configure here yet", vx + vw / 2, textY, Theme.TEXT_MUTED);
+            return;
+        }
+        String msg = UiText.ellipsize("No settings match “" + query.trim() + "”", vw - 2 * Theme.CONTENT_PADDING);
+        UiText.drawCentered(g, msg, vx + vw / 2, textY, Theme.TEXT_MUTED);
+        int[] b = clearSearchButton();
+        ConfirmButtons.draw(g, b, CLEAR_SEARCH, Theme.TRACK, Theme.ACCENT_SOFT, Theme.TEXT, mouseX, mouseY);
+    }
+
+    /** Bounds of the "Clear search" button under the "no settings match" message. */
+    private int[] clearSearchButton() {
+        int w = UiText.width(CLEAR_SEARCH, UiText.Weight.SEMIBOLD) + 16;
+        int textY = vy + vh / 2 - UiText.lineHeight() / 2;
+        return new int[]{vx + vw / 2 - w / 2, textY + UiText.lineHeight() + 8, w, 16};
+    }
+
+    private boolean overClearSearch(double mx, double my) {
+        int[] b = clearSearchButton();
+        return searching() && searchWidgets.isEmpty() && RenderUtil.inside(mx, my, b[0], b[1], b[2], b[3]);
     }
 
     private void renderSidebar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
@@ -1132,7 +1161,9 @@ public class SkysensConfigScreen extends Screen {
             int gy = navItemY(firstSection) + 1;
             int gh = navItemY(lastSection) + navHeights[lastSection] - 1 - gy;
             RenderUtil.rect(g, gx, gy, 1, gh, lineColour());
-            if (currentIndex >= 0) {
+            if (currentIndex < 0) {
+                tickFor = null; // the next tick appears in place instead of sliding in from the old one
+            } else {
                 float tickTarget = navOffsets[currentIndex] + 3;
                 if (tickFor != active) {
                     tickFor = active;
@@ -1284,6 +1315,7 @@ public class SkysensConfigScreen extends Screen {
         double my = e.y() / UiScale.factor();
         int button = e.button();
         SliderWidget.handleClick(mx, my);
+        TextWidget.handleClick(mx, my);
 
         // 0. the reset-all dialog is modal
         if (resetAllOpen) {
@@ -1380,6 +1412,12 @@ public class SkysensConfigScreen extends Screen {
         if (RenderUtil.inside(mx, my, vx, vy, vw, vh)) {
             if (button == 0 && overToolbar(mx, my)) {
                 toggleAll();
+                OptionWidget.playClick();
+                return true;
+            }
+            if (button == 0 && overClearSearch(mx, my)) {
+                searchField.setText("");
+                searchField.setFocused(true);
                 OptionWidget.playClick();
                 return true;
             }
@@ -1503,6 +1541,9 @@ public class SkysensConfigScreen extends Screen {
             }
             if (overlayOwner() != null) {
                 closeAllOverlays();
+                return true;
+            }
+            if (SliderWidget.cancelFocusedEdit() || TextWidget.cancelFocusedEdit()) {
                 return true;
             }
             if (searchField.isFocused()) {

@@ -30,6 +30,7 @@ import java.util.Locale;
 public final class ThemePicker {
 
     public static final int BUTTON_SIZE = 18;
+    private static final String TOOLTIP = "Theme, font and GUI scale";
 
     private static final int POP_W = 150;
     private static final int PAD = 4;
@@ -237,6 +238,9 @@ public final class ThemePicker {
 
     public void renderOverlay(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (!open) {
+            if (overButton(mouseX, mouseY)) {
+                renderTooltip(g);
+            }
             return;
         }
         int px = popX(), py = popY(), pw = popW(), ph = popH();
@@ -290,6 +294,16 @@ public final class ThemePicker {
         UiText.drawRight(g, UiScale.isAuto() ? "Auto" : "Game", px + pw - 9, sty, Theme.ACCENT);
 
         renderFlyout(g, mouseX, mouseY);
+    }
+
+    private void renderTooltip(GuiGraphicsExtractor g) {
+        int w = UiText.width(TOOLTIP) + 12;
+        int h = UiText.lineHeight() + 8;
+        int x = Math.max(4, Math.min(bx + BUTTON_SIZE / 2 - w / 2, screenW - w - 4));
+        int y = by + BUTTON_SIZE + 4;
+        RenderUtil.shadow(g, x, y, w, h, 4);
+        RenderUtil.roundedRectWithBorder(g, x, y, w, h, 4, Theme.POPOVER, Theme.POPOVER_BORDER);
+        UiText.draw(g, TOOLTIP, x + 6, y + 5, Theme.TEXT);
     }
 
     /** Hover/grace state machine; runs every frame while the popover is open. */

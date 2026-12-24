@@ -13,7 +13,6 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -135,13 +134,9 @@ public final class OptionNode {
         return String.join(" › ", parts);
     }
 
-    /** Whether name or description contains the (already lower-cased) query. */
-    public boolean matches(String lowerQuery) {
-        if (lowerQuery == null || lowerQuery.isEmpty()) {
-            return true;
-        }
-        return name.toLowerCase(Locale.ROOT).contains(lowerQuery)
-                || description.toLowerCase(Locale.ROOT).contains(lowerQuery);
+    /** How well the option matches the search words, see {@link SearchRank}. */
+    public int searchRank(List<String> words) {
+        return SearchRank.rank(words, name, description, breadcrumb());
     }
 
     /** Whether this boolean switches its container (category or accordion) on or off. */
