@@ -2,6 +2,8 @@ package de.vantrex.skysens.client.features.macro.editor.canvas;
 
 import de.vantrex.skysens.client.features.macro.model.ViewportState;
 
+import java.util.List;
+
 /**
  * Pan and zoom of a canvas. {@code panX/panY} are in screen units relative to the canvas' top left corner:
  * {@code screen = world * zoom + pan}. Zoom uses discrete steps, because glyphs at arbitrary fractional scales look soft.
@@ -9,6 +11,10 @@ import de.vantrex.skysens.client.features.macro.model.ViewportState;
 public final class Viewport {
 
     public static final double[] STEPS = {0.5, 0.67, 0.8, 1.0, 1.25, 1.5, 2.0};
+
+    /** A node's rectangle in world units. */
+    public record Box(double x, double y, double w, double h) {
+    }
 
     public double panX;
     public double panY;
@@ -95,6 +101,38 @@ public final class Viewport {
         this.zoom = chosen;
         this.panX = viewW / 2.0 - (minX + maxX) / 2.0 * chosen;
         this.panY = viewH / 2.0 - (minY + maxY) / 2.0 * chosen;
+    }
+
+    /** Whether at least one of the boxes is in view, see {@link #shows}. */
+    public boolean showsAny(List<Box> boxes, int viewW, int viewH, int margin) {
+        return boxes.stream().anyMatch(box -> this.shows(box.x(), box.y(), box.w(), box.h(), viewW, viewH, margin));
+    }
+
+    /** Fits all boxes (there must be at least one), see {@link #fit(double, double, double, double, int, int, int)}. */
+    public void fit(List<Box> boxes, int viewW, int viewH, int padding) {
+        double minX = Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
+        for (Box box : boxes) {
+            minX = Math.min(minX, box.x());
+            minY = Math.min(minY, box.y());
+            maxX = Math.max(maxX, box.x() + box.w());
+            maxY = Math.max(maxY, box.y() + box.h());
+        }
+        this.fit(minX, minY, maxX, maxY, viewW, viewH, padding);
+    }
+
+    /**
+     * {@link #fit(List, int, int, int)} with a result that shows a box: boxes too far apart for the smallest zoom can
+     * leave the middle of the fitted view empty, then it is centred on the first one.
+     */
+    public void fitToShow(List<Box> boxes, int viewW, int viewH, int padding, int margin) {
+        this.fit(boxes, viewW, viewH, padding);
+        if (!this.showsAny(boxes, viewW, viewH, margin)) {
+            final Box first = boxes.getFirst();
+            this.centerOn(first.x() + first.w() / 2, first.y() + first.h() / 2, viewW, viewH);
+        }
     }
 
     /**

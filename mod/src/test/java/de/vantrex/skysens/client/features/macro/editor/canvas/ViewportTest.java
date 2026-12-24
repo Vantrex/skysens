@@ -2,6 +2,8 @@ package de.vantrex.skysens.client.features.macro.editor.canvas;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -9,7 +11,7 @@ class ViewportTest {
 
     private static final int VIEW_W = 800;
     private static final int VIEW_H = 500;
-    private static final int MARGIN = 12;
+    private static final int MARGIN = 24;
 
     private static Viewport viewport(double panX, double panY, double zoom) {
         final Viewport viewport = new Viewport();
@@ -71,10 +73,39 @@ class ViewportTest {
     }
 
     @Test
-    void aFitOfNodesShowsThem() {
-        final Viewport viewport = viewport(0, 0, 1.0);
-        viewport.fit(60, -70, 880, 134, VIEW_W, VIEW_H, 40);
-        assertTrue(shows(viewport, 60, 60, 150, 44));
+    void refitsTheViewThatShowsOneNodeAtTheEdgeOnly() {
+        // a saved view from the UI audit: one node is complete, but only 7 units below the top edge
+        final List<Viewport.Box> nodes = List.of(new Viewport.Box(60, 60, 150, 44), new Viewport.Box(340, 20, 170, 56),
+                new Viewport.Box(660, -70, 150, 44), new Viewport.Box(730, 90, 150, 44));
+        final Viewport viewport = viewport(11.7, -38.4, 0.5);
+        assertTrue(viewport.showsAny(nodes, 783, 479, 0));
+        assertFalse(viewport.showsAny(nodes, 783, 479, MARGIN));
+
+        viewport.fitToShow(nodes, 783, 479, 40, MARGIN);
+        assertTrue(viewport.showsAny(nodes, 783, 479, MARGIN));
+    }
+
+    @Test
+    void theFitAlwaysPassesTheCheck() {
+        final List<List<Viewport.Box>> workflows = List.of(
+                List.of(new Viewport.Box(0, 0, 150, 44)),
+                // too far apart for the smallest zoom: the middle of the fitted bounds is empty
+                List.of(new Viewport.Box(0, 0, 150, 44), new Viewport.Box(9000, 7000, 150, 44)),
+                // a note too large for the canvas at any zoom
+                List.of(new Viewport.Box(0, 0, 5000, 3000)));
+        for (List<Viewport.Box> nodes : workflows) {
+            for (int[] view : new int[][]{{VIEW_W, VIEW_H}, {354, 239}}) {
+                final Viewport viewport = viewport(0, 0, 1.0);
+                viewport.fitToShow(nodes, view[0], view[1], 40, MARGIN);
+                assertTrue(viewport.showsAny(nodes, view[0], view[1], MARGIN), nodes + " in " + view[0] + "x" + view[1]);
+            }
+        }
+    }
+
+    @Test
+    void keepsAZoomedInViewOfAnOversizedNode() {
+        final List<Viewport.Box> note = List.of(new Viewport.Box(0, 0, 600, 400));
+        assertTrue(viewport(-200, -150, 2.0).showsAny(note, VIEW_W, VIEW_H, MARGIN));
     }
 
 }

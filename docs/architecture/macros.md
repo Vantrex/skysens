@@ -308,7 +308,7 @@ held item's `ExtraAttributes` are read once per press (`ItemFacts.heldExtraAttri
 ### Canvas view on open
 
 Each workflow saves its pan and zoom. When a workflow is opened, `CanvasView` keeps that view if at least one node is
-completely inside the canvas with 12 units of room on every side (`Viewport.shows`). A node too large for the canvas at
+completely inside the canvas with 24 units of room on every side (`Viewport.shows`). A node too large for the canvas at
 the saved zoom counts when it covers half of the canvas along that axis. Otherwise, and for a workflow that was never
 panned or zoomed, all nodes are fitted; if they are so far apart that the fit shows none, the view is centred on the
 first one. The fit is only saved once the user moves the view or edits something in it.
