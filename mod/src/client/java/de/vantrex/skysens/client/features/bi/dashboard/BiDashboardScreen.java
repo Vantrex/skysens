@@ -374,14 +374,14 @@ public final class BiDashboardScreen extends Screen {
     private void showProfileChoice(Function<List<Chip>, List<Block>> pickProfile) {
         final CompletableFuture<List<ProfileDto>> future = profiles;
         blocks = null;
-        problem = null;
         if (future == null || !future.isDone()) {
-            return;
+            return; // the first load shows the loading state; a retry keeps showing the last problem
         }
         if (future.isCompletedExceptionally()) {
             problem = DashboardData.Load.problemOf(future);
             return;
         }
+        problem = null;
         final List<Chip> choices = new ArrayList<>();
         for (ProfileDto dto : profileList()) {
             final String id = dto.profileId();
