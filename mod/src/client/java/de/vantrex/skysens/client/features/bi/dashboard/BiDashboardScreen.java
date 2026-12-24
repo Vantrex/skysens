@@ -7,6 +7,7 @@ import de.vantrex.skysens.client.bi.BiRecorder;
 import de.vantrex.skysens.client.bi.BiStatus;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Block;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chip;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
 import de.vantrex.skysens.client.skyblock.coop.CoopMemberTracker;
 import de.vantrex.skysens.client.skyblock.coop.CoopRepository;
@@ -40,6 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 /**
  * The in-game BI dashboard ({@code /skysens bi}). Same window, sidebar and theme as the config screen: the tabs in
@@ -96,6 +98,7 @@ public final class BiDashboardScreen extends Screen {
     private @Nullable String member = lastMember;
 
     private @Nullable CompletableFuture<List<ProfileDto>> profiles;
+    private long profilesAskedAt;
     private @Nullable DashboardData.Load load;
     private @Nullable CoopTab.Load coopLoad;
     private @Nullable NetworthTab.Load networthLoad;
@@ -144,6 +147,9 @@ public final class BiDashboardScreen extends Screen {
     private float scrollTarget;
     private float maxScroll;
     private long lastFrame = -1;
+    private boolean draggingBar;
+    /** Where inside the thumb the scrollbar was grabbed. */
+    private double barGrabOffset;
 
     /** A clickable rectangle of the last frame. */
     private record Hit(int x, int y, int w, int h, Runnable action) {
@@ -221,6 +227,7 @@ public final class BiDashboardScreen extends Screen {
         coopState = null;
         collectionsWanted = true;
         collectionsVersion = -1;
+        draggingBar = false;
     }
 
     @Override
@@ -309,8 +316,9 @@ public final class BiDashboardScreen extends Screen {
         if (queries == null) {
             return;
         }
-        if (profiles == null || (profiles.isCompletedExceptionally() && now - loadStartedAt > CHEAP_RETRY_MS)) {
+        if (profilesDue(now)) {
             profiles = queries.profiles();
+            profilesAskedAt = now;
         }
         if (tab == DashboardTabs.COOP) {
             updateCoopTab(queries, now);
@@ -344,13 +352,50 @@ public final class BiDashboardScreen extends Screen {
         }
     }
 
+    /** Whether the profile list has to be asked for: never asked, or failed long enough ago. */
+    private boolean profilesDue(long now) {
+        final CompletableFuture<List<ProfileDto>> future = profiles;
+        if (future == null) {
+            return true;
+        }
+        if (!future.isCompletedExceptionally()) {
+            return false;
+        }
+        final Problem failed = DashboardData.Load.problemOf(future).problem();
+        final long wait = failed == Problem.UNREACHABLE || failed == Problem.REFUSED
+                ? UNREACHABLE_RETRY_MS : CHEAP_RETRY_MS;
+        return now - profilesAskedAt > wait;
+    }
+
+    /**
+     * No single profile is selected on a tab that needs one: a button per known profile, or the loading or problem
+     * state of the profile list.
+     */
+    private void showProfileChoice(Function<List<Chip>, List<Block>> pickProfile) {
+        final CompletableFuture<List<ProfileDto>> future = profiles;
+        blocks = null;
+        problem = null;
+        if (future == null || !future.isDone()) {
+            return;
+        }
+        if (future.isCompletedExceptionally()) {
+            problem = DashboardData.Load.problemOf(future);
+            return;
+        }
+        final List<Chip> choices = new ArrayList<>();
+        for (ProfileDto dto : profileList()) {
+            final String id = dto.profileId();
+            if (isProfileId(id)) {
+                choices.add(new Chip(profileLabel(id), false, () -> selectProfile(id)));
+            }
+        }
+        blocks = pickProfile.apply(choices);
+    }
+
     /** The Networth tab: its own requests for the selected profile and member ({@link NetworthTab}). */
     private void updateNetworthTab(BiQueryService queries, long now) {
         if (!isProfileId(profile)) {
-            if (blocks == null) {
-                blocks = NetworthTab.pickProfile();
-                problem = null;
-            }
+            showProfileChoice(NetworthTab::pickProfile);
             return;
         }
         if (NetworthTab.apiView()) {
@@ -409,10 +454,7 @@ public final class BiDashboardScreen extends Screen {
     /** The Co-op tab: its own requests for the selected profile ({@link CoopTab}). */
     private void updateCoopTab(BiQueryService queries, long now) {
         if (!isProfileId(profile)) {
-            if (blocks == null) {
-                blocks = CoopTab.pickProfile();
-                problem = null;
-            }
+            showProfileChoice(CoopTab::pickProfile);
             return;
         }
         if (coopLoad == null) {
@@ -447,10 +489,9 @@ public final class BiDashboardScreen extends Screen {
      */
     private void updateCollectionsTab(long now) {
         final BiQueryService queries = queries();
-        if (queries != null && SkysensConfig.getInstance().biCategory.enabled && (profiles == null
-                || (profiles.isCompletedExceptionally() && now - loadStartedAt > CHEAP_RETRY_MS))) {
+        if (queries != null && SkysensConfig.getInstance().biCategory.enabled && profilesDue(now)) {
             profiles = queries.profiles();
-            loadStartedAt = now;
+            profilesAskedAt = now;
         }
         final CollectionsTab.State state = CollectionsTab.poll(collectionsProfile(), collectionsWanted, now);
         collectionsWanted = false;
@@ -664,6 +705,7 @@ public final class BiDashboardScreen extends Screen {
         renderHeader(g, mouseX, mouseY);
         renderToolbar(g, mouseX, mouseY);
         renderContent(g, mouseX, mouseY);
+        renderScrollbar(g, mouseX, mouseY);
         g.pose().popMatrix();
 
         g.nextStratum();
@@ -696,7 +738,8 @@ public final class BiDashboardScreen extends Screen {
         final long now = Util.getMillis();
         final float dt = lastFrame < 0 ? 16f : Math.min(100f, now - lastFrame);
         lastFrame = now;
-        final int contentH = blocks == null ? 0
+        // the "No data" card replaces the blocks: nothing to scroll then
+        final int contentH = blocks == null || (isEmpty() && !range.local()) ? 0
                 : BlockRenderer.heightOf(blocks, vw - 2 * Theme.CONTENT_PADDING) + 2 * Theme.CONTENT_PADDING;
         maxScroll = Math.max(0, contentH - vh);
         scrollTarget = Mth.clamp(scrollTarget, 0, maxScroll);
@@ -814,11 +857,12 @@ public final class BiDashboardScreen extends Screen {
         int sx = x + 2;
         for (DashboardRange r : ranges) {
             final int w = UiText.width(r.label()) + 14;
-            segment(g, sx, w, r.label(), r.equals(range), mouseX, mouseY, () -> selectRange(r));
+            segment(g, sx, w, r.label(), r.equals(range), false, mouseX, mouseY, () -> selectRange(r));
             sx += w;
         }
         customSegX = sx;
-        segment(g, sx, UiText.width(customLabel) + 14, customLabel, range.custom() || customOpen, mouseX, mouseY,
+        // while its popover is open the applied range stays the only selected one
+        segment(g, sx, UiText.width(customLabel) + 14, customLabel, range.custom(), customOpen, mouseX, mouseY,
                 this::openCustom);
         if (range.local()) {
             UiText.drawRight(g, "Local, this session", vx + vw - Theme.CONTENT_PADDING,
@@ -885,10 +929,10 @@ public final class BiDashboardScreen extends Screen {
         }
     }
 
-    /** One segment of the range bar. */
-    private void segment(GuiGraphicsExtractor g, int sx, int w, String label, boolean active, int mouseX, int mouseY,
-                         Runnable action) {
-        final boolean hover = RenderUtil.inside(mouseX, mouseY, sx, toolbarY + 2, w, TOOLBAR_H - 4);
+    /** One segment of the range bar. {@code open}: its popover is showing, drawn like a hovered one. */
+    private void segment(GuiGraphicsExtractor g, int sx, int w, String label, boolean active, boolean open,
+                         int mouseX, int mouseY, Runnable action) {
+        final boolean hover = open || RenderUtil.inside(mouseX, mouseY, sx, toolbarY + 2, w, TOOLBAR_H - 4);
         if (active) {
             RenderUtil.roundedRect(g, sx, toolbarY + 2, w, TOOLBAR_H - 4, 4, Theme.ACCENT_SOFT);
         } else if (hover) {
@@ -942,11 +986,34 @@ public final class BiDashboardScreen extends Screen {
             renderLoading(g, cx, cw);
         }
         RenderUtil.unscissor(g);
-        if (maxScroll > 0) {
-            final int th = Math.max(20, (int) ((float) vh * vh / (vh + maxScroll)));
-            final int ty = vy + (int) ((vh - th) * (scroll / maxScroll));
-            RenderUtil.roundedRect(g, vx + vw - SCROLLBAR_W - 2, ty, SCROLLBAR_W, th, 1, Theme.TRACK);
+    }
+
+    private int barThumbHeight() {
+        return Math.max(20, (int) ((float) vh * vh / (vh + maxScroll)));
+    }
+
+    private int barThumbY() {
+        return vy + (int) ((vh - barThumbHeight()) * (maxScroll <= 0 ? 0f : scroll / maxScroll));
+    }
+
+    private boolean overBar(double mx, double my) {
+        return maxScroll > 0 && RenderUtil.inside(mx, my, vx + vw - SCROLLBAR_W - 3, vy, SCROLLBAR_W + 4, vh);
+    }
+
+    private void renderScrollbar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        if (maxScroll <= 0) {
+            return;
         }
+        final boolean hot = draggingBar || overBar(mouseX, mouseY);
+        RenderUtil.roundedRect(g, vx + vw - SCROLLBAR_W - 2, barThumbY(), SCROLLBAR_W, barThumbHeight(), 1,
+                hot ? Theme.TEXT_FAINT : Theme.TRACK);
+    }
+
+    private void dragBarTo(double my) {
+        final double track = Math.max(1, vh - barThumbHeight());
+        final double frac = Mth.clamp((my - barGrabOffset - vy) / track, 0.0, 1.0);
+        scrollTarget = (float) (frac * maxScroll);
+        scroll = scrollTarget;
     }
 
     /** Loaded, but the range holds nothing at all (no events, nothing tracked). */
@@ -1272,6 +1339,7 @@ public final class BiDashboardScreen extends Screen {
             return;
         }
         deleteOpen = true;
+        draggingBar = false;
         deleteOpenedAt = Util.getMillis();
         deleteResult = null;
         deleteFailed = false;
@@ -1328,6 +1396,18 @@ public final class BiDashboardScreen extends Screen {
             }
             return true;
         }
+        if (!deleteOpen && !profileMenuOpen && !memberMenuOpen && overBar(mx, my)) {
+            final int ty = barThumbY();
+            final int th = barThumbHeight();
+            if (my >= ty && my < ty + th) {
+                barGrabOffset = my - ty;
+            } else {
+                barGrabOffset = th / 2.0;
+                dragBarTo(my);
+            }
+            draggingBar = true;
+            return true;
+        }
         for (Hit hit : List.copyOf(hits)) {
             if (hit.contains(mx, my)) {
                 hit.action().run();
@@ -1338,6 +1418,21 @@ public final class BiDashboardScreen extends Screen {
         profileMenuOpen = false;
         memberMenuOpen = false;
         return true;
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent e) {
+        draggingBar = false;
+        return true;
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent e, double dragX, double dragY) {
+        if (draggingBar) {
+            dragBarTo(e.y() / UiScale.factor());
+            return true;
+        }
+        return false;
     }
 
     @Override

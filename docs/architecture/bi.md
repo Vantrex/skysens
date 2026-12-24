@@ -985,11 +985,18 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   7 days, 30 days, All time, Custom) and the profile (all profiles, each profile from `/profiles`, "Unknown profile").
   The first time, the profile the player is on is selected if the backend knows it. Range, tab, profile and member
   are remembered across openings of the screen (static fields, not saved to disk: a restart starts on 7 days).
+  The content scrolls with the mouse wheel or the scrollbar (drag the thumb, or click the track to jump there, like
+  in the config screen).
+- **Tabs that need one profile** (Co-op, Networth): while "All profiles" (or "Unknown profile") is selected they show
+  "Pick a profile" with a button per profile of `/profiles` (`ProfileChoice`), which selects it like the dropdown.
+  While the list loads it is the usual loading state, a failed list is the usual problem state (retried on its own,
+  or with Retry), and an empty list says that profiles appear once BI has uploaded events.
 - **Custom range** (T050, `DashboardRange.lastDays` / `between`, popover `CustomRangeEditor`): "Last N days" (today
   and the N-1 days before, like the presets; N from 1 to 730) or "From - to" (dates `dd.mm.yyyy` or `yyyy-mm-dd`,
   optional times `hh:mm`, in the player's time zone; without a time the range starts at the from day's midnight and
   ends at the end of the to day). The input is checked while typing: unparseable dates or times, from not before to,
-  a start in the future or more than 730 days keep Apply disabled and show the reason. The applied range appears as
+  a start in the future or more than 730 days keep Apply disabled and show the reason. While the popover is open only the
+  applied range looks selected ("Custom" is highlighted like a hovered segment). The applied range appears as
   the segment's label ("Last 14 days", "01.12. - 03.12.") and goes to the backend as the same `from`/`to` (epoch
   millis) as the presets; the backend API did not change (`to` was already accepted and validated). Buckets: hours up
   to 3 days, days up to 120 days, weeks beyond. "From - to" date-times are kept as local date-times and resolved in
@@ -1055,7 +1062,7 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
 - **Per member**: on a single profile that someone shares with the player, a member selector left of the profile
   dropdown picks whose data every tab shows: "Only me" (no `member` parameter, the default), "Co-op total"
   (`member=ALL`) or one member (their UUID). Changing the profile resets it to "Only me"; the Session range ignores it.
-  The Co-op tab (`CoopTab`) needs a single profile and shows "X of N members share" (N from the co-op last read in the
+  The Co-op tab (`CoopTab`) needs a single profile (picked as above) and shows "X of N members share" (N from the co-op last read in the
   tab list, if known), whether the player shares and with whom, the co-op profit and active time, and a row per
   member (profit, active time, profit per hour) from `breakdown groupBy=member` with `member=ALL`. With `member=ALL`
   the coverage has intervals per member: the "not tracked" hatching uses their union, `trackedMs` is the sum (member

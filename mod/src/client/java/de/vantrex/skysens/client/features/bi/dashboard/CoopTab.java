@@ -3,6 +3,7 @@ package de.vantrex.skysens.client.features.bi.dashboard;
 import de.vantrex.skysens.client.bi.BiQueryService;
 import de.vantrex.skysens.client.bi.BiQueryService.Scope;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Block;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chip;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Kpi;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.KpiRow;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Note;
@@ -46,10 +47,9 @@ final class CoopTab {
     }
 
     /** The blocks shown when no single profile is selected. */
-    static List<Block> pickProfile() {
-        return List.of(new Note("Pick a profile", "Co-op data is shared per SkyBlock profile. Choose your co-op "
-                + "profile at the top right to see the co-op total and each member who shares with you.",
-                NoteKind.INFO));
+    static List<Block> pickProfile(List<Chip> profiles) {
+        return ProfileChoice.blocks("Co-op data is shared per SkyBlock profile. Choose your co-op profile to see the "
+                + "co-op total and each member who shares with you.", profiles);
     }
 
     /** The requests of the tab for one profile and range. */

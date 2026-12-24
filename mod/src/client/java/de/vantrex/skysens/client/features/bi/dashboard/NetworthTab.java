@@ -89,9 +89,8 @@ final class NetworthTab {
     }
 
     /** The blocks shown when no single profile is selected. */
-    static List<Block> pickProfile() {
-        return List.of(new Note("Pick a profile", "Networth is kept per SkyBlock profile. Choose a profile at the "
-                + "top right.", NoteKind.INFO));
+    static List<Block> pickProfile(List<Chip> profiles) {
+        return ProfileChoice.blocks("Networth is kept per SkyBlock profile. Choose a profile.", profiles);
     }
 
     /** The blocks shown in the session view, which has no networth. */

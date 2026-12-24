@@ -14,7 +14,7 @@ final class Blocks {
     }
 
     sealed interface Block permits KpiRow, Chart, LineChart, StackedChart, Breakdown, Chips, Table, Note, Pair, Heading,
-            Skeleton {
+            Skeleton, Choice {
     }
 
     /** One headline number. {@code sub}: a small second line (e.g. "per hour", "of 7 days"). */
@@ -121,6 +121,10 @@ final class Blocks {
     }
 
     record Note(String title, String text, NoteKind kind) implements Block {
+    }
+
+    /** A note with a button per choice below its text; the buttons wrap onto further rows. */
+    record Choice(String title, String text, List<Chip> choices) implements Block {
     }
 
     /** A section title: a label with a thin rule, grouping the blocks below it. */
