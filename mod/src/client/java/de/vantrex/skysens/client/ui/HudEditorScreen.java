@@ -66,6 +66,8 @@ public class HudEditorScreen extends Screen {
     private @Nullable MovableHud dragging;
     /** The element the mouse was last moved onto, null if it was moved onto none. */
     private @Nullable MovableHud pointed;
+    /** Set on opening and resizing: the mouse may rest on an element already, without having moved. */
+    private boolean findPointed;
     /** The element that was last clicked or nudged. */
     private @Nullable MovableHud selected;
     /** How to undo the running drag; null once it is on the undo stack. */
@@ -95,7 +97,7 @@ public class HudEditorScreen extends Screen {
     @Override
     protected void init() {
         this.huds = HudRegistry.getInstance().all();
-        this.pointed = null;
+        this.findPointed = true;
         Theme.loadFromConfig();
         HudRegistry.getInstance().setEditing(true);
     }
@@ -127,6 +129,11 @@ public class HudEditorScreen extends Screen {
     public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         Theme.update();
+        if (this.findPointed) {
+            // only once: an element nudged away from under the mouse stays the one the arrow keys move
+            this.pointed = this.hudAt(mouseX, mouseY);
+            this.findPointed = false;
+        }
         final MovableHud active = this.active();
         for (final MovableHud hud : this.huds) {
             this.drawHud(graphics, hud, hud == active);
