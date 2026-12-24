@@ -63,8 +63,10 @@ public class SliderWidget extends CardWidget {
         return TRACK_W + GAP + chipWidth();
     }
 
+    /** Wide enough for both ends of the range in the current font ("100000" does not fit the default width). */
     private int chipWidth() {
-        return manualInput == null ? CHIP_W : MANUAL_CHIP_W;
+        int base = manualInput == null ? CHIP_W : MANUAL_CHIP_W;
+        return Math.max(base, Math.max(UiText.width(format(min)), UiText.width(format(max))) + 8);
     }
 
     private int chipX() {
@@ -228,8 +230,11 @@ public class SliderWidget extends CardWidget {
                 focused ? Theme.ACCENT : Theme.TEXT_FAINT, Theme.BORDER);
         String label = focused ? editText : format(cur);
         int labelW = UiText.width(label);
-        // centred while it fits; longer input keeps its end (and the caret) visible
-        int labelX = chipX + Math.min((chipWidth - labelW) / 2, chipWidth - labelW - 3);
+        int labelX = chipX + (chipWidth - labelW) / 2;
+        if (focused) {
+            // input longer than the box keeps its end (and the caret) visible
+            labelX = Math.min(labelX, chipX + chipWidth - labelW - 3);
+        }
         int labelY = cy + (H - UiText.lineHeight()) / 2 + 1;
         RenderUtil.scissor(g, chipX + 1, cy, chipWidth - 2, H);
         if (focused && untouched) {
