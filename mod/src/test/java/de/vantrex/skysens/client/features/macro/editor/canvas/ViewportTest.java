@@ -9,7 +9,7 @@ class ViewportTest {
 
     private static final int VIEW_W = 800;
     private static final int VIEW_H = 500;
-    private static final int MARGIN = 24;
+    private static final int MARGIN = 12;
 
     private static Viewport viewport(double panX, double panY, double zoom) {
         final Viewport viewport = new Viewport();

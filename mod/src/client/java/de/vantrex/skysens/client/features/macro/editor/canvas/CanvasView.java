@@ -53,7 +53,7 @@ public final class CanvasView {
     private static final int SCROLL_STEP = 40;
     private static final int FIT_PADDING = 40;
     /** A saved view is kept when a node is completely inside the canvas with this much room around it. */
-    private static final int VIEW_MARGIN = 24;
+    private static final int VIEW_MARGIN = 12;
     private static final int DRAG_THRESHOLD = 3;
     private static final int ADD_BUTTON = 28;
 
