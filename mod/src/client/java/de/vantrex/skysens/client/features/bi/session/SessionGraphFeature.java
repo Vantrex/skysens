@@ -175,5 +175,20 @@ public class SessionGraphFeature implements AfterTickFeature, HudRenderFeature {
             config().y = defaults.y;
             config().scale = defaults.scale;
         }
+
+        @Override
+        public Runnable snapshot() {
+            final SessionGraphAccordion config = config();
+            final boolean moved = config.moved;
+            final float x = config.x;
+            final float y = config.y;
+            final float scale = config.scale;
+            return () -> {
+                config.moved = moved;
+                config.x = x;
+                config.y = y;
+                config.scale = scale;
+            };
+        }
     }
 }

@@ -176,6 +176,19 @@ public class WitchIngredientFeature implements AfterTickFeature, HudRenderFeatur
             config().scale = defaults.scale;
         }
 
+        @Override
+        public Runnable snapshot() {
+            final YearOfTheWitchAccordion config = config();
+            final float x = config.x;
+            final float y = config.y;
+            final float scale = config.scale;
+            return () -> {
+                config.x = x;
+                config.y = y;
+                config.scale = scale;
+            };
+        }
+
     }
 
 }

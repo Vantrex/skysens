@@ -52,4 +52,10 @@ public interface MovableHud {
     /** Back to the default position and scale. */
     void reset();
 
+    /**
+     * Remembers position and scale as they are saved; running the result puts them back (undo in the editor). Restores
+     * the stored values, not the pixels, so an element that was never moved goes back to following its default place.
+     */
+    Runnable snapshot();
+
 }

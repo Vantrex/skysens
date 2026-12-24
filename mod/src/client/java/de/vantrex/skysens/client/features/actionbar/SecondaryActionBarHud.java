@@ -118,4 +118,9 @@ public final class SecondaryActionBarHud implements MovableHud {
         position().reset();
     }
 
+    @Override
+    public Runnable snapshot() {
+        return position().snapshot();
+    }
+
 }

@@ -50,7 +50,22 @@ reset. A `HudRenderFeature` returns its elements from `movableHuds()`; HUDs that
 `HudRegistry` (see `SecondaryActionBarHud`, registered in `HudHandlers`). While the editor is open
 `HudRegistry.isEditing()` is true and the live HUD isn't drawn, the editor draws the previews. Store positions in
 percent of the screen; for an element with a fixed default place use `HudPosition`, which keeps the default until the
-element is moved.
+element is moved. `snapshot()` must capture the stored values (including a "moved" flag), so undo doesn't turn a default
+position into a fixed one.
+
+Editor controls (`ui/HudEditorScreen`):
+
+| Input | Effect |
+|---|---|
+| Left drag | Move; snaps to screen edges, screen centre and other elements, with guide lines |
+| Shift while dragging | No snapping |
+| Arrow keys | Move the hovered or last selected element by 1 GUI pixel, with Shift by 10 |
+| Ctrl + mouse wheel | Scale |
+| Right click | Reset position and scale |
+| Ctrl + Z | Undo moves, scaling and resets, newest first |
+
+The snap rules and the placement of the help box (it moves out of the way of elements and is hidden while dragging) are
+in `ui/HudEditorLayout`, which has no Minecraft dependencies and is unit tested.
 
 ## Adding a feature
 

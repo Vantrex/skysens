@@ -15,7 +15,7 @@ import io.github.notenoughupdates.moulconfig.annotations.ConfigOption;
 
 public class GeneralCategory {
 
-    @ConfigOption(name = "Edit HUD Positions", desc = "Move and scale every SkySens HUD: drag to move, Ctrl + scroll to scale, right click to reset. Also /skysens hud")
+    @ConfigOption(name = "Edit HUD Positions", desc = "Move and scale every SkySens HUD: drag to move (snaps, hold Shift to move freely), arrow keys nudge, Ctrl + scroll to scale, right click to reset, Ctrl + Z to undo. Also /skysens hud")
     @ConfigEditorButton(buttonText = "Edit HUD")
     public Runnable editHudPositions = HudEditorScreen::open;
 

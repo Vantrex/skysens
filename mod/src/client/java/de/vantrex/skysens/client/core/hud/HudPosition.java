@@ -31,4 +31,18 @@ public class HudPosition {
         this.scale = 1f;
     }
 
+    /** Running the result puts the current values back. */
+    public Runnable snapshot() {
+        final boolean oldMoved = this.moved;
+        final float oldX = this.x;
+        final float oldY = this.y;
+        final float oldScale = this.scale;
+        return () -> {
+            this.moved = oldMoved;
+            this.x = oldX;
+            this.y = oldY;
+            this.scale = oldScale;
+        };
+    }
+
 }
