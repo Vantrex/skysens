@@ -44,6 +44,7 @@ public class HudEditorScreen extends Screen {
     private static final int OUTLINE_DISABLED = 0xFFAA5555;
     private static final int HOVER_FILL = 0x30FFFFFF;
     private static final int LABEL_COLOR = 0xFFFFFFFF;
+    private static final int LABEL_BACKGROUND = 0xC0000000;
     private static final int HINT_PADDING = 6;
     private static final int HINT_MARGIN = 4;
     private static final String HINT_SEPARATOR = " · ";
@@ -136,6 +137,9 @@ public class HudEditorScreen extends Screen {
         }
         if (active != null) {
             final Rect label = this.labelRect(active);
+            // on a backing, it often lies over another element
+            graphics.fill((int) label.left() - 1, (int) label.top() - 1, (int) (label.left() + label.width()) + 1,
+                    (int) (label.top() + label.height()), LABEL_BACKGROUND);
             graphics.text(this.font, Component.literal(label(active)), (int) label.left(), (int) label.top(),
                     LABEL_COLOR, true);
         }
