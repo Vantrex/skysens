@@ -97,6 +97,29 @@ public final class Viewport {
         this.panY = viewH / 2.0 - (minY + maxY) / 2.0 * chosen;
     }
 
+    /**
+     * Whether a world rectangle counts as "in view" in a canvas of the given size: it lies completely inside, at
+     * least {@code margin} away from every edge. Along an axis where it is too large for that at this zoom (a big
+     * sticky note) it can never be completely visible, so it counts when it covers at least half of the canvas there.
+     */
+    public boolean shows(double worldX, double worldY, double w, double h, int viewW, int viewH, int margin) {
+        return axisShows(this.toScreenX(worldX), w * this.zoom, viewW, margin)
+                && axisShows(this.toScreenY(worldY), h * this.zoom, viewH, margin);
+    }
+
+    private static boolean axisShows(double start, double length, int view, int margin) {
+        if (length <= view - 2.0 * margin) {
+            return start >= margin && start + length <= view - margin;
+        }
+        return Math.min(start + length, view) - Math.max(start, 0) >= view / 2.0;
+    }
+
+    /** Pans so that the world point is in the middle of the canvas; the zoom stays. */
+    public void centerOn(double worldX, double worldY, int viewW, int viewH) {
+        this.panX = viewW / 2.0 - worldX * this.zoom;
+        this.panY = viewH / 2.0 - worldY * this.zoom;
+    }
+
     private static double snap(double value) {
         double best = STEPS[0];
         for (double step : STEPS) {
