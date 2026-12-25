@@ -165,10 +165,11 @@ public final class BiDashboardScreen extends Screen {
     /** Where inside the thumb the scrollbar was grabbed. */
     private double barGrabOffset;
 
-    /** A clickable rectangle of the last frame. */
+    /** Where a toolbar dropdown was drawn. */
     private record Box(int x, int y, int w) {
     }
 
+    /** A clickable rectangle of the last frame. */
     private record Hit(int x, int y, int w, int h, Runnable action) {
         boolean contains(double mx, double my) {
             return RenderUtil.inside(mx, my, x, y, w, h);
@@ -745,7 +746,8 @@ public final class BiDashboardScreen extends Screen {
         if (customOpen) {
             hits.clear(); // the popover handles its own clicks
             final int px = Mth.clamp(customSegX, winX + 8, winX + winW - 8 - CustomRangeEditor.WIDTH);
-            customEditor.limitHeight(sh - 8);
+            // never so tall that popupY would move it over the first toolbar line, where the selectors are
+            customEditor.limitHeight(sh - 4 - (toolbarY + TOOLBAR_H + 3));
             customEditor.render(g, px, popupY(customSegY, customEditor.height()), realX, realY);
         }
         if (deleteOpen) {
