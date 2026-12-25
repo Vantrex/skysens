@@ -32,6 +32,7 @@ public class SensitivityService {
 
     public SensitivityService() {
         this.config = this.loadConfiguration();
+        SensitivityValues.repairZones(this.config);
         this.saveConfiguration();
     }
 
@@ -91,7 +92,7 @@ public class SensitivityService {
                 return;
             }
             Enum<? extends ZoneEnum<?>> enumConstant = (Enum<? extends ZoneEnum<?>>) zoneConstants[newValue];
-            locationSensitivity.getZoneSensitivities().computeIfAbsent(enumConstant.name(), zone -> new SensitivityConfiguration.ZoneSensitivity(false, this.translatedMinecraftClientSensitivity()));
+            locationSensitivity.getZoneSensitivities().computeIfAbsent(enumConstant.name(), zone -> new SensitivityConfiguration.ZoneSensitivity(false, this.clientSensitivity()));
             SensitivityConfiguration.ZoneSensitivity zoneSensitivity = locationSensitivity.getZoneSensitivities().get(enumConstant.name());
             category.enableForZone.set(zoneSensitivity.isEnabled());
             category.zoneSensitivity.set(this.convertFloatSensitivityToIntegerLikeFloat(zoneSensitivity.getSensitivity()));
@@ -114,7 +115,7 @@ public class SensitivityService {
                 return;
             }
             Enum<? extends ZoneEnum<?>> enumConstant = (Enum<? extends ZoneEnum<?>>) zoneConstants[zoneIndex];
-            locationSensitivity.getZoneSensitivities().computeIfAbsent(enumConstant.name(), zone -> new SensitivityConfiguration.ZoneSensitivity(false, this.translatedMinecraftClientSensitivity()))
+            locationSensitivity.getZoneSensitivities().computeIfAbsent(enumConstant.name(), zone -> new SensitivityConfiguration.ZoneSensitivity(false, this.clientSensitivity()))
                     .setEnabled(newValue);
             this.saveConfiguration();
         });
@@ -135,7 +136,7 @@ public class SensitivityService {
                 return;
             }
             Enum<? extends ZoneEnum<?>> enumConstant = (Enum<? extends ZoneEnum<?>>) zoneConstants[zoneIndex];
-            locationSensitivity.getZoneSensitivities().computeIfAbsent(enumConstant.name(), zone -> new SensitivityConfiguration.ZoneSensitivity(false, this.translatedMinecraftClientSensitivity()))
+            locationSensitivity.getZoneSensitivities().computeIfAbsent(enumConstant.name(), zone -> new SensitivityConfiguration.ZoneSensitivity(false, this.clientSensitivity()))
                     .setSensitivity(this.convertIntegerLikeFloatToSensitivityFloat(newValue));
             this.saveConfiguration();
         });
@@ -162,13 +163,13 @@ public class SensitivityService {
 
     private Float convertFloatSensitivityToIntegerLikeFloat(Float sensitivity) {
         if (sensitivity == null) {
-            return (float) (int)(Minecraft.getInstance().options.sensitivity().get().floatValue() * 100);
+            return SensitivityValues.savedToSlider(this.clientSensitivity());
         }
-        return (float) (int) (sensitivity * 100);
+        return SensitivityValues.savedToSlider(sensitivity);
     }
 
     private Float convertIntegerLikeFloatToSensitivityFloat(Float sensitivity) {
-        return sensitivity / 100F;
+        return SensitivityValues.sliderToSaved(sensitivity);
     }
 
     private SensitivityConfiguration loadConfiguration() {
@@ -183,8 +184,14 @@ public class SensitivityService {
         }
     }
 
+    /** The client's own sensitivity on the saved 0-1 scale. */
+    private float clientSensitivity() {
+        return Minecraft.getInstance().options.sensitivity().get().floatValue();
+    }
+
+    /** The client's own sensitivity on the sliders' 1-100 scale. */
     private float translatedMinecraftClientSensitivity() {
-        return this.convertFloatSensitivityToIntegerLikeFloat(Minecraft.getInstance().options.sensitivity().get().floatValue());
+        return SensitivityValues.savedToSlider(this.clientSensitivity());
     }
     
 }
