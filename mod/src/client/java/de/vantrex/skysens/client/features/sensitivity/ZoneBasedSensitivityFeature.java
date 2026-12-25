@@ -52,7 +52,9 @@ public class ZoneBasedSensitivityFeature implements MouseFeature, SkysensListene
             return;
         }
         SensitivityConfiguration.ZoneSensitivity zoneSensitivity = locationConfig.getZoneSensitivities().get(event.getNewZone().getZoneEnum().name());
-        if (zoneSensitivity == null || !zoneSensitivity.isEnabled()) {
+        final var applied = zoneSensitivity == null ? null
+                : SensitivityValues.applied(zoneSensitivity.isEnabled(), zoneSensitivity.getSensitivity());
+        if (applied == null) {
             if (this.currentSensitivity != null) {
                 ClientUtil.sendTitle(Brand.name(), Component.literal("Reset Sensitivity "), 0, 60, 0);
                 ClientUtil.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
@@ -60,11 +62,11 @@ public class ZoneBasedSensitivityFeature implements MouseFeature, SkysensListene
             this.currentSensitivity = null;
             return;
         }
-        final var newSensitivity = NumberUtil.convertFloatToDouble(zoneSensitivity.getSensitivity());
+        final var newSensitivity = NumberUtil.convertFloatToDouble(applied);
         if (this.currentSensitivity != null && this.currentSensitivity.equals(newSensitivity)) {
             return;
         }
-        ClientUtil.sendTitle(LocationService.getZoneName(event.getNewZone()), "Sensitivity: " + locationConfig.getSensitivity() * 100F);
+        ClientUtil.sendTitle(LocationService.getZoneName(event.getNewZone()), "Sensitivity: " + applied * 100F);
         ClientUtil.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
         this.currentSensitivity = newSensitivity;
     }

@@ -38,21 +38,23 @@ public class LocationBasedSensitivityFeature implements MouseFeature, SkysensLis
             return;
         }
         final var locationConfig = this.sensitivityConfiguration.getLocationSensitivities().get(event.getNewLocation());
-        if (locationConfig == null || !locationConfig.isEnabled()) {
+        final var applied = locationConfig == null ? null
+                : SensitivityValues.applied(locationConfig.isEnabled(), locationConfig.getSensitivity());
+        if (applied == null) {
             if (this.currentSensitivity != null) {
                 ClientUtil.sendTitle(Brand.name(), Component.literal("Reset Sensitivity "), 0, 60, 0);
                 ClientUtil.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
             }
-            log.info("No sensitivity config found for location {} or it is disabled, disabling sensitivity feature", event.getNewLocation());
+            log.info("No sensitivity config found for location {} or it is disabled or has no value, disabling sensitivity feature", event.getNewLocation());
             this.currentSensitivity = null;
             return;
         }
         log.info("Using sensitivity config for location {}: {}", event.getNewLocation(), locationConfig);
-        final var newSensitivity = NumberUtil.convertFloatToDouble(locationConfig.getSensitivity());
+        final var newSensitivity = NumberUtil.convertFloatToDouble(applied);
         if (this.currentSensitivity != null && this.currentSensitivity.equals(newSensitivity)) {
             return;
         }
-        ClientUtil.sendTitle(LocationService.getLocationName(event.getNewLocation()), "Sensitivity: " + locationConfig.getSensitivity() * 100F);
+        ClientUtil.sendTitle(LocationService.getLocationName(event.getNewLocation()), "Sensitivity: " + applied * 100F);
         ClientUtil.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
         this.currentSensitivity = newSensitivity;
     }
