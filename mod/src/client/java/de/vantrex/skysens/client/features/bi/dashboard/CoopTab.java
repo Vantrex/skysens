@@ -146,7 +146,8 @@ final class CoopTab {
                                 + "Members who don't share are never shown.", NoteKind.INFO));
             } else {
                 out.add(new Note("Every tab per member",
-                        "Pick \"Co-op total\" or a member at the top right to see every tab for them.",
+                        "On a tab like Overview, pick \"Co-op total\" or a member next to the profile to see "
+                                + "it for them (not in the Session range).",
                         NoteKind.INFO));
             }
             if (sharing && grantedTo != null) {

@@ -60,9 +60,12 @@ public final class BiDashboardScreen extends Screen {
     private static final int NAV_ITEM_H = 20;
     private static final int NAV_TOP_OFFSET = 46;
     private static final int FOOTER_H = 56;
-    private static final int TOOLBAR_H = 18;
-    private static final int PROFILE_W = 140;
-    private static final int MEMBER_W = 110;
+    private static final int NAV_GAP = 2;
+    private static final int NAV_FADE_H = 10;
+    private static final int TOOLBAR_H = DashboardLayout.LINE_H;
+    private static final int PROFILE_W = DashboardLayout.PROFILE_W;
+    private static final int MEMBER_W = DashboardLayout.MEMBER_W;
+    private static final String LOCAL_NOTE = "Local, this session";
     private static final int SCROLLBAR_W = 3;
     /** Width of the centred cards: the states (loading, problem) and a page with only a message. */
     private static final int MESSAGE_W = 320;
@@ -130,8 +133,17 @@ public final class BiDashboardScreen extends Screen {
     private boolean memberMenuOpen;
     private boolean customOpen;
     private final CustomRangeEditor customEditor = new CustomRangeEditor(this::applyCustom, () -> customOpen = false);
-    /** Left edge of the range bar's "Custom" segment in the last frame (the popover opens below it). */
+    /** Top left of the range bar's "Custom" segment in the last frame (the popover opens below it). */
     private int customSegX;
+    private int customSegY;
+    /** The toolbar of this frame, null on the tabs without a range. */
+    private @Nullable DashboardLayout.Toolbar toolbar;
+    /** The selectors as drawn last frame, null when not shown; their menus open below them. */
+    private @Nullable Box profileBox;
+    private @Nullable Box memberBox;
+    /** The sidebar's tab list, scrolled when the window is too low for all tabs. */
+    private float navScroll;
+    private float navScrollTarget;
     private boolean deleteOpen;
     private long deleteOpenedAt;
     private @Nullable CompletableFuture<Long> deleting;
@@ -154,6 +166,9 @@ public final class BiDashboardScreen extends Screen {
     private double barGrabOffset;
 
     /** A clickable rectangle of the last frame. */
+    private record Box(int x, int y, int w) {
+    }
+
     private record Hit(int x, int y, int w, int h, Runnable action) {
         boolean contains(double mx, double my) {
             return RenderUtil.inside(mx, my, x, y, w, h);
@@ -218,6 +233,8 @@ public final class BiDashboardScreen extends Screen {
         vy = toolbarY + TOOLBAR_H + 8;
         vw = winX + winW - 1 - vx;
         vh = winY + winH - 1 - vy;
+        revealTab();
+        navScroll = navScrollTarget;
         // also runs when coming back from the BI options: BI or the backend URL may have changed (results are
         // cached, so this costs no request when nothing changed)
         load = null;
@@ -695,6 +712,7 @@ public final class BiDashboardScreen extends Screen {
         final int mouseY = modal ? -10000 : realY;
         Theme.update();
         updateData();
+        layoutToolbar();
         updateScroll();
         hits.clear();
         tooltip.clear();
@@ -727,7 +745,8 @@ public final class BiDashboardScreen extends Screen {
         if (customOpen) {
             hits.clear(); // the popover handles its own clicks
             final int px = Mth.clamp(customSegX, winX + 8, winX + winW - 8 - CustomRangeEditor.WIDTH);
-            customEditor.render(g, px, toolbarY + TOOLBAR_H + 3, realX, realY);
+            customEditor.limitHeight(sh - 8);
+            customEditor.render(g, px, popupY(customSegY, customEditor.height()), realX, realY);
         }
         if (deleteOpen) {
             hits.clear();
@@ -750,6 +769,39 @@ public final class BiDashboardScreen extends Screen {
         if (Math.abs(scrollTarget - scroll) < 0.5f) {
             scroll = scrollTarget;
         }
+        navScrollTarget = Mth.clamp(navScrollTarget, 0f, navMaxScroll());
+        navScroll += (navScrollTarget - navScroll) * k;
+        if (Math.abs(navScrollTarget - navScroll) < 0.5f) {
+            navScroll = navScrollTarget;
+        }
+        navScroll = Mth.clamp(navScroll, 0f, navMaxScroll());
+    }
+
+    private int navTop() {
+        return winY + NAV_TOP_OFFSET;
+    }
+
+    /** The room of the tab list: between the sidebar's title and its footer. */
+    private int navViewHeight() {
+        return winY + winH - 1 - FOOTER_H - navTop();
+    }
+
+    private int navContentHeight() {
+        return DashboardLayout.listHeight(DashboardTabs.values().length, NAV_ITEM_H, NAV_GAP);
+    }
+
+    private int navMaxScroll() {
+        return Math.max(0, navContentHeight() - navViewHeight());
+    }
+
+    private boolean overNav(double mx, double my) {
+        return RenderUtil.inside(mx, my, winX + 1, navTop(), sidebarW, navViewHeight());
+    }
+
+    /** Scrolls the tab list so that the selected tab is in view. */
+    private void revealTab() {
+        navScrollTarget = DashboardLayout.reveal(Math.round(navScrollTarget), tab.ordinal(),
+                DashboardTabs.values().length, NAV_ITEM_H, NAV_GAP, navViewHeight(), NAV_FADE_H);
     }
 
     private void renderSidebar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
@@ -764,10 +816,15 @@ public final class BiDashboardScreen extends Screen {
 
         final int navX = sx + 6;
         final int navW = sidebarW - 12;
-        int iy = winY + NAV_TOP_OFFSET;
+        final int top = navTop();
+        final int avail = navViewHeight();
+        final int scrollPx = Math.round(navScroll);
+        final boolean navHover = overNav(mouseX, mouseY);
+        RenderUtil.scissor(g, sx, top, sidebarW, avail);
+        int iy = top - scrollPx;
         for (DashboardTabs t : DashboardTabs.values()) {
             final boolean active = t == tab;
-            final boolean hover = RenderUtil.inside(mouseX, mouseY, navX, iy, navW, NAV_ITEM_H);
+            final boolean hover = navHover && RenderUtil.inside(mouseX, mouseY, navX, iy, navW, NAV_ITEM_H);
             if (active) {
                 RenderUtil.roundedRect(g, navX, iy, navW, NAV_ITEM_H, 4, Theme.ACCENT_SOFT);
                 RenderUtil.roundedRect(g, navX, iy + 3, 2, NAV_ITEM_H - 6, 1, Theme.ACCENT);
@@ -778,9 +835,16 @@ public final class BiDashboardScreen extends Screen {
             UiText.draw(g, UiText.ellipsize(t.title(), navW - 14, weight), navX + 8,
                     iy + (NAV_ITEM_H - UiText.lineHeight()) / 2 + 1, active || hover ? Theme.TEXT : Theme.TEXT_MUTED,
                     weight);
-            hits.add(new Hit(navX, iy, navW, NAV_ITEM_H, () -> selectTab(t)));
-            iy += NAV_ITEM_H + 2;
+            // clickable only where it is visible, so a scrolled out tab never takes the footer's clicks
+            final int hitTop = Math.max(iy, top);
+            final int hitH = Math.min(iy + NAV_ITEM_H, top + avail) - hitTop;
+            if (hitH > 0) {
+                hits.add(new Hit(navX, hitTop, navW, hitH, () -> selectTab(t)));
+            }
+            iy += NAV_ITEM_H + NAV_GAP;
         }
+        RenderUtil.unscissor(g);
+        renderNavScroll(g, mouseX, mouseY);
 
         // footer: upload status, then "Delete my data..."
         final int fy = winY + winH - 1 - FOOTER_H;
@@ -808,6 +872,32 @@ public final class BiDashboardScreen extends Screen {
         hits.add(new Hit(dx - 4, dy - 3, dw + 8, 14, this::openDelete));
     }
 
+    /** Fades where the tab list continues and its scrollbar; nothing when all tabs fit. */
+    private void renderNavScroll(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        final int max = navMaxScroll();
+        if (max <= 0) {
+            return;
+        }
+        final int sx = winX + 1;
+        final int top = navTop();
+        final int avail = navViewHeight();
+        final int scrollPx = Math.round(navScroll);
+        final int fade = (Theme.style().sidebarBlock() ? Theme.SIDEBAR : Theme.PANEL) | 0xFF000000;
+        final int clear = fade & 0x00FFFFFF;
+        if (scrollPx > 0) {
+            g.fillGradient(sx, top, sx + sidebarW, top + NAV_FADE_H, fade, clear);
+        }
+        if (scrollPx < max) {
+            g.fillGradient(sx, top + avail - NAV_FADE_H, sx + sidebarW, top + avail, clear, fade);
+        }
+        final int th = Math.max(14, (int) ((float) avail * avail / navContentHeight()));
+        final int ty = top + (int) ((avail - th) * (scrollPx / (float) max));
+        final boolean hot = RenderUtil.inside(mouseX, mouseY, sx + sidebarW - SCROLLBAR_W - 4, top, SCROLLBAR_W + 4,
+                avail);
+        RenderUtil.roundedRect(g, sx + sidebarW - SCROLLBAR_W - 2, ty, SCROLLBAR_W, th, 1,
+                hot ? Theme.TEXT_FAINT : Theme.TRACK);
+    }
+
     private static int statusColour(BiStatus.State state) {
         return switch (state) {
             case UP_TO_DATE, UPLOADING -> 0xFF4CC38A;
@@ -833,8 +923,47 @@ public final class BiDashboardScreen extends Screen {
         RenderUtil.rect(g, vx, winY + Theme.HEADER_HEIGHT, vw, 1, lineColour());
     }
 
-    /** Range segments (the presets, then "Custom") on the left, the profile dropdown on the right. */
+    /**
+     * Places the toolbar for this frame and, from its height, the content below it. The Collections and Patch radar
+     * tabs have a single line without a range.
+     */
+    private void layoutToolbar() {
+        int height = DashboardLayout.LINE_H;
+        toolbar = null;
+        if (tab != DashboardTabs.COLLECTIONS && tab != DashboardTabs.PATCH_RADAR) {
+            final List<String> labels = rangeLabels();
+            final int[] widths = new int[labels.size()];
+            for (int i = 0; i < widths.length; i++) {
+                widths[i] = UiText.width(labels.get(i));
+            }
+            // the member selector: only when someone shares this profile with the player
+            final boolean withMember = !range.local() && tab != DashboardTabs.COOP
+                    && !(sharers().isEmpty() && member == null);
+            toolbar = DashboardLayout.toolbar(vw - 2 * Theme.CONTENT_PADDING, widths, !range.local(), withMember,
+                    range.local() ? UiText.width(LOCAL_NOTE) : 0);
+            height = toolbar.height();
+        }
+        vy = toolbarY + height + 8;
+        vh = winY + winH - 1 - vy;
+    }
+
+    /** The presets, then the custom segment: the applied custom range ("Last 14 days", a from - to), else "Custom...". */
+    private List<String> rangeLabels() {
+        final List<String> labels = new ArrayList<>();
+        for (DashboardRange r : DashboardRange.PRESETS) {
+            labels.add(r.label());
+        }
+        labels.add(range.custom() ? range.label() : "Custom...");
+        return labels;
+    }
+
+    /**
+     * Range segments (the presets, then "Custom") on the left, the member and profile dropdowns on the right, or above
+     * the range when the window is too narrow for one line ({@link DashboardLayout}).
+     */
     private void renderToolbar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        profileBox = null;
+        memberBox = null;
         if (tab == DashboardTabs.COLLECTIONS) {
             renderCollectionsToolbar(g, mouseX, mouseY);
             return;
@@ -847,58 +976,59 @@ public final class BiDashboardScreen extends Screen {
                     Math.max(20, right - left)), left, textY, Theme.TEXT_FAINT);
             return;
         }
-        int x = vx + Theme.CONTENT_PADDING;
+        final DashboardLayout.Toolbar layout = toolbar;
+        if (layout == null) {
+            return;
+        }
+        final int left = vx + Theme.CONTENT_PADDING;
+        for (DashboardLayout.Span bar : layout.bars()) {
+            RenderUtil.roundedRect(g, left + bar.x(), toolbarY + bar.y(), bar.w(), TOOLBAR_H, 5, Theme.INPUT);
+        }
+        final List<String> labels = rangeLabels();
         final List<DashboardRange> ranges = DashboardRange.PRESETS;
-        // the custom segment shows the applied custom range ("Last 14 days", "01.12. - 03.12."), else "Custom..."
-        final String customLabel = range.custom() ? range.label() : "Custom...";
-        int total = UiText.width(customLabel) + 14;
-        for (DashboardRange r : ranges) {
-            total += UiText.width(r.label()) + 14;
+        for (int i = 0; i < layout.segments().size(); i++) {
+            final DashboardLayout.Span span = layout.segments().get(i);
+            final int sx = left + span.x();
+            final int sy = toolbarY + span.y();
+            final String label = UiText.ellipsize(labels.get(i), span.w() - 4);
+            if (i < ranges.size()) {
+                final DashboardRange r = ranges.get(i);
+                segment(g, sx, sy, span.w(), label, r.equals(range), false, mouseX, mouseY, () -> selectRange(r));
+            } else {
+                customSegX = sx;
+                customSegY = sy;
+                // while its popover is open the applied range stays the only selected one
+                segment(g, sx, sy, span.w(), label, range.custom(), customOpen, mouseX, mouseY, this::openCustom);
+            }
         }
-        RenderUtil.roundedRect(g, x, toolbarY, total + 4, TOOLBAR_H, 5, Theme.INPUT);
-        int sx = x + 2;
-        for (DashboardRange r : ranges) {
-            final int w = UiText.width(r.label()) + 14;
-            segment(g, sx, w, r.label(), r.equals(range), false, mouseX, mouseY, () -> selectRange(r));
-            sx += w;
+        final DashboardLayout.Span note = layout.note();
+        if (note != null) {
+            UiText.draw(g, UiText.ellipsize(LOCAL_NOTE, note.w()), left + note.x(),
+                    toolbarY + note.y() + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, Theme.TEXT_FAINT);
         }
-        customSegX = sx;
-        // while its popover is open the applied range stays the only selected one
-        segment(g, sx, UiText.width(customLabel) + 14, customLabel, range.custom(), customOpen, mouseX, mouseY,
-                this::openCustom);
-        if (range.local()) {
-            UiText.drawRight(g, "Local, this session", vx + vw - Theme.CONTENT_PADDING,
-                    toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, Theme.TEXT_FAINT);
-            return;
+        final DashboardLayout.Span profileSpan = layout.profile();
+        if (profileSpan != null) {
+            profileBox = selector(g, left + profileSpan.x(), toolbarY + profileSpan.y(), profileSpan.w(),
+                    profileLabel(profile), Theme.TEXT, profileMenuOpen, mouseX, mouseY, () -> profileMenuOpen = true);
         }
-        final int pw = Math.min(PROFILE_W, vw - 2 * Theme.CONTENT_PADDING - total - 12);
-        if (pw < 50) {
-            return;
+        final DashboardLayout.Span memberSpan = layout.member();
+        if (memberSpan != null) {
+            memberBox = selector(g, left + memberSpan.x(), toolbarY + memberSpan.y(), memberSpan.w(),
+                    memberLabel(member), member == null ? Theme.TEXT : Theme.ACCENT, memberMenuOpen, mouseX, mouseY,
+                    () -> memberMenuOpen = true);
         }
-        final int px = vx + vw - Theme.CONTENT_PADDING - pw;
-        final boolean hover = RenderUtil.inside(mouseX, mouseY, px, toolbarY, pw, TOOLBAR_H);
-        RenderUtil.inputBox(g, px, toolbarY, pw, TOOLBAR_H, 5, profileMenuOpen || hover,
-                profileMenuOpen ? Theme.ACCENT : Theme.TEXT_FAINT, Theme.BORDER);
-        UiText.draw(g, UiText.ellipsize(profileLabel(profile), pw - 22), px + 7,
-                toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, Theme.TEXT);
-        UiText.drawRight(g, "v", px + pw - 7, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2, Theme.TEXT_MUTED);
-        hits.add(new Hit(px, toolbarY, pw, TOOLBAR_H, () -> profileMenuOpen = true));
-        // member selector, left of the profile: only when someone shares this profile with the player
-        if (tab == DashboardTabs.COOP || (sharers().isEmpty() && member == null)) {
-            return;
-        }
-        final int mw = Math.min(MEMBER_W, px - 8 - (vx + Theme.CONTENT_PADDING + total + 4));
-        if (mw < 50) {
-            return;
-        }
-        final int mx = px - 6 - mw;
-        final boolean memberHover = RenderUtil.inside(mouseX, mouseY, mx, toolbarY, mw, TOOLBAR_H);
-        RenderUtil.inputBox(g, mx, toolbarY, mw, TOOLBAR_H, 5, memberMenuOpen || memberHover,
-                memberMenuOpen ? Theme.ACCENT : Theme.TEXT_FAINT, Theme.BORDER);
-        UiText.draw(g, UiText.ellipsize(memberLabel(member), mw - 22), mx + 7,
-                toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, member == null ? Theme.TEXT : Theme.ACCENT);
-        UiText.drawRight(g, "v", mx + mw - 7, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2, Theme.TEXT_MUTED);
-        hits.add(new Hit(mx, toolbarY, mw, TOOLBAR_H, () -> memberMenuOpen = true));
+    }
+
+    /** A dropdown of the toolbar; returns its bounds, which its menu is anchored to. */
+    private Box selector(GuiGraphicsExtractor g, int x, int y, int w, String label, int colour, boolean open,
+                         int mouseX, int mouseY, Runnable action) {
+        final boolean hover = RenderUtil.inside(mouseX, mouseY, x, y, w, TOOLBAR_H);
+        RenderUtil.inputBox(g, x, y, w, TOOLBAR_H, 5, open || hover, open ? Theme.ACCENT : Theme.TEXT_FAINT,
+                Theme.BORDER);
+        UiText.draw(g, UiText.ellipsize(label, w - 22), x + 7, y + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, colour);
+        UiText.drawRight(g, "v", x + w - 7, y + (TOOLBAR_H - UiText.lineHeight()) / 2, Theme.TEXT_MUTED);
+        hits.add(new Hit(x, y, w, TOOLBAR_H, action));
+        return new Box(x, y, w);
     }
 
     /**
@@ -913,13 +1043,8 @@ public final class BiDashboardScreen extends Screen {
         int pw = 0;
         if (SkysensConfig.getInstance().biCategory.enabled) {
             pw = Math.min(PROFILE_W, (right - left) / 2);
-            final int px = right - pw;
-            final boolean hover = RenderUtil.inside(mouseX, mouseY, px, toolbarY, pw, TOOLBAR_H);
-            RenderUtil.inputBox(g, px, toolbarY, pw, TOOLBAR_H, 5, profileMenuOpen || hover,
-                    profileMenuOpen ? Theme.ACCENT : Theme.TEXT_FAINT, Theme.BORDER);
-            UiText.draw(g, UiText.ellipsize(profileLabel(profile), pw - 22), px + 7, textY, Theme.TEXT);
-            UiText.drawRight(g, "v", px + pw - 7, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2, Theme.TEXT_MUTED);
-            hits.add(new Hit(px, toolbarY, pw, TOOLBAR_H, () -> profileMenuOpen = true));
+            profileBox = selector(g, right - pw, toolbarY, pw, profileLabel(profile), Theme.TEXT, profileMenuOpen,
+                    mouseX, mouseY, () -> profileMenuOpen = true);
         } else if (state != null && CollectionsTab.profileName(state) != null) {
             final String name = "Profile: " + CollectionsTab.profileName(state);
             pw = Math.min(UiText.width(name), (right - left) / 2);
@@ -933,18 +1058,18 @@ public final class BiDashboardScreen extends Screen {
     }
 
     /** One segment of the range bar. {@code open}: its popover is showing, drawn like a hovered one. */
-    private void segment(GuiGraphicsExtractor g, int sx, int w, String label, boolean active, boolean open,
-                         int mouseX, int mouseY, Runnable action) {
-        final boolean hover = open || RenderUtil.inside(mouseX, mouseY, sx, toolbarY + 2, w, TOOLBAR_H - 4);
+    private void segment(GuiGraphicsExtractor g, int sx, int sy, int w, String label, boolean active,
+                         boolean open, int mouseX, int mouseY, Runnable action) {
+        final boolean hover = open || RenderUtil.inside(mouseX, mouseY, sx, sy + 2, w, TOOLBAR_H - 4);
         if (active) {
-            RenderUtil.roundedRect(g, sx, toolbarY + 2, w, TOOLBAR_H - 4, 4, Theme.ACCENT_SOFT);
+            RenderUtil.roundedRect(g, sx, sy + 2, w, TOOLBAR_H - 4, 4, Theme.ACCENT_SOFT);
         } else if (hover) {
-            RenderUtil.roundedRect(g, sx, toolbarY + 2, w, TOOLBAR_H - 4, 4, Theme.HOVER_OVERLAY);
+            RenderUtil.roundedRect(g, sx, sy + 2, w, TOOLBAR_H - 4, 4, Theme.HOVER_OVERLAY);
         }
-        UiText.drawCentered(g, label, sx + w / 2, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1,
+        UiText.drawCentered(g, label, sx + w / 2, sy + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1,
                 active ? Theme.ACCENT : hover ? Theme.TEXT : Theme.TEXT_MUTED,
                 active ? UiText.Weight.SEMIBOLD : UiText.Weight.REGULAR);
-        hits.add(new Hit(sx, toolbarY, w, TOOLBAR_H, action));
+        hits.add(new Hit(sx, sy, w, TOOLBAR_H, action));
     }
 
     /** The width of the content's blocks: all of it, or that of a state card for a page with only a message. */
@@ -1163,9 +1288,14 @@ public final class BiDashboardScreen extends Screen {
         }
         final int itemH = 16;
         final int w = PROFILE_W + 60;
-        final int x = vx + vw - Theme.CONTENT_PADDING - w;
-        final int y = toolbarY + TOOLBAR_H + 3;
         final int h = ids.size() * itemH + 6;
+        final Box box = profileBox;
+        if (box == null) {
+            profileMenuOpen = false;
+            return;
+        }
+        final int x = menuX(box, w);
+        final int y = popupY(box.y(), h);
         RenderUtil.shadow(g, x, y, w, h, 5);
         RenderUtil.roundedRectWithBorder(g, x, y, w, h, 5, Theme.POPOVER, Theme.POPOVER_BORDER);
         int iy = y + 3;
@@ -1199,9 +1329,14 @@ public final class BiDashboardScreen extends Screen {
         }
         final int itemH = 16;
         final int w = MEMBER_W + 40;
-        final int x = vx + vw - Theme.CONTENT_PADDING - PROFILE_W - 6 - w;
-        final int y = toolbarY + TOOLBAR_H + 3;
         final int h = ids.size() * itemH + 6;
+        final Box box = memberBox;
+        if (box == null) {
+            memberMenuOpen = false;
+            return;
+        }
+        final int x = menuX(box, w);
+        final int y = popupY(box.y(), h);
         RenderUtil.shadow(g, x, y, w, h, 5);
         RenderUtil.roundedRectWithBorder(g, x, y, w, h, 5, Theme.POPOVER, Theme.POPOVER_BORDER);
         int iy = y + 3;
@@ -1216,6 +1351,16 @@ public final class BiDashboardScreen extends Screen {
             hits.add(new Hit(x + 3, iy, w - 6, itemH, () -> selectMember(id)));
             iy += itemH;
         }
+    }
+
+    /** A menu's left edge: right aligned with its selector, inside the window. */
+    private int menuX(Box box, int w) {
+        return Math.max(winX + 4, box.x() + box.w() - w);
+    }
+
+    /** A popup's top: below the toolbar line at {@code lineY}, moved up if it would leave the screen. */
+    private int popupY(int lineY, int h) {
+        return Math.max(4, Math.min(lineY + TOOLBAR_H + 3, sh - 4 - h));
     }
 
     private void renderDeleteDialog(GuiGraphicsExtractor g, int mouseX, int mouseY) {
@@ -1304,6 +1449,7 @@ public final class BiDashboardScreen extends Screen {
             collectionsWanted = true;
             reload();
         }
+        revealTab();
     }
 
     private void selectRange(DashboardRange r) {
@@ -1460,6 +1606,10 @@ public final class BiDashboardScreen extends Screen {
         }
         final double mx = rawX / UiScale.factor();
         final double my = rawY / UiScale.factor();
+        if (overNav(mx, my)) {
+            navScrollTarget = Mth.clamp(navScrollTarget - (float) scrollY * 24f, 0f, navMaxScroll());
+            return true;
+        }
         if (RenderUtil.inside(mx, my, vx, vy, vw, vh)) {
             scrollTarget = Mth.clamp(scrollTarget - (float) scrollY * 24f, 0f, maxScroll);
             return true;

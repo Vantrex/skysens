@@ -987,6 +987,12 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   are remembered across openings of the screen (static fields, not saved to disk: a restart starts on 7 days).
   The content scrolls with the mouse wheel or the scrollbar (drag the thumb, or click the track to jump there, like
   in the config screen).
+- **Small windows** (low resolution or high GUI scale, maths in `DashboardLayout`): when the tabs don't fit between
+  the sidebar's title and footer, the list scrolls with the wheel over it (fades and a scrollbar, as in the config
+  screen) and the selected tab is scrolled into view. When the range bar and the selectors don't fit on one line, the
+  member and profile selectors (or "Local, this session") get the line above the range bar. A range bar that is still
+  too wide gets narrower segments and then wraps. The dropdown menus and the custom range popover are moved up to stay
+  on screen; a popover that is too tall lists fewer recent ranges.
 - **Tabs that need one profile** (Co-op, Networth): while "All profiles" (or "Unknown profile") is selected they show
   "Pick a profile" with a button per profile of `/profiles` (`ProfileChoice`), which selects it like the dropdown.
   While the list loads it is the usual loading state, a failed list is the usual problem state (retried on its own,
