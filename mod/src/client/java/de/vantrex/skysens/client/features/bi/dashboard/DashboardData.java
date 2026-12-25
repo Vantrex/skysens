@@ -701,15 +701,15 @@ final class DashboardData {
 
         @Override
         public @Nullable String chartNote(@NotNull List<String> types) {
-            final StringBuilder note = new StringBuilder("Hatched: not tracked (BI off or not on SkyBlock). Times in ")
-                    .append(chartZone.getId());
-            if (zoneFallback) {
-                note.append(" (the backend did not accept ").append(load.zone.getId()).append(")");
-            }
-            if (importsInRange.stream().anyMatch(event -> types.contains(event.type()))) {
-                note.append(". Data imported from before BI is left out here and shown as \"Before BI\" on All time");
-            }
-            return note.append('.').toString();
+            return importsInRange.stream().anyMatch(event -> types.contains(event.type()))
+                    ? "Data imported from before BI is left out here and shown as \"Before BI\" on All time." : null;
+        }
+
+        @Override
+        public @NotNull String pageNote() {
+            final String fallback = zoneFallback
+                    ? " (the backend did not accept " + load.zone.getId() + ")" : "";
+            return "Hatched: not tracked (BI off or not on SkyBlock). Times in " + chartZone.getId() + fallback + ".";
         }
     }
 
@@ -796,6 +796,11 @@ final class DashboardData {
 
         @Override
         public @Nullable String chartNote(@NotNull List<String> types) {
+            return null;
+        }
+
+        @Override
+        public @Nullable String pageNote() {
             return null;
         }
     }

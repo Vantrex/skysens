@@ -11,7 +11,7 @@ import java.awt.*;
 
 public class HighlightOwnBuyOrder {
 
-    @ConfigOption(name = "Highlight own Buy Orders", desc = "Highlight your own buy orders in the Bazaar GUI")
+    @ConfigOption(name = "Highlight Own Buy Orders", desc = "Highlight your own buy orders in the Bazaar GUI")
     @ConfigEditorBoolean
     @ConfigMasterToggle
     @Expose
@@ -22,12 +22,12 @@ public class HighlightOwnBuyOrder {
     @Expose
     public ChromaColour nonFilledHighlightColor = ChromaColour.fromStaticRGB(Color.ORANGE.getRed(), Color.ORANGE.getGreen(), Color.ORANGE.getBlue(), Color.GREEN.getAlpha());
 
-    @ConfigOption(name = "Use different color for filled items", desc = "Use a different color for filled items in the Bazaar GUI")
+    @ConfigOption(name = "Use Different Color for Filled Items", desc = "Use a different color for filled items in the Bazaar GUI")
     @ConfigEditorBoolean
     @Expose
     public boolean useDifferentColorFilledItems = true;
 
-    @ConfigOption(name = "Filled item color", desc = "Color of filled items in the Bazaar GUI")
+    @ConfigOption(name = "Filled Item Color", desc = "Color of filled items in the Bazaar GUI")
     @ConfigEditorColour
     @Expose
     public ChromaColour filledItemColor = ChromaColour.fromStaticRGB(Color.GREEN.getRed(), Color.GREEN.getGreen(), Color.GREEN.getBlue(), Color.RED.getAlpha());

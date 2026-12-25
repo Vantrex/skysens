@@ -21,7 +21,7 @@ public class PlayerScaleAccordion {
     @Expose
     public boolean enabled = false;
 
-    @ConfigOption(name = "Own scale", desc = "Scale of your own player model. Multiplies \"Own X\", \"Own Y\" and "
+    @ConfigOption(name = "Own Scale", desc = "Scale of your own player model. Multiplies \"Own X\", \"Own Y\" and "
             + "\"Own Z\"")
     @ConfigEditorSlider(minValue = 0.1f, maxValue = 3f, minStep = 0.05f)
     @Expose
@@ -29,13 +29,13 @@ public class PlayerScaleAccordion {
 
     /** Persisted name, never rename. Width factor of the own model, on top of {@link #selfScale} (T058). */
     @ConfigOption(name = "Own X", desc = "Width (shoulder to shoulder) of your own player model, multiplied by "
-            + "\"Own scale\"")
+            + "\"Own Scale\"")
     @ConfigEditorSlider(minValue = 0.1f, maxValue = 3f, minStep = 0.05f)
     @Expose
     public float selfScaleX = 1f;
 
     /** Persisted name, never rename. Height factor of the own model, on top of {@link #selfScale} (T058). */
-    @ConfigOption(name = "Own Y", desc = "Height of your own player model, multiplied by \"Own scale\". Name tags "
+    @ConfigOption(name = "Own Y", desc = "Height of your own player model, multiplied by \"Own Scale\". Name tags "
             + "follow the height")
     @ConfigEditorSlider(minValue = 0.1f, maxValue = 3f, minStep = 0.05f)
     @Expose
@@ -43,31 +43,31 @@ public class PlayerScaleAccordion {
 
     /** Persisted name, never rename. Depth factor of the own model, on top of {@link #selfScale} (T058). */
     @ConfigOption(name = "Own Z", desc = "Depth (front to back) of your own player model, multiplied by "
-            + "\"Own scale\"")
+            + "\"Own Scale\"")
     @ConfigEditorSlider(minValue = 0.1f, maxValue = 3f, minStep = 0.05f)
     @Expose
     public float selfScaleZ = 1f;
 
     /** Persisted name, never rename (T066). */
-    @ConfigOption(name = "Scale in inventory preview", desc = "Shows your own scale and shape on the player model in "
+    @ConfigOption(name = "Scale in Inventory Preview", desc = "Shows your own scale and shape on the player model in "
             + "the inventory. The model is shrunk so it always fits into the preview box")
     @ConfigEditorBoolean
     @Expose
     public boolean scaleInInventory = true;
 
-    @ConfigOption(name = "Other players scale", desc = "Scale of other players")
+    @ConfigOption(name = "Other Players Scale", desc = "Scale of other players")
     @ConfigEditorSlider(minValue = 0.1f, maxValue = 3f, minStep = 0.05f)
     @Expose
     public float otherPlayersScale = 1f;
 
-    @ConfigOption(name = "Scale name tags", desc = "Also scales the name tags of scaled players")
+    @ConfigOption(name = "Scale Name Tags", desc = "Also scales the name tags of scaled players")
     @ConfigEditorBoolean
     @Expose
     public boolean scaleNameTags = false;
 
     /** Premium only (hidden unless the backend said this account is premium, see {@link PremiumStatus}). Persisted name, never rename. */
-    @ConfigOption(name = "Share my scale", desc = "Premium: other SkySens players see you at your own scale and shape "
-            + "(\"Own scale\" times \"Own X/Y/Z\"). "
+    @ConfigOption(name = "Share My Scale", desc = "Premium: other SkySens players see you at your own scale and shape "
+            + "(\"Own Scale\" times \"Own X/Y/Z\"). "
             + "Shared while player scaling is enabled; turn either off to stop sharing")
     @ConfigEditorBoolean
     @ConfigShownWhen(PremiumStatus.OwnPlayerPremium.class)
@@ -75,8 +75,8 @@ public class PlayerScaleAccordion {
     public boolean shareOwnScale = true;
 
     /** Persisted name, never rename. */
-    @ConfigOption(name = "Show shared scales of other players", desc = "Show premium SkySens players at the scale they share. They win "
-            + "over \"Other players scale\". Works even when player scaling is off")
+    @ConfigOption(name = "Show Shared Scales of Other Players", desc = "Show premium SkySens players at the scale they share. They win "
+            + "over \"Other Players Scale\". Works even when player scaling is off")
     @ConfigEditorBoolean
     @Expose
     public boolean showSharedScales = true;
@@ -94,17 +94,17 @@ public class PlayerScaleAccordion {
         this.showSharedScales = other.showSharedScales;
     }
 
-    /** Final own width: "Own scale" times "Own X", clamped to the shareable range (T058). */
+    /** Final own width: "Own Scale" times "Own X", clamped to the shareable range (T058). */
     public float ownX() {
         return ownAxis(this.selfScaleX);
     }
 
-    /** Final own height: "Own scale" times "Own Y", clamped to the shareable range (T058). */
+    /** Final own height: "Own Scale" times "Own Y", clamped to the shareable range (T058). */
     public float ownY() {
         return ownAxis(this.selfScaleY);
     }
 
-    /** Final own depth: "Own scale" times "Own Z", clamped to the shareable range (T058). */
+    /** Final own depth: "Own Scale" times "Own Z", clamped to the shareable range (T058). */
     public float ownZ() {
         return ownAxis(this.selfScaleZ);
     }

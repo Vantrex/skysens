@@ -8,6 +8,7 @@ import de.vantrex.skysens.client.core.hud.MovableHud;
 import de.vantrex.skysens.client.ui.HudEditorLayout.Rect;
 import de.vantrex.skysens.client.ui.render.RenderUtil;
 import de.vantrex.skysens.client.ui.render.Theme;
+import de.vantrex.skysens.client.ui.render.UiText;
 import de.vantrex.skysens.client.util.KeyUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -43,8 +44,7 @@ public class HudEditorScreen extends Screen {
     private static final int OUTLINE_ACTIVE = 0xFFFFFFFF;
     private static final int OUTLINE_DISABLED = 0xFFAA5555;
     private static final int HOVER_FILL = 0x30FFFFFF;
-    private static final int LABEL_COLOR = 0xFFFFFFFF;
-    private static final int LABEL_BACKGROUND = 0xC0000000;
+    private static final int LABEL_PADDING = 3;
     private static final int HINT_PADDING = 6;
     private static final int HINT_MARGIN = 4;
     private static final String HINT_SEPARATOR = " · ";
@@ -99,6 +99,7 @@ public class HudEditorScreen extends Screen {
         this.huds = HudRegistry.getInstance().all();
         this.findPointed = true;
         Theme.loadFromConfig();
+        UiText.loadFromConfig();
         HudRegistry.getInstance().setEditing(true);
     }
 
@@ -145,10 +146,10 @@ public class HudEditorScreen extends Screen {
         if (active != null) {
             final Rect label = this.labelRect(active);
             // on a backing, it often lies over another element
-            graphics.fill((int) label.left() - 1, (int) label.top() - 1, (int) (label.left() + label.width()) + 1,
-                    (int) (label.top() + label.height()), LABEL_BACKGROUND);
-            graphics.text(this.font, Component.literal(label(active)), (int) label.left(), (int) label.top(),
-                    LABEL_COLOR, true);
+            RenderUtil.roundedRectWithBorder(graphics, (int) label.left(), (int) label.top(), (int) label.width(),
+                    (int) label.height(), 3, Theme.POPOVER, Theme.POPOVER_BORDER);
+            UiText.draw(graphics, label(active), (int) label.left() + LABEL_PADDING, (int) label.top() + 2,
+                    Theme.TEXT);
         }
     }
 
@@ -187,14 +188,15 @@ public class HudEditorScreen extends Screen {
         return hud.name() + (hud.isEnabled() ? "" : " (disabled)") + String.format(" · %.0f%%", hud.scale() * 100f);
     }
 
-    /** Above the element, or below it if there is no room. */
+    /** The label's box: above the element, or below it if there is no room. */
     private Rect labelRect(MovableHud hud) {
         final Rect rect = this.rect(hud);
-        final int width = this.font.width(label(hud));
-        final int above = (int) Math.floor(rect.top() + EPSILON) - this.font.lineHeight - 2;
-        final int top = above >= 0 ? above : (int) Math.ceil(rect.top() + rect.height() - EPSILON) + 3;
+        final int width = UiText.width(label(hud)) + 2 * LABEL_PADDING;
+        final int height = UiText.lineHeight() + 3;
+        final int above = (int) Math.floor(rect.top() + EPSILON) - height - 2;
+        final int top = above >= 0 ? above : (int) Math.ceil(rect.top() + rect.height() - EPSILON) + 2;
         final float left = Math.max(0f, Math.min(rect.left() - 1, this.width - width));
-        return new Rect(left, top, width, this.font.lineHeight);
+        return new Rect(left, top, width, height);
     }
 
     private void drawGuides(GuiGraphicsExtractor graphics) {
@@ -211,8 +213,8 @@ public class HudEditorScreen extends Screen {
     /** The controls, in a box that stays clear of the elements and of the active element's label. */
     private void drawHint(GuiGraphicsExtractor graphics, @Nullable MovableHud active) {
         final List<String> lines = this.hintLines(Math.min(320, this.width - 2 * (HINT_MARGIN + HINT_PADDING)));
-        final int lineStep = this.font.lineHeight + 2;
-        final int width = lines.stream().mapToInt(this.font::width).max().orElse(0) + 2 * HINT_PADDING;
+        final int lineStep = UiText.lineHeight() + 2;
+        final int width = lines.stream().mapToInt(UiText::width).max().orElse(0) + 2 * HINT_PADDING;
         final int height = lines.size() * lineStep - 2 + 2 * HINT_PADDING;
         final List<Rect> occupied = new ArrayList<>();
         for (final MovableHud hud : this.huds) {
@@ -228,8 +230,7 @@ public class HudEditorScreen extends Screen {
         final int top = (int) box.top();
         RenderUtil.roundedRectWithBorder(graphics, left, top, width, height, 4, Theme.POPOVER, Theme.POPOVER_BORDER);
         for (int i = 0; i < lines.size(); i++) {
-            graphics.text(this.font, lines.get(i), left + (width - this.font.width(lines.get(i))) / 2,
-                    top + HINT_PADDING + i * lineStep, Theme.TEXT, false);
+            UiText.drawCentered(graphics, lines.get(i), left + width / 2, top + HINT_PADDING + i * lineStep, Theme.TEXT);
         }
     }
 
@@ -239,7 +240,7 @@ public class HudEditorScreen extends Screen {
         String line = "";
         for (final String hint : HINTS) {
             final String joined = line.isEmpty() ? hint : line + HINT_SEPARATOR + hint;
-            if (!line.isEmpty() && this.font.width(joined) > maxWidth) {
+            if (!line.isEmpty() && UiText.width(joined) > maxWidth) {
                 lines.add(line);
                 line = hint;
             } else {

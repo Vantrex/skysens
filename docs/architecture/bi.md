@@ -1012,12 +1012,15 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   so it never waits on the network. The one local view is the **Session** range: `BiSessionCache`, labelled "This
   session, local", without charts.
 - **Charts**: series in the client's time zone (`tz` = `ZoneId.systemDefault()`; if the backend refuses the id, UTC,
-  and the chart says so). The client builds the full bucket grid itself (hours of today, days of 7/30 days, weeks
+  and the note at the bottom of the page says so). The client builds the full bucket grid itself (hours of today, days of 7/30 days, weeks
   of all time, at most 104; a custom range from its start to the end of the bucket holding its end), because
   `/stats/series` returns only buckets with events. Where the first or last bucket of a custom range sticks out of
   it, that part is hatched like untracked time (nothing there is counted). Everything outside the
   `/stats/coverage` intervals is drawn **hatched as "not tracked"**, never as zero; a tracked bucket without events
-  is zero. Diverging charts (coins in/out) draw in above and out below the axis. Hovering a bar shows its values and
+  is zero. The hatching is a sparse diagonal texture (`BlockRenderer.hatch`) with a framed legend symbol; what it
+  means and the time zone are written once at the bottom of a page with charts (`DataView.pageNote`,
+  `Blocks.addFootnote`), only chart-specific remarks under a chart (`chartNote`). A page that is only a note or a
+  profile choice is drawn as a centred card (`Blocks.isLoneMessage`). Diverging charts (coins in/out) draw in above and out below the axis. Hovering a bar shows its values and
   how much of it was tracked.
 - **Per hour** = coins (or count) of the range divided by the `time.active` duration of the same range.
 - **Line charts** (T033, `Blocks.LineChart`) share the bar charts' bucket grid, hatching and hover. A bucket outside

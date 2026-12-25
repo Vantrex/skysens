@@ -132,7 +132,7 @@ Every action has one extra setting: **Cooldown (ms)** (minimum time between two 
 | Send command | Sends a command such as `/warp hub` |
 | Send chat message | Sends a message to all chat, party chat or co-op chat |
 | Show toast | Shows a notification (default, title, chat or action bar style) |
-| Play sound | Plays a Minecraft sound with volume and pitch |
+| Play Sound | Plays a Minecraft sound with volume and pitch |
 | Open SkySens screen | Opens the config, the HUD editor, the warp menu or the macro editor |
 | Toggle SkySens option | Flips a SkySens on/off option and tells you the new state |
 

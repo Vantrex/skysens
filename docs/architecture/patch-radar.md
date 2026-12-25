@@ -120,10 +120,10 @@ can broadcast too).
 
 | Option | Key | Default |
 |---|---|---|
-| Patch radar alerts | `enabled` | on |
-| Alpha notes | `alphaNotes` | on |
-| Patch notes | `liveNotes` | on |
-| Alert style | `alertStyle` (`CHAT`, `TITLE`, `BOTH`) | `BOTH` |
+| Patch Radar Alerts | `enabled` | on |
+| Alpha Notes | `alphaNotes` | on |
+| Patch Notes | `liveNotes` | on |
+| Alert Style | `alertStyle` (`CHAT`, `TITLE`, `BOTH`) | `BOTH` |
 
 ## Not in the MVP
 

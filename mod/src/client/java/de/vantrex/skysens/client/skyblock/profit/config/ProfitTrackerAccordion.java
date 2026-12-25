@@ -21,7 +21,7 @@ public class ProfitTrackerAccordion {
     @Expose
     public ProfitSourceEnum source = ProfitSourceEnum.SKYHANNI;
 
-    @ConfigOption(name = "AFK timeout (minutes)", desc = "Time between two gains of an activity that still counts as playing it, for profit per hour")
+    @ConfigOption(name = "AFK Timeout (minutes)", desc = "Time between two gains of an activity that still counts as playing it, for profit per hour")
     @ConfigEditorSlider(minValue = 1f, maxValue = 30f, minStep = 1f)
     @Expose
     public float afkTimeoutMinutes = 10f;

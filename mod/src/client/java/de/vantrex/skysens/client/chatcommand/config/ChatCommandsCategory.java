@@ -26,22 +26,22 @@ public class ChatCommandsCategory {
     @Expose
     public boolean privateEnabled = true;
 
-    @ConfigOption(name = "Only my messages", desc = "Only answer commands you sent yourself, not those of your co-op members")
+    @ConfigOption(name = "Only My Messages", desc = "Only answer commands you sent yourself, not those of your co-op members")
     @ConfigEditorBoolean
     @Expose
     public boolean onlyOwnMessages = false;
 
-    @ConfigOption(name = "Let other mods answer", desc = "Stay quiet for commands that Odin or SkyHanni already answer, to avoid double replies. !help always answers")
+    @ConfigOption(name = "Let Other Mods Answer", desc = "Stay quiet for commands that Odin or SkyHanni already answer, to avoid double replies. !help always answers")
     @ConfigEditorBoolean
     @Expose
     public boolean deferToOtherMods = true;
 
-    @ConfigOption(name = "Auto-accept warp invite", desc = "After you type !warpto <player> in co-op chat, or !warpme for a volcano eruption, accept the warping player's party invite automatically for 60 seconds")
+    @ConfigOption(name = "Auto-Accept Warp Invite", desc = "After you type !warpto <player> in co-op chat, or !warpme for a volcano eruption, accept the warping player's party invite automatically for 60 seconds")
     @ConfigEditorBoolean
     @Expose
     public boolean autoAcceptWarpInvite = false;
 
-    @ConfigOption(name = "Warp menu", desc = "Typing just !warpto (or /cchat !warpto) opens a menu with your co-op members, a click sends !warpto <member>. Members are read from the tab list on your private island. Also bindable to a key in Controls")
+    @ConfigOption(name = "Warp Menu", desc = "Typing just !warpto (or /cchat !warpto) opens a menu with your co-op members, a click sends !warpto <member>. Members are read from the tab list on your private island. Also bindable to a key in Controls")
     @ConfigEditorBoolean
     @Expose
     public boolean warpToMenu = true;

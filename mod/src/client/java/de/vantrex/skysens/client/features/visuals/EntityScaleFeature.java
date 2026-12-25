@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 /**
- * Scales players, NPCs, villagers and dropped items. The own player can have a per-axis shape ("Own scale" times
+ * Scales players, NPCs, villagers and dropped items. The own player can have a per-axis shape ("Own Scale" times
  * "Own X/Y/Z", T058). Players who share their shape (premium, {@link SharedPlayerScaleService}) are shown with it.
  * <p>
  * Known limitations: NPC name holograms (separate armor stands) are not moved, culling uses the vanilla
@@ -33,7 +33,7 @@ public class EntityScaleFeature implements EntityRenderFeature {
             // the height; width and depth follow in multiplyModelShape
             case LOCAL_PLAYER -> this.playerScale.enabled ? this.playerScale.ownY() : 1f;
             case OTHER_PLAYER -> {
-                // a premium player's shared shape wins over the local "Other players scale", even with scaling off
+                // a premium player's shared shape wins over the local "Other Players Scale", even with scaling off
                 final PlayerShape shared = this.sharedShape(entity);
                 yield shared != null ? shared.y() : this.playerScale.enabled ? this.playerScale.otherPlayersScale : 1f;
             }

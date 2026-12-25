@@ -14,12 +14,12 @@ public class LagReportAccordion {
     @Expose
     public boolean enabled = false;
 
-    @ConfigOption(name = "Send to party chat", desc = "Post the report in party chat while you are in a party. Off, or without a party, it is only shown to you")
+    @ConfigOption(name = "Send to Party Chat", desc = "Post the report in party chat while you are in a party. Off, or without a party, it is only shown to you")
     @ConfigEditorBoolean
     @Expose
     public boolean partyChat = true;
 
-    @ConfigOption(name = "Minimum lost time (seconds)", desc = "Only report runs that lost at least this much time to lag")
+    @ConfigOption(name = "Minimum Lost Time (seconds)", desc = "Only report runs that lost at least this much time to lag")
     @ConfigEditorSlider(minValue = 0f, maxValue = 30f, minStep = 0.5f)
     @Expose
     public float minimumLostSeconds = 1f;

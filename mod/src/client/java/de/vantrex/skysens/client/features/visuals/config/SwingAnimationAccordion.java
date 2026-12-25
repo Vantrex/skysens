@@ -9,29 +9,29 @@ import io.github.notenoughupdates.moulconfig.annotations.ConfigOption;
 
 public class SwingAnimationAccordion {
 
-    @ConfigOption(name = "Enable custom swing animation speed", desc = "Enables custom swing animation speed")
+    @ConfigOption(name = "Enable Custom Swing Animation Speed", desc = "Enables custom swing animation speed")
     @ConfigEditorBoolean
     @ConfigMasterToggle
     @Expose
     public boolean enabled = false;
 
-    @ConfigOption(name = "Swing animation speed", desc = "Custom swing animation speed")
+    @ConfigOption(name = "Swing Animation Speed", desc = "Custom swing animation speed")
     @ConfigEditorSlider(minValue = -50, maxValue = 10, minStep = 1)
     @ConfigSliderManualInput(hardMin = -1000, hardMax = 10)
     @Expose
     public int swingSpeed = 5;
 
-    @ConfigOption(name = "Apply to all entities", desc = "Apply to all entities. Off means only your own player.")
+    @ConfigOption(name = "Apply to All Entities", desc = "Apply to all entities. Off means only your own player.")
     @ConfigEditorBoolean
     @Expose
     public boolean applyToAllEntities = false;
 
-    @ConfigOption(name = "Ignore mining effects", desc = "Ignore Haste / Mining Fatigue when the custom speed is enabled.")
+    @ConfigOption(name = "Ignore Mining Effects", desc = "Ignore Haste / Mining Fatigue when the custom speed is enabled.")
     @ConfigEditorBoolean
     @Expose
     public boolean ignoreMiningEffects = true;
 
-    @ConfigOption(name = "Disable swing animation", desc = "Completely disables the swing animation")
+    @ConfigOption(name = "Disable Swing Animation", desc = "Completely disables the swing animation")
     @ConfigEditorBoolean
     @Expose
     public boolean disableSwingAnimation = false;

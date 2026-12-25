@@ -160,8 +160,8 @@ enum DashboardTabs {
                 out.add(new LineChart("Purse at the end of each " + bucketName(range), purseSeries.grid(),
                         List.of(new Line("Purse", Theme.ACCENT, pastOnly(purseSeries, purseSeries.last()))),
                         ValueFormat.COINS,
-                        false, "No purse readings", view.chartNote(List.of())
-                        + (view.coopTotal() ? " Co-op total: the purses of the members who share, added up." : "")));
+                        false, "No purse readings",
+                        view.coopTotal() ? "Co-op total: the purses of the members who share, added up." : null));
             }
             final List<StatRow> reasons = view.breakdown(EventTypes.COINS_CHANGE);
             out.add(new Pair(
@@ -365,6 +365,7 @@ enum DashboardTabs {
                             + "backend, so no charts and no history.", NoteKind.LOCAL));
         }
         build(view, range, out);
+        Blocks.addFootnote(out, view.pageNote());
         return out;
     }
 
@@ -407,14 +408,14 @@ enum DashboardTabs {
             rate[i] = bar.future() > 0f && activeMs >= MIN_RATE_ACTIVE_MS
                     ? profit.coins()[i] / (activeMs / 3_600_000.0) : Double.NaN;
         }
-        final String note = view.chartNote(List.of(EventTypes.PROFIT_GAIN));
+        final String leftOut = view.chartNote(List.of(EventTypes.PROFIT_GAIN));
         out.add(new LineChart("Cumulative profit", profit.grid(),
                 List.of(new Line("Profit", Theme.ACCENT, cumulative)), ValueFormat.COINS, true,
                 "No profit recorded", null));
         out.add(new LineChart("Profit per active hour", profit.grid(),
                 List.of(new Line("Profit / h", BlockRenderer.PALETTE[2], rate)), ValueFormat.COINS, true,
                 "Not enough active time", "A point needs at least " + MIN_RATE_ACTIVE_MS / 60_000L
-                + " minutes of active time in its bucket. " + note));
+                + " minutes of active time in its bucket." + (leftOut == null ? "" : " " + leftOut)));
     }
 
     /** {@code values} with every bucket that lies wholly in the future blanked out. */

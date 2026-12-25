@@ -8,6 +8,7 @@ import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chip;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chips;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.NoteKind;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Choice;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Footnote;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Layer;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Line;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.LineChart;
@@ -106,6 +107,12 @@ final class BlockRenderer {
         }
     }
 
+    private static final int HATCH_STEP = 7;
+    private static final float HATCH_ALPHA = 0.28f;
+    private static final float HATCH_FILL_ALPHA = 0.06f;
+    /** Narrower spans would only show loose dots of a diagonal. */
+    private static final int HATCH_MIN_W = 5;
+
     private BlockRenderer() {
     }
 
@@ -121,6 +128,7 @@ final class BlockRenderer {
                     + Math.max(1, breakdown.slices().size()) * ROW_H + PAD - 4;
             case Chips chips -> CHIPS_H;
             case Heading heading -> HEADING_H;
+            case Footnote footnote -> UiText.wrap(footnote.text(), w - 2 * PAD).size() * 10;
             case Table table -> TITLE_H + PAD + ROW_H + Math.max(1, table.rows().size()) * ROW_H + PAD - 2;
             case Note note -> PAD + TITLE_H + UiText.wrap(note.text(), w - 2 * PAD).size() * 10 + PAD - 4;
             case Skeleton skeleton -> skeleton.kpis() ? KPI_H : PAD + TITLE_H + skeleton.rows() * ROW_H + PAD - 2;
@@ -168,6 +176,7 @@ final class BlockRenderer {
                     tooltip);
             case Chips chips -> renderChips(g, chips, x, y, w, mouseX, mouseY, tooltip);
             case Heading heading -> renderHeading(g, heading, x, y, w);
+            case Footnote footnote -> renderFootnote(g, footnote, x, y, w);
             case Choice choice -> renderChoice(g, choice, x, y, w, mouseX, mouseY, tooltip);
             case Table table -> renderTable(g, table, x, y, w, height(table, w), mouseX, mouseY);
             case Note note -> renderNote(g, note, x, y, w, height(note, w));
@@ -197,6 +206,14 @@ final class BlockRenderer {
             renderBreakdown(g, breakdown, x, y, w, h, mouseX, mouseY, tooltip);
         } else {
             render(g, block, x, y, w, mouseX, mouseY, tooltip);
+        }
+    }
+
+    private static void renderFootnote(GuiGraphicsExtractor g, Footnote footnote, int x, int y, int w) {
+        int ly = y;
+        for (FormattedCharSequence line : UiText.wrap(footnote.text(), w - 2 * PAD)) {
+            UiText.drawLine(g, line, x + PAD, ly, Theme.TEXT_FAINT);
+            ly += 10;
         }
     }
 
@@ -311,9 +328,9 @@ final class BlockRenderer {
             final int by = y + buttons.get(i)[1];
             final int bw = buttons.get(i)[2];
             final boolean hover = RenderUtil.inside(mouseX, mouseY, bx, by, bw, CHOICE_BTN_H);
-            RenderUtil.roundedRect(g, bx, by, bw, CHOICE_BTN_H, 5, hover ? Theme.CARD_HOVER : Theme.TRACK);
+            final int text = RenderUtil.neutralButton(g, bx, by, bw, CHOICE_BTN_H, 5, hover);
             UiText.drawCentered(g, UiText.ellipsize(chip.label(), bw - 10), bx + bw / 2,
-                    by + (CHOICE_BTN_H - UiText.lineHeight()) / 2 + 1, Theme.TEXT);
+                    by + (CHOICE_BTN_H - UiText.lineHeight()) / 2 + 1, text);
             tooltip.clicks.add(new Click(bx, by, bw, CHOICE_BTN_H, chip.action()));
         }
     }
@@ -413,14 +430,8 @@ final class BlockRenderer {
         final float slot = bars.isEmpty() ? pw : pw / (float) bars.size();
 
         // not tracked: hatched spans in every bucket's past part
-        for (int i = 0; i < bars.size(); i++) {
-            final Bar bar = bars.get(i);
-            final float x0 = px + i * slot;
-            for (int s = 0; s + 1 < bar.untracked().length; s += 2) {
-                final int a = Math.round(x0 + bar.untracked()[s] * slot);
-                final int b = Math.round(x0 + bar.untracked()[s + 1] * slot);
-                hatch(g, a, py, b - a, ph);
-            }
+        for (int[] span : Blocks.untrackedSpans(bars, px, slot)) {
+            hatch(g, span[0], py, span[1] - span[0], ph);
         }
         // grid: top, axis and bottom lines with their values
         RenderUtil.rect(g, px, py, pw, 1, RenderUtil.withAlpha(Theme.DIVIDER, 0.6f));
@@ -532,14 +543,8 @@ final class BlockRenderer {
             max = 1;
         }
         final float slot = bars.isEmpty() ? pw : pw / (float) bars.size();
-        for (int i = 0; i < bars.size(); i++) {
-            final Bar bar = bars.get(i);
-            final float x0 = px + i * slot;
-            for (int s = 0; s + 1 < bar.untracked().length; s += 2) {
-                final int a = Math.round(x0 + bar.untracked()[s] * slot);
-                final int b = Math.round(x0 + bar.untracked()[s + 1] * slot);
-                hatch(g, a, py, b - a, ph);
-            }
+        for (int[] span : Blocks.untrackedSpans(bars, px, slot)) {
+            hatch(g, span[0], py, span[1] - span[0], ph);
         }
         RenderUtil.rect(g, px, py, pw, 1, RenderUtil.withAlpha(Theme.DIVIDER, 0.6f));
         RenderUtil.rect(g, px, axisY, pw, 1, Theme.DIVIDER);
@@ -642,14 +647,8 @@ final class BlockRenderer {
         final int pw = w - 2 * PAD - AXIS_W;
         final int ph = PLOT_H;
         final float slot = grid.isEmpty() ? pw : pw / (float) grid.size();
-        for (int i = 0; i < grid.size(); i++) {
-            final Bar bar = grid.get(i);
-            final float x0 = px + i * slot;
-            for (int s = 0; s + 1 < bar.untracked().length; s += 2) {
-                final int a = Math.round(x0 + bar.untracked()[s] * slot);
-                final int b = Math.round(x0 + bar.untracked()[s + 1] * slot);
-                hatch(g, a, py, b - a, ph);
-            }
+        for (int[] span : Blocks.untrackedSpans(grid, px, slot)) {
+            hatch(g, span[0], py, span[1] - span[0], ph);
         }
         final double[] scale = scale(chart.lines(), chart.zeroBased());
         final boolean empty = Double.isNaN(scale[0]);
@@ -929,7 +928,7 @@ final class BlockRenderer {
         final int tw = UiText.width(label);
         final int sx = right - tw - 10;
         if (colour == -1) {
-            hatch(g, sx, y, 7, 7);
+            hatchSwatch(g, sx, y);
         } else {
             RenderUtil.roundedRect(g, sx, y, 7, 7, 2, colour);
         }
@@ -937,16 +936,49 @@ final class BlockRenderer {
         return sx;
     }
 
-    /** The "not tracked" texture: a faint fill with thin vertical stripes (one fill per stripe, so it stays cheap). */
+    /**
+     * The "not tracked" texture: a very faint fill with sparse diagonal lines, so it reads as background and not as
+     * bars. A span too narrow to show a diagonal is only filled. One rotated fill per line, so it stays cheap.
+     */
     static void hatch(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         if (w <= 0 || h <= 0) {
             return;
         }
-        RenderUtil.rect(g, x, y, w, h, RenderUtil.withAlpha(Theme.TEXT_FAINT, 0.08f));
-        final int stripe = RenderUtil.withAlpha(Theme.TEXT_FAINT, 0.25f);
-        // stripes on a fixed 4 px screen grid, so neighbouring spans line up
-        for (int sx = x + Math.floorMod(-x, 4); sx < x + w; sx += 4) {
-            g.fill(sx, y, sx + 1, y + h, stripe);
+        RenderUtil.rect(g, x, y, w, h, RenderUtil.withAlpha(Theme.TEXT_FAINT, HATCH_FILL_ALPHA));
+        if (w < HATCH_MIN_W) {
+            return;
+        }
+        final int argb = RenderUtil.withAlpha(Theme.TEXT_FAINT, HATCH_ALPHA);
+        // rising lines anchored to a screen grid, so those of neighbouring spans continue each other. Each is cut
+        // to the rectangle here: a scissor snaps to whole game pixels and is off at smaller menu scales
+        final int first = x - h;
+        for (int bx = first + Math.floorMod(-(first + y + h), HATCH_STEP); bx < x + w; bx += HATCH_STEP) {
+            final int from = Math.max(0, x - bx);
+            final int to = Math.min(h, x + w - bx);
+            if (to <= from) {
+                continue;
+            }
+            g.pose().pushMatrix();
+            g.pose().translate(bx + from, y + h - from);
+            g.pose().rotate((float) (-3 * Math.PI / 4));
+            g.fill(0, 0, 1, (int) ((to - from) * Math.sqrt(2)), argb);
+            g.pose().popMatrix();
+        }
+    }
+
+    /** The legend symbol of {@link #hatch}: the same lines, denser and stronger inside a frame. */
+    private static void hatchSwatch(GuiGraphicsExtractor g, int x, int y) {
+        final int colour = Theme.TEXT_MUTED;
+        RenderUtil.rect(g, x, y, 7, 1, colour);
+        RenderUtil.rect(g, x, y + 6, 7, 1, colour);
+        RenderUtil.rect(g, x, y, 1, 7, colour);
+        RenderUtil.rect(g, x + 6, y, 1, 7, colour);
+        for (int dx = 1; dx < 6; dx++) {
+            for (int dy = 1; dy < 6; dy++) {
+                if ((dx + dy) % 3 == 0) {
+                    RenderUtil.rect(g, x + dx, y + dy, 1, 1, colour);
+                }
+            }
         }
     }
 }

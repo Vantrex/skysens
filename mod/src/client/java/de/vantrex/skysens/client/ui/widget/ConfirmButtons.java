@@ -42,9 +42,17 @@ public final class ConfirmButtons {
                 UiText.Weight.SEMIBOLD);
     }
 
+    /** Draws a neutral button (not a screen's main action) with a centred semibold label. */
+    public static void drawNeutral(GuiGraphicsExtractor g, int[] b, String label, int mouseX, int mouseY) {
+        final int text = RenderUtil.neutralButton(g, b[0], b[1], b[2], b[3], 4,
+                RenderUtil.inside(mouseX, mouseY, b[0], b[1], b[2], b[3]));
+        UiText.drawCentered(g, label, b[0] + b[2] / 2, b[1] + (b[3] - UiText.lineHeight()) / 2 + 1, text,
+                UiText.Weight.SEMIBOLD);
+    }
+
     /** Draws the neutral Cancel button. */
     public static void drawCancel(GuiGraphicsExtractor g, int[] b, int mouseX, int mouseY) {
-        draw(g, b, "Cancel", Theme.TRACK, Theme.CARD_HOVER, Theme.TEXT, mouseX, mouseY);
+        drawNeutral(g, b, "Cancel", mouseX, mouseY);
     }
 
     /** Draws the danger button; dimmed and hover-less until {@code remainingMs} has run out. */

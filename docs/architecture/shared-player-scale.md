@@ -9,24 +9,24 @@ Visuals > Player scale:
 
 | Option | Key (persisted) | Default | Notes |
 |---|---|---|---|
-| Own scale | `visualsCategory.playerScale.selfScale` | 1 | The master: multiplies Own X, Y and Z |
-| Own X / Own Y / Own Z (T058) | `selfScaleX`, `selfScaleY`, `selfScaleZ` | 1 | Width (shoulder to shoulder), height, depth (front to back), 0.1-3. Final own size per axis = Own scale x axis, clamped to 0.1-3 (the range the backend accepts), so the own render and the shared shape are always the same. With X = Y = Z = 1 everything is as before T058; configs without these keys load them as 1 |
-| Other players scale | `otherPlayersScale` | 1 | Still one uniform slider |
-| Share my scale | `visualsCategory.playerScale.shareOwnScale` | on | Hidden completely unless the backend said this account is premium (`@ConfigShownWhen` on `PremiumStatus`, see "Premium status" below). Shares the own shape (all three final axes) while player scaling ("Enabled") is on; turning either off clears it on the backend |
-| Show shared scales of other players | `visualsCategory.playerScale.showSharedScales` | on | Everyone. Works even when player scaling is off |
+| Own Scale | `visualsCategory.playerScale.selfScale` | 1 | The master: multiplies Own X, Y and Z |
+| Own X / Own Y / Own Z (T058) | `selfScaleX`, `selfScaleY`, `selfScaleZ` | 1 | Width (shoulder to shoulder), height, depth (front to back), 0.1-3. Final own size per axis = Own Scale x axis, clamped to 0.1-3 (the range the backend accepts), so the own render and the shared shape are always the same. With X = Y = Z = 1 everything is as before T058; configs without these keys load them as 1 |
+| Other Players Scale | `otherPlayersScale` | 1 | Still one uniform slider |
+| Share My Scale | `visualsCategory.playerScale.shareOwnScale` | on | Hidden completely unless the backend said this account is premium (`@ConfigShownWhen` on `PremiumStatus`, see "Premium status" below). Shares the own shape (all three final axes) while player scaling ("Enabled") is on; turning either off clears it on the backend |
+| Show Shared Scales of Other Players | `visualsCategory.playerScale.showSharedScales` | on | Everyone. Works even when player scaling is off |
 
 Precedence when rendering:
 
 - **Own player**: always the own shape (when player scaling is on), never the shared value.
-- **Other player with a shared shape** (and "Show shared scales of other players" on): the shared shape, even when
-  player scaling is off. Name tags follow the local "Scale name tags" option.
-- **Everyone else**: the local "Other players scale" (when player scaling is on), as before.
+- **Other player with a shared shape** (and "Show Shared Scales of Other Players" on): the shared shape, even when
+  player scaling is off. Name tags follow the local "Scale Name Tags" option.
+- **Everyone else**: the local "Other Players Scale" (when player scaling is on), as before.
 
 How a shape is rendered (T058, `EntityScaleFeature` → `EntityScaleHelper` → `LivingEntityRendererMixin`):
 
 - The height (final Y) is the uniform part: it goes into `LivingEntityRenderState.scale` as before, so the shadow,
-  vanilla's sleeping/upside-down offsets and, with "Scale name tags" on, the name tag (position *and* size, one
-  uniform factor) follow the height. With "Scale name tags" off the name tag stays at its vanilla height, as before.
+  vanilla's sleeping/upside-down offsets and, with "Scale Name Tags" on, the name tag (position *and* size, one
+  uniform factor) follow the height. With "Scale Name Tags" off the name tag stays at its vanilla height, as before.
 - Width and depth relative to the height (X/Y, Z/Y) are applied by `LivingEntityRendererMixin` right before the
   renderer's own `scale(state, pose)`: after the body rotation, so the shape turns with the body, and before the model
   is moved down to the feet, so the feet stay on the ground. `EntityRenderFeature.multiplyModelShape` is the hook.
@@ -112,7 +112,7 @@ only change what it renders itself.
 
 Who is premium is **not public** (T057): the list has no `premium` field, only the scales of players who chose to
 share, and the only way to learn one's own status is the authenticated `GET /me`. Builds before T057 expect a
-`premium` list; they get none, treat it as empty and simply hide "Share my scale". The mod ignores a `premium` field
+`premium` list; they get none, treat it as empty and simply hide "Share My Scale". The mod ignores a `premium` field
 if an older backend still sends one.
 
 ## Mod
@@ -126,7 +126,7 @@ if an older backend still sends one.
     `Object2ObjectOpenHashMap<UUID, PlayerShape>` published through a volatile field (from `shapes`, else uniform
     from `scales`); shapes with an axis outside 0.1-3.0 are dropped. Failures are logged once per streak.
   - **Render**: `EntityScaleFeature` calls `shapeOf(entity.getUUID())` for `OTHER_PLAYER`: one hash lookup, no
-    allocation, no network. `isActive()` is also true while "Show shared scales of other players" is on
+    allocation, no network. `isActive()` is also true while "Show Shared Scales of Other Players" is on
     and the map is not empty.
   - **Share**: on the client tick, only when `PremiumStatus` says the own player is premium (the cached answer, even a
     stale one; a start without any cached answer shares nothing until the settings were opened once). The wanted value (the
@@ -135,11 +135,11 @@ if an older backend still sends one.
     sent (`PUT` or `DELETE`) on the worker thread, logging in through `BackendAuth` if needed (a 401 logs in again
     once). Errors back off 1 to 10 minutes; a 403 `not_premium` stops sharing for the session.
   - Known gap: with both options off at game start nothing is fetched, so a scale shared in an earlier session stays
-    on the backend until one of them is turned on again (turning "Share my scale" off during a session clears it).
+    on the backend until one of them is turned on again (turning "Share My Scale" off during a session clears it).
 
 ## Premium status (T057)
 
-`backend/PremiumStatus` (mod) holds whether the own account is premium; it drives the "Share my scale" option, the
+`backend/PremiumStatus` (mod) holds whether the own account is premium; it drives the "Share My Scale" option, the
 sharing decision and the "Premium" badge next to the title in the SkySens settings menu.
 
 - Source: `GET /me` only (`AccountDto.premium`). Opening the settings screen calls `PremiumStatus.requestCheck()`,
@@ -161,5 +161,5 @@ The dev client's offline account can be made premium in the local backend's data
 other players is checked in game with a release jar.
 
 Own shape: Visuals > Player scale, Enabled, then Own X/Y/Z in third person (F5): X widens the shoulders, Z the depth,
-both turn with the body; Y makes the player taller with the feet on the ground; "Scale name tags" on moves the name tag
+both turn with the body; Y makes the player taller with the feet on the ground; "Scale Name Tags" on moves the name tag
 up with the height. The inventory preview stays unscaled.
