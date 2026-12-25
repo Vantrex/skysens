@@ -1,5 +1,6 @@
 package de.vantrex.skysens.client.bi.config;
 
+import de.vantrex.skysens.client.config.annotation.ConfigDangerButton;
 import com.google.gson.annotations.Expose;
 import de.vantrex.skysens.client.bi.BiRecorder;
 import de.vantrex.skysens.client.config.annotation.ConfirmEnable;
@@ -110,6 +111,7 @@ public class BiCategory {
     @ConfigOption(name = "Delete My Data", desc = "Deletes all your BI data on the backend and the local upload "
             + "queue, after a confirmation. Also /skysens bi delete")
     @ConfigEditorButton(buttonText = "Delete...")
+    @ConfigDangerButton
     public Runnable deleteData = () -> BiRecorder.getInstance().openDashboard(true);
 
     /** The status line is the button's description; clicking it retries at once instead of waiting for the backoff. */

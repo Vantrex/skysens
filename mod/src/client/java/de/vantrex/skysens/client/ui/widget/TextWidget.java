@@ -13,8 +13,9 @@ import net.minecraft.util.Util;
 
 /**
  * String option ({@code @ConfigEditorText}) rendered as a single-line input box. Minimal editing: typing and
- * pasting append at the end, backspace removes the last character (Ctrl+Backspace clears), Enter unfocuses.
- * Edits are written to the option live. Only one text box is focused at a time.
+ * pasting append at the end, backspace removes the last character (Ctrl+Backspace clears), Enter or a click
+ * elsewhere unfocuses, Esc restores the text from before. Edits are written to the option live. Only one text box
+ * is focused at a time.
  */
 public class TextWidget extends CardWidget {
 
@@ -23,6 +24,9 @@ public class TextWidget extends CardWidget {
     private static final int MAX_LENGTH = 512;
 
     private static TextWidget focusedWidget;
+
+    /** The value when the box got focus, restored by Esc. */
+    private String textBeforeEdit;
 
     public TextWidget(OptionNode node) {
         super(node);
@@ -34,6 +38,41 @@ public class TextWidget extends CardWidget {
 
     private boolean focused() {
         return focusedWidget == this;
+    }
+
+    /** Unfocuses a text box when a click lands outside it. */
+    public static void handleClick(double mx, double my) {
+        TextWidget focused = focusedWidget;
+        if (focused != null && !focused.overBox(mx, my)) {
+            endEdit();
+        }
+    }
+
+    /** Unfocuses the focused text box, keeping what was typed. */
+    public static void endEdit() {
+        focusedWidget = null;
+    }
+
+    /** Unfocuses the focused text box and restores the text it had before. Returns whether one was focused. */
+    public static boolean cancelFocusedEdit() {
+        TextWidget focused = focusedWidget;
+        if (focused == null) {
+            return false;
+        }
+        focusedWidget = null;
+        focused.write(focused.textBeforeEdit);
+        return true;
+    }
+
+    private boolean overBox(double mx, double my) {
+        return RenderUtil.inside(mx, my, controlX(), controlY(), BOX_W, BOX_H);
+    }
+
+    @Override
+    protected void onReset() {
+        if (focused()) {
+            endEdit();
+        }
     }
 
     private void write(String value) {
@@ -77,8 +116,11 @@ public class TextWidget extends CardWidget {
 
     @Override
     protected boolean onMouseClicked(double mx, double my, int button) {
-        if (button == 0 && RenderUtil.inside(mx, my, controlX(), controlY(), BOX_W, BOX_H)) {
-            focusedWidget = this;
+        if (button == 0 && overBox(mx, my)) {
+            if (!focused()) {
+                textBeforeEdit = text();
+                focusedWidget = this;
+            }
             return true;
         }
         if (focused()) {

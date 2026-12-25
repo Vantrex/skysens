@@ -1,5 +1,6 @@
 package de.vantrex.skysens.client.ui.widget;
 
+import de.vantrex.skysens.client.config.annotation.ConfigDangerButton;
 import de.vantrex.skysens.client.config.annotation.LiveDescription;
 import de.vantrex.skysens.client.ui.model.OptionNode;
 import de.vantrex.skysens.client.ui.render.RenderUtil;
@@ -11,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /**
  * {@link ConfigEditorButton} on a {@link Runnable} field: a button that runs it. Has no value to reset. If the
  * Runnable also implements {@link LiveDescription}, its text replaces the static description (e.g. a status line).
+ * {@link ConfigDangerButton} draws it outlined in the danger colour instead of the accent fill.
  */
 public class ButtonWidget extends CardWidget {
 
@@ -52,9 +54,16 @@ public class ButtonWidget extends CardWidget {
     @Override
     protected void renderControl(GuiGraphicsExtractor g, int cx, int cy, int mouseX, int mouseY, float partialTick) {
         final int w = controlWidth();
-        final int bg = overButton(mouseX, mouseY) ? Theme.ACCENT_HOVER : Theme.ACCENT;
-        RenderUtil.roundedRect(g, cx, cy, w, HEIGHT, 4, bg);
-        UiText.draw(g, label(), cx + PADDING_X, cy + (HEIGHT - UiText.lineHeight()) / 2 + 1, 0xFFFFFFFF,
+        final boolean hover = overButton(mouseX, mouseY);
+        int textColour = 0xFFFFFFFF;
+        if (node.annotation(ConfigDangerButton.class) != null) {
+            textColour = Theme.DANGER;
+            RenderUtil.roundedRectWithBorder(g, cx, cy, w, HEIGHT, 4,
+                    RenderUtil.withAlpha(Theme.DANGER, hover ? 0.24f : 0.1f), RenderUtil.withAlpha(Theme.DANGER, 0.7f));
+        } else {
+            RenderUtil.roundedRect(g, cx, cy, w, HEIGHT, 4, hover ? Theme.ACCENT_HOVER : Theme.ACCENT);
+        }
+        UiText.draw(g, label(), cx + PADDING_X, cy + (HEIGHT - UiText.lineHeight()) / 2 + 1, textColour,
                 UiText.Weight.SEMIBOLD);
     }
 

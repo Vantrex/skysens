@@ -287,9 +287,9 @@ public class AccordionWidget extends OptionWidget {
         renderFlash(g, hh);
     }
 
-    /** Small pill ending at {@code rightX}: accent for "On" and counts, muted for "Off". */
+    /** Small pill ending at {@code rightX}: accent for "On" and counts, muted for "Off" and "0/x on". */
     private static void drawBadge(GuiGraphicsExtractor g, String text, int rightX, int top) {
-        boolean off = text.equals("Off");
+        boolean off = text.equals("Off") || text.startsWith("0/");
         int w = badgeWidth(text);
         int h = UiText.lineHeight() + 2;
         int bx = rightX - w;

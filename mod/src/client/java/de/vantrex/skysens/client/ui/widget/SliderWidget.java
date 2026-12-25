@@ -38,6 +38,8 @@ public class SliderWidget extends CardWidget {
     private int lastThumbBase = -1;
     private boolean dragging;
     private String editText;
+    /** The box still shows the value it was opened with: it is selected, and typing replaces it. */
+    private boolean untouched;
     /** Left x of the track as of the last render/layout; used by drag handling. */
     private int trackX;
 
@@ -61,8 +63,10 @@ public class SliderWidget extends CardWidget {
         return TRACK_W + GAP + chipWidth();
     }
 
+    /** Wide enough for both ends of the range in the current font ("100000" does not fit the default width). */
     private int chipWidth() {
-        return manualInput == null ? CHIP_W : MANUAL_CHIP_W;
+        int base = manualInput == null ? CHIP_W : MANUAL_CHIP_W;
+        return Math.max(base, Math.max(UiText.width(format(min)), UiText.width(format(max))) + 8);
     }
 
     private int chipX() {
@@ -128,12 +132,18 @@ public class SliderWidget extends CardWidget {
         String text = editText;
         focusedWidget = null;
         editText = null;
+        if (untouched) {
+            return; // nothing typed: a click in and out must not round or clamp the stored value
+        }
         try {
             double value = Double.parseDouble(text);
             if (step > 0) {
                 value = min + Math.round((value - min) / step) * step;
             }
-            value = Math.max(manualInput.hardMin(), Math.min(manualInput.hardMax(), value));
+            // without manual input the slider's own range applies
+            double low = manualInput == null ? min : manualInput.hardMin();
+            double high = manualInput == null ? max : manualInput.hardMax();
+            value = Math.max(low, Math.min(high, value));
             Object nv = box(value);
             if (!nv.equals(node.get())) {
                 node.set(nv);
@@ -150,12 +160,21 @@ public class SliderWidget extends CardWidget {
         }
     }
 
-    /** Discards any in-progress manual entry when the config screen closes. */
-    public static void cancelFocusedEdit() {
+    /** Ends typing and applies the typed value. */
+    public static void commitFocusedEdit() {
         if (focusedWidget != null) {
-            focusedWidget.editText = null;
-            focusedWidget = null;
+            focusedWidget.commitEdit();
         }
+    }
+
+    /** Discards any in-progress manual entry. Returns whether there was one. */
+    public static boolean cancelFocusedEdit() {
+        if (focusedWidget == null) {
+            return false;
+        }
+        focusedWidget.editText = null;
+        focusedWidget = null;
+        return true;
     }
 
     private void setFromMouse(double mx) {
@@ -206,22 +225,38 @@ public class SliderWidget extends CardWidget {
         int chipX = cx + TRACK_W + GAP;
         boolean focused = focused();
         int chipWidth = chipWidth();
-        RenderUtil.inputBox(g, chipX, cy, chipWidth, H, 3, focused, Theme.ACCENT, Theme.BORDER);
-        String label = focused ? editText + ((Util.getMillis() / 500) % 2 == 0 ? "|" : "") : format(cur);
-        RenderUtil.scissor(g, chipX, cy, chipWidth, H);
-        UiText.drawCentered(g, label, chipX + chipWidth / 2, cy + (H - UiText.lineHeight()) / 2 + 1,
-                Theme.TEXT);
+        boolean hoverChip = overChip(mouseX, mouseY);
+        RenderUtil.inputBox(g, chipX, cy, chipWidth, H, 3, focused || hoverChip,
+                focused ? Theme.ACCENT : Theme.TEXT_FAINT, Theme.BORDER);
+        String label = focused ? editText : format(cur);
+        int labelW = UiText.width(label);
+        int labelX = chipX + (chipWidth - labelW) / 2;
+        if (focused) {
+            // input longer than the box keeps its end (and the caret) visible
+            labelX = Math.min(labelX, chipX + chipWidth - labelW - 3);
+        }
+        int labelY = cy + (H - UiText.lineHeight()) / 2 + 1;
+        RenderUtil.scissor(g, chipX + 1, cy, chipWidth - 2, H);
+        if (focused && untouched) {
+            RenderUtil.rect(g, labelX - 1, labelY - 1, labelW + 2, UiText.lineHeight() + 1,
+                    RenderUtil.withAlpha(Theme.ACCENT, 0.4f));
+        }
+        UiText.draw(g, label, labelX, labelY, Theme.TEXT);
+        if (focused && !untouched && (Util.getMillis() / 500) % 2 == 0) {
+            RenderUtil.rect(g, labelX + labelW, labelY - 1, 1, UiText.lineHeight() + 1, Theme.TEXT);
+        }
         RenderUtil.unscissor(g);
     }
 
     @Override
     protected boolean onMouseClicked(double mx, double my, int button) {
-        if (button == 0 && manualInput != null && overChip(mx, my)) {
+        if (button == 0 && overChip(mx, my)) {
             if (focusedWidget != null && focusedWidget != this) {
                 focusedWidget.commitEdit();
             }
             if (!focused()) {
                 editText = format(current());
+                untouched = true;
             }
             focusedWidget = this;
             return true;
@@ -254,11 +289,12 @@ public class SliderWidget extends CardWidget {
         }
         switch (e.key()) {
             case InputConstants.KEY_BACKSPACE -> {
-                if (e.hasControlDownWithQuirk()) {
+                if (untouched || e.hasControlDownWithQuirk()) {
                     editText = "";
                 } else if (!editText.isEmpty()) {
                     editText = editText.substring(0, editText.length() - 1);
                 }
+                untouched = false;
                 return true;
             }
             case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
@@ -284,21 +320,30 @@ public class SliderWidget extends CardWidget {
     }
 
     private void appendCharacter(char c) {
-        if (editText.length() >= MAX_INPUT_LENGTH) {
+        String before = untouched ? "" : editText;
+        if (before.length() >= MAX_INPUT_LENGTH) {
             return;
         }
+        String after = null;
         if (c >= '0' && c <= '9') {
-            editText += c;
-        } else if (c == '-' && editText.isEmpty()) {
-            editText = "-";
-        } else if (c == '.' && !isIntegral() && !editText.contains(".")) {
-            editText = editText.isEmpty() ? "0." : editText + ".";
+            after = before + c;
+        } else if (c == '-' && before.isEmpty()) {
+            after = "-";
+        } else if (c == '.' && !isIntegral() && !before.contains(".")) {
+            after = before.isEmpty() ? "0." : before + ".";
+        }
+        if (after != null) {
+            editText = after;
+            untouched = false;
         }
     }
 
     @Override
     protected void onReset() {
         dragging = false;
+        if (focused()) {
+            cancelFocusedEdit();
+        }
     }
 
     @Override

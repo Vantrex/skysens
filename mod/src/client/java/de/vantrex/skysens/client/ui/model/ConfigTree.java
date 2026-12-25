@@ -38,7 +38,7 @@ public final class ConfigTree {
         List<CategoryNode> roots = new ArrayList<>();
 
         for (ProcessedCategory pc : processor.getAllCategories().values()) {
-            CategoryNode node = new CategoryNode(pc.getIdentifier(),
+            CategoryNode node = new CategoryNode(CategoryIds.shortId(pc.getIdentifier()),
                     pc.getDisplayName().getText(), pc.getDescription().getText());
             byId.put(pc.getIdentifier(), node);
             String parentId = pc.getParentCategoryId();

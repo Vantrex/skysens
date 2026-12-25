@@ -21,7 +21,7 @@ public final class CategoryNode {
         this.description = description;
     }
 
-    /** Unique identifier of the category (as given by MoulConfig). */
+    /** Name of the category's field (e.g. {@code biCategory}), see {@link CategoryIds#shortId}. */
     public String id() {
         return id;
     }

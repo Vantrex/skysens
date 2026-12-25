@@ -19,8 +19,8 @@ public enum ThemePreset {
                     0xFF1B1B23, // cardHover
                     0xFF111116, // cardNested
                     0xFFEDEDF2, // text
-                    0xFF8A8A99, // textMuted
-                    0xFF5A5A66, // textFaint
+                    0xFF9D9DAC, // textMuted
+                    0xFF7E7E8C, // textFaint
                     0xFFA855F7, // accent
                     0xFFC084FC, // accentHover
                     0x33A855F7, // accentSoft
@@ -47,8 +47,8 @@ public enum ThemePreset {
                     0xFF0C0C0E, // cardHover
                     0xFF000000, // cardNested
                     0xFFF2F2F5, // text
-                    0xFF8A8A94, // textMuted
-                    0xFF55555E, // textFaint
+                    0xFF9A9AA4, // textMuted
+                    0xFF75757F, // textFaint
                     0xFFA855F7, // accent
                     0xFFC084FC, // accentHover
                     0x33A855F7, // accentSoft
@@ -75,7 +75,7 @@ public enum ThemePreset {
                     0x01FFFFFF,
                     0xFFF4F4F5,
                     0xFFA1A1AA,
-                    0xFF52525B,
+                    0xFF7D7D87,
                     0xFFA855F7,
                     0xFFC084FC,
                     0x26A855F7,
@@ -129,7 +129,7 @@ public enum ThemePreset {
                     0xFFF7F7FA,
                     0xFF18181B,
                     0xFF52525B,
-                    0xFF8A8FA0,
+                    0xFF686C7B,
                     0xFF9333EA,
                     0xFF7E22CE,
                     0x229333EA,
