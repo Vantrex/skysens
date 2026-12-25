@@ -155,6 +155,13 @@ public final class RenderUtil {
         }
     }
 
+    /** The background of a neutral button ({@link ButtonColors}); returns the colour to draw its label in. */
+    public static int neutralButton(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, boolean hover) {
+        final ButtonColors colors = ButtonColors.of(Theme.POPOVER, Theme.TEXT, hover);
+        roundedRectWithBorder(g, x, y, w, h, r, colors.fill(), colors.border());
+        return colors.text();
+    }
+
     /** Filled circle centred on cx, cy with radius {@code r}. */
     public static void circle(GuiGraphicsExtractor g, int cx, int cy, int r, int argb) {
         roundedRect(g, cx - r, cy - r, r * 2, r * 2, r, argb);

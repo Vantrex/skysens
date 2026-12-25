@@ -10,7 +10,7 @@ import io.github.notenoughupdates.moulconfig.observer.Property;
 
 public class SensitivitySubCategory {
 
-    @ConfigOption(name = "Sensitivities per location", desc = "Switch your mouse sensitivity automatically depending on the SkyBlock location and zone you are in. Off means your normal sensitivity is always used")
+    @ConfigOption(name = "Sensitivities per Location", desc = "Switch your mouse sensitivity automatically depending on the SkyBlock location and zone you are in. Off means your normal sensitivity is always used")
     @ConfigEditorBoolean
     @ConfigMasterToggle
     @Expose
@@ -20,7 +20,7 @@ public class SensitivitySubCategory {
     @ConfigEditorDropdown
     public transient Property<SkyblockLocationEnum> locationEnum = Property.of(SkyblockLocationEnum.HUB);
 
-    @ConfigOption(name = "Enable custom sensitivity for location", desc = "Enables custom sensitivity for the selected location")
+    @ConfigOption(name = "Enable Custom Sensitivity for Location", desc = "Enables custom sensitivity for the selected location")
     @ConfigEditorBoolean
     public transient Property<Boolean> enableForLocation = Property.of(false);
 
@@ -33,7 +33,7 @@ public class SensitivitySubCategory {
     @ConfigEditorDynamicZoneDropdown(fieldName = "zones")
     public transient Property<Integer> zones = Property.of(HubZoneEnum.VILLAGE.ordinal());
 
-    @ConfigOption(name = "Enable custom sensitivity for zone", desc = "Enables custom sensitivity for the selected zone")
+    @ConfigOption(name = "Enable Custom Sensitivity for Zone", desc = "Enables custom sensitivity for the selected zone")
     @ConfigEditorBoolean
     public transient Property<Boolean> enableForZone = Property.of(false);
 

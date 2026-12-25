@@ -64,7 +64,8 @@ Editor controls (`ui/HudEditorScreen`):
 | Right click | Reset position and scale |
 | Ctrl + Z | Undo moves, scaling and resets, newest first |
 
-The snap rules and the placement of the help box (it moves out of the way of elements and is hidden while dragging) are
+The hint and the element labels use the SkySens font and theme (`UiText`); the previews are drawn as the live HUD
+is, in the game's font. The snap rules and the placement of the help box (it moves out of the way of elements and is hidden while dragging) are
 in `ui/HudEditorLayout`, which has no Minecraft dependencies and is unit tested.
 
 ## Adding a feature

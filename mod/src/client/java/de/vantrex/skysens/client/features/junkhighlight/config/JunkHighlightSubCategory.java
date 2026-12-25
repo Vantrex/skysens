@@ -25,22 +25,22 @@ public class JunkHighlightSubCategory {
         }
     }
 
-    @ConfigOption(name = "Highlight in sell menus", desc = "Highlight junk items in your inventory while an NPC shop (sell menu), Trades or the Booster Cookie menu is open")
+    @ConfigOption(name = "Highlight in Sell Menus", desc = "Highlight junk items in your inventory while an NPC shop (sell menu), Trades or the Booster Cookie menu is open")
     @ConfigEditorBoolean
     @Expose
     public boolean highlightInSellMenus = false;
 
-    @ConfigOption(name = "Highlight in salvage menu", desc = "Highlight junk items in your inventory while the Salvage Items menu is open")
+    @ConfigOption(name = "Highlight in Salvage Menu", desc = "Highlight junk items in your inventory while the Salvage Items menu is open")
     @ConfigEditorBoolean
     @Expose
     public boolean highlightInSalvageMenu = false;
 
-    @ConfigOption(name = "Highlight colour", desc = "Colour of the junk highlight")
+    @ConfigOption(name = "Highlight Colour", desc = "Colour of the junk highlight")
     @ConfigEditorColour
     @Expose
     public ChromaColour highlightColour = ChromaColour.fromStaticRGB(255, 60, 60, 120);
 
-    @ConfigOption(name = "Dungeon potions", desc = "Junk: Dungeon I - VII Potions")
+    @ConfigOption(name = "Dungeon Potions", desc = "Junk: Dungeon I - VII Potions")
     @ConfigEditorBoolean
     @Expose
     public boolean dungeonPotions = true;
@@ -50,22 +50,22 @@ public class JunkHighlightSubCategory {
     @Expose
     public boolean wispWater = true;
 
-    @ConfigOption(name = "Salvageable dungeon gear", desc = "Junk: dungeon armor and weapons up to the maximum rarity below")
+    @ConfigOption(name = "Salvageable Dungeon Gear", desc = "Junk: dungeon armor and weapons up to the maximum rarity below")
     @ConfigEditorBoolean
     @Expose
     public boolean dungeonGear = false;
 
-    @ConfigOption(name = "Max gear rarity", desc = "Dungeon gear up to this rarity counts as junk")
+    @ConfigOption(name = "Max Gear Rarity", desc = "Dungeon gear up to this rarity counts as junk")
     @ConfigEditorDropdown
     @Expose
     public GearRarity maxGearRarity = GearRarity.UNCOMMON;
 
-    @ConfigOption(name = "Never highlight recombobulated / starred", desc = "Safety: dungeon gear that is recombobulated or has stars is never highlighted")
+    @ConfigOption(name = "Never Highlight Recombobulated / Starred", desc = "Safety: dungeon gear that is recombobulated or has stars is never highlighted")
     @ConfigEditorBoolean
     @Expose
     public boolean protectUpgradedGear = true;
 
-    @ConfigOption(name = "Extra junk items", desc = "Comma separated item IDs or exact names (e.g. REVIVE_STONE, Hilt of Revelations)")
+    @ConfigOption(name = "Extra Junk Items", desc = "Comma separated item IDs or exact names (e.g. REVIVE_STONE, Hilt of Revelations)")
     @ConfigEditorText
     @Expose
     public String customItems = "";

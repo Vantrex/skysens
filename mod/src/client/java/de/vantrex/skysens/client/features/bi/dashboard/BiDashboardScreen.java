@@ -64,6 +64,8 @@ public final class BiDashboardScreen extends Screen {
     private static final int PROFILE_W = 140;
     private static final int MEMBER_W = 110;
     private static final int SCROLLBAR_W = 3;
+    /** Width of the centred cards: the states (loading, problem) and a page with only a message. */
+    private static final int MESSAGE_W = 320;
     private static final int DIALOG_W = 280;
     private static final int DIALOG_PAD = 12;
     private static final int DIALOG_BTN_H = 18;
@@ -740,7 +742,7 @@ public final class BiDashboardScreen extends Screen {
         lastFrame = now;
         // the "No data" card replaces the blocks: nothing to scroll then
         final int contentH = blocks == null || (isEmpty() && !range.local()) ? 0
-                : BlockRenderer.heightOf(blocks, vw - 2 * Theme.CONTENT_PADDING) + 2 * Theme.CONTENT_PADDING;
+                : BlockRenderer.heightOf(blocks, blockWidth()) + 2 * Theme.CONTENT_PADDING;
         maxScroll = Math.max(0, contentH - vh);
         scrollTarget = Mth.clamp(scrollTarget, 0, maxScroll);
         final float k = 1f - (float) Math.pow(0.001, dt / 250f);
@@ -944,13 +946,19 @@ public final class BiDashboardScreen extends Screen {
         hits.add(new Hit(sx, toolbarY, w, TOOLBAR_H, action));
     }
 
+    /** The width of the content's blocks: all of it, or that of a state card for a page with only a message. */
+    private int blockWidth() {
+        final int full = vw - 2 * Theme.CONTENT_PADDING;
+        return blocks != null && Blocks.isLoneMessage(blocks) ? Math.min(full, MESSAGE_W) : full;
+    }
+
     private void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         final boolean inside = RenderUtil.inside(mouseX, mouseY, vx, vy, vw, vh);
         final int mx = inside ? mouseX : -10000;
         final int my = inside ? mouseY : -10000;
         RenderUtil.scissor(g, vx, vy, vw, vh);
-        final int cx = vx + Theme.CONTENT_PADDING;
-        final int cw = vw - 2 * Theme.CONTENT_PADDING;
+        final int cw = blockWidth();
+        final int cx = vx + (vw - cw) / 2;
         if (blocks != null && isEmpty() && !range.local()) {
             renderState(g, mx, my, "No data in this range", "Nothing was tracked for "
                     + profileLabel(profile).toLowerCase(java.util.Locale.ROOT)
@@ -958,7 +966,11 @@ public final class BiDashboardScreen extends Screen {
                     + range.phrase() + ". Play with BI on, or pick a longer "
                     + "range. Events are uploaded about once a minute.", false, "Refresh");
         } else if (blocks != null) {
-            int y = vy + Theme.CONTENT_PADDING - Math.round(scroll);
+            // a lone message sits where the state cards do, not stuck to the top of an empty page
+            int y = Blocks.isLoneMessage(blocks)
+                    ? vy + Math.max(Theme.CONTENT_PADDING, (vh - BlockRenderer.heightOf(blocks, cw)) / 3)
+                    : vy + Theme.CONTENT_PADDING;
+            y -= Math.round(scroll);
             for (Block block : blocks) {
                 final int h = BlockRenderer.height(block, cw);
                 if (y + h >= vy && y <= vy + vh) {
@@ -1077,7 +1089,7 @@ public final class BiDashboardScreen extends Screen {
 
     private void renderState(GuiGraphicsExtractor g, int mx, int my, String title, String text, boolean options,
                              String retryLabel) {
-        final int w = Math.min(vw - 40, 320);
+        final int w = Math.min(vw - 40, MESSAGE_W);
         final List<FormattedCharSequence> lines = UiText.wrap(text, w - 2 * DIALOG_PAD);
         final int h = DIALOG_PAD + 14 + lines.size() * 10 + 10 + DIALOG_BTN_H + DIALOG_PAD;
         final int x = vx + (vw - w) / 2;
@@ -1248,7 +1260,7 @@ public final class BiDashboardScreen extends Screen {
         }
         if (deleteResult != null) {
             final int[] close = {x + DIALOG_PAD, cancel[1], w - 2 * DIALOG_PAD, DIALOG_BTN_H};
-            ConfirmButtons.draw(g, close, "Close", Theme.TRACK, Theme.CARD_HOVER, Theme.TEXT, mouseX, mouseY);
+            ConfirmButtons.drawNeutral(g, close, "Close", mouseX, mouseY);
             hits.add(new Hit(close[0], close[1], close[2], close[3], this::closeDelete));
             return;
         }
@@ -1266,10 +1278,15 @@ public final class BiDashboardScreen extends Screen {
                        int mouseX, int mouseY, Runnable action) {
         final int width = w < 0 ? UiText.width(label) + 16 : w;
         final boolean hover = RenderUtil.inside(mouseX, mouseY, x, y, width, h);
-        final int fill = primary ? (hover ? Theme.ACCENT_HOVER : Theme.ACCENT) : (hover ? Theme.CARD_HOVER : Theme.TRACK);
-        RenderUtil.roundedRect(g, x, y, width, h, 4, fill);
-        UiText.drawCentered(g, label, x + width / 2, y + (h - UiText.lineHeight()) / 2 + 1,
-                primary ? 0xFFFFFFFF : Theme.TEXT, UiText.Weight.SEMIBOLD);
+        final int textColour;
+        if (primary) {
+            textColour = 0xFFFFFFFF;
+            RenderUtil.roundedRect(g, x, y, width, h, 4, hover ? Theme.ACCENT_HOVER : Theme.ACCENT);
+        } else {
+            textColour = RenderUtil.neutralButton(g, x, y, width, h, 4, hover);
+        }
+        UiText.drawCentered(g, label, x + width / 2, y + (h - UiText.lineHeight()) / 2 + 1, textColour,
+                UiText.Weight.SEMIBOLD);
         hits.add(new Hit(x, y, width, h, action));
         return width;
     }

@@ -8,11 +8,13 @@ import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chip;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chips;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.NoteKind;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Choice;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Footnote;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Layer;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Line;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.LineChart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Kpi;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.KpiRow;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Footnote;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Heading;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Note;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Pair;
@@ -106,6 +108,9 @@ final class BlockRenderer {
         }
     }
 
+    private static final int HATCH_STEP = 7;
+    private static final float HATCH_ALPHA = 0.28f;
+
     private BlockRenderer() {
     }
 
@@ -121,6 +126,7 @@ final class BlockRenderer {
                     + Math.max(1, breakdown.slices().size()) * ROW_H + PAD - 4;
             case Chips chips -> CHIPS_H;
             case Heading heading -> HEADING_H;
+            case Footnote footnote -> UiText.wrap(footnote.text(), w - 2 * PAD).size() * 10;
             case Table table -> TITLE_H + PAD + ROW_H + Math.max(1, table.rows().size()) * ROW_H + PAD - 2;
             case Note note -> PAD + TITLE_H + UiText.wrap(note.text(), w - 2 * PAD).size() * 10 + PAD - 4;
             case Skeleton skeleton -> skeleton.kpis() ? KPI_H : PAD + TITLE_H + skeleton.rows() * ROW_H + PAD - 2;
@@ -168,6 +174,7 @@ final class BlockRenderer {
                     tooltip);
             case Chips chips -> renderChips(g, chips, x, y, w, mouseX, mouseY, tooltip);
             case Heading heading -> renderHeading(g, heading, x, y, w);
+            case Footnote footnote -> renderFootnote(g, footnote, x, y, w);
             case Choice choice -> renderChoice(g, choice, x, y, w, mouseX, mouseY, tooltip);
             case Table table -> renderTable(g, table, x, y, w, height(table, w), mouseX, mouseY);
             case Note note -> renderNote(g, note, x, y, w, height(note, w));
@@ -197,6 +204,14 @@ final class BlockRenderer {
             renderBreakdown(g, breakdown, x, y, w, h, mouseX, mouseY, tooltip);
         } else {
             render(g, block, x, y, w, mouseX, mouseY, tooltip);
+        }
+    }
+
+    private static void renderFootnote(GuiGraphicsExtractor g, Footnote footnote, int x, int y, int w) {
+        int ly = y;
+        for (FormattedCharSequence line : UiText.wrap(footnote.text(), w - 2 * PAD)) {
+            UiText.drawLine(g, line, x + PAD, ly, Theme.TEXT_FAINT);
+            ly += 10;
         }
     }
 
@@ -311,9 +326,9 @@ final class BlockRenderer {
             final int by = y + buttons.get(i)[1];
             final int bw = buttons.get(i)[2];
             final boolean hover = RenderUtil.inside(mouseX, mouseY, bx, by, bw, CHOICE_BTN_H);
-            RenderUtil.roundedRect(g, bx, by, bw, CHOICE_BTN_H, 5, hover ? Theme.CARD_HOVER : Theme.TRACK);
+            final int text = RenderUtil.neutralButton(g, bx, by, bw, CHOICE_BTN_H, 5, hover);
             UiText.drawCentered(g, UiText.ellipsize(chip.label(), bw - 10), bx + bw / 2,
-                    by + (CHOICE_BTN_H - UiText.lineHeight()) / 2 + 1, Theme.TEXT);
+                    by + (CHOICE_BTN_H - UiText.lineHeight()) / 2 + 1, text);
             tooltip.clicks.add(new Click(bx, by, bw, CHOICE_BTN_H, chip.action()));
         }
     }
@@ -929,7 +944,7 @@ final class BlockRenderer {
         final int tw = UiText.width(label);
         final int sx = right - tw - 10;
         if (colour == -1) {
-            hatch(g, sx, y, 7, 7);
+            hatchSwatch(g, sx, y);
         } else {
             RenderUtil.roundedRect(g, sx, y, 7, 7, 2, colour);
         }
@@ -937,16 +952,41 @@ final class BlockRenderer {
         return sx;
     }
 
-    /** The "not tracked" texture: a faint fill with thin vertical stripes (one fill per stripe, so it stays cheap). */
+    /**
+     * The "not tracked" texture: sparse, faint diagonal lines on the card, so it reads as background and not as bars.
+     * One rotated fill per line, so it stays cheap.
+     */
     static void hatch(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         if (w <= 0 || h <= 0) {
             return;
         }
-        RenderUtil.rect(g, x, y, w, h, RenderUtil.withAlpha(Theme.TEXT_FAINT, 0.08f));
-        final int stripe = RenderUtil.withAlpha(Theme.TEXT_FAINT, 0.25f);
-        // stripes on a fixed 4 px screen grid, so neighbouring spans line up
-        for (int sx = x + Math.floorMod(-x, 4); sx < x + w; sx += 4) {
-            g.fill(sx, y, sx + 1, y + h, stripe);
+        diagonals(g, x, y, w, h, HATCH_STEP, RenderUtil.withAlpha(Theme.TEXT_FAINT, HATCH_ALPHA));
+    }
+
+    /** The legend symbol of {@link #hatch}: the same lines, denser and stronger inside a frame. */
+    private static void hatchSwatch(GuiGraphicsExtractor g, int x, int y) {
+        diagonals(g, x, y, 7, 7, 3, Theme.TEXT_MUTED);
+        final int frame = Theme.TEXT_MUTED;
+        RenderUtil.rect(g, x, y, 7, 1, frame);
+        RenderUtil.rect(g, x, y + 6, 7, 1, frame);
+        RenderUtil.rect(g, x, y, 1, 7, frame);
+        RenderUtil.rect(g, x + 6, y, 1, 7, frame);
+    }
+
+    /** Lines at 45 degrees (rising), {@code step} pixels apart horizontally, clipped to the rectangle. */
+    private static void diagonals(GuiGraphicsExtractor g, int x, int y, int w, int h, int step, int argb) {
+        RenderUtil.scissor(g, x, y, w, h);
+        // long enough to cross the rectangle's height under 45 degrees
+        final int length = (int) Math.ceil(h * Math.sqrt(2)) + 1;
+        // anchored to a screen grid, so the lines of neighbouring spans continue each other
+        final int first = x - h;
+        for (int bx = first + Math.floorMod(-(first + y + h), step); bx < x + w; bx += step) {
+            g.pose().pushMatrix();
+            g.pose().translate(bx, y + h);
+            g.pose().rotate((float) (-3 * Math.PI / 4));
+            g.fill(0, 0, 1, length, argb);
+            g.pose().popMatrix();
         }
+        RenderUtil.unscissor(g);
     }
 }

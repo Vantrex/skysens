@@ -13,7 +13,7 @@ public class RunStatsAccordion {
     @Expose
     public boolean enabled = true;
 
-    @ConfigOption(name = "Run summary in chat", desc = "After every run, show its time and score and the session average in chat (only for you)")
+    @ConfigOption(name = "Run Summary in Chat", desc = "After every run, show its time and score and the session average in chat (only for you)")
     @ConfigEditorBoolean
     @Expose
     public boolean chatSummary = false;
@@ -33,7 +33,7 @@ public class RunStatsAccordion {
     @Expose
     public boolean replyDeaths = true;
 
-    @ConfigOption(name = "!runs: Chest profit", desc = "Include the floor's reward chest profit, per run and per hour of run time, in the !runs reply. Needs Chest Profit enabled; chests opened at Croesus count for the run's floor")
+    @ConfigOption(name = "!runs: Chest Profit", desc = "Include the floor's reward chest profit, per run and per hour of run time, in the !runs reply. Needs Chest Profit enabled; chests opened at Croesus count for the run's floor")
     @ConfigEditorBoolean
     @Expose
     public boolean replyProfit = true;

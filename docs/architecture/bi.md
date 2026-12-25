@@ -1017,7 +1017,10 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   `/stats/series` returns only buckets with events. Where the first or last bucket of a custom range sticks out of
   it, that part is hatched like untracked time (nothing there is counted). Everything outside the
   `/stats/coverage` intervals is drawn **hatched as "not tracked"**, never as zero; a tracked bucket without events
-  is zero. Diverging charts (coins in/out) draw in above and out below the axis. Hovering a bar shows its values and
+  is zero. The hatching is a sparse diagonal texture (`BlockRenderer.hatch`) with a framed legend symbol; what it
+  means and the time zone are written once at the bottom of a page with charts (`DataView.pageNote`,
+  `Blocks.addFootnote`), only chart-specific remarks under a chart (`chartNote`). A page that is only a note or a
+  profile choice is drawn as a centred card (`Blocks.isLoneMessage`). Diverging charts (coins in/out) draw in above and out below the axis. Hovering a bar shows its values and
   how much of it was tracked.
 - **Per hour** = coins (or count) of the range divided by the `time.active` duration of the same range.
 - **Line charts** (T033, `Blocks.LineChart`) share the bar charts' bucket grid, hatching and hover. A bucket outside

@@ -14,12 +14,12 @@ public class NpcScaleAccordion {
     @Expose
     public boolean enabled = false;
 
-    @ConfigOption(name = "NPC scale", desc = "Scale of player-like NPCs")
+    @ConfigOption(name = "NPC Scale", desc = "Scale of player-like NPCs")
     @ConfigEditorSlider(minValue = 0.1f, maxValue = 3f, minStep = 0.05f)
     @Expose
     public float npcScale = 1f;
 
-    @ConfigOption(name = "Villager scale", desc = "Scale of villager NPCs")
+    @ConfigOption(name = "Villager Scale", desc = "Scale of villager NPCs")
     @ConfigEditorSlider(minValue = 0.1f, maxValue = 3f, minStep = 0.05f)
     @Expose
     public float villagerScale = 1f;

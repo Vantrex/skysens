@@ -12,7 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /**
  * {@link ConfigEditorButton} on a {@link Runnable} field: a button that runs it. Has no value to reset. If the
  * Runnable also implements {@link LiveDescription}, its text replaces the static description (e.g. a status line).
- * {@link ConfigDangerButton} draws it outlined in the danger colour instead of the accent fill.
+ * It is a neutral button ({@link RenderUtil#neutralButton}); {@link ConfigDangerButton} draws it in the danger colour.
  */
 public class ButtonWidget extends CardWidget {
 
@@ -55,13 +55,13 @@ public class ButtonWidget extends CardWidget {
     protected void renderControl(GuiGraphicsExtractor g, int cx, int cy, int mouseX, int mouseY, float partialTick) {
         final int w = controlWidth();
         final boolean hover = overButton(mouseX, mouseY);
-        int textColour = 0xFFFFFFFF;
+        final int textColour;
         if (node.annotation(ConfigDangerButton.class) != null) {
             textColour = Theme.DANGER;
             RenderUtil.roundedRectWithBorder(g, cx, cy, w, HEIGHT, 4,
                     RenderUtil.withAlpha(Theme.DANGER, hover ? 0.24f : 0.1f), RenderUtil.withAlpha(Theme.DANGER, 0.7f));
         } else {
-            RenderUtil.roundedRect(g, cx, cy, w, HEIGHT, 4, hover ? Theme.ACCENT_HOVER : Theme.ACCENT);
+            textColour = RenderUtil.neutralButton(g, cx, cy, w, HEIGHT, 4, hover);
         }
         UiText.draw(g, label(), cx + PADDING_X, cy + (HEIGHT - UiText.lineHeight()) / 2 + 1, textColour,
                 UiText.Weight.SEMIBOLD);

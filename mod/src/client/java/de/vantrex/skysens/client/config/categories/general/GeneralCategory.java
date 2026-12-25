@@ -34,7 +34,7 @@ public class GeneralCategory {
     @Expose
     public boolean holdNotificationsWhileAfk = true;
 
-    @ConfigOption(name = "Hold Notifications In Combat", desc = "Keep notifications back while you are fighting, and show them once you stopped")
+    @ConfigOption(name = "Hold Notifications in Combat", desc = "Keep notifications back while you are fighting, and show them once you stopped")
     @ConfigEditorBoolean
     @Expose
     public boolean holdNotificationsInCombat;
@@ -44,7 +44,7 @@ public class GeneralCategory {
     @Expose
     public float notificationOutOfCombatSeconds = 10f;
 
-    @ConfigOption(name = "Hold Notifications In Dungeons and Kuudra", desc = "Keep notifications back during a dungeon or Kuudra run, and show them once you left it")
+    @ConfigOption(name = "Hold Notifications in Dungeons and Kuudra", desc = "Keep notifications back during a dungeon or Kuudra run, and show them once you left it")
     @ConfigEditorBoolean
     @Expose
     public boolean holdNotificationsInInstances;

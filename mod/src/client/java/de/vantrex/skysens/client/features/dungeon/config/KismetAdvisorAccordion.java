@@ -14,37 +14,37 @@ public class KismetAdvisorAccordion {
     @Expose
     public boolean enabled = false;
 
-    @ConfigOption(name = "Reroll below (millions)", desc = "Advise a reroll when the chest's profit (rewards minus open cost) is below this")
+    @ConfigOption(name = "Reroll Below (millions)", desc = "Advise a reroll when the chest's profit (rewards minus open cost) is below this")
     @ConfigEditorSlider(minValue = 0f, maxValue = 100f, minStep = 0.5f)
     @Expose
     public float thresholdMillions = 5f;
 
-    @ConfigOption(name = "Only Bedrock chest", desc = "Only advise for the Bedrock chest. Otherwise the chests below are used.")
+    @ConfigOption(name = "Only Bedrock Chest", desc = "Only advise for the Bedrock chest. Otherwise the chests below are used.")
     @ConfigEditorBoolean
     @Expose
     public boolean onlyBedrock = false;
 
-    @ConfigOption(name = "Obsidian chest", desc = "Also advise for the Obsidian chest")
+    @ConfigOption(name = "Obsidian Chest", desc = "Also advise for the Obsidian chest")
     @ConfigEditorBoolean
     @Expose
     public boolean obsidian = true;
 
-    @ConfigOption(name = "Other chests", desc = "Also advise for Wood, Iron, Gold, Diamond and Emerald chests")
+    @ConfigOption(name = "Other Chests", desc = "Also advise for Wood, Iron, Gold, Diamond and Emerald chests")
     @ConfigEditorBoolean
     @Expose
     public boolean otherChests = false;
 
-    @ConfigOption(name = "Highlight reroll button", desc = "Colour the Reroll Chest button green (worth it) or red (keep)")
+    @ConfigOption(name = "Highlight Reroll Button", desc = "Colour the Reroll Chest button green (worth it) or red (keep)")
     @ConfigEditorBoolean
     @Expose
     public boolean highlightButton = true;
 
-    @ConfigOption(name = "Show text", desc = "Show a short line above the chest, e.g. \"Reroll: worth it (chest 1.2M < 5M)\"")
+    @ConfigOption(name = "Show Text", desc = "Show a short line above the chest, e.g. \"Reroll: worth it (chest 1.2M < 5M)\"")
     @ConfigEditorBoolean
     @Expose
     public boolean showText = true;
 
-    @ConfigOption(name = "Chat message", desc = "Also send the advice to chat when you open a chest (only for you)")
+    @ConfigOption(name = "Chat Message", desc = "Also send the advice to chat when you open a chest (only for you)")
     @ConfigEditorBoolean
     @Expose
     public boolean chatMessage = false;

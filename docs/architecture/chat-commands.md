@@ -42,6 +42,6 @@ and `!help` their last parts).
 
 ## Other mods answering
 
-With "Let other mods answer" on, a command whose `defersToOtherMods()` is true stays quiet when a
+With "Let Other Mods Answer" on, a command whose `defersToOtherMods()` is true stays quiet when a
 `ChatCommandBridge` says Odin or SkyHanni handles that label for this sender (`OdinChatCommandsBridge`,
 `SkyHanniPartyCommandsBridge` in `integration/`). This avoids double answers in party chat.

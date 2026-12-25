@@ -13,7 +13,7 @@ public class LastRoomAlertAccordion {
     @Expose
     public boolean enabled = true;
 
-    @ConfigOption(name = "Play sound", desc = "Play a short sound with the title")
+    @ConfigOption(name = "Play Sound", desc = "Play a short sound with the title")
     @ConfigEditorBoolean
     @Expose
     public boolean playSound = true;

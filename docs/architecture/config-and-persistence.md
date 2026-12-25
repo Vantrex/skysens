@@ -43,10 +43,10 @@ Conventions:
 - `@ConfirmEnable(title, message)` on a boolean option makes the toggle open a confirmation screen before it
   turns on (used by General → Updates → Auto-Update to Dev Builds). Turning it off needs no confirmation.
 - `@ConfigDangerButton` on a button option that leads to deleting data draws it outlined in the theme's danger
-  colour instead of the accent fill (BI → Delete My Data).
+  colour instead of as a neutral button (BI → Delete My Data).
 - `@ConfigShownWhen(SomeCondition.class)` (a `BooleanSupplier` with a no-argument constructor) shows an option in
   the config screen and its search only while the condition is true; `ConfigTree.build` checks it when the screen
-  opens (a hidden accordion hides its children). The value is kept and used while hidden. Used by "Share my scale"
+  opens (a hidden accordion hides its children). The value is kept and used while hidden. Used by "Share My Scale"
   (premium only, see [shared-player-scale.md](shared-player-scale.md)).
 - `@ConfigPreview(SomePreview.class)` on a top-level `@Accordion` field shows a live preview panel next to that section
   while it is open (see [Live previews](#live-previews-configpreview)). Not persisted.
@@ -92,6 +92,17 @@ Conventions:
   edit, in text boxes too (they write live, so Esc restores the old text), without closing the screen.
 - Widgets write straight into the config object, so features see changes at once. The file is written when the
   screen closes (`SkysensConfigScreen.removed()` → `saveToFile()`) and in the shutdown hook.
+
+### Buttons, accent colour and names
+
+- The accent colour marks the **active state** (selected tab or range, switched on) and a screen's **main action**
+  (e.g. Apply). Every other button is neutral: `RenderUtil.neutralButton` / `ConfirmButtons.drawNeutral`, colours in
+  `ui/render/ButtonColors` (mixed from the popover and text colours, contrast tested for all themes).
+- Display names of options, sections and categories (`name = "..."`) use Title Case; short words (a, and, in, of, on,
+  per, to, the, ...) stay lower case inside a name, and so do units in parentheses: "Out of Combat After (seconds)".
+  Field names are JSON keys and never change for this.
+- The warp menu (`ui/WarpToMenuScreen`) is a SkySens window at the menu scale with real button widgets, so it works
+  with the keyboard; the HUD editor's hint and labels use the SkySens font and theme, its previews the game's font.
 
 ### Live previews (`@ConfigPreview`)
 

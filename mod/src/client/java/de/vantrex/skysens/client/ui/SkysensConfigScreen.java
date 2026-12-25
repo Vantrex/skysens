@@ -1051,7 +1051,7 @@ public class SkysensConfigScreen extends Screen {
         String msg = UiText.ellipsize("No settings match “" + query.trim() + "”", vw - 2 * Theme.CONTENT_PADDING);
         UiText.drawCentered(g, msg, vx + vw / 2, textY, Theme.TEXT_MUTED);
         int[] b = clearSearchButton();
-        ConfirmButtons.draw(g, b, CLEAR_SEARCH, Theme.TRACK, Theme.ACCENT_SOFT, Theme.TEXT, mouseX, mouseY);
+        ConfirmButtons.drawNeutral(g, b, CLEAR_SEARCH, mouseX, mouseY);
     }
 
     /** Bounds of the "Clear search" button under the "no settings match" message. */

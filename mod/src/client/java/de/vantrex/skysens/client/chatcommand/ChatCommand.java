@@ -47,7 +47,7 @@ public interface ChatCommand {
     }
 
     /**
-     * Whether to stay quiet when Odin or SkyHanni already answer this command and "Let other mods answer" is on.
+     * Whether to stay quiet when Odin or SkyHanni already answer this command and "Let Other Mods Answer" is on.
      * Commands whose SkySens answer differs from the other mods' (e.g. !help listing SkySens' commands) return false.
      */
     default boolean defersToOtherMods() {

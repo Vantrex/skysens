@@ -81,8 +81,11 @@ interface DataView {
     /** The "before BI" import bucket, or null if it doesn't belong into this view. */
     @Nullable BeforeBi beforeBi();
 
-    /** Small text under a chart of {@code types}: the time zone and what was adjusted, or null. */
+    /** Small text under a chart of {@code types}: what was left out of that chart, or null. */
     @Nullable String chartNote(@NotNull List<String> types);
+
+    /** Explains the charts of a page as a whole (hatching, time zone), shown once below them, or null. */
+    @Nullable String pageNote();
 
     /** The legacy import: all-time profit and chest totals without a time distribution. */
     record BeforeBi(double profit, @NotNull Map<String, Double> activities, double chestCoins, long chests) {

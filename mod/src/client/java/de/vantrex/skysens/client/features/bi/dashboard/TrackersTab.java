@@ -238,12 +238,11 @@ final class TrackersTab {
             return;
         }
         final String bucket = DashboardTabs.bucketName(range);
-        final String note = view.chartNote(List.of());
 
         // activity over time: how many, and the profit per bucket when it belongs to the whole activity
         out.add(new Heading(capital(t.runWord) + " per " + bucket));
         final Chart runsChart = barChart(capital(t.runWord) + " per " + bucket + " (" + name + ")", runSeries,
-                runSeries.count(), ValueFormat.COUNT, note);
+                runSeries.count(), ValueFormat.COUNT, null);
         if (hasProfit && !(t.activity == null || t.keyAttr != null)) {
             out.add(new Pair(runsChart, new LineChart(t.activity + " profit per " + bucket, profitSource.grid(),
                     List.of(new Line("Profit", Theme.ACCENT, shown(profitSource.coins(), profitSource))),

@@ -14,7 +14,7 @@ final class Blocks {
     }
 
     sealed interface Block permits KpiRow, Chart, LineChart, StackedChart, Breakdown, Chips, Table, Note, Pair, Heading,
-            Skeleton, Choice {
+            Skeleton, Choice, Footnote {
     }
 
     /** One headline number. {@code sub}: a small second line (e.g. "per hour", "of 7 days"). */
@@ -136,6 +136,35 @@ final class Blocks {
      * as a row of {@code rows} KPI cards instead).
      */
     record Skeleton(String title, int rows, boolean kpis) implements Block {
+    }
+
+    /** Small text without a card that explains something about the whole page. */
+    record Footnote(String text) implements Block {
+    }
+
+    /** Appends {@code text} once, if there is one and the page has a chart over time for it to explain. */
+    static void addFootnote(List<Block> blocks, @Nullable String text) {
+        if (text != null && blocks.stream().anyMatch(Blocks::hasTimeChart)) {
+            blocks.add(new Footnote(text));
+        }
+    }
+
+    private static boolean hasTimeChart(Block block) {
+        return switch (block) {
+            case Chart chart -> true;
+            case LineChart chart -> true;
+            case StackedChart chart -> true;
+            case Pair pair -> hasTimeChart(pair.left()) || hasTimeChart(pair.right());
+            default -> false;
+        };
+    }
+
+    /**
+     * Whether the page is nothing but a message (a note, or a choice such as picking a profile), which is then shown
+     * as a centred card of limited width instead of a full width strip.
+     */
+    static boolean isLoneMessage(List<Block> blocks) {
+        return blocks.size() == 1 && (blocks.get(0) instanceof Note || blocks.get(0) instanceof Choice);
     }
 
     /** Two blocks side by side (one under the other on narrow windows). */

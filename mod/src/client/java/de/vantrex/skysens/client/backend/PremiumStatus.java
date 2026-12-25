@@ -195,7 +195,7 @@ public final class PremiumStatus {
         }
     }
 
-    /** {@code @ConfigShownWhen} condition of "Share my scale". */
+    /** {@code @ConfigShownWhen} condition of "Share My Scale". */
     public static final class OwnPlayerPremium implements BooleanSupplier {
         @Override
         public boolean getAsBoolean() {
