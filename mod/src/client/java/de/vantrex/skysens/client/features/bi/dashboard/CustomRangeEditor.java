@@ -58,6 +58,7 @@ final class CustomRangeEditor {
     private int[] cancel = new int[4];
     private int[] apply = new int[4];
     private int recentY;
+    private int maxHeight = Integer.MAX_VALUE;
 
     CustomRangeEditor(Consumer<DashboardRange> onApply, Runnable onCancel) {
         this.onApply = onApply;
@@ -146,7 +147,21 @@ final class CustomRangeEditor {
     }
 
     private int recentHeight() {
-        return recent.isEmpty() ? 0 : 8 + 12 + recent.size() * RECENT_ROW_H;
+        final int rows = recentRows();
+        return rows == 0 ? 0 : 8 + 12 + rows * RECENT_ROW_H;
+    }
+
+    /** As many recent ranges as fit in {@link #maxHeight}: a low window drops the oldest, never the buttons. */
+    private int recentRows() {
+        final int rows = mode == Mode.LAST_DAYS ? 1 : 2;
+        final int rest = PAD + 14 + FIELD_H + 10 + rows * (FIELD_H + ROW_GAP) + messageLines().size() * 10 + 8 + BTN_H
+                + PAD;
+        return Math.max(0, Math.min(recent.size(), (maxHeight - rest - 8 - 12) / RECENT_ROW_H));
+    }
+
+    /** The room the popover may take; set by the screen before drawing. */
+    void limitHeight(int height) {
+        maxHeight = height;
     }
 
     private static String recentLabel(DashboardRange r) {
@@ -218,12 +233,13 @@ final class CustomRangeEditor {
             cy += 10;
         }
 
-        if (!recent.isEmpty()) {
+        final int recentRows = recentRows();
+        if (recentRows > 0) {
             cy += 8;
             UiText.draw(g, "Recent", x + PAD, cy, Theme.TEXT_MUTED, UiText.Weight.SEMIBOLD);
             cy += 12;
             recentY = cy;
-            for (int i = 0; i < recent.size(); i++) {
+            for (int i = 0; i < recentRows; i++) {
                 final int ry = cy + i * RECENT_ROW_H;
                 final boolean hover = RenderUtil.inside(mouseX, mouseY, x + PAD, ry, WIDTH - 2 * PAD, RECENT_ROW_H);
                 if (hover) {
@@ -281,7 +297,7 @@ final class CustomRangeEditor {
             validate();
             return true;
         }
-        for (int i = 0; i < recent.size(); i++) {
+        for (int i = 0; i < recentRows(); i++) {
             if (RenderUtil.inside(mx, my, x + PAD, recentY + i * RECENT_ROW_H, WIDTH - 2 * PAD, RECENT_ROW_H)) {
                 onApply.accept(recent.get(i));
                 return true;
