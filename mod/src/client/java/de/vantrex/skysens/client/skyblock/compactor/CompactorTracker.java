@@ -105,8 +105,7 @@ public final class CompactorTracker implements AfterTickFeature {
         for (final CompactorMenu.Item item : reading.items()) {
             final CompactorRepository.ItemData stored = compactor.items.computeIfAbsent(item.output(),
                     key -> new CompactorRepository.ItemData());
-            // a lore that names no state keeps the state read before
-            final Boolean enabled = item.state() == CompactorMenu.State.UNKNOWN ? stored.enabled : item.state() == CompactorMenu.State.ENABLED;
+            final Boolean enabled = CompactorMenu.enabled(item.state(), stored.enabled);
             changed |= !item.input().equals(stored.input) || item.amount() != stored.amount || !Objects.equals(enabled, stored.enabled);
             stored.input = item.input();
             stored.amount = item.amount();

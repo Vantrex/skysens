@@ -159,6 +159,17 @@ public final class CompactorMenu {
         return State.UNKNOWN;
     }
 
+    /**
+     * The state to save for an item: a lore that names no state keeps the one read before, null if there is none.
+     */
+    static @Nullable Boolean enabled(@NotNull State read, @Nullable Boolean before) {
+        // no ternary: mixing Boolean and boolean would unbox a null "before"
+        if (read == State.UNKNOWN) {
+            return before;
+        }
+        return read == State.ENABLED;
+    }
+
     /** The "Currently: X" line of a button. */
     private static State currently(List<String> lore) {
         for (final String line : lore) {
