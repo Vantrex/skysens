@@ -877,7 +877,7 @@ public final class BiDashboardScreen extends Screen {
         }
         final int px = vx + vw - Theme.CONTENT_PADDING - pw;
         final boolean hover = RenderUtil.inside(mouseX, mouseY, px, toolbarY, pw, TOOLBAR_H);
-        RenderUtil.inputBox(g, px, toolbarY, pw, TOOLBAR_H, 5, profileMenuOpen || hover, Theme.ACCENT, Theme.BORDER);
+        RenderUtil.inputBox(g, px, toolbarY, pw, TOOLBAR_H, 5, profileMenuOpen || hover, profileMenuOpen ? Theme.ACCENT : Theme.TEXT_FAINT, Theme.BORDER);
         UiText.draw(g, UiText.ellipsize(profileLabel(profile), pw - 22), px + 7,
                 toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, Theme.TEXT);
         UiText.drawRight(g, "v", px + pw - 7, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2, Theme.TEXT_MUTED);
@@ -892,8 +892,8 @@ public final class BiDashboardScreen extends Screen {
         }
         final int mx = px - 6 - mw;
         final boolean memberHover = RenderUtil.inside(mouseX, mouseY, mx, toolbarY, mw, TOOLBAR_H);
-        RenderUtil.inputBox(g, mx, toolbarY, mw, TOOLBAR_H, 5, memberMenuOpen || memberHover, Theme.ACCENT,
-                Theme.BORDER);
+        RenderUtil.inputBox(g, mx, toolbarY, mw, TOOLBAR_H, 5, memberMenuOpen || memberHover,
+                memberMenuOpen ? Theme.ACCENT : Theme.TEXT_FAINT, Theme.BORDER);
         UiText.draw(g, UiText.ellipsize(memberLabel(member), mw - 22), mx + 7,
                 toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2 + 1, member == null ? Theme.TEXT : Theme.ACCENT);
         UiText.drawRight(g, "v", mx + mw - 7, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2, Theme.TEXT_MUTED);
@@ -914,8 +914,8 @@ public final class BiDashboardScreen extends Screen {
             pw = Math.min(PROFILE_W, (right - left) / 2);
             final int px = right - pw;
             final boolean hover = RenderUtil.inside(mouseX, mouseY, px, toolbarY, pw, TOOLBAR_H);
-            RenderUtil.inputBox(g, px, toolbarY, pw, TOOLBAR_H, 5, profileMenuOpen || hover, Theme.ACCENT,
-                    Theme.BORDER);
+            RenderUtil.inputBox(g, px, toolbarY, pw, TOOLBAR_H, 5, profileMenuOpen || hover,
+                    profileMenuOpen ? Theme.ACCENT : Theme.TEXT_FAINT, Theme.BORDER);
             UiText.draw(g, UiText.ellipsize(profileLabel(profile), pw - 22), px + 7, textY, Theme.TEXT);
             UiText.drawRight(g, "v", px + pw - 7, toolbarY + (TOOLBAR_H - UiText.lineHeight()) / 2, Theme.TEXT_MUTED);
             hits.add(new Hit(px, toolbarY, pw, TOOLBAR_H, () -> profileMenuOpen = true));

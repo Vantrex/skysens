@@ -242,7 +242,7 @@ final class TrackersTab {
         // activity over time: how many, and the profit per bucket when it belongs to the whole activity
         out.add(new Heading(capital(t.runWord) + " per " + bucket));
         final Chart runsChart = barChart(capital(t.runWord) + " per " + bucket + " (" + name + ")", runSeries,
-                runSeries.count(), ValueFormat.COUNT, null);
+                runSeries.count(), ValueFormat.COUNT);
         if (hasProfit && !(t.activity == null || t.keyAttr != null)) {
             out.add(new Pair(runsChart, new LineChart(t.activity + " profit per " + bucket, profitSource.grid(),
                     List.of(new Line("Profit", Theme.ACCENT, shown(profitSource.coins(), profitSource))),
@@ -287,7 +287,7 @@ final class TrackersTab {
 
         if (dropSeries != null) {
             out.add(new Heading("Drops and loot"));
-            out.add(barChart("Drop value per " + bucket, dropSeries, dropSeries.coins(), ValueFormat.COINS, null));
+            out.add(barChart("Drop value per " + bucket, dropSeries, dropSeries.coins(), ValueFormat.COINS));
             out.add(new Pair(itemsTable(view, t, key, runs), new Breakdown("Drop value by item",
                     DashboardTabs.slices(view.breakdown(ITEMS), DashboardTabs::coins,
                             r -> Format.count(Math.round(DashboardTabs.amount(r))) + " dropped"),
@@ -490,8 +490,7 @@ final class TrackersTab {
     }
 
     /** A bar chart of one value per bucket of a series' grid. */
-    private static Chart barChart(String title, SeriesValues series, double[] values, ValueFormat format,
-                                  @Nullable String note) {
+    private static Chart barChart(String title, SeriesValues series, double[] values, ValueFormat format) {
         final List<Bar> bars = new ArrayList<>();
         for (int i = 0; i < series.grid().size(); i++) {
             final Bar grid = series.grid().get(i);
@@ -499,7 +498,7 @@ final class TrackersTab {
             bars.add(new Bar(grid.start(), grid.end(), grid.label(), grid.tooltipLabel(), Math.max(0, v),
                     Math.max(0, -v), grid.untracked(), grid.future(), series.hasData()[i]));
         }
-        return new Chart(title, bars, format, false, "In", "Out", note);
+        return new Chart(title, bars, format, false, "In", "Out", null);
     }
 
     /** {@code factor * a / b} per bucket where {@code b > 0}, else a gap. */

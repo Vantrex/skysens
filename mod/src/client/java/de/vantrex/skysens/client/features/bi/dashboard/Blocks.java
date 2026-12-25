@@ -2,6 +2,7 @@ package de.vantrex.skysens.client.features.bi.dashboard;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -74,6 +75,29 @@ final class Blocks {
      */
     record LineChart(String title, List<Bar> grid, List<Line> lines, ValueFormat format, boolean zeroBased,
                      String empty, @Nullable String note) implements Block {
+    }
+
+    /**
+     * The untracked parts of a chart's buckets as {@code {from, to}} x positions, with touching ones joined across
+     * bucket borders, so each is drawn once. {@code left}: the plot's left edge, {@code slot}: the width of a bucket.
+     */
+    static List<int[]> untrackedSpans(List<Bar> bars, int left, float slot) {
+        final List<int[]> spans = new ArrayList<>();
+        for (int i = 0; i < bars.size(); i++) {
+            final float[] untracked = bars.get(i).untracked();
+            final float x0 = left + i * slot;
+            for (int s = 0; s + 1 < untracked.length; s += 2) {
+                final int from = Math.round(x0 + untracked[s] * slot);
+                final int to = Math.round(x0 + untracked[s + 1] * slot);
+                final int[] last = spans.isEmpty() ? null : spans.get(spans.size() - 1);
+                if (last != null && from <= last[1]) {
+                    last[1] = Math.max(last[1], to);
+                } else if (to > from) {
+                    spans.add(new int[] {from, to});
+                }
+            }
+        }
+        return spans;
     }
 
     /** One stack layer of a {@link StackedChart}: its label and colour. */

@@ -1012,7 +1012,7 @@ can't depend on features). It uses the config screen's window, sidebar, `Theme` 
   so it never waits on the network. The one local view is the **Session** range: `BiSessionCache`, labelled "This
   session, local", without charts.
 - **Charts**: series in the client's time zone (`tz` = `ZoneId.systemDefault()`; if the backend refuses the id, UTC,
-  and the chart says so). The client builds the full bucket grid itself (hours of today, days of 7/30 days, weeks
+  and the note at the bottom of the page says so). The client builds the full bucket grid itself (hours of today, days of 7/30 days, weeks
   of all time, at most 104; a custom range from its start to the end of the bucket holding its end), because
   `/stats/series` returns only buckets with events. Where the first or last bucket of a custom range sticks out of
   it, that part is hatched like untracked time (nothing there is counted). Everything outside the

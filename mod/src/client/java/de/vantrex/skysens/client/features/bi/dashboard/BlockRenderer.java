@@ -110,6 +110,9 @@ final class BlockRenderer {
 
     private static final int HATCH_STEP = 7;
     private static final float HATCH_ALPHA = 0.28f;
+    private static final float HATCH_FILL_ALPHA = 0.06f;
+    /** Narrower spans would only show loose dots of a diagonal. */
+    private static final int HATCH_MIN_W = 5;
 
     private BlockRenderer() {
     }
@@ -428,14 +431,8 @@ final class BlockRenderer {
         final float slot = bars.isEmpty() ? pw : pw / (float) bars.size();
 
         // not tracked: hatched spans in every bucket's past part
-        for (int i = 0; i < bars.size(); i++) {
-            final Bar bar = bars.get(i);
-            final float x0 = px + i * slot;
-            for (int s = 0; s + 1 < bar.untracked().length; s += 2) {
-                final int a = Math.round(x0 + bar.untracked()[s] * slot);
-                final int b = Math.round(x0 + bar.untracked()[s + 1] * slot);
-                hatch(g, a, py, b - a, ph);
-            }
+        for (int[] span : Blocks.untrackedSpans(bars, px, slot)) {
+            hatch(g, span[0], py, span[1] - span[0], ph);
         }
         // grid: top, axis and bottom lines with their values
         RenderUtil.rect(g, px, py, pw, 1, RenderUtil.withAlpha(Theme.DIVIDER, 0.6f));
@@ -547,14 +544,8 @@ final class BlockRenderer {
             max = 1;
         }
         final float slot = bars.isEmpty() ? pw : pw / (float) bars.size();
-        for (int i = 0; i < bars.size(); i++) {
-            final Bar bar = bars.get(i);
-            final float x0 = px + i * slot;
-            for (int s = 0; s + 1 < bar.untracked().length; s += 2) {
-                final int a = Math.round(x0 + bar.untracked()[s] * slot);
-                final int b = Math.round(x0 + bar.untracked()[s + 1] * slot);
-                hatch(g, a, py, b - a, ph);
-            }
+        for (int[] span : Blocks.untrackedSpans(bars, px, slot)) {
+            hatch(g, span[0], py, span[1] - span[0], ph);
         }
         RenderUtil.rect(g, px, py, pw, 1, RenderUtil.withAlpha(Theme.DIVIDER, 0.6f));
         RenderUtil.rect(g, px, axisY, pw, 1, Theme.DIVIDER);
@@ -657,14 +648,8 @@ final class BlockRenderer {
         final int pw = w - 2 * PAD - AXIS_W;
         final int ph = PLOT_H;
         final float slot = grid.isEmpty() ? pw : pw / (float) grid.size();
-        for (int i = 0; i < grid.size(); i++) {
-            final Bar bar = grid.get(i);
-            final float x0 = px + i * slot;
-            for (int s = 0; s + 1 < bar.untracked().length; s += 2) {
-                final int a = Math.round(x0 + bar.untracked()[s] * slot);
-                final int b = Math.round(x0 + bar.untracked()[s + 1] * slot);
-                hatch(g, a, py, b - a, ph);
-            }
+        for (int[] span : Blocks.untrackedSpans(grid, px, slot)) {
+            hatch(g, span[0], py, span[1] - span[0], ph);
         }
         final double[] scale = scale(chart.lines(), chart.zeroBased());
         final boolean empty = Double.isNaN(scale[0]);
@@ -953,40 +938,48 @@ final class BlockRenderer {
     }
 
     /**
-     * The "not tracked" texture: sparse, faint diagonal lines on the card, so it reads as background and not as bars.
-     * One rotated fill per line, so it stays cheap.
+     * The "not tracked" texture: a very faint fill with sparse diagonal lines, so it reads as background and not as
+     * bars. A span too narrow to show a diagonal is only filled. One rotated fill per line, so it stays cheap.
      */
     static void hatch(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         if (w <= 0 || h <= 0) {
             return;
         }
-        diagonals(g, x, y, w, h, HATCH_STEP, RenderUtil.withAlpha(Theme.TEXT_FAINT, HATCH_ALPHA));
+        RenderUtil.rect(g, x, y, w, h, RenderUtil.withAlpha(Theme.TEXT_FAINT, HATCH_FILL_ALPHA));
+        if (w < HATCH_MIN_W) {
+            return;
+        }
+        final int argb = RenderUtil.withAlpha(Theme.TEXT_FAINT, HATCH_ALPHA);
+        // rising lines anchored to a screen grid, so those of neighbouring spans continue each other. Each is cut
+        // to the rectangle here: a scissor snaps to whole game pixels and is off at smaller menu scales
+        final int first = x - h;
+        for (int bx = first + Math.floorMod(-(first + y + h), HATCH_STEP); bx < x + w; bx += HATCH_STEP) {
+            final int from = Math.max(0, x - bx);
+            final int to = Math.min(h, x + w - bx);
+            if (to <= from) {
+                continue;
+            }
+            g.pose().pushMatrix();
+            g.pose().translate(bx + from, y + h - from);
+            g.pose().rotate((float) (-3 * Math.PI / 4));
+            g.fill(0, 0, 1, (int) ((to - from) * Math.sqrt(2)), argb);
+            g.pose().popMatrix();
+        }
     }
 
     /** The legend symbol of {@link #hatch}: the same lines, denser and stronger inside a frame. */
     private static void hatchSwatch(GuiGraphicsExtractor g, int x, int y) {
-        diagonals(g, x, y, 7, 7, 3, Theme.TEXT_MUTED);
-        final int frame = Theme.TEXT_MUTED;
-        RenderUtil.rect(g, x, y, 7, 1, frame);
-        RenderUtil.rect(g, x, y + 6, 7, 1, frame);
-        RenderUtil.rect(g, x, y, 1, 7, frame);
-        RenderUtil.rect(g, x + 6, y, 1, 7, frame);
-    }
-
-    /** Lines at 45 degrees (rising), {@code step} pixels apart horizontally, clipped to the rectangle. */
-    private static void diagonals(GuiGraphicsExtractor g, int x, int y, int w, int h, int step, int argb) {
-        RenderUtil.scissor(g, x, y, w, h);
-        // long enough to cross the rectangle's height under 45 degrees
-        final int length = (int) Math.ceil(h * Math.sqrt(2)) + 1;
-        // anchored to a screen grid, so the lines of neighbouring spans continue each other
-        final int first = x - h;
-        for (int bx = first + Math.floorMod(-(first + y + h), step); bx < x + w; bx += step) {
-            g.pose().pushMatrix();
-            g.pose().translate(bx, y + h);
-            g.pose().rotate((float) (-3 * Math.PI / 4));
-            g.fill(0, 0, 1, length, argb);
-            g.pose().popMatrix();
+        final int colour = Theme.TEXT_MUTED;
+        RenderUtil.rect(g, x, y, 7, 1, colour);
+        RenderUtil.rect(g, x, y + 6, 7, 1, colour);
+        RenderUtil.rect(g, x, y, 1, 7, colour);
+        RenderUtil.rect(g, x + 6, y, 1, 7, colour);
+        for (int dx = 1; dx < 6; dx++) {
+            for (int dy = 1; dy < 6; dy++) {
+                if ((dx + dy) % 3 == 0) {
+                    RenderUtil.rect(g, x + dx, y + dy, 1, 1, colour);
+                }
+            }
         }
-        RenderUtil.unscissor(g);
     }
 }
