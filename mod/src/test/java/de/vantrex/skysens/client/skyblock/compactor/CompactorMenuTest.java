@@ -127,6 +127,16 @@ class CompactorMenuTest {
     }
 
     @Test
+    void unknownStateKeepsWhatWasReadBefore() {
+        // never read before: stays null ("the lore said neither")
+        assertNull(CompactorMenu.enabled(State.UNKNOWN, null));
+        assertEquals(Boolean.TRUE, CompactorMenu.enabled(State.UNKNOWN, true));
+        assertEquals(Boolean.FALSE, CompactorMenu.enabled(State.UNKNOWN, false));
+        assertEquals(Boolean.TRUE, CompactorMenu.enabled(State.ENABLED, null));
+        assertEquals(Boolean.FALSE, CompactorMenu.enabled(State.DISABLED, true));
+    }
+
+    @Test
     void settingsFromTheRepository() {
         final CompactorRepository.ProfileData mine = new CompactorRepository.ProfileData();
         final CompactorRepository.CompactorData combat = new CompactorRepository.CompactorData();
