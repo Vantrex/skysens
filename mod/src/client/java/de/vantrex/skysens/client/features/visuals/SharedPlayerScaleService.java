@@ -35,8 +35,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *     {@code UUID -> shape} map (per axis since T058; a backend before T058 only sends uniform scales). Rendering only
  *     calls {@link #shapeOf(UUID)}: one hash lookup, no allocation, no network.</li>
  *     <li><b>Sharing</b>: a premium player ({@link PremiumStatus}, the cached answer of {@code GET /me}; nobody else
- *     ever logs in for this) shares the own shape ("Own Scale" times "Own X/Y/Z") while player scaling and "Share my
- *     scale" are on. Changes are sent after {@link #DEBOUNCE_MS} without further change; turning either off clears it
+ *     ever logs in for this) shares the own shape ("Own Scale" times "Own X/Y/Z") while player scaling and "Share My
+ *     Scale" are on. Changes are sent after {@link #DEBOUNCE_MS} without further change; turning either off clears it
  *     on the backend. The backend still checks premium (403).</li>
  * </ul>
  * The decisions run on the client tick (cheap field reads); network calls run on {@link SkysensBackend#executor()}.

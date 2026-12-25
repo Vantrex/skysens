@@ -14,7 +14,6 @@ import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Line;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.LineChart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Kpi;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.KpiRow;
-import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Footnote;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Heading;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Note;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Pair;
