@@ -1,7 +1,7 @@
 package de.vantrex.skysens.client.features.macro.editor;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import org.lwjgl.glfw.GLFW;
+import de.vantrex.skysens.client.util.KeyUtil;
 import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.macro.MacroService;
 import de.vantrex.skysens.client.features.macro.editor.canvas.CanvasView;
@@ -173,22 +173,6 @@ public class MacroEditorScreen extends Screen {
         MacroService.getInstance().commit(this.state.workflows());
         this.state.clearDirty();
         OptionWidget.playClick();
-    }
-
-    /**
-     * The key as the keyboard layout labels it. GLFW key codes are US-layout positions, so on QWERTZ the key printed
-     * "Z" arrives as KEY_Y (and AZERTY swaps A/Q and Z/W). Letter shortcuts follow the printed letter, like in other
-     * apps; non-letter keys keep their code.
-     */
-    private static int layoutKey(KeyEvent e) {
-        final String name = GLFW.glfwGetKeyName(e.key(), e.scancode());
-        if (name != null && name.length() == 1) {
-            final char c = Character.toLowerCase(name.charAt(0));
-            if (c >= 'a' && c <= 'z') {
-                return InputConstants.KEY_A + (c - 'a');
-            }
-        }
-        return e.key();
     }
 
     /** Ctrl+Z / the Undo button (or Ctrl+Y / Ctrl+Shift+Z / Redo). Refused while a drag is running. */
@@ -601,7 +585,7 @@ public class MacroEditorScreen extends Screen {
         if (this.list.isEditing()) {
             return this.list.keyPressed(e);
         }
-        final int key = layoutKey(e);
+        final int key = KeyUtil.layoutKey(e);
         if (key == InputConstants.KEY_S && e.hasControlDown()) {
             this.canvas.storeViewport();
             this.save(true);
