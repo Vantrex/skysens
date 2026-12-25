@@ -10,7 +10,7 @@ Visuals > Player scale:
 | Option | Key (persisted) | Default | Notes |
 |---|---|---|---|
 | Own Scale | `visualsCategory.playerScale.selfScale` | 1 | The master: multiplies Own X, Y and Z |
-| Own X / Own Y / Own Z (T058) | `selfScaleX`, `selfScaleY`, `selfScaleZ` | 1 | Width (shoulder to shoulder), height, depth (front to back), 0.1-3. Final own size per axis = Own scale x axis, clamped to 0.1-3 (the range the backend accepts), so the own render and the shared shape are always the same. With X = Y = Z = 1 everything is as before T058; configs without these keys load them as 1 |
+| Own X / Own Y / Own Z (T058) | `selfScaleX`, `selfScaleY`, `selfScaleZ` | 1 | Width (shoulder to shoulder), height, depth (front to back), 0.1-3. Final own size per axis = Own Scale x axis, clamped to 0.1-3 (the range the backend accepts), so the own render and the shared shape are always the same. With X = Y = Z = 1 everything is as before T058; configs without these keys load them as 1 |
 | Other Players Scale | `otherPlayersScale` | 1 | Still one uniform slider |
 | Share My Scale | `visualsCategory.playerScale.shareOwnScale` | on | Hidden completely unless the backend said this account is premium (`@ConfigShownWhen` on `PremiumStatus`, see "Premium status" below). Shares the own shape (all three final axes) while player scaling ("Enabled") is on; turning either off clears it on the backend |
 | Show Shared Scales of Other Players | `visualsCategory.playerScale.showSharedScales` | on | Everyone. Works even when player scaling is off |
