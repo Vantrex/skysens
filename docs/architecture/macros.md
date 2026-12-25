@@ -313,6 +313,15 @@ the saved zoom counts when it covers half of the canvas along that axis. Otherwi
 panned or zoomed, all nodes are fitted; if they are so far apart that the fit shows none, the view is centred on the
 first one. The fit is only saved once the user moves the view or edits something in it.
 
+Zoom moves in the fixed steps of `Viewport.STEPS`, 10% to 200%; the steps below 50% are overviews for large workflows
+and small windows. *Zoom to fit* never zooms in past 100% and leaves less room around the nodes in a small canvas. Below
+50% the grid gets coarser and ports and issue badges have a smaller hit radius (`Viewport.hitReach`).
+
+### Window layout
+
+The editor loads the saved theme and font itself, so it can be the first screen of a session. The header is one row; when
+less than 60 units would remain for the macro name, Undo/Redo and the *Editor*/*Executions* tabs move to a second row.
+
 ### Undo/redo (`editor/history`)
 
 A single linear `CommandHistory` (limit 200) for canvas and macro-list edits, alive while the screen is open.

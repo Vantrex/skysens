@@ -58,8 +58,8 @@ public final class FieldUi {
     /** A text button; returns nothing, the caller tests the same rectangle on click. */
     public static void button(GuiGraphicsExtractor g, int x, int y, int w, int h, String label, int mx, int my) {
         final boolean hover = RenderUtil.inside(mx, my, x, y, w, h);
-        RenderUtil.roundedRect(g, x, y, w, h, 4, hover ? Theme.CARD_HOVER : Theme.CARD);
-        UiText.drawCentered(g, label, x + w / 2, y + (h - 9) / 2 + 1, hover ? Theme.TEXT : Theme.TEXT_MUTED);
+        final int text = RenderUtil.neutralButton(g, x, y, w, h, 4, hover);
+        UiText.drawCentered(g, label, x + w / 2, y + (h - 9) / 2 + 1, text);
     }
 
     public static void label(GuiGraphicsExtractor g, String text, int x, int y) {

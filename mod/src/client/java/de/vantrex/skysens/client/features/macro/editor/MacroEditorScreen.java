@@ -15,6 +15,7 @@ import de.vantrex.skysens.client.features.macro.editor.picker.NodePicker;
 import de.vantrex.skysens.client.features.macro.editor.executions.ExecutionsPanel;
 import de.vantrex.skysens.client.features.macro.editor.list.MacroListPanel;
 import de.vantrex.skysens.client.features.macro.model.Workflow;
+import de.vantrex.skysens.client.ui.render.ButtonColors;
 import de.vantrex.skysens.client.ui.render.RenderUtil;
 import de.vantrex.skysens.client.ui.render.Theme;
 import de.vantrex.skysens.client.ui.render.UiScale;
@@ -48,6 +49,8 @@ public class MacroEditorScreen extends Screen {
     private static final int HELP_SIZE = 20;
     private static final int HISTORY_W = 44;
     private static final int KEYS_W = 36;
+    /** With less room than this for the macro name, Undo/Redo and the tabs move to a second header row. */
+    private static final int MIN_NAME_W = 60;
 
     private final @Nullable Screen parent;
     private final EditorState state = new EditorState();
@@ -75,7 +78,8 @@ public class MacroEditorScreen extends Screen {
     private int contentW;
     private int bodyY;
     private int bodyH;
-    private int nameMaxW;
+    /** Left edge of what follows the macro name in the first header row. */
+    private int nameEnd;
     private int[] editorTab = new int[4];
     private int[] executionsTab = new int[4];
     private int[] helpButton = new int[4];
@@ -87,6 +91,9 @@ public class MacroEditorScreen extends Screen {
     public MacroEditorScreen(@Nullable Screen parent) {
         super(Component.literal("SkySens Macro Editor"));
         this.parent = parent;
+        // the editor can be the first SkySens screen of a session
+        Theme.loadFromConfig();
+        UiText.loadFromConfig();
     }
 
     /** Opens the editor. Queued, so a chat screen that is just being closed doesn't close it again. */
@@ -208,10 +215,8 @@ public class MacroEditorScreen extends Screen {
         this.list.layout(listX, this.winY + 1, this.sidebarW, this.winH - 2);
         this.contentX = listX + this.sidebarW + 1;
         this.contentW = this.winX + this.winW - 1 - this.contentX;
-        this.bodyY = this.winY + 1 + HEADER_HEIGHT + 1;
-        this.bodyH = this.winY + this.winH - 1 - this.bodyY;
-
-        // header, laid out from the right edge: [Name .... Editor|Executions  ?  (o) Active]
+        // header, laid out from the right edge: [Name .... Undo Redo  Editor|Executions  Keys  ?  (o) Active]
+        // or, in narrow windows: [Name .... Keys  ?  (o) Active] over [Undo Redo .... Editor|Executions]
         final int right = this.contentX + this.contentW - 12;
         final int headerMid = this.winY + 1 + HEADER_HEIGHT / 2;
         final int activeLabelW = UiText.width("Active");
@@ -219,12 +224,19 @@ public class MacroEditorScreen extends Screen {
         this.activeToggle = new int[]{activeX, headerMid - TOGGLE_H / 2, TOGGLE_W, TOGGLE_H};
         this.helpButton = new int[]{activeX - 12 - HELP_SIZE, headerMid - HELP_SIZE / 2, HELP_SIZE, HELP_SIZE};
         this.keysButton = new int[]{this.helpButton[0] - 6 - KEYS_W, headerMid - TAB_H / 2, KEYS_W, TAB_H};
-        final int tabsX = this.keysButton[0] - 12 - 2 * TAB_W;
-        this.redoButton = new int[]{tabsX - 12 - HISTORY_W, headerMid - TAB_H / 2, HISTORY_W, TAB_H};
-        this.undoButton = new int[]{this.redoButton[0] - 4 - HISTORY_W, headerMid - TAB_H / 2, HISTORY_W, TAB_H};
-        this.editorTab = new int[]{tabsX, headerMid - TAB_H / 2, TAB_W, TAB_H};
-        this.executionsTab = new int[]{tabsX + TAB_W, headerMid - TAB_H / 2, TAB_W, TAB_H};
-        this.nameMaxW = Math.max(30, this.undoButton[0] - 12 - (this.contentX + 12));
+        final int oneRowTabsX = this.keysButton[0] - 12 - 2 * TAB_W;
+        final int oneRowUndoX = oneRowTabsX - 12 - 2 * HISTORY_W - 4;
+        final boolean twoRows = oneRowUndoX - 12 - (this.contentX + 12) < MIN_NAME_W;
+        final int tabsX = twoRows ? right - 2 * TAB_W : oneRowTabsX;
+        final int undoX = twoRows ? this.contentX + 12 : oneRowUndoX;
+        final int rowY = twoRows ? this.winY + 1 + HEADER_HEIGHT - 3 : headerMid - TAB_H / 2;
+        this.undoButton = new int[]{undoX, rowY, HISTORY_W, TAB_H};
+        this.redoButton = new int[]{undoX + HISTORY_W + 4, rowY, HISTORY_W, TAB_H};
+        this.editorTab = new int[]{tabsX, rowY, TAB_W, TAB_H};
+        this.executionsTab = new int[]{tabsX + TAB_W, rowY, TAB_W, TAB_H};
+        this.nameEnd = twoRows ? this.keysButton[0] : oneRowUndoX;
+        this.bodyY = this.winY + 1 + (twoRows ? HEADER_HEIGHT + TAB_H + 3 : HEADER_HEIGHT) + 1;
+        this.bodyH = this.winY + this.winH - 1 - this.bodyY;
 
         if (this.state.tab() == EditorState.Tab.EXECUTIONS) {
             final int execW = Mth.clamp(this.contentW * 2 / 5, 230, 300);
@@ -336,17 +348,18 @@ public class MacroEditorScreen extends Screen {
         final Workflow workflow = this.state.current();
         final int mid = this.winY + 1 + HEADER_HEIGHT / 2;
         final String name = workflow == null ? "Macro editor" : workflow.name;
-        UiText.draw(g, UiText.ellipsize(name, this.nameMaxW, UiText.Weight.SEMIBOLD), this.contentX + 12, mid - 4, Theme.TEXT, UiText.Weight.SEMIBOLD);
+        final int nameMaxW = Math.max(30, this.nameEnd - 12 - (this.contentX + 12));
+        UiText.draw(g, UiText.ellipsize(name, nameMaxW, UiText.Weight.SEMIBOLD), this.contentX + 12, mid - 4, Theme.TEXT, UiText.Weight.SEMIBOLD);
 
         // keybind conflict chip: the trigger keys of this macro that vanilla or another mod also uses
         if (workflow != null) {
             final var conflicts = this.state.validation().conflicts(workflow);
             if (!conflicts.isEmpty()) {
                 final String text = conflicts.size() + (conflicts.size() == 1 ? " keybind conflict" : " keybind conflicts");
-                final int nameW = Math.min(this.nameMaxW, UiText.width(name, UiText.Weight.SEMIBOLD));
+                final int nameW = Math.min(nameMaxW, UiText.width(name, UiText.Weight.SEMIBOLD));
                 final int cw = UiText.width(text) + 14;
                 final int cx = this.contentX + 12 + nameW + 10;
-                if (cx + cw < this.undoButton[0] - 8) {
+                if (cx + cw < this.nameEnd - 8) {
                     final boolean over = RenderUtil.inside(mx, my, cx, mid - 8, cw, 16);
                     RenderUtil.roundedRect(g, cx, mid - 8, cw, 16, 8, RenderUtil.withAlpha(FieldUi.AMBER, over ? 0.35f : 0.22f));
                     UiText.draw(g, text, cx + 7, mid - 4, FieldUi.AMBER);
@@ -372,8 +385,8 @@ public class MacroEditorScreen extends Screen {
 
         // help
         final boolean helpHover = RenderUtil.inside(mx, my, this.helpButton[0], this.helpButton[1], HELP_SIZE, HELP_SIZE);
-        RenderUtil.roundedRect(g, this.helpButton[0], this.helpButton[1], HELP_SIZE, HELP_SIZE, HELP_SIZE / 2, helpHover ? Theme.CARD_HOVER : Theme.CARD);
-        UiText.drawCentered(g, "?", this.helpButton[0] + HELP_SIZE / 2, this.helpButton[1] + (HELP_SIZE - 9) / 2, Theme.TEXT_MUTED, UiText.Weight.SEMIBOLD);
+        final int helpText = RenderUtil.neutralButton(g, this.helpButton[0], this.helpButton[1], HELP_SIZE, HELP_SIZE, HELP_SIZE / 2, helpHover);
+        UiText.drawCentered(g, "?", this.helpButton[0] + HELP_SIZE / 2, this.helpButton[1] + (HELP_SIZE - 9) / 2, helpText, UiText.Weight.SEMIBOLD);
         // keyboard shortcuts (F1)
         this.historyButton(g, this.keysButton, "Keys", true, mx, my);
 
@@ -389,8 +402,15 @@ public class MacroEditorScreen extends Screen {
 
     private void historyButton(GuiGraphicsExtractor g, int[] rect, String label, boolean enabled, int mx, int my) {
         final boolean hover = enabled && RenderUtil.inside(mx, my, rect[0], rect[1], rect[2], rect[3]);
-        RenderUtil.roundedRect(g, rect[0], rect[1], rect[2], rect[3], 5, hover ? Theme.CARD_HOVER : Theme.CARD);
-        UiText.drawCentered(g, label, rect[0] + rect[2] / 2, rect[1] + (rect[3] - 9) / 2, enabled ? Theme.TEXT : Theme.TEXT_FAINT);
+        final int text;
+        if (enabled) {
+            text = RenderUtil.neutralButton(g, rect[0], rect[1], rect[2], rect[3], 5, hover);
+        } else {
+            final ButtonColors colors = ButtonColors.disabled(Theme.POPOVER, Theme.TEXT, Theme.TEXT_FAINT);
+            RenderUtil.roundedRectWithBorder(g, rect[0], rect[1], rect[2], rect[3], 5, colors.fill(), colors.border());
+            text = colors.text();
+        }
+        UiText.drawCentered(g, label, rect[0] + rect[2] / 2, rect[1] + (rect[3] - 9) / 2, text);
     }
 
     private void tabLabel(GuiGraphicsExtractor g, int[] rect, String label, boolean selected, int mx, int my) {

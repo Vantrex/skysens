@@ -196,7 +196,7 @@ public final class CanvasView {
         }
         final List<Viewport.Box> boxes = this.boxes();
         if (Viewport.isDefault(this.shown.viewport) || !this.viewport.showsAny(boxes, this.w, this.h, VIEW_MARGIN)) {
-            this.viewport.fitToShow(boxes, this.w, this.h, FIT_PADDING, VIEW_MARGIN);
+            this.viewport.fitToShow(boxes, this.w, this.h, this.fitPadding(), VIEW_MARGIN);
             this.viewport.store(this.baseline);
         }
     }
@@ -235,7 +235,12 @@ public final class CanvasView {
             this.viewport.zoom = 1.0;
             return;
         }
-        this.viewport.fit(this.boxes(), this.w, this.h, FIT_PADDING);
+        this.viewport.fit(this.boxes(), this.w, this.h, this.fitPadding());
+    }
+
+    /** Room around a fit: less in a small canvas, never less than what {@link #showNodes()} asks of a kept view. */
+    private int fitPadding() {
+        return Math.clamp(this.w / 12, VIEW_MARGIN, FIT_PADDING);
     }
 
     public void resetZoom() {
@@ -451,7 +456,7 @@ public final class CanvasView {
             return;
         }
         final double zoom = this.viewport.zoom;
-        final double reach = Math.max(8.0, (NodeRenderer.BADGE_RADIUS + 1) * zoom);
+        final double reach = this.viewport.hitReach(NodeRenderer.BADGE_RADIUS + 1);
         for (NodeLayout layout : this.layouts.values()) {
             final List<NodeIssue> issues = issuesByNode.get(layout.node.id);
             if (layout.sticky || issues == null || ValidationResult.worst(issues) == null) {
@@ -525,7 +530,7 @@ public final class CanvasView {
     }
 
     private @Nullable PortHit portAt(double mx, double my) {
-        final double reach = Math.max(8, (NodeLayout.PORT_RADIUS + 4) * this.viewport.zoom);
+        final double reach = this.viewport.hitReach(NodeLayout.PORT_RADIUS + 4);
         final List<NodeLayout> all = new ArrayList<>(this.layouts.values());
         for (int n = all.size() - 1; n >= 0; n--) {
             final NodeLayout layout = all.get(n);

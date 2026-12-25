@@ -71,7 +71,11 @@ public final class CanvasControls {
                 case RESET -> UiText.drawCentered(g, "1:1", cx, cy - 4, color);
             }
         }
-        UiText.draw(g, Math.round(zoom * 100) + "%", this.x + this.width() + 8, this.y + (BUTTON_H - 9) / 2, Theme.TEXT_FAINT);
+        final String percent = Math.round(zoom * 100) + "%";
+        // left out where a narrow canvas has no room for it
+        if (this.x + this.width() + 8 + UiText.width(percent) <= canvasX + canvasW) {
+            UiText.draw(g, percent, this.x + this.width() + 8, this.y + (BUTTON_H - 9) / 2, Theme.TEXT_FAINT);
+        }
         if (hovered != null) {
             final int tw = UiText.width(hovered.tooltip);
             final int tx = Math.max(canvasX + 4, Math.min(this.x, canvasX + canvasW - tw - 14));
