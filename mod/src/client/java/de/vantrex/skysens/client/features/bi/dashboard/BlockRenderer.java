@@ -6,6 +6,8 @@ import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Breakdown;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chart;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chip;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chips;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.NoteKind;
+import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Choice;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Layer;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Line;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.LineChart;
@@ -51,6 +53,8 @@ final class BlockRenderer {
     private static final int BREAKDOWN_BAR_H = 10;
     private static final int CHIPS_H = 18;
     private static final int HEADING_H = 14;
+    private static final int CHOICE_BTN_H = 18;
+    private static final int CHOICE_GAP = 4;
     /**
      * Categorical colours of breakdown parts and extra lines, in this fixed order (validated for colour-blind
      * separation of neighbours on a dark surface). The tail is folded into "Other" ({@link #OTHER_COLOUR}).
@@ -120,6 +124,11 @@ final class BlockRenderer {
             case Table table -> TITLE_H + PAD + ROW_H + Math.max(1, table.rows().size()) * ROW_H + PAD - 2;
             case Note note -> PAD + TITLE_H + UiText.wrap(note.text(), w - 2 * PAD).size() * 10 + PAD - 4;
             case Skeleton skeleton -> skeleton.kpis() ? KPI_H : PAD + TITLE_H + skeleton.rows() * ROW_H + PAD - 2;
+            case Choice choice -> {
+                final List<int[]> buttons = choiceButtons(choice, w);
+                final int[] last = buttons.get(buttons.size() - 1);
+                yield last[1] + CHOICE_BTN_H + PAD;
+            }
             case Pair pair -> w >= PAIR_MIN_W
                     ? Math.max(height(pair.left(), half(w)), height(pair.right(), half(w)))
                     : height(pair.left(), w) + GAP + height(pair.right(), w);
@@ -159,6 +168,7 @@ final class BlockRenderer {
                     tooltip);
             case Chips chips -> renderChips(g, chips, x, y, w, mouseX, mouseY, tooltip);
             case Heading heading -> renderHeading(g, heading, x, y, w);
+            case Choice choice -> renderChoice(g, choice, x, y, w, mouseX, mouseY, tooltip);
             case Table table -> renderTable(g, table, x, y, w, height(table, w), mouseX, mouseY);
             case Note note -> renderNote(g, note, x, y, w, height(note, w));
             case Skeleton skeleton -> renderSkeleton(g, skeleton, x, y, w);
@@ -267,6 +277,44 @@ final class BlockRenderer {
         for (FormattedCharSequence line : UiText.wrap(note.text(), w - 2 * PAD - 2)) {
             UiText.drawLine(g, line, x + PAD + 2, ly, Theme.TEXT_MUTED);
             ly += 10;
+        }
+    }
+
+    // ------------------------------------------------------------------ choice
+
+    /** {@code {x, y, width}} of every button of a choice card, relative to the card. */
+    private static List<int[]> choiceButtons(Choice choice, int w) {
+        final int left = PAD + 2;
+        final int max = w - left - PAD;
+        final List<int[]> buttons = new ArrayList<>(choice.choices().size());
+        int bx = left;
+        int by = PAD + TITLE_H - 3 + UiText.wrap(choice.text(), w - 2 * PAD - 2).size() * 10 + CHOICE_GAP;
+        for (Chip chip : choice.choices()) {
+            final int bw = Math.min(max, Math.max(60, UiText.width(chip.label()) + 20));
+            if (bx > left && bx + bw > w - PAD) {
+                bx = left;
+                by += CHOICE_BTN_H + CHOICE_GAP;
+            }
+            buttons.add(new int[] {bx, by, bw});
+            bx += bw + CHOICE_GAP;
+        }
+        return buttons;
+    }
+
+    private static void renderChoice(GuiGraphicsExtractor g, Choice choice, int x, int y, int w, int mouseX,
+                                     int mouseY, Tooltip tooltip) {
+        renderNote(g, new Note(choice.title(), choice.text(), NoteKind.INFO), x, y, w, height(choice, w));
+        final List<int[]> buttons = choiceButtons(choice, w);
+        for (int i = 0; i < buttons.size(); i++) {
+            final Chip chip = choice.choices().get(i);
+            final int bx = x + buttons.get(i)[0];
+            final int by = y + buttons.get(i)[1];
+            final int bw = buttons.get(i)[2];
+            final boolean hover = RenderUtil.inside(mouseX, mouseY, bx, by, bw, CHOICE_BTN_H);
+            RenderUtil.roundedRect(g, bx, by, bw, CHOICE_BTN_H, 5, hover ? Theme.CARD_HOVER : Theme.TRACK);
+            UiText.drawCentered(g, UiText.ellipsize(chip.label(), bw - 10), bx + bw / 2,
+                    by + (CHOICE_BTN_H - UiText.lineHeight()) / 2 + 1, Theme.TEXT);
+            tooltip.clicks.add(new Click(bx, by, bw, CHOICE_BTN_H, chip.action()));
         }
     }
 

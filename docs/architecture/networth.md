@@ -3,7 +3,7 @@
 Networth tracking and the Networth tab in `/skysens bi`: networth now, its change over time by category, the most
 valuable items, a co-op total. Data comes only from what the mod sees (read-only, containers the player opened); the
 Hypixel profile API is **not** used for tracking. The one exception is the on-demand **Networth (API)** view (T085,
-[below](#networth-api-view-t085)): computed now, compared with the tracker, never stored. This page is the contract all networth tickets build on (T075 = this contract).
+[below](#networth-api-view-t085)): computed now, compared with the tracker, never stored. This page is the contract all networth tickets build on (T075 = this contract). The tab needs one profile; without one it offers a button per profile ([bi.md](bi.md#dashboard-t012)).
 The constants and DTOs are in `shared/.../bi/event` and `shared/.../bi/api`; nothing behaves differently until the
 later tickets use them.
 

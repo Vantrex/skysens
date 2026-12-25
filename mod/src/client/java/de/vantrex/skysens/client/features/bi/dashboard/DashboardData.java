@@ -180,7 +180,7 @@ final class DashboardData {
             return state;
         }
 
-        private static BiQueryService.QueryException problemOf(CompletableFuture<?> future) {
+        static BiQueryService.QueryException problemOf(CompletableFuture<?> future) {
             try {
                 future.join();
             } catch (RuntimeException e) {
