@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public final class GridRenderer {
 
     private static final int SPACING = 20;
+    private static final int MIN_DOT_GAP = 8;
 
     private GridRenderer() {
     }
@@ -22,7 +23,10 @@ public final class GridRenderer {
     public static void render(GuiGraphicsExtractor g, int x, int y, int w, int h, Viewport viewport) {
         RenderUtil.rect(g, x, y, w, h, background());
         // at low zoom only every other dot, and fainter
-        final int stride = viewport.zoom < 0.6 ? 2 : 1;
+        int stride = viewport.zoom < 0.6 ? 2 : 1;
+        while (SPACING * stride * viewport.zoom < MIN_DOT_GAP) {
+            stride *= 2;
+        }
         final double step = SPACING * stride * viewport.zoom;
         final int dot = viewport.zoom >= 1.25 ? 2 : 1;
         final float fade = viewport.zoom < 0.8 ? 0.45f : 0.7f;

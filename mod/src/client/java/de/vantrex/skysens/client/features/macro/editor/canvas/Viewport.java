@@ -10,7 +10,8 @@ import java.util.List;
  */
 public final class Viewport {
 
-    public static final double[] STEPS = {0.5, 0.67, 0.8, 1.0, 1.25, 1.5, 2.0};
+    /** The steps below 50% are overviews, so that a fit can show a large workflow in a small window. */
+    public static final double[] STEPS = {0.1, 0.15, 0.2, 0.25, 0.33, 0.4, 0.5, 0.67, 0.8, 1.0, 1.25, 1.5, 2.0};
 
     /** A node's rectangle in world units. */
     public record Box(double x, double y, double w, double h) {
@@ -65,6 +66,15 @@ public final class Viewport {
     public void pan(double dx, double dy) {
         this.panX += dx;
         this.panY += dy;
+    }
+
+    /**
+     * Screen radius in which a port or badge of the given world radius is hit: at least 8 units, but shrinking with
+     * the nodes below 50% zoom, so that it does not cover a whole node there.
+     */
+    public double hitReach(double worldRadius) {
+        final double reach = Math.max(8.0, worldRadius * this.zoom);
+        return Math.min(reach, Math.max(3.0, 16.0 * this.zoom));
     }
 
     /** One zoom step in (+1) or out (-1), keeping the world point under the screen point (cx, cy) fixed. */

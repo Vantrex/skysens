@@ -1,9 +1,11 @@
 package de.vantrex.skysens.client.features.macro.editor.canvas;
 
+import de.vantrex.skysens.client.features.macro.model.ViewportState;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -100,6 +102,54 @@ class ViewportTest {
                 assertTrue(viewport.showsAny(nodes, view[0], view[1], MARGIN), nodes + " in " + view[0] + "x" + view[1]);
             }
         }
+    }
+
+    /** The outer nodes of a four node workflow, 820 x 204 world units. */
+    private static final List<Viewport.Box> WIDE = List.of(new Viewport.Box(60, 60, 150, 44),
+            new Viewport.Box(340, 20, 170, 56), new Viewport.Box(660, -70, 150, 44), new Viewport.Box(730, 90, 150, 44));
+
+    @Test
+    void fitsAWideWorkflowIntoASmallCanvasBelowHalfZoom() {
+        final Viewport viewport = viewport(0, 0, 1.0);
+        viewport.fit(WIDE, 354, 215, 29);
+        assertTrue(viewport.zoom < 0.5);
+        for (Viewport.Box box : WIDE) {
+            assertTrue(viewport.shows(box.x(), box.y(), box.w(), box.h(), 354, 215, MARGIN), box.toString());
+        }
+    }
+
+    @Test
+    void stepsOneZoomLevelAtATimeFromAFit() {
+        final Viewport viewport = viewport(0, 0, 0.33);
+        viewport.zoomStep(100, 100, 1);
+        assertEquals(0.4, viewport.zoom);
+        viewport.zoomStep(100, 100, 1);
+        assertEquals(0.5, viewport.zoom);
+        viewport.zoomStep(100, 100, 1);
+        assertEquals(0.67, viewport.zoom);
+        viewport.zoom = 0.33;
+        viewport.zoomStep(100, 100, -1);
+        assertEquals(0.25, viewport.zoom);
+        viewport.zoom = 0.1;
+        viewport.zoomStep(100, 100, -1);
+        assertEquals(0.1, viewport.zoom);
+    }
+
+    @Test
+    void keepsAZoomBelowHalfWhenSavedAndLoaded() {
+        final ViewportState state = new ViewportState();
+        viewport(12, -7, 0.25).store(state);
+        final Viewport loaded = new Viewport();
+        loaded.load(state);
+        assertEquals(0.25, loaded.zoom);
+    }
+
+    @Test
+    void shrinksTheHitReachOnlyBelowHalfZoom() {
+        assertEquals(8.0, viewport(0, 0, 0.5).hitReach(8));
+        assertEquals(16.0, viewport(0, 0, 2.0).hitReach(8));
+        assertEquals(4.0, viewport(0, 0, 0.25).hitReach(8));
+        assertEquals(3.0, viewport(0, 0, 0.1).hitReach(8));
     }
 
     @Test
