@@ -52,6 +52,8 @@ public final class CanvasView {
 
     private static final int SCROLL_STEP = 40;
     private static final int FIT_PADDING = 40;
+    /** A saved view is kept when a node is completely inside the canvas with this much room around it. */
+    private static final int VIEW_MARGIN = 24;
     private static final int DRAG_THRESHOLD = 3;
     private static final int ADD_BUTTON = 28;
 
@@ -75,6 +77,11 @@ public final class CanvasView {
     private int h;
 
     private @Nullable Workflow shown;
+    /** The loaded view still has to be checked against the canvas size, see {@link #showNodes()}. */
+    private boolean viewUnchecked;
+    /** The view as loaded, fitted or last stored; only a change from it is written back. */
+    private final ViewportState baseline = new ViewportState();
+    private int loadedRevision;
     private Mode mode = Mode.IDLE;
     private boolean spaceDown;
     private double lastMouseX;
@@ -162,28 +169,61 @@ public final class CanvasView {
 
     /** Follows {@link EditorState#current()}: saves the viewport of the old workflow and loads the new one's. */
     public void sync() {
-        if (this.shown == this.state.current()) {
-            return;
-        }
-        this.storeViewport();
-        this.shown = this.state.current();
-        this.mode = Mode.IDLE;
-        if (this.shown != null) {
-            this.viewport.load(this.shown.viewport);
-            if (Viewport.isDefault(this.shown.viewport) && !this.shown.nodes.isEmpty()) {
-                this.fit();
+        if (this.shown != this.state.current()) {
+            this.storeViewport();
+            this.shown = this.state.current();
+            this.mode = Mode.IDLE;
+            this.viewUnchecked = this.shown != null;
+            if (this.shown != null) {
+                this.viewport.load(this.shown.viewport);
+                this.viewport.store(this.baseline);
+                this.loadedRevision = this.state.revision();
             }
+        }
+        if (this.viewUnchecked && this.w > 0 && this.h > 0) {
+            this.viewUnchecked = false;
+            this.showNodes();
         }
     }
 
-    /** Writes pan and zoom into the shown workflow; marks the state dirty if they changed. */
+    /**
+     * Run once per opened workflow: keeps the saved view if it shows a node, otherwise fits all nodes. The fit is
+     * not written back on its own, so merely looking at a macro changes nothing.
+     */
+    private void showNodes() {
+        if (this.shown.nodes.isEmpty()) {
+            return;
+        }
+        final List<Viewport.Box> boxes = this.boxes();
+        if (Viewport.isDefault(this.shown.viewport) || !this.viewport.showsAny(boxes, this.w, this.h, VIEW_MARGIN)) {
+            this.viewport.fitToShow(boxes, this.w, this.h, FIT_PADDING, VIEW_MARGIN);
+            this.viewport.store(this.baseline);
+        }
+    }
+
+    /** The rectangles of the shown workflow's nodes. */
+    private List<Viewport.Box> boxes() {
+        return this.shown.nodes.stream().map(node -> {
+            final NodeLayout layout = NodeLayout.of(node);
+            return new Viewport.Box(node.x, node.y, layout.w, layout.h);
+        }).toList();
+    }
+
+    /**
+     * Writes pan and zoom into the shown workflow and marks the viewport dirty, if the user moved the view or
+     * edited something while looking at it.
+     */
     public void storeViewport() {
         if (this.shown == null) {
             return;
         }
+        final boolean moved = this.baseline.x != this.viewport.panX || this.baseline.y != this.viewport.panY
+                || this.baseline.zoom != this.viewport.zoom;
         final ViewportState saved = this.shown.viewport;
-        if (saved.x != this.viewport.panX || saved.y != this.viewport.panY || saved.zoom != this.viewport.zoom) {
+        if ((moved || this.loadedRevision != this.state.revision())
+                && (saved.x != this.viewport.panX || saved.y != this.viewport.panY || saved.zoom != this.viewport.zoom)) {
             this.viewport.store(saved);
+            this.viewport.store(this.baseline);
             this.state.markViewportDirty();
         }
     }
@@ -195,18 +235,7 @@ public final class CanvasView {
             this.viewport.zoom = 1.0;
             return;
         }
-        double minX = Double.MAX_VALUE;
-        double minY = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE;
-        double maxY = -Double.MAX_VALUE;
-        for (MacroNode node : this.shown.nodes) {
-            final NodeLayout layout = NodeLayout.of(node);
-            minX = Math.min(minX, node.x);
-            minY = Math.min(minY, node.y);
-            maxX = Math.max(maxX, node.x + layout.w);
-            maxY = Math.max(maxY, node.y + layout.h);
-        }
-        this.viewport.fit(minX, minY, maxX, maxY, this.w, this.h, FIT_PADDING);
+        this.viewport.fit(this.boxes(), this.w, this.h, FIT_PADDING);
     }
 
     public void resetZoom() {
