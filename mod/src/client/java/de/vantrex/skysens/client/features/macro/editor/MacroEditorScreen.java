@@ -15,6 +15,7 @@ import de.vantrex.skysens.client.features.macro.editor.picker.NodePicker;
 import de.vantrex.skysens.client.features.macro.editor.executions.ExecutionsPanel;
 import de.vantrex.skysens.client.features.macro.editor.list.MacroListPanel;
 import de.vantrex.skysens.client.features.macro.model.Workflow;
+import de.vantrex.skysens.client.ui.render.ButtonColors;
 import de.vantrex.skysens.client.ui.render.RenderUtil;
 import de.vantrex.skysens.client.ui.render.Theme;
 import de.vantrex.skysens.client.ui.render.UiScale;
@@ -384,8 +385,8 @@ public class MacroEditorScreen extends Screen {
 
         // help
         final boolean helpHover = RenderUtil.inside(mx, my, this.helpButton[0], this.helpButton[1], HELP_SIZE, HELP_SIZE);
-        RenderUtil.roundedRect(g, this.helpButton[0], this.helpButton[1], HELP_SIZE, HELP_SIZE, HELP_SIZE / 2, helpHover ? Theme.CARD_HOVER : Theme.CARD);
-        UiText.drawCentered(g, "?", this.helpButton[0] + HELP_SIZE / 2, this.helpButton[1] + (HELP_SIZE - 9) / 2, Theme.TEXT_MUTED, UiText.Weight.SEMIBOLD);
+        final int helpText = RenderUtil.neutralButton(g, this.helpButton[0], this.helpButton[1], HELP_SIZE, HELP_SIZE, HELP_SIZE / 2, helpHover);
+        UiText.drawCentered(g, "?", this.helpButton[0] + HELP_SIZE / 2, this.helpButton[1] + (HELP_SIZE - 9) / 2, helpText, UiText.Weight.SEMIBOLD);
         // keyboard shortcuts (F1)
         this.historyButton(g, this.keysButton, "Keys", true, mx, my);
 
@@ -401,8 +402,15 @@ public class MacroEditorScreen extends Screen {
 
     private void historyButton(GuiGraphicsExtractor g, int[] rect, String label, boolean enabled, int mx, int my) {
         final boolean hover = enabled && RenderUtil.inside(mx, my, rect[0], rect[1], rect[2], rect[3]);
-        RenderUtil.roundedRect(g, rect[0], rect[1], rect[2], rect[3], 5, hover ? Theme.CARD_HOVER : Theme.CARD);
-        UiText.drawCentered(g, label, rect[0] + rect[2] / 2, rect[1] + (rect[3] - 9) / 2, enabled ? Theme.TEXT : Theme.TEXT_FAINT);
+        final int text;
+        if (enabled) {
+            text = RenderUtil.neutralButton(g, rect[0], rect[1], rect[2], rect[3], 5, hover);
+        } else {
+            final ButtonColors colors = ButtonColors.disabled(Theme.POPOVER, Theme.TEXT, Theme.TEXT_FAINT);
+            RenderUtil.roundedRectWithBorder(g, rect[0], rect[1], rect[2], rect[3], 5, colors.fill(), colors.border());
+            text = colors.text();
+        }
+        UiText.drawCentered(g, label, rect[0] + rect[2] / 2, rect[1] + (rect[3] - 9) / 2, text);
     }
 
     private void tabLabel(GuiGraphicsExtractor g, int[] rect, String label, boolean selected, int mx, int my) {
