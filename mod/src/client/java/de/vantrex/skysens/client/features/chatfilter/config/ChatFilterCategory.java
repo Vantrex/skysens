@@ -1,6 +1,7 @@
 package de.vantrex.skysens.client.features.chatfilter.config;
 
 import de.vantrex.skysens.client.config.annotation.ConfigMasterToggle;
+import de.vantrex.skysens.client.core.hud.HudPosition;
 import com.google.gson.annotations.Expose;
 import io.github.notenoughupdates.moulconfig.annotations.Accordion;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean;
@@ -9,7 +10,8 @@ import io.github.notenoughupdates.moulconfig.annotations.ConfigOption;
 
 /**
  * Hides spammy chat messages, one toggle per message type. Hidden messages are only removed from the chat,
- * other SkySens features still see them. Everything is off by default.
+ * other SkySens features still see them. All filters are off by default; the drop feed and summary options only matter
+ * once cheap drops are moved out of the chat.
  */
 public class ChatFilterCategory {
 
@@ -19,7 +21,8 @@ public class ChatFilterCategory {
     @Expose
     public boolean enabled = true;
 
-    @ConfigOption(name = "Cheap Drops to Action Bar", desc = "Show drops worth less than the limit below in the second action bar instead of the chat. Drops with an unknown price, boss drops (slayer, dungeons, Kuudra, dragons, Diana) and drops worth more stay in the chat. Trackers and loot share still see every drop")
+    // the field name dates from when these drops went to the second action bar; renaming it would reset the setting
+    @ConfigOption(name = "Collect Cheap Drops", desc = "Take drops worth less than the limit below out of the chat and show them in the drop feed and the chat summary. Drops with an unknown price, boss drops (slayer, dungeons, Kuudra, dragons, Diana) and drops worth more stay in the chat. Trackers and loot share still see every drop")
     @ConfigEditorBoolean
     @Expose
     public boolean cheapDropsToActionBar = false;
@@ -28,6 +31,30 @@ public class ChatFilterCategory {
     @ConfigEditorSlider(minValue = 0f, maxValue = 100000f, minStep = 10f)
     @Expose
     public float cheapDropLimitThousands = 500f;
+
+    @ConfigOption(name = "Drop Feed", desc = "Show collected cheap drops on the HUD, one line per item with amount and coins. Move it with /skysens hud")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean dropFeed = true;
+
+    @ConfigOption(name = "Drop Feed Duration (seconds)", desc = "How long a drop feed line stays after the item's last drop")
+    @ConfigEditorSlider(minValue = 2f, maxValue = 30f, minStep = 1f)
+    @Expose
+    public float dropFeedSeconds = 5f;
+
+    @ConfigOption(name = "Cheap Drop Summary", desc = "Sum up collected cheap drops in a chat line only you see")
+    @ConfigEditorBoolean
+    @Expose
+    public boolean dropSummary = true;
+
+    @ConfigOption(name = "Summary Interval (minutes)", desc = "How often the cheap drop summary is shown. Nothing is shown without new drops")
+    @ConfigEditorSlider(minValue = 1f, maxValue = 30f, minStep = 1f)
+    @Expose
+    public float dropSummaryMinutes = 1f;
+
+    /** Saved in the config, but only the HUD editor changes it: there is no option for it in the config screen. */
+    @Expose
+    public HudPosition dropFeedPosition = new HudPosition();
 
     @ConfigOption(name = "Abilities", desc = "Ability damage and ready messages")
     @Accordion

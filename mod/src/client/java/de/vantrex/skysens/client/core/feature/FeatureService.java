@@ -4,6 +4,7 @@ import de.vantrex.skysens.client.features.activity.ActivityTrackingFeature;
 import de.vantrex.skysens.client.features.bazaar.BazaarDisableClickFeature;
 import de.vantrex.skysens.client.features.bi.session.SessionGraphFeature;
 import de.vantrex.skysens.client.features.chatfilter.ChatSpamFilterFeature;
+import de.vantrex.skysens.client.features.chatfilter.CheapDropFeedFeature;
 import de.vantrex.skysens.client.features.coins.CoinsTracker;
 import de.vantrex.skysens.client.features.diana.DianaTrackerFeature;
 import de.vantrex.skysens.client.features.dungeon.KismetAdvisorFeature;
@@ -125,6 +126,7 @@ public class FeatureService {
         this.featureRegistry.register(new KismetAdvisorFeature());
         this.featureRegistry.register(new DungeonNpcProfitFeature());
         this.featureRegistry.register(new ChatSpamFilterFeature());
+        this.featureRegistry.register(CheapDropFeedFeature.getInstance());
         this.featureRegistry.register(new JunkHighlightFeature());
         this.featureRegistry.register(new TrophyFrogFeature());
         this.featureRegistry.register(new FishingTrackerFeature());

@@ -18,7 +18,8 @@ public final class MacroHints {
         }
         final Component message = Component.literal(text).withStyle(ChatFormatting.RED);
         if (SkysensClient.getInstance().isOnSkyBlock()) {
-            ClientUtil.sendSecondaryActionBar(message, 1500);
+            // about the key just pressed, so it doesn't wait behind other messages
+            ClientUtil.sendSecondaryActionBar(message, 1500, true);
         } else {
             // Only reachable with the dev bypass: the secondary action bar is only drawn on SkyBlock.
             ClientUtil.sendActionBar(message);

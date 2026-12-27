@@ -254,7 +254,8 @@ KeyboardHandlerMixin / MouseMixin (HEAD, cancellable)
   repeats are also swallowed until its release.
 - **Hints** (*Show Blocked Hint*): red text in the secondary action bar on SkyBlock, or the vanilla action bar off SkyBlock
   (the dev bypass), because the secondary bar and the notification queue only render on SkyBlock. Toasts from macros go
-  through `MacroToasts` for the same reason (`displayNow` off SkyBlock).
+  through `MacroToasts` for the same reason (`displayNow` off SkyBlock). Hints replace whatever the secondary bar shows
+  (override), so they appear at once.
 - **Warnings:** `MatchWarnings` lists every extra matching path or Switch rule, throttled to once per 10 s per chord, as
   chat or toast (*Several Matches Warning*). `ExecutionLog` is an in-memory ring buffer (*Execution Log Size*, default 50).
 - **Transfer cooldown wait** (General -> *Wait for Transfer Cooldown*, default off). `MacroSender.sendCommand` asks

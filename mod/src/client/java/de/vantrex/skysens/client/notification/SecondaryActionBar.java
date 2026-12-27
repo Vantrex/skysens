@@ -5,13 +5,10 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.LinkedList;
-import java.util.ListIterator;
-
 /**
  * A second action bar, drawn as its own line right above the vanilla one, so Hypixel's action bar (health, defense,
  * mana) stays visible. Like the vanilla action bar it shows one message at a time; messages sent while another one is
- * shown wait their turn. Send through {@link de.vantrex.skysens.client.util.ClientUtil#sendSecondaryActionBar}.
+ * shown wait their turn, but not for long (see {@link MessageQueue}). Send through {@link de.vantrex.skysens.client.util.ClientUtil#sendSecondaryActionBar}.
  * Drawn by {@link de.vantrex.skysens.client.features.actionbar.SecondaryActionBarHud}, which can be moved in the HUD
  * editor. Client thread.
  */
@@ -20,9 +17,7 @@ public final class SecondaryActionBar {
     @Getter
     private static final SecondaryActionBar instance = new SecondaryActionBar();
 
-    private final LinkedList<Pending> waiting = new LinkedList<>();
-    private @Nullable Component message;
-    private long untilMs;
+    private final MessageQueue<Component> queue = new MessageQueue<>();
 
     private SecondaryActionBar() {
     }
@@ -32,11 +27,7 @@ public final class SecondaryActionBar {
      * starts once it is shown. With override it replaces the shown message right away.
      */
     public void show(@NotNull Component message, long durationMs, boolean override) {
-        if (!override && this.current() != null) {
-            this.waiting.add(new Pending(message, durationMs));
-            return;
-        }
-        this.display(message, durationMs);
+        this.queue.show(message, durationMs, override, System.currentTimeMillis());
     }
 
     /**
@@ -45,19 +36,7 @@ public final class SecondaryActionBar {
      * themselves, e.g. a counter.
      */
     public void replace(@Nullable Component previous, @NotNull Component message, long durationMs) {
-        if (previous != null && this.current() == previous) {
-            this.display(message, durationMs);
-            return;
-        }
-        if (previous != null) {
-            for (final ListIterator<Pending> it = this.waiting.listIterator(); it.hasNext(); ) {
-                if (it.next().message() == previous) {
-                    it.set(new Pending(message, durationMs));
-                    return;
-                }
-            }
-        }
-        this.show(message, durationMs, false);
+        this.queue.replace(previous, message, durationMs, System.currentTimeMillis());
     }
 
     /**
@@ -65,34 +44,12 @@ public final class SecondaryActionBar {
      * someone else's message.
      */
     public void clear(@Nullable Component message) {
-        if (message == null) {
-            return;
-        }
-        this.waiting.removeIf(pending -> pending.message() == message);
-        if (this.message == message) {
-            this.message = null;
-        }
+        this.queue.clear(message);
     }
 
     /** The shown message, null if there is none. Moves on to the next waiting message once it expired. */
     public @Nullable Component current() {
-        final long now = System.currentTimeMillis();
-        if (this.message != null && now >= this.untilMs) {
-            this.message = null;
-        }
-        if (this.message == null && !this.waiting.isEmpty()) {
-            final Pending next = this.waiting.poll();
-            this.display(next.message(), next.durationMs());
-        }
-        return this.message;
-    }
-
-    private void display(Component message, long durationMs) {
-        this.message = message;
-        this.untilMs = System.currentTimeMillis() + durationMs;
-    }
-
-    private record Pending(Component message, long durationMs) {
+        return this.queue.current(System.currentTimeMillis());
     }
 
 }
