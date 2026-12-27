@@ -1090,7 +1090,7 @@ lag spike adds nothing); profit per hour needs a minute of active time. It rende
 on SkyBlock; the HUD editor (`/skysens hud`) shows sample data. Options in the BI category's "Session Graph"
 accordion (`biCategory.sessionGraph`): `enabled` (off), `showPurse` (on), `scale`, and the position: until the
 player moves it (`moved` false) it sits in the top right corner with its right edge on the screen edge, clear of the
-other SkySens HUDs (Trophy Frogs and Year of the Witch on the left, the action bar at the bottom); once moved, `x`/`y`
+other SkySens HUDs (Trophy Frogs and Year of the Witch on the left, the action bar at the bottom, the cheap drop feed in the bottom right); once moved, `x`/`y`
 in percent of the screen. Reset in the HUD editor puts it back in the corner.
 
 ## Collections and minions

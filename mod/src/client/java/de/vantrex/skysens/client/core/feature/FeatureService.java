@@ -87,6 +87,7 @@ public class FeatureService {
         this.featureRegistry.register(new de.vantrex.skysens.client.features.dungeon.KismetAdvisorFeature());
         this.featureRegistry.register(new DungeonNpcProfitFeature());
         this.featureRegistry.register(new de.vantrex.skysens.client.features.chatfilter.ChatSpamFilterFeature());
+        this.featureRegistry.register(de.vantrex.skysens.client.features.chatfilter.CheapDropFeedFeature.getInstance());
         this.featureRegistry.register(new JunkHighlightFeature());
         this.featureRegistry.register(new TrophyFrogFeature());
         this.featureRegistry.register(new de.vantrex.skysens.client.features.fishing.tracker.FishingTrackerFeature());

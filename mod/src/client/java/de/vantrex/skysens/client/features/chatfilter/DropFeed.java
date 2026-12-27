@@ -1,0 +1,58 @@
+package de.vantrex.skysens.client.features.chatfilter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The lines of the drop feed, one per item. A drop of an item that is already listed adds to its line, which keeps its
+ * place; a line disappears once its item hasn't dropped for the feed duration. A new item on a full feed takes the place
+ * of the line whose last drop is the oldest. Times are passed in, no Minecraft types.
+ */
+final class DropFeed<N> {
+
+    static final int MAX_LINES = 5;
+
+    /** One line and when its item dropped last. */
+    record Line<N>(String id, DropTally<N> tally, long lastDropMs) {
+    }
+
+    private final List<Line<N>> lines = new ArrayList<>();
+
+    void add(String id, N name, long amount, double coins, long now, long durationMs) {
+        this.prune(now, durationMs);
+        for (int i = 0; i < this.lines.size(); i++) {
+            final Line<N> line = this.lines.get(i);
+            if (line.id().equals(id)) {
+                this.lines.set(i, new Line<>(id, line.tally().plus(amount, coins), now));
+                return;
+            }
+        }
+        final Line<N> added = new Line<>(id, new DropTally<>(name, amount, coins), now);
+        if (this.lines.size() < MAX_LINES) {
+            this.lines.add(added);
+            return;
+        }
+        int oldest = 0;
+        for (int i = 1; i < this.lines.size(); i++) {
+            if (this.lines.get(i).lastDropMs() < this.lines.get(oldest).lastDropMs()) {
+                oldest = i;
+            }
+        }
+        this.lines.set(oldest, added);
+    }
+
+    /** The lines still to be shown, top first. */
+    List<Line<N>> lines(long now, long durationMs) {
+        this.prune(now, durationMs);
+        return this.lines;
+    }
+
+    void clear() {
+        this.lines.clear();
+    }
+
+    private void prune(long now, long durationMs) {
+        this.lines.removeIf(line -> now - line.lastDropMs() >= durationMs);
+    }
+
+}
