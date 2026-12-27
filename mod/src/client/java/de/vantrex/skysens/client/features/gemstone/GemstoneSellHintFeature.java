@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalDouble;
 
@@ -55,7 +56,7 @@ public class GemstoneSellHintFeature implements TooltipFeature {
         /** The crystal of the Perfect forge recipe ({@code RUBY_CRYSTAL}): lowest BIN from the auction price data. */
         @Override
         public @NotNull OptionalDouble crystal(@NotNull String gem) {
-            return ItemPriceService.getInstance().getLowestBin(gem.toUpperCase(java.util.Locale.ROOT) + "_CRYSTAL");
+            return ItemPriceService.getInstance().getLowestBin(gem.toUpperCase(Locale.ROOT) + "_CRYSTAL");
         }
     };
 

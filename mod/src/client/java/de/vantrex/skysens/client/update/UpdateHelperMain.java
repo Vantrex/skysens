@@ -5,9 +5,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.stream.Stream;
 
 /**
  * Standalone program that swaps the SkySens jar after the game has exited. {@link UpdateInstaller} copies this
@@ -48,9 +50,9 @@ public final class UpdateHelperMain {
             if (!root.getFileName().toString().startsWith("skysens-updater")) {
                 return;
             }
-            try (java.util.stream.Stream<Path> files = Files.walk(root)) {
+            try (Stream<Path> files = Files.walk(root)) {
                 // deepest first, so directories are empty when they are deleted
-                for (Path file : files.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
                     Files.deleteIfExists(file);
                 }
             }

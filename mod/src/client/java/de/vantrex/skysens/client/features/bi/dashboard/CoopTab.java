@@ -23,6 +23,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -179,7 +180,7 @@ final class CoopTab {
         if (response.rows() != null) {
             for (StatRow row : response.rows()) {
                 if (row.group() != null) {
-                    byMember.put(row.group().toLowerCase(java.util.Locale.ROOT), row);
+                    byMember.put(row.group().toLowerCase(Locale.ROOT), row);
                 }
             }
         }

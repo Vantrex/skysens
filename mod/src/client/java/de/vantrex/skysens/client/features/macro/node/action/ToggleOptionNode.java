@@ -21,7 +21,10 @@ import de.vantrex.skysens.client.ui.model.OptionNode;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -33,7 +36,7 @@ public final class ToggleOptionNode implements ActionNodeType {
 
     private static synchronized Map<String, OptionNode> toggles() {
         if (toggles == null) {
-            final Map<String, OptionNode> map = new java.util.LinkedHashMap<>();
+            final Map<String, OptionNode> map = new LinkedHashMap<>();
             for (OptionNode option : ConfigTree.allLeaves(ConfigTree.build())) {
                 if (option.kind() == OptionKind.TOGGLE && option.get() instanceof Boolean) {
                     map.put(option.option().getPath(), option);
@@ -50,12 +53,12 @@ public final class ToggleOptionNode implements ActionNodeType {
 
     /** Every flippable option as (config path, "Category > Option" label), for the editor's option picker. */
     public static List<Choice> choices() {
-        final List<Choice> out = new java.util.ArrayList<>();
+        final List<Choice> out = new ArrayList<>();
         toggles().forEach((path, option) -> {
             final String crumb = option.breadcrumb();
             out.add(new Choice(path, crumb.isEmpty() ? option.name() : crumb + " › " + option.name()));
         });
-        out.sort(java.util.Comparator.comparing(Choice::label, String.CASE_INSENSITIVE_ORDER));
+        out.sort(Comparator.comparing(Choice::label, String.CASE_INSENSITIVE_ORDER));
         return out;
     }
 

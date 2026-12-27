@@ -30,6 +30,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.http.HttpTimeoutException;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -43,6 +44,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /**
@@ -200,7 +203,7 @@ final class CollectionsTab {
             problem = new Problem("Backend unreachable", "The backend did not answer in time.", false);
         } catch (IOException | RuntimeException e) {
             retryMs = earliestMs = ERROR_RETRY_MS;
-            final String reason = e instanceof java.net.ConnectException ? "connection refused"
+            final String reason = e instanceof ConnectException ? "connection refused"
                     : Objects.requireNonNullElse(e.getMessage(), e.getClass().getSimpleName());
             problem = new Problem("Backend unreachable", "The backend can't be reached (" + reason
                     + ").", false);
@@ -531,7 +534,7 @@ final class CollectionsTab {
         double total = 0;
         boolean totalPartial = false;
         boolean totalPending = false;
-        final java.util.Set<String> unpriced = new java.util.TreeSet<>();
+        final Set<String> unpriced = new TreeSet<>();
         for (MinionTypeDto type : open) {
             final List<Integer> missing = missing(type);
             final int crafted = type.maxTier() - missing.size();

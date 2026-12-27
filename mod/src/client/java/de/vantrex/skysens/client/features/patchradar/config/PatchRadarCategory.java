@@ -2,6 +2,7 @@ package de.vantrex.skysens.client.features.patchradar.config;
 
 import com.google.gson.annotations.Expose;
 import de.vantrex.skysens.client.config.annotation.ConfigMasterToggle;
+import de.vantrex.skysens.client.features.patchradar.PatchRadarFeature;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorButton;
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorDropdown;
@@ -39,5 +40,5 @@ public class PatchRadarCategory {
     @ConfigOption(name = "Open Patch Radar", desc = "The recent notes with the items they name and their current "
             + "prices, in the dashboard")
     @ConfigEditorButton(buttonText = "Open")
-    public Runnable open = () -> de.vantrex.skysens.client.features.patchradar.PatchRadarFeature.openDashboard();
+    public Runnable open = () -> PatchRadarFeature.openDashboard();
 }

@@ -11,6 +11,8 @@ import de.vantrex.skysens.client.features.macro.model.Connection;
 import de.vantrex.skysens.client.features.macro.model.Workflow;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -46,7 +48,7 @@ public final class EditorState {
 
     public EditorState() {
         // Own list (the workflow objects are shared): reordering, adding and deleting only reach MacroService on commit.
-        this.workflows = new java.util.ArrayList<>(MacroService.getInstance().getWorkflows());
+        this.workflows = new ArrayList<>(MacroService.getInstance().getWorkflows());
         this.current = this.workflows.isEmpty() ? null : this.workflows.get(0);
     }
 
@@ -90,7 +92,7 @@ public final class EditorState {
             this.detailsNode = null;
             return;
         }
-        final java.util.Set<String> ids = new java.util.HashSet<>();
+        final Set<String> ids = new HashSet<>();
         this.current.nodes.forEach(n -> ids.add(n.id));
         this.selectedNodes.retainAll(ids);
         if (this.detailsNode != null && !ids.contains(this.detailsNode)) {

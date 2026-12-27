@@ -12,6 +12,7 @@ import de.vantrex.skysens.shared.bi.event.NetworthCategories;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -328,8 +329,8 @@ class NetworthDiffTest {
         assertTrue(NetworthDiff.plan(read, reading(item("u:a", "INVENTORY", 2, 1_000_000)), true, T0 + 60_000, ORIGIN, 0)
                 .events().stream().noneMatch(e -> e.type().equals(EventTypes.NETWORTH_ITEM)));
 
-        java.nio.file.Files.writeString(file, "not gzip");
+        Files.writeString(file, "not gzip");
         assertEquals(SentState.empty(), SentStateFile.read(file));
-        assertFalse(java.nio.file.Files.exists(file), "a damaged file is moved aside");
+        assertFalse(Files.exists(file), "a damaged file is moved aside");
     }
 }

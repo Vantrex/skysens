@@ -6,6 +6,13 @@ import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.features.dungeon.DungeonRunCompleteEvent;
 import de.vantrex.skysens.client.skyblock.diana.MythologicalMob;
 import de.vantrex.skysens.client.skyblock.event.*;
+import de.vantrex.skysens.client.skyblock.event.BitsBalanceEvent;
+import de.vantrex.skysens.client.skyblock.event.EssenceGainEvent;
+import de.vantrex.skysens.client.skyblock.event.KuudraRunCompleteEvent;
+import de.vantrex.skysens.client.skyblock.event.MotesBalanceEvent;
+import de.vantrex.skysens.client.skyblock.event.PlayerDeathEvent;
+import de.vantrex.skysens.client.skyblock.event.SkillLevelUpEvent;
+import de.vantrex.skysens.client.skyblock.event.SkillXpEvent;
 import de.vantrex.skysens.client.skyblock.pet.Pet;
 import de.vantrex.skysens.client.skyblock.pet.PetChangeSource;
 import de.vantrex.skysens.client.skyblock.pet.PetRarity;
@@ -15,6 +22,9 @@ import de.vantrex.skysens.shared.bi.event.EventValidator;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.loader.api.FabricLoader;
+
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * {@code /bidev} for testing BI in the offline dev client, where there is no Hypixel Mod API and so no SkyBlock join:
@@ -93,13 +103,13 @@ final class BiDevCommand {
         bus.fireEvent(new CoopMemberQuitEvent("DevMember"));
         bus.fireEvent(new CoopMemberAddEvent("DevMember"));
         bus.fireEvent(new CoopMemberRemoveEvent("DevMember"));
-        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.PlayerDeathEvent("fell into the void"));
-        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.BitsBalanceEvent(12_345));
-        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.MotesBalanceEvent(6_789));
-        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.SkillXpEvent("FARMING", 10.5));
-        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.SkillLevelUpEvent("FARMING", 15));
-        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.EssenceGainEvent("WITHER", 120));
-        bus.fireEvent(new de.vantrex.skysens.client.skyblock.event.KuudraRunCompleteEvent(5, 300_000L, null));
+        bus.fireEvent(new PlayerDeathEvent("fell into the void"));
+        bus.fireEvent(new BitsBalanceEvent(12_345));
+        bus.fireEvent(new MotesBalanceEvent(6_789));
+        bus.fireEvent(new SkillXpEvent("FARMING", 10.5));
+        bus.fireEvent(new SkillLevelUpEvent("FARMING", 15));
+        bus.fireEvent(new EssenceGainEvent("WITHER", 120));
+        bus.fireEvent(new KuudraRunCompleteEvent(5, 300_000L, null));
     }
 
     private static int coop(BiRecorder recorder, String profileId, String names) {
@@ -107,7 +117,7 @@ final class BiDevCommand {
             ClientUtil.sendPrefixed("§cBI dev: the profile id must be a UUID.");
             return 0;
         }
-        final java.util.List<String> members = java.util.Arrays.stream(names.trim().split("\\s+"))
+        final List<String> members = Arrays.stream(names.trim().split("\\s+"))
                 .filter(name -> !name.isEmpty()).toList();
         recorder.coopShare().setWanted(profileId, members);
         ClientUtil.sendPrefixed("§7BI dev: co-op of " + profileId + " = " + members + " (shared while "

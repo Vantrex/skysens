@@ -33,6 +33,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.DoubleToIntFunction;
+import java.util.function.IntUnaryOperator;
 
 /**
  * Draws dashboard {@link Blocks} in the config screen's look: cards in the theme colours, {@link UiText} fonts.
@@ -655,7 +658,7 @@ final class BlockRenderer {
         final double min = empty ? 0 : scale[0];
         final double max = empty ? 1 : scale[1];
         final double span = max - min;
-        final java.util.function.DoubleToIntFunction yOf = v -> py + ph - (int) Math.round((v - min) / span * ph);
+        final DoubleToIntFunction yOf = v -> py + ph - (int) Math.round((v - min) / span * ph);
 
         RenderUtil.rect(g, px, py, pw, 1, RenderUtil.withAlpha(Theme.DIVIDER, 0.6f));
         RenderUtil.rect(g, px, py + ph, pw, 1, RenderUtil.withAlpha(Theme.DIVIDER, 0.6f));
@@ -741,8 +744,8 @@ final class BlockRenderer {
      * between two gaps a small square. {@code base}: see {@link LinePlot#segment}.
      * {@code hovered}: the bucket to mark, or -1.
      */
-    static void drawLine(GuiGraphicsExtractor g, Line line, int buckets, java.util.function.IntUnaryOperator xOf,
-                         java.util.function.DoubleToIntFunction yOf, int base, int hovered) {
+    static void drawLine(GuiGraphicsExtractor g, Line line, int buckets, IntUnaryOperator xOf,
+                         DoubleToIntFunction yOf, int base, int hovered) {
         final double[] v = line.values();
         final int n = Math.min(v.length, buckets);
         for (int i = 0; i < n; i++) {
@@ -919,7 +922,7 @@ final class BlockRenderer {
             case COINS -> Format.compact(v);
             case DURATION -> Format.duration(Math.round(v));
             case COUNT -> Format.compact(Math.round(v));
-            case DECIMAL -> Math.abs(v) >= 100 ? Format.compact(v) : String.format(java.util.Locale.ROOT, "%.2f", v);
+            case DECIMAL -> Math.abs(v) >= 100 ? Format.compact(v) : String.format(Locale.ROOT, "%.2f", v);
         };
     }
 

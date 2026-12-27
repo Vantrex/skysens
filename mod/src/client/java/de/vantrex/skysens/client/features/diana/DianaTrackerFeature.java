@@ -2,6 +2,8 @@ package de.vantrex.skysens.client.features.diana;
 
 import de.vantrex.skysens.client.bi.BiEvent;
 import de.vantrex.skysens.client.bi.BiRecorder;
+import de.vantrex.skysens.client.core.feature.Feature;
+import de.vantrex.skysens.client.features.slayer.profit.SlayerProfitTracker;
 import de.vantrex.skysens.client.util.ClientUtil;
 import de.vantrex.skysens.client.core.event.EventListenerRegistry;
 import de.vantrex.skysens.client.core.feature.SkySensFeature;
@@ -46,7 +48,7 @@ import lombok.Getter;
  * Client thread.
  */
 @SkySensFeature
-public final class DianaTrackerFeature implements de.vantrex.skysens.client.core.feature.Feature {
+public final class DianaTrackerFeature implements Feature {
 
     @Getter
     private static final DianaTrackerFeature instance = new DianaTrackerFeature();
@@ -91,7 +93,7 @@ public final class DianaTrackerFeature implements de.vantrex.skysens.client.core
         final boolean lootShare = DianaTracker.getInstance().hadLootShareWithin(LOOT_SHARE_WINDOW_MS);
         for (final ItemDrop drop : event.getDrops()) {
             // a slayer quest takes its drops (and their profit) itself
-            if (de.vantrex.skysens.client.features.slayer.profit.SlayerProfitTracker.getInstance().claims(event, drop)) {
+            if (SlayerProfitTracker.getInstance().claims(event, drop)) {
                 continue;
             }
             // a sack summary also lists whatever else went into the sacks; only the Diana stackables are ours

@@ -28,11 +28,14 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -93,7 +96,7 @@ final class NetworthRecorder {
     private @Nullable SentState state;
     private long seenDrops;
     private long gapAt = -1;
-    private final java.util.Set<String> loggedProblems = new java.util.HashSet<>();
+    private final Set<String> loggedProblems = new HashSet<>();
 
     /** What a reading needs from the client thread. */
     private record Context(@NotNull UUID account, @NotNull UUID session, @NotNull String origin, long at,
@@ -214,7 +217,7 @@ final class NetworthRecorder {
                     }
                 }
             });
-        } catch (java.util.concurrent.RejectedExecutionException e) {
+        } catch (RejectedExecutionException e) {
             inFlight.set(false);
         }
     }
@@ -225,7 +228,7 @@ final class NetworthRecorder {
             thread.submit(() -> { }).get(timeoutMs, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-        } catch (ExecutionException | TimeoutException | java.util.concurrent.RejectedExecutionException e) {
+        } catch (ExecutionException | TimeoutException | RejectedExecutionException e) {
             LOGGER.warn("[SkySens] Networth: the last reading was not finished before the game closed");
         }
     }

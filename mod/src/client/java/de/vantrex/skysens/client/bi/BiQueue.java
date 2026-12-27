@@ -17,18 +17,30 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
+import java.nio.file.FileVisitOption;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -84,7 +96,7 @@ public final class BiQueue {
     });
 
     /** Segments dropped at the size cap since start, of any account ({@link #droppedSegments()}). */
-    private final java.util.concurrent.atomic.AtomicLong droppedSegments = new java.util.concurrent.atomic.AtomicLong();
+    private final AtomicLong droppedSegments = new AtomicLong();
 
     // guarded by this
     private @Nullable UUID openAccount;
@@ -109,7 +121,7 @@ public final class BiQueue {
     void submit(@NotNull UUID account, @NotNull String jsonLine) {
         try {
             thread.execute(() -> append(account, jsonLine));
-        } catch (java.util.concurrent.RejectedExecutionException e) {
+        } catch (RejectedExecutionException e) {
             // shutting down: the line is lost, like a crash at that moment
         }
     }
@@ -132,7 +144,7 @@ public final class BiQueue {
     void shutdown(long timeoutMs) {
         try {
             thread.execute(this::closeOpen);
-        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+        } catch (RejectedExecutionException ignored) {
             return;
         }
         thread.shutdown();
@@ -438,10 +450,10 @@ public final class BiQueue {
      * @return how many segment files were deleted, or -1 if the queue thread did not finish in time
      */
     int purge(@NotNull UUID account, long timeoutMs) {
-        final java.util.concurrent.CompletableFuture<Integer> done;
+        final CompletableFuture<Integer> done;
         try {
-            done = java.util.concurrent.CompletableFuture.supplyAsync(() -> purgeNow(account), thread);
-        } catch (java.util.concurrent.RejectedExecutionException e) {
+            done = CompletableFuture.supplyAsync(() -> purgeNow(account), thread);
+        } catch (RejectedExecutionException e) {
             return -1;
         }
         try {
@@ -449,7 +461,7 @@ public final class BiQueue {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return -1;
-        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+        } catch (ExecutionException | TimeoutException e) {
             return -1;
         }
     }
@@ -512,14 +524,14 @@ public final class BiQueue {
             return 0;
         }
         final List<Path> all = new ArrayList<>();
-        final java.util.Map<Path, Long> sizes = new java.util.HashMap<>();
+        final Map<Path, Long> sizes = new HashMap<>();
         long total = 0;
         try (DirectoryStream<Path> accounts = Files.newDirectoryStream(root)) {
             for (Path dir : accounts) {
                 if (!Files.isDirectory(dir) || !ACCOUNT_DIR.matcher(dir.getFileName().toString()).matches()) {
                     continue;
                 }
-                for (java.util.Map.Entry<Path, Long> entry : segmentSizes(dir).entrySet()) {
+                for (Map.Entry<Path, Long> entry : segmentSizes(dir).entrySet()) {
                     total += entry.getValue();
                     if (!entry.getKey().equals(openPath)) {
                         all.add(entry.getKey());
@@ -571,22 +583,22 @@ public final class BiQueue {
      * Segment files of one account directory with their sizes. Walks the directory so the sizes come with the listing
      * (on Windows without one stat call per file: 40,000 files take about 0.1 s instead of 1.3 s).
      */
-    private static java.util.Map<Path, Long> segmentSizes(Path dir) throws IOException {
-        final java.util.Map<Path, Long> sizes = new java.util.HashMap<>();
-        Files.walkFileTree(dir, java.util.EnumSet.noneOf(java.nio.file.FileVisitOption.class), 1,
-                new java.nio.file.SimpleFileVisitor<>() {
+    private static Map<Path, Long> segmentSizes(Path dir) throws IOException {
+        final Map<Path, Long> sizes = new HashMap<>();
+        Files.walkFileTree(dir, EnumSet.noneOf(FileVisitOption.class), 1,
+                new SimpleFileVisitor<>() {
                     @Override
-                    public java.nio.file.FileVisitResult visitFile(Path file,
-                            java.nio.file.attribute.BasicFileAttributes attrs) {
+                    public FileVisitResult visitFile(Path file,
+                            BasicFileAttributes attrs) {
                         if (SEGMENT_NAME.matcher(file.getFileName().toString()).matches()) {
                             sizes.put(file, attrs.size());
                         }
-                        return java.nio.file.FileVisitResult.CONTINUE;
+                        return FileVisitResult.CONTINUE;
                     }
 
                     @Override
-                    public java.nio.file.FileVisitResult visitFileFailed(Path file, IOException e) {
-                        return java.nio.file.FileVisitResult.CONTINUE;
+                    public FileVisitResult visitFileFailed(Path file, IOException e) {
+                        return FileVisitResult.CONTINUE;
                     }
                 });
         return sizes;

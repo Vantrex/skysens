@@ -16,6 +16,7 @@ import de.vantrex.skysens.client.skyblock.location.LocationService;
 import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
 import de.vantrex.skysens.client.skyblock.profit.ProfitService;
 import de.vantrex.skysens.client.skyblock.reward.RewardBlock;
+import de.vantrex.skysens.client.util.ChatUtil;
 import de.vantrex.skysens.client.util.ItemUtil;
 import de.vantrex.skysens.shared.bi.event.AttributeKeys;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
@@ -118,13 +119,13 @@ public class GardenTrackerFeature implements AfterTickFeature {
         }
         final Slot slot = container.getMenu().slots.get(ACCEPT_SLOT);
         final ItemStack button = slot.getItem();
-        if (button.isEmpty() || !ACCEPT_OFFER.equals(de.vantrex.skysens.client.util.ChatUtil.strip(button.getHoverName().getString()).trim())) {
+        if (button.isEmpty() || !ACCEPT_OFFER.equals(ChatUtil.strip(button.getHoverName().getString()).trim())) {
             return;
         }
         final VisitorOffer offer = VisitorOffer.parse(ItemUtil.strippedLore(button));
         if (offer != null) {
             // the menu's title is the visitor's name, as in "OFFER ACCEPTED with <name> (<rarity>)"
-            this.offers.put(de.vantrex.skysens.client.util.ChatUtil.strip(screen.getTitle().getString()).trim(),new SeenOffer(offer, System.currentTimeMillis()));
+            this.offers.put(ChatUtil.strip(screen.getTitle().getString()).trim(),new SeenOffer(offer, System.currentTimeMillis()));
         }
     }
 

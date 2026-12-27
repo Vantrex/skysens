@@ -11,6 +11,7 @@ import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Chip;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
 import de.vantrex.skysens.client.skyblock.coop.CoopMemberTracker;
 import de.vantrex.skysens.client.skyblock.coop.CoopRepository;
+import de.vantrex.skysens.client.skyblock.patchnotes.PatchNotesFeed;
 import de.vantrex.skysens.client.skyblock.player.ProfileService;
 import de.vantrex.skysens.client.ui.SkysensConfigScreen;
 import de.vantrex.skysens.client.ui.render.RenderUtil;
@@ -25,6 +26,7 @@ import de.vantrex.skysens.shared.bi.api.ProfileDto;
 import de.vantrex.skysens.shared.bi.api.QueryParams;
 import de.vantrex.skysens.shared.bi.event.EventValidator;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.User;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -39,6 +41,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -478,7 +482,7 @@ public final class BiDashboardScreen extends Screen {
             return;
         }
         if (coopLoad == null) {
-            final net.minecraft.client.User user = Minecraft.getInstance().getUser();
+            final User user = Minecraft.getInstance().getUser();
             coopLoad = new CoopTab.Load(queries, range, profile, user == null ? null : user.getProfileId(),
                     coopSize(profile), now);
             loadStartedAt = now;
@@ -528,13 +532,13 @@ public final class BiDashboardScreen extends Screen {
     }
 
     /**
-     * The Patch radar tab: the notes from {@link de.vantrex.skysens.client.skyblock.patchnotes.PatchNotesFeed} through
+     * The Patch radar tab: the notes from {@link PatchNotesFeed} through
      * the shared backend login, also with BI off. Range and profile don't apply. Rebuilt every second (prices move).
      */
     private void updatePatchRadarTab(long now) {
         PatchRadarTab.poll(now);
         problem = null;
-        final var snapshot = de.vantrex.skysens.client.skyblock.patchnotes.PatchNotesFeed.getInstance().snapshot();
+        final var snapshot = PatchNotesFeed.getInstance().snapshot();
         final int feedVersion = snapshot == null ? -1 : snapshot.version();
         if (blocks == null || PatchRadarTab.version() != patchRadarVersion || feedVersion != patchRadarFeedVersion
                 || now - blocksBuiltAt > LOCAL_REFRESH_MS) {
@@ -567,7 +571,7 @@ public final class BiDashboardScreen extends Screen {
         if (profileId.equalsIgnoreCase(ProfileService.getInstance().getCurrentProfileId())) {
             coop = CoopMemberTracker.getInstance().getCoop();
         } else if (RepositoryRegistry.COOP_REPOSITORY != null) {
-            for (java.util.Map.Entry<String, CoopRepository.Coop> entry
+            for (Map.Entry<String, CoopRepository.Coop> entry
                     : RepositoryRegistry.COOP_REPOSITORY.profiles.entrySet()) {
                 if (profileId.equalsIgnoreCase(entry.getKey())) {
                     coop = entry.getValue();
@@ -1089,7 +1093,7 @@ public final class BiDashboardScreen extends Screen {
         final int cx = vx + (vw - cw) / 2;
         if (blocks != null && isEmpty() && !range.local()) {
             renderState(g, mx, my, "No data in this range", "Nothing was tracked for "
-                    + profileLabel(profile).toLowerCase(java.util.Locale.ROOT)
+                    + profileLabel(profile).toLowerCase(Locale.ROOT)
                     + (effectiveMember() == null ? "" : " (" + memberLabel(member) + ")") + " in "
                     + range.phrase() + ". Play with BI on, or pick a longer "
                     + "range. Events are uploaded about once a minute.", false, "Refresh");

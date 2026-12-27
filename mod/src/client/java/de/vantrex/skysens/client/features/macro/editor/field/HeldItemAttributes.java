@@ -10,6 +10,7 @@ import de.vantrex.skysens.client.features.macro.node.param.ParamSpec;
 import de.vantrex.skysens.client.skyblock.item.HypixelExtraAttributes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Reads the attributes of the item in the player's main hand for the "Use held item" button: SkyBlock id, reforge,
@@ -116,7 +118,7 @@ public final class HeldItemAttributes {
                 continue;
             }
             count++;
-            if (tag instanceof CompoundTag || tag instanceof net.minecraft.nbt.ListTag) {
+            if (tag instanceof CompoundTag || tag instanceof ListTag) {
                 out.add(new Attribute("Has " + key, "(exists)", "item.path", path(key, "EXISTS", ""), false, false));
             } else {
                 final String value = ItemPathCondition.text(tag);
@@ -134,7 +136,7 @@ public final class HeldItemAttributes {
     }
 
     /** A new rule {@code {id, type, negate, params}} of the type with the given params laid over its defaults. */
-    public static JsonObject rule(String type, JsonObject params, java.util.function.Function<ConditionType, JsonObject> factory) {
+    public static JsonObject rule(String type, JsonObject params, Function<ConditionType, JsonObject> factory) {
         final ConditionType condition = ConditionTypes.get(type);
         final JsonObject rule = factory.apply(condition);
         final JsonObject target = rule.getAsJsonObject("params");

@@ -2,6 +2,8 @@ package de.vantrex.skysens.client.skyblock.diana;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.OptionalLong;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -90,10 +92,10 @@ class DianaTrackerTest {
 
     @Test
     void crownConsumesCoinsUntilItHoldsABillion() {
-        assertTrue(CrownOfAvarice.isConsuming(true, java.util.OptionalLong.of(482_000_000L)));
-        assertTrue(CrownOfAvarice.isConsuming(true, java.util.OptionalLong.empty()));
-        assertFalse(CrownOfAvarice.isConsuming(true, java.util.OptionalLong.of(1_000_000_000L)));
-        assertFalse(CrownOfAvarice.isConsuming(false, java.util.OptionalLong.of(0)));
+        assertTrue(CrownOfAvarice.isConsuming(true, OptionalLong.of(482_000_000L)));
+        assertTrue(CrownOfAvarice.isConsuming(true, OptionalLong.empty()));
+        assertFalse(CrownOfAvarice.isConsuming(true, OptionalLong.of(1_000_000_000L)));
+        assertFalse(CrownOfAvarice.isConsuming(false, OptionalLong.of(0)));
     }
 
 

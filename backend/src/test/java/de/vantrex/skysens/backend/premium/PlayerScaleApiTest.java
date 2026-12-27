@@ -17,6 +17,8 @@ import de.vantrex.skysens.shared.bi.api.PlayerShape;
 import de.vantrex.skysens.shared.bi.api.SharedPlayerScales;
 import java.time.OffsetDateTime;
 import java.util.UUID;
+import org.assertj.core.data.Offset;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -131,7 +133,7 @@ class PlayerScaleApiTest extends BiApiTestSupport {
                 .andExpect(jsonPath("$.shapes['" + key + "'].z").value(0.5));
         // the backend derives the uniform value, whatever scale the client sent
         share(player, "{\"scale\":2.9,\"x\":0.5,\"y\":2.0,\"z\":2.0}").andExpect(status().isNoContent());
-        assertThat(list().scales().get(key)).isCloseTo((float) Math.cbrt(2), org.assertj.core.data.Offset.offset(1e-6f));
+        assertThat(list().scales().get(key)).isCloseTo((float) Math.cbrt(2), Offset.offset(1e-6f));
         assertThat(list().shapes()).containsEntry(key, new PlayerShape(0.5f, 2f, 2f));
     }
 
@@ -190,7 +192,7 @@ class PlayerScaleApiTest extends BiApiTestSupport {
         // a premium player who shares nothing is not listed anywhere
         makePremium(player);
         mvc.perform(get(ApiPaths.PUBLIC_PLAYER_SCALES))
-                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(player.toString()))));
+                .andExpect(content().string(Matchers.not(Matchers.containsString(player.toString()))));
     }
 
     @Test

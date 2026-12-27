@@ -8,11 +8,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -284,7 +286,7 @@ public final class NetworthMenus {
         return slots.stream().anyMatch(slot -> slot.index() >= from && slot.index() <= to);
     }
 
-    private static MenuReading items(List<MenuSlot> slots, java.util.function.Predicate<MenuSlot> where) {
+    private static MenuReading items(List<MenuSlot> slots, Predicate<MenuSlot> where) {
         final List<ItemSnapshot> items = new ArrayList<>();
         for (final MenuSlot slot : slots) {
             if (where.test(slot) && isItem(slot)) {
@@ -382,7 +384,7 @@ public final class NetworthMenus {
      * as not donated or retrieved leave, and items of other pages of the category stay (titles have no page number).
      */
     public static @NotNull List<ItemSnapshot> mergeMuseum(@NotNull List<ItemSnapshot> stored, @NotNull MenuReading reading) {
-        final Set<String> shownIds = new java.util.HashSet<>();
+        final Set<String> shownIds = new HashSet<>();
         reading.items().forEach(item -> shownIds.add(item.itemId()));
         final List<ItemSnapshot> merged = new ArrayList<>();
         for (final ItemSnapshot item : stored) {

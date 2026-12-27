@@ -31,6 +31,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
+import net.minecraft.util.Util;
 
 /**
  * The Patch radar tab (T087, docs/architecture/patch-radar.md): the newest Hypixel Team notes of the SkyBlock alpha
@@ -262,7 +263,7 @@ final class PatchRadarTab {
             final URI uri = URI.create(url);
             minecraft.gui.setScreen(new ConfirmLinkScreen(open -> {
                 if (open) {
-                    net.minecraft.util.Util.getPlatform().openUri(uri);
+                    Util.getPlatform().openUri(uri);
                 }
                 minecraft.gui.setScreen(parent);
             }, url, true));

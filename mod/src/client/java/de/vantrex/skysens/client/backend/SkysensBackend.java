@@ -4,6 +4,7 @@ import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.shared.bi.auth.JoinHash;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -12,6 +13,7 @@ import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Access to the SkySens backend for every feature: one {@link BackendClient}, one shared login ({@link BackendAuth})
@@ -47,7 +49,7 @@ public final class SkysensBackend {
     });
     /** Keeper thread only. */
     private long keeperRetryMs;
-    private @org.jetbrains.annotations.Nullable String keeperProblem;
+    private @Nullable String keeperProblem;
 
     private SkysensBackend() {
     }
@@ -90,7 +92,7 @@ public final class SkysensBackend {
     }
 
     /** Whether a manual retry (settings banner) is running. */
-    private final java.util.concurrent.atomic.AtomicBoolean retrying = new java.util.concurrent.atomic.AtomicBoolean();
+    private final AtomicBoolean retrying = new AtomicBoolean();
 
     public boolean isRetrying() {
         return retrying.get();

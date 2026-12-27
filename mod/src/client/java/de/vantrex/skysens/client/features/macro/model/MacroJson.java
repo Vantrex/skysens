@@ -9,6 +9,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -86,7 +87,7 @@ public final class MacroJson {
 
     /** Parses the raw workflow objects stored in the repository. Entries that are not objects are skipped. */
     public static List<Workflow> parseWorkflows(@Nullable List<? extends JsonElement> raw) {
-        final List<Workflow> out = new java.util.ArrayList<>();
+        final List<Workflow> out = new ArrayList<>();
         if (raw == null) {
             return out;
         }
@@ -99,7 +100,7 @@ public final class MacroJson {
     }
 
     public static List<JsonElement> workflowsToRaw(List<Workflow> workflows) {
-        final List<JsonElement> out = new java.util.ArrayList<>();
+        final List<JsonElement> out = new ArrayList<>();
         for (Workflow workflow : workflows) {
             out.add(workflowToJson(workflow));
         }
@@ -151,7 +152,7 @@ public final class MacroJson {
     // ---- nodes
 
     private static List<MacroNode> parseNodes(@Nullable JsonArray array) {
-        final List<MacroNode> out = new java.util.ArrayList<>();
+        final List<MacroNode> out = new ArrayList<>();
         if (array == null) {
             return out;
         }
@@ -207,7 +208,7 @@ public final class MacroJson {
     // ---- connections
 
     private static List<Connection> parseConnections(@Nullable JsonArray array) {
-        final List<Connection> out = new java.util.ArrayList<>();
+        final List<Connection> out = new ArrayList<>();
         if (array == null) {
             return out;
         }
@@ -280,7 +281,7 @@ public final class MacroJson {
     }
 
     private static List<JsonElement> list(@Nullable JsonArray array) {
-        final List<JsonElement> out = new java.util.ArrayList<>();
+        final List<JsonElement> out = new ArrayList<>();
         if (array != null) {
             array.forEach(out::add);
         }

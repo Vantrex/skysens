@@ -10,6 +10,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 /**
@@ -161,8 +163,8 @@ public abstract class CardWidget extends OptionWidget {
             return "Default: " + UiText.enumLabel(en);
         }
         if (def instanceof Float || def instanceof Double) {
-            return "Default: " + new java.math.BigDecimal(((Number) def).doubleValue())
-                    .setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+            return "Default: " + new BigDecimal(((Number) def).doubleValue())
+                    .setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
         }
         if (def instanceof Number n) {
             return "Default: " + n;

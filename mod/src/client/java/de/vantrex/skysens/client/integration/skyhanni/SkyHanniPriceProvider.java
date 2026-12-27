@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.List;
 import java.util.OptionalDouble;
 
@@ -89,7 +90,7 @@ public final class SkyHanniPriceProvider implements ItemPriceProvider {
     private static @Nullable Method findMethod(Class<?> owner, String namePrefix, Class<?>... parameterTypes) {
         for (final Method method : owner.getMethods()) {
             if ((method.getName().equals(namePrefix) || method.getName().startsWith(namePrefix + "-"))
-                    && java.util.Arrays.equals(method.getParameterTypes(), parameterTypes)) {
+                    && Arrays.equals(method.getParameterTypes(), parameterTypes)) {
                 return method;
             }
         }

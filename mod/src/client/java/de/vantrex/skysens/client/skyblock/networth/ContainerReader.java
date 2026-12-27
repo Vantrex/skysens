@@ -20,6 +20,7 @@ import de.vantrex.skysens.shared.bi.event.NetworthSources;
 import lombok.Getter;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.User;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
@@ -344,7 +345,7 @@ public final class ContainerReader implements AfterTickFeature {
     }
 
     private static @Nullable UUID account() {
-        final net.minecraft.client.User user = Minecraft.getInstance().getUser();
+        final User user = Minecraft.getInstance().getUser();
         return user == null ? null : user.getProfileId();
     }
 }

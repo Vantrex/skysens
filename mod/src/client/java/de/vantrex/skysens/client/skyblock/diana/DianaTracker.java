@@ -261,7 +261,7 @@ public final class DianaTracker implements RawGameMessageListeningFeature, After
             }
             return;
         }
-        final java.util.Optional<DianaLineParser.Cocoon> cocoon = DianaLineParser.parseCocoon(text);
+        final Optional<DianaLineParser.Cocoon> cocoon = DianaLineParser.parseCocoon(text);
         if (cocoon.isPresent()) {
             final MythologicalMob mob = cocoon.get().mob();
             final long now = System.currentTimeMillis();
@@ -273,12 +273,12 @@ public final class DianaTracker implements RawGameMessageListeningFeature, After
             }
             return;
         }
-        final java.util.Optional<MythologicalMob> shards = DianaLineParser.parseLootShareShards(text);
+        final Optional<MythologicalMob> shards = DianaLineParser.parseLootShareShards(text);
         if (shards.isPresent()) {
             EventListenerRegistry.REGISTRY.fireEvent(new DianaLootShareEvent(shards.get(), ""));
             return;
         }
-        final java.util.Optional<String> lootShare = DianaLineParser.parseLootShareLoot(text);
+        final Optional<String> lootShare = DianaLineParser.parseLootShareLoot(text);
         if (lootShare.isPresent()) {
             this.lastLootShareAtMs = System.currentTimeMillis();
             EventListenerRegistry.REGISTRY.fireEvent(new DianaLootShareEvent(null, lootShare.get()));

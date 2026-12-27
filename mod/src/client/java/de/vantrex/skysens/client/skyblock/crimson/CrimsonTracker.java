@@ -9,6 +9,7 @@ import de.vantrex.skysens.client.skyblock.location.SkyblockLocationEnum;
 import de.vantrex.skysens.client.skyblock.pet.Pet;
 import de.vantrex.skysens.client.skyblock.pet.PetTracker;
 import de.vantrex.skysens.client.skyblock.player.ProfileService;
+import de.vantrex.skysens.client.util.ChatUtil;
 import de.vantrex.skysens.client.util.ClientUtil;
 import de.vantrex.skysens.client.util.ItemUtil;
 import de.vantrex.skysens.client.util.TabListUtil;
@@ -191,7 +192,7 @@ public final class CrimsonTracker implements AfterTickFeature, GameMessageListen
                 continue;
             }
             final CrimsonBonuses.AttributeLevel item = CrimsonBonuses.parseMenuItem(
-                    de.vantrex.skysens.client.util.ChatUtil.strip(slot.getItem().getHoverName().getString()),
+                    ChatUtil.strip(slot.getItem().getHoverName().getString()),
                     ItemUtil.strippedLore(slot.getItem()));
             if (item == null) {
                 continue;

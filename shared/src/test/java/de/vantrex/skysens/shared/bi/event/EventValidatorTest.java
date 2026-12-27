@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.vantrex.skysens.shared.bi.api.EventDto;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -85,7 +86,7 @@ class EventValidatorTest {
                 1L, null, null, SESSION, null, null, nul, null, null, "skysens", null)));
         assertEquals(Optional.of(RejectReasons.INVALID_SOURCE), reason(new EventDto(ID, "drop.item", "DELTA",
                 1L, null, null, SESSION, null, null, null, null, null, nul, null)));
-        for (Map<String, String> attributes : java.util.List.of(Map.of(nul, "v"), Map.of("k", nul))) {
+        for (Map<String, String> attributes : List.of(Map.of(nul, "v"), Map.of("k", nul))) {
             assertEquals(Optional.of(RejectReasons.INVALID_ATTRIBUTES), reason(new EventDto(ID, "drop.item", "DELTA",
                     1L, null, null, SESSION, null, null, null, null, null, "skysens", attributes)));
         }
@@ -99,7 +100,7 @@ class EventValidatorTest {
         }
         Map<String, String> nullValue = new HashMap<>();
         nullValue.put("k", null);
-        for (Map<String, String> attributes : java.util.List.of(many, nullValue, Map.of("", "v"),
+        for (Map<String, String> attributes : List.of(many, nullValue, Map.of("", "v"),
                 Map.of("k".repeat(65), "v"), Map.of("k", "v".repeat(257)))) {
             EventDto e = new EventDto(ID, "drop.item", "DELTA", 1L, null, null, SESSION, null, null, null, null,
                     null, "skysens", attributes);

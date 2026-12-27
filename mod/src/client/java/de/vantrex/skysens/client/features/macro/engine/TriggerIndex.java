@@ -7,6 +7,7 @@ import de.vantrex.skysens.client.features.macro.node.trigger.HotkeyTriggerNode;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -84,7 +85,7 @@ public final class TriggerIndex {
     }
 
     /** Every binding group, in no particular order. */
-    public java.util.Collection<BindingGroup> groups() {
+    public Collection<BindingGroup> groups() {
         return this.byChord.values();
     }
 

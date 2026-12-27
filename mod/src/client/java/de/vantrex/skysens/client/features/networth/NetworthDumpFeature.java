@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import de.vantrex.skysens.client.core.feature.AfterTickFeature;
+import de.vantrex.skysens.client.core.feature.SkySensFeature;
 import de.vantrex.skysens.client.util.ClientUtil;
 import de.vantrex.skysens.client.util.ScoreboardUtil;
 import de.vantrex.skysens.client.util.TabListUtil;
@@ -43,7 +44,7 @@ import java.util.zip.ZipOutputStream;
  * opens anything. Independent of the BI setting; files stay on the PC under {@code config/skysens/networth/dumps/}
  * and nothing is uploaded. Item uuids are replaced by a hash ({@link DumpSanitizer}). Client thread only.
  */
-@de.vantrex.skysens.client.core.feature.SkySensFeature
+@SkySensFeature
 public final class NetworthDumpFeature implements AfterTickFeature {
 
     @Getter

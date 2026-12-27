@@ -33,9 +33,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * The Trackers tab: graphs per tracker and key (slayer boss, dungeon floor, Diana mob, fishing catch, reward
@@ -350,14 +352,14 @@ final class TrackersTab {
         final boolean perHour = trackedMs >= 60_000L;
 
         // drops that come from one mob type (the catalog), per mob and item: every item gets its own rate
-        final Map<String, Map<String, Long>> dropsByMob = new java.util.HashMap<>();
+        final Map<String, Map<String, Long>> dropsByMob = new HashMap<>();
         for (StatRow item : view.breakdown(ITEMS)) {
             if (item.group() == null) {
                 continue;
             }
             final DianaDropCatalog.Entry entry = DianaDropCatalog.find(item.group());
             if (entry != null && entry.source().mob() != null) {
-                dropsByMob.computeIfAbsent(entry.source().mob().name(), k -> new java.util.TreeMap<>())
+                dropsByMob.computeIfAbsent(entry.source().mob().name(), k -> new TreeMap<>())
                         .merge(entry.displayName(), Math.round(DashboardTabs.amount(item)), Long::sum);
             }
         }

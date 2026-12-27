@@ -16,8 +16,10 @@ import de.vantrex.skysens.shared.bi.api.IngestResult;
 import de.vantrex.skysens.shared.bi.api.RejectedEvent;
 import de.vantrex.skysens.shared.bi.event.EventLimits;
 import de.vantrex.skysens.shared.bi.event.RejectReasons;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -258,8 +260,8 @@ class IngestApiTest extends BiApiTestSupport {
         mvc.perform(get(ApiPaths.EVENTS + "?cursor=garbage").header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isBadRequest());
         // A forged cursor with a time no database can hold.
-        String forged = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(
-                (Long.MAX_VALUE + "|" + player + "|" + player).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String forged = Base64.getUrlEncoder().withoutPadding().encodeToString(
+                (Long.MAX_VALUE + "|" + player + "|" + player).getBytes(StandardCharsets.UTF_8));
         mvc.perform(get(ApiPaths.EVENTS + "?cursor=" + forged).header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isBadRequest());
         mvc.perform(get(ApiPaths.EVENTS + "?from=" + Long.MAX_VALUE).header(HttpHeaders.AUTHORIZATION, bearer()))

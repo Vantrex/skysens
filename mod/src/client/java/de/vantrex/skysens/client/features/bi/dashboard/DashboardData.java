@@ -26,8 +26,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.DateTimeException;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -415,7 +417,7 @@ final class DashboardData {
                 if (first == Long.MAX_VALUE) {
                     return null; // all time, but nothing tracked and no data: no time axis
                 }
-                final long earliest = DashboardRange.bucketStart(java.time.Instant.ofEpochMilli(load.now).atZone(zone),
+                final long earliest = DashboardRange.bucketStart(Instant.ofEpochMilli(load.now).atZone(zone),
                         SeriesBucket.WEEK).minusWeeks(DashboardRange.MAX_ALL_WEEKS - 1L).toInstant().toEpochMilli();
                 gridFrom = Math.max(first, earliest);
             }
@@ -491,7 +493,7 @@ final class DashboardData {
             final double[] count = new double[n];
             final double[] duration = new double[n];
             final double[] last = new double[n];
-            java.util.Arrays.fill(last, Double.NaN);
+            Arrays.fill(last, Double.NaN);
             final boolean[] hasData = new boolean[n];
             final long[] lastAt = new long[n];
             final SeriesResponse response = future.join();
@@ -578,7 +580,7 @@ final class DashboardData {
                 if (first == Long.MAX_VALUE) {
                     return null;
                 }
-                final long earliest = DashboardRange.bucketStart(java.time.Instant.ofEpochMilli(load.now).atZone(zone),
+                final long earliest = DashboardRange.bucketStart(Instant.ofEpochMilli(load.now).atZone(zone),
                         SeriesBucket.WEEK).minusWeeks(DashboardRange.MAX_ALL_WEEKS - 1L).toInstant().toEpochMilli();
                 gridFrom = Math.max(first, earliest);
             }

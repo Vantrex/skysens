@@ -13,7 +13,9 @@ import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import de.vantrex.skysens.shared.bi.api.BreakdownResponse;
 import de.vantrex.skysens.shared.bi.api.CoverageResponse;
 import de.vantrex.skysens.shared.bi.api.DeleteResult;
+import de.vantrex.skysens.shared.bi.api.EventPage;
 import de.vantrex.skysens.shared.bi.api.LatestResponse;
+import de.vantrex.skysens.shared.bi.api.SeriesBucket;
 import de.vantrex.skysens.shared.bi.api.SeriesPoint;
 import de.vantrex.skysens.shared.bi.api.SeriesResponse;
 import de.vantrex.skysens.shared.bi.api.SnapshotDto;
@@ -21,9 +23,11 @@ import de.vantrex.skysens.shared.bi.api.StatRow;
 import de.vantrex.skysens.shared.bi.api.TotalsResponse;
 import de.vantrex.skysens.shared.bi.api.TrackedInterval;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
@@ -83,7 +87,7 @@ class StatsApiTest extends BiApiTestSupport {
                 .containsExactly(new StatRow("coins.change", 3L, null, 650.0, null, 1000.0, -350.0));
         assertThat(getJson(ApiPaths.STATS_SERIES + "?type=coins.change&bucket=DAY", SeriesResponse.class).points())
                 .extracting(SeriesPoint::coinsIn, SeriesPoint::coinsOut)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(1000.0, -350.0));
+                .containsExactly(Tuple.tuple(1000.0, -350.0));
     }
 
     @Test
@@ -204,21 +208,21 @@ class StatsApiTest extends BiApiTestSupport {
         assertThat(daily.timeZone()).isEqualTo("Europe/Berlin");
         // Sunday has 25 hours and starts at 22:00 UTC (CEST), Monday at 23:00 UTC (CET).
         assertThat(daily.points()).extracting(SeriesPoint::bucketStart, SeriesPoint::coins).containsExactly(
-                org.assertj.core.groups.Tuple.tuple(utc("2026-10-24T22:00:00Z"), 15.0),
-                org.assertj.core.groups.Tuple.tuple(utc("2026-10-25T23:00:00Z"), 16.0));
+                Tuple.tuple(utc("2026-10-24T22:00:00Z"), 15.0),
+                Tuple.tuple(utc("2026-10-25T23:00:00Z"), 16.0));
 
         // The repeated local hour 02:00 is two buckets.
         assertThat(series("bucket=HOUR&tz=Europe/Berlin&from=" + utc("2026-10-25T00:00:00Z") + "&to="
                 + utc("2026-10-25T02:00:00Z")))
                 .extracting(SeriesPoint::bucketStart, SeriesPoint::coins).containsExactly(
-                        org.assertj.core.groups.Tuple.tuple(utc("2026-10-25T00:00:00Z"), 2.0),
-                        org.assertj.core.groups.Tuple.tuple(utc("2026-10-25T01:00:00Z"), 4.0));
+                        Tuple.tuple(utc("2026-10-25T00:00:00Z"), 2.0),
+                        Tuple.tuple(utc("2026-10-25T01:00:00Z"), 4.0));
 
         // Weeks start Monday 00:00 local: Monday 2026-10-19 00:00 CEST and Monday 2026-10-26 00:00 CET.
         assertThat(series("bucket=WEEK&tz=Europe/Berlin"))
                 .extracting(SeriesPoint::bucketStart, SeriesPoint::coins).containsExactly(
-                        org.assertj.core.groups.Tuple.tuple(utc("2026-10-18T22:00:00Z"), 15.0),
-                        org.assertj.core.groups.Tuple.tuple(utc("2026-10-25T23:00:00Z"), 16.0));
+                        Tuple.tuple(utc("2026-10-18T22:00:00Z"), 15.0),
+                        Tuple.tuple(utc("2026-10-25T23:00:00Z"), 16.0));
 
         // Default is UTC.
         SeriesResponse utcDaily = getJson(ApiPaths.STATS_SERIES + "?type=profit.gain&bucket=DAY", SeriesResponse.class);
@@ -234,8 +238,8 @@ class StatsApiTest extends BiApiTestSupport {
                 ev("profit.gain", "DELTA", utc("2026-11-01T18:20:00Z")).coins(2).dto());
         assertThat(series("bucket=DAY&tz=Asia/Kathmandu"))
                 .extracting(SeriesPoint::bucketStart, SeriesPoint::coins).containsExactly(
-                        org.assertj.core.groups.Tuple.tuple(utc("2026-10-31T18:15:00Z"), 1.0),
-                        org.assertj.core.groups.Tuple.tuple(utc("2026-11-01T18:15:00Z"), 2.0));
+                        Tuple.tuple(utc("2026-10-31T18:15:00Z"), 1.0),
+                        Tuple.tuple(utc("2026-11-01T18:15:00Z"), 2.0));
     }
 
     @Test
@@ -252,14 +256,14 @@ class StatsApiTest extends BiApiTestSupport {
     @Test
     void dayBucketsAcrossDstSpringForward() {
         // Europe/Berlin 2026-03-29 has 23 hours.
-        java.time.ZoneId berlin = java.time.ZoneId.of("Europe/Berlin");
+        ZoneId berlin = ZoneId.of("Europe/Berlin");
         assertThat(TimeBuckets.bucketStart(Instant.parse("2026-03-29T21:59:00Z"),
-                de.vantrex.skysens.shared.bi.api.SeriesBucket.DAY, berlin)).isEqualTo(utc("2026-03-28T23:00:00Z"));
+                SeriesBucket.DAY, berlin)).isEqualTo(utc("2026-03-28T23:00:00Z"));
         assertThat(TimeBuckets.bucketStart(Instant.parse("2026-03-29T22:00:00Z"),
-                de.vantrex.skysens.shared.bi.api.SeriesBucket.DAY, berlin)).isEqualTo(utc("2026-03-29T22:00:00Z"));
+                SeriesBucket.DAY, berlin)).isEqualTo(utc("2026-03-29T22:00:00Z"));
         // 01:30 UTC is 03:30 CEST; the hour 02:00 local doesn't exist.
         assertThat(TimeBuckets.bucketStart(Instant.parse("2026-03-29T01:30:00Z"),
-                de.vantrex.skysens.shared.bi.api.SeriesBucket.HOUR, berlin)).isEqualTo(utc("2026-03-29T01:00:00Z"));
+                SeriesBucket.HOUR, berlin)).isEqualTo(utc("2026-03-29T01:00:00Z"));
     }
 
     @Test
@@ -278,8 +282,8 @@ class StatsApiTest extends BiApiTestSupport {
         String path = ApiPaths.STATS_SERIES + "?type=coins.purse&bucket=HOUR&from=" + monday;
         assertThat(getJson(path + "&last=true", SeriesResponse.class).points())
                 .extracting(SeriesPoint::bucketStart, SeriesPoint::count, SeriesPoint::last).containsExactly(
-                        org.assertj.core.groups.Tuple.tuple(monday + 10 * HOUR, 4L, 307.0),
-                        org.assertj.core.groups.Tuple.tuple(monday + 12 * HOUR, 2L, 50.0));
+                        Tuple.tuple(monday + 10 * HOUR, 4L, 307.0),
+                        Tuple.tuple(monday + 12 * HOUR, 2L, 50.0));
         assertThat(getJson(path + "&last=TRUE&key=PIGGY", SeriesResponse.class).points())
                 .extracting(SeriesPoint::last).containsExactly(7.0);
         // without the flag nothing is computed
@@ -308,15 +312,15 @@ class StatsApiTest extends BiApiTestSupport {
 
         TotalsResponse totals = getJson(ApiPaths.STATS_TOTALS + "?types=drop.item" + attr, TotalsResponse.class);
         assertThat(totals.rows()).extracting(StatRow::group, StatRow::count, StatRow::coins)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("drop.item", 2L, 3.0));
+                .containsExactly(Tuple.tuple("drop.item", 2L, 3.0));
         BreakdownResponse byItem = getJson(ApiPaths.STATS_BREAKDOWN + "?type=drop.item&groupBy=key" + attr,
                 BreakdownResponse.class);
         assertThat(byItem.rows()).extracting(StatRow::group, StatRow::coins).containsExactly(
-                org.assertj.core.groups.Tuple.tuple("B", 2.0), org.assertj.core.groups.Tuple.tuple("A", 1.0));
+                Tuple.tuple("B", 2.0), Tuple.tuple("A", 1.0));
         assertThat(getJson(ApiPaths.STATS_SERIES + "?type=profit.gain&bucket=DAY" + attr, SeriesResponse.class)
                 .points()).extracting(SeriesPoint::coins).containsExactly(-100.0);
         assertThat(getJson(ApiPaths.EVENTS + "?types=drop.item&attr=activity:Slayer",
-                de.vantrex.skysens.shared.bi.api.EventPage.class).events()).hasSize(1);
+                EventPage.class).events()).hasSize(1);
 
         for (String bad : new String[] {"slayerBoss", ":x", "slayer%22Boss:x", "slayerBoss:", "1a:x",
                 "slayerBoss:a%22b", "slayerBoss:a%5Cb"}) {
@@ -469,7 +473,7 @@ class StatsApiTest extends BiApiTestSupport {
         // P1's own event, the session.start before it and the event without a profile after it.
         assertThat(deleteData("?profile=" + P1).deletedEvents()).isEqualTo(3);
         assertThat(coins(ApiPaths.STATS_TOTALS + "?types=profit.gain")).isEqualTo(60.0);
-        assertThat(getJson(ApiPaths.EVENTS + "?types=session.start", de.vantrex.skysens.shared.bi.api.EventPage.class)
+        assertThat(getJson(ApiPaths.EVENTS + "?types=session.start", EventPage.class)
                 .events()).hasSize(1);
 
         // P2: two own events, one after it in s1, the session.start of s2. The legacy session stays.

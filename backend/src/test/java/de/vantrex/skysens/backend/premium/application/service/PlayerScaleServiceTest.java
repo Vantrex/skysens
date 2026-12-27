@@ -14,6 +14,7 @@ import de.vantrex.skysens.shared.bi.api.ApiErrorCodes;
 import de.vantrex.skysens.shared.bi.api.PlayerScaleRequest;
 import de.vantrex.skysens.shared.bi.api.LegacyUniformScale;
 import de.vantrex.skysens.shared.bi.api.PlayerShape;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -22,6 +23,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -46,7 +48,7 @@ class PlayerScaleServiceTest {
         String key = caller.uuid().toString();
         assertThat(snapshot.body().shapes()).containsEntry(key, new PlayerShape(2f, 1.5f, 0.5f));
         // cube root of 2 * 1.5 * 0.5
-        assertThat(snapshot.body().scales().get(key)).isCloseTo((float) Math.cbrt(1.5), org.assertj.core.data.Offset.offset(1e-6f));
+        assertThat(snapshot.body().scales().get(key)).isCloseTo((float) Math.cbrt(1.5), Offset.offset(1e-6f));
     }
 
     @Test
@@ -60,7 +62,7 @@ class PlayerScaleServiceTest {
         assertThat(service.legacyUsage().legacyPlayers()).isEqualTo(1);
         assertThat(service.legacyUsage().axisPuts()).isEqualTo(1);
 
-        clock.advance(java.time.Duration.ofDays(1));
+        clock.advance(Duration.ofDays(1));
         service.purgeExpired();
         assertThat(service.legacyUsage().legacyPuts()).isZero();
         assertThat(service.legacyUsage().legacyPlayers()).isZero();
@@ -83,7 +85,7 @@ class PlayerScaleServiceTest {
         assertThat(reads.get("other")).isGreaterThanOrEqualTo(2L);
         assertThat(reads).hasSizeLessThanOrEqualTo(LegacyScaleUsage.MAX_VERSIONS + 1);
 
-        clock.advance(java.time.Duration.ofDays(1));
+        clock.advance(Duration.ofDays(1));
         service.purgeExpired();
         assertThat(service.legacyUsage().reads()).isEmpty();
     }

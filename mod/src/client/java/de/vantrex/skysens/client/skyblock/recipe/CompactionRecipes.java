@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,7 +70,7 @@ public final class CompactionRecipes {
             }
         }
         byOutput.replaceAll((k, list) -> List.copyOf(list));
-        return new CompactionRecipes(java.util.Collections.unmodifiableMap(byOutput));
+        return new CompactionRecipes(Collections.unmodifiableMap(byOutput));
     }
 
     /** The recipes that make this item, empty if none is known. */

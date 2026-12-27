@@ -2,6 +2,7 @@ package de.vantrex.skysens.client.features.bi.dashboard;
 
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.Bar;
 import de.vantrex.skysens.client.features.bi.dashboard.Blocks.ValueFormat;
+import de.vantrex.skysens.shared.bi.api.EventDto;
 import de.vantrex.skysens.shared.bi.api.SnapshotDto;
 import de.vantrex.skysens.shared.bi.api.StatRow;
 import org.jetbrains.annotations.NotNull;
@@ -55,7 +56,7 @@ interface DataView {
     }
 
     /** The events of a {@code DashboardData.EventsQuery} by id, newest first (empty if none or not loaded). */
-    default @NotNull List<de.vantrex.skysens.shared.bi.api.EventDto> events(@NotNull String id) {
+    default @NotNull List<EventDto> events(@NotNull String id) {
         return List.of();
     }
 

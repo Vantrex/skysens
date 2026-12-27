@@ -6,7 +6,7 @@ import de.vantrex.skysens.client.skyblock.lag.LagMeasurement;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/** A dungeon run was completed, fired once per run by the {@link de.vantrex.skysens.client.features.dungeon.DungeonRunDetector}. */
+/** A dungeon run was completed, fired once per run by the {@link DungeonRunDetector}. */
 @Data
 public final class DungeonRunCompleteEvent implements SkysensEvent {
     /** "M7", "F5". */

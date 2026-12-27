@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
 class JoinHashTest {
 
     // Expected values computed outside the code:
@@ -44,7 +46,7 @@ class JoinHashTest {
         String a = JoinHash.of("http://localhost:8080", LOCAL_NONCE);
         String b = JoinHash.of("http://localhost:8081", LOCAL_NONCE);
         String c = JoinHash.of("https://localhost:8080", LOCAL_NONCE);
-        assertEquals(3, java.util.Set.of(a, b, c).size());
+        assertEquals(3, Set.of(a, b, c).size());
     }
 
     @Test

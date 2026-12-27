@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.regex.Matcher;
@@ -273,10 +274,10 @@ public final class SidebarEventTracker implements AfterTickFeature {
                 EventListenerRegistry.REGISTRY.fireEvent(new SidebarEventChangeEvent(type, is));
             }
         }
-        if (!java.util.Objects.equals(old.miningEvent(), now.miningEvent())) {
+        if (!Objects.equals(old.miningEvent(), now.miningEvent())) {
             EventListenerRegistry.REGISTRY.fireEvent(new MiningEventChangeEvent(old.miningEvent(), now.miningEvent()));
         }
-        if (old.jacobsActive() != now.jacobsActive() || !java.util.Objects.equals(old.jacobsCrop(), now.jacobsCrop())) {
+        if (old.jacobsActive() != now.jacobsActive() || !Objects.equals(old.jacobsCrop(), now.jacobsCrop())) {
             EventListenerRegistry.REGISTRY.fireEvent(new JacobsContestChangeEvent(now.jacobsActive(), now.jacobsCrop()));
         }
         if (old.kuudraTier() != now.kuudraTier()) {

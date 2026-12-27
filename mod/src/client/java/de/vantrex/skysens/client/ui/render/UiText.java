@@ -14,6 +14,7 @@ import net.minecraft.util.Util;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -223,7 +224,7 @@ public final class UiText {
             if (out.length() > 0) {
                 out.append(' ');
             }
-            out.append(word.charAt(0)).append(word.substring(1).toLowerCase(java.util.Locale.ROOT));
+            out.append(word.charAt(0)).append(word.substring(1).toLowerCase(Locale.ROOT));
         }
         return out.toString();
     }

@@ -3,6 +3,7 @@ package de.vantrex.skysens.client.bi;
 import de.vantrex.skysens.client.backend.BackendClient;
 import com.google.gson.Gson;
 import de.vantrex.skysens.client.backend.BackendAuth.Session;
+import de.vantrex.skysens.client.features.bazaar.BazaarSnapshotImport;
 import de.vantrex.skysens.client.persistence.RepositoryRegistry;
 import de.vantrex.skysens.shared.bi.api.EventDto;
 import de.vantrex.skysens.shared.bi.api.IngestResult;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -64,12 +66,12 @@ public final class BiMigration {
 
     /** Registered imports, in order. T007 (profit), T008 (bazaar) and T009 (activity) add theirs here. */
     private static final List<LegacyImport> IMPORTS = List.of(new ProfitLegacyImport(),
-            new de.vantrex.skysens.client.features.bazaar.BazaarSnapshotImport(), new ActivityLegacyImport());
+            new BazaarSnapshotImport(), new ActivityLegacyImport());
 
     private static final Gson GSON = new Gson();
 
     /** Imports finished in this run ({@code player|name}), until the client thread has stored the flag. */
-    private final Set<String> doneThisRun = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Set<String> doneThisRun = ConcurrentHashMap.newKeySet();
 
     /** Deterministic event id: name-based UUID (v3) of {@code "skysens-import|" + playerUuid + "|" + what}. */
     public static UUID importEventId(@NotNull UUID playerUuid, @NotNull String what) {
