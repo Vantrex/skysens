@@ -12,7 +12,8 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 /**
- * Draws the drop feed, one line per item. By default it sits in the bottom right corner. On the right half of the screen
+ * Draws the drop feed, one line per item. By default it sits in the bottom right corner, on a narrow screen above the
+ * hearts so it doesn't cover the hotbar. On the right half of the screen
  * the lines are right aligned and {@link HudPosition#x} is the right edge, on the left half they are left aligned and it
  * is the left edge, so long names stay on screen. The height is always that of a full feed, so the top doesn't move.
  */
@@ -21,6 +22,9 @@ final class DropFeedHud implements MovableHud {
     private static final int LINE_HEIGHT = 10;
     private static final float MARGIN = 2f;
     private static final long FADE_MS = 1_000;
+    /** Half the width of the hotbar, and the height of the hotbar with the bars above it. */
+    private static final int HOTBAR_HALF_WIDTH = 91;
+    private static final int HOTBAR_HEIGHT = 50;
 
     private static final List<Component> SAMPLE = List.of(
             sample("§a", "Flawed Peridot Gemstone", 63, 151_000),
@@ -124,7 +128,9 @@ final class DropFeedHud implements MovableHud {
         if (position().moved) {
             return screenHeight * position().y / 100f;
         }
-        return screenHeight - this.height() * this.scale() - MARGIN;
+        final boolean reachesHotbar = screenWidth - this.width() * this.scale() - MARGIN
+                < screenWidth / 2f + HOTBAR_HALF_WIDTH;
+        return screenHeight - this.height() * this.scale() - (reachesHotbar ? HOTBAR_HEIGHT : MARGIN);
     }
 
     @Override
