@@ -12,19 +12,16 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 /**
- * Draws the drop feed, one line per item. By default it sits in the bottom right corner, on a narrow screen above the
- * hearts so it doesn't cover the hotbar. On the right half of the screen
- * the lines are right aligned and {@link HudPosition#x} is the right edge, on the left half they are left aligned and it
- * is the left edge, so long names stay on screen. The height is always that of a full feed, so the top doesn't move.
+ * Draws the drop feed, one line per item. By default it sits in the top left corner, clear of the sidebar, the hotbar
+ * and the other HUDs. A moved feed on the right half of the screen has right aligned lines and {@link HudPosition#x} is
+ * its right edge, otherwise the lines are left aligned and it is the left edge, so long names stay on screen. The height
+ * is always that of a full feed, so snapping in the HUD editor knows how far it reaches.
  */
 final class DropFeedHud implements MovableHud {
 
     private static final int LINE_HEIGHT = 10;
     private static final float MARGIN = 2f;
     private static final long FADE_MS = 1_000;
-    /** Half the width of the hotbar, and the height of the hotbar with the bars above it. */
-    private static final int HOTBAR_HALF_WIDTH = 91;
-    private static final int HOTBAR_HEIGHT = 50;
 
     private static final List<Component> SAMPLE = List.of(
             sample("§a", "Flawed Peridot Gemstone", 63, 151_000),
@@ -51,7 +48,7 @@ final class DropFeedHud implements MovableHud {
     }
 
     private static boolean rightAligned() {
-        return !position().moved || position().x > 50f;
+        return position().moved && position().x > 50f;
     }
 
     void draw(GuiGraphicsExtractor graphics, List<DropFeed.Line<Component>> lines, long now, long durationMs) {
@@ -81,7 +78,7 @@ final class DropFeedHud implements MovableHud {
 
     private float left(int screenWidth, float scaledWidth) {
         if (!position().moved) {
-            return screenWidth - scaledWidth - MARGIN;
+            return MARGIN;
         }
         final float edge = screenWidth * position().x / 100f;
         return rightAligned() ? edge - scaledWidth : edge;
@@ -125,12 +122,7 @@ final class DropFeedHud implements MovableHud {
 
     @Override
     public float top(int screenWidth, int screenHeight) {
-        if (position().moved) {
-            return screenHeight * position().y / 100f;
-        }
-        final boolean reachesHotbar = screenWidth - this.width() * this.scale() - MARGIN
-                < screenWidth / 2f + HOTBAR_HALF_WIDTH;
-        return screenHeight - this.height() * this.scale() - (reachesHotbar ? HOTBAR_HEIGHT : MARGIN);
+        return position().moved ? screenHeight * position().y / 100f : MARGIN;
     }
 
     @Override
