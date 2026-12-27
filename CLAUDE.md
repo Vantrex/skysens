@@ -72,6 +72,7 @@ reference mixins; mixins mostly loop over the feature lists in `FeatureRegistry`
   discovered by classpath scanning; `@SkySensFeature` is only a marker.
 - **No compile-time dependency on SkyHanni/Odin.** Go through `integration/` with reflection and a fallback.
 - `Optional` only as a return type, never as a method parameter.
+- **Import classes.** No inline fully qualified class names in Java code; only when two classes in one file share a simple name.
 
 ## Branching workflow
 
