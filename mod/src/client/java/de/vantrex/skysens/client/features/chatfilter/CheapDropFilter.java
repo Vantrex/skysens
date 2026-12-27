@@ -4,6 +4,7 @@ import de.vantrex.skysens.client.config.SkysensConfig;
 import de.vantrex.skysens.client.features.chatfilter.config.ChatFilterCategory;
 import de.vantrex.skysens.client.skyblock.drop.ChatDrop;
 import de.vantrex.skysens.client.skyblock.drop.ChatDropParser;
+import de.vantrex.skysens.client.skyblock.drop.DropSignal;
 import de.vantrex.skysens.client.skyblock.drop.DropValues;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
 import de.vantrex.skysens.client.skyblock.location.zone.TheEndZoneEnum;
@@ -46,8 +47,13 @@ final class CheapDropFilter {
             return false;
         }
         final ChatDrop found = drop.get();
-        CheapDropFeedFeature.getInstance().add(found.id(), DropItemName.of(message, found.name()), found.amount(),
-                value.getAsDouble());
+        final CheapDropFeedFeature feed = CheapDropFeedFeature.getInstance();
+        final Component name = DropItemName.of(message, found.name());
+        if (found.signal() == DropSignal.PRISTINE) {
+            feed.addProc(DropItemName.of(message, found.prefix()), found.id(), name, found.amount(), value.getAsDouble());
+        } else {
+            feed.add(found.id(), name, found.amount(), value.getAsDouble());
+        }
         return true;
     }
 

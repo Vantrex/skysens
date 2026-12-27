@@ -8,14 +8,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 import java.util.List;
 
 /**
- * Draws the drop feed, one line per item. By default it sits in the top left corner, clear of the sidebar, the hotbar
- * and the other HUDs. A moved feed on the right half of the screen has right aligned lines and {@link HudPosition#x} is
- * its right edge, otherwise the lines are left aligned and it is the left edge, so long names stay on screen. The height
- * is always that of a full feed, so snapping in the HUD editor knows how far it reaches.
+ * Draws the drop feed, one line per item and below them one per Pristine proc. By default it sits in the top left corner,
+ * clear of the sidebar and the hotbar; on small GUI sizes a full feed reaches the default places of the Trophy Frog and
+ * Year of the Witch displays. A moved feed on the right half of the screen has right aligned lines and
+ * {@link HudPosition#x} is its right edge, otherwise the lines are left aligned and it is the left edge, so long names
+ * stay on screen. The height is always that of a full feed, so snapping in the HUD editor knows how far it reaches.
  */
 final class DropFeedHud implements MovableHud {
 
@@ -23,18 +25,34 @@ final class DropFeedHud implements MovableHud {
     private static final float MARGIN = 2f;
     private static final long FADE_MS = 1_000;
 
+    /** A full feed, so the preview in the HUD editor is as high as the feed can get. */
     private static final List<Component> SAMPLE = List.of(
             sample("§a", "Flawed Peridot Gemstone", 63, 151_000),
             sample("§a", "Enchanted Hard Stone", 2, 1_100),
-            sample("§9", "Foul Flesh", 3, 75_000));
+            sample("§9", "Foul Flesh", 3, 75_000),
+            sample("§a", "Enchanted Glacite", 1, 2_000),
+            sample("§a", "Enchanted Mithril", 4, 6_000),
+            proc("Flawed Peridot Gemstone", 40, 96_000),
+            proc("Flawed Peridot Gemstone", 24, 57_600),
+            proc("Flawed Ruby Gemstone", 31, 74_000),
+            proc("Flawed Peridot Gemstone", 43, 103_000),
+            proc("Flawed Peridot Gemstone", 28, 67_200));
 
     private static Component sample(String color, String name, int amount, double coins) {
-        return line(new DropTally<>(Component.literal(color + name), amount, coins));
+        return line(null, new DropTally<>(Component.literal(color + name), amount, coins));
     }
 
-    /** "+63x Flawed Peridot Gemstone  151k". */
-    private static Component line(DropTally<Component> tally) {
-        return Component.literal("§a+")
+    private static Component proc(String name, int amount, double coins) {
+        return line(Component.literal("§d§lPRISTINE!"), new DropTally<>(Component.literal("§a" + name), amount, coins));
+    }
+
+    /** "+63x Flawed Peridot Gemstone  151k", a proc with its prefix in front: "PRISTINE! +40x ...". */
+    private static Component line(Component prefix, DropTally<Component> tally) {
+        final MutableComponent line = Component.empty();
+        if (prefix != null) {
+            line.append(prefix).append(Component.literal(" "));
+        }
+        return line.append(Component.literal("§a+"))
                 .append(CheapDropFeedFeature.item(tally))
                 .append(CheapDropFeedFeature.coins("  ", tally.coins()));
     }
@@ -56,7 +74,7 @@ final class DropFeedHud implements MovableHud {
             return;
         }
         final Font font = Minecraft.getInstance().font;
-        final List<Component> texts = lines.stream().map(line -> line(line.tally())).toList();
+        final List<Component> texts = lines.stream().map(line -> line(line.prefix(), line.tally())).toList();
         final int width = texts.stream().mapToInt(font::width).max().orElse(0);
         final float scale = this.scale();
         graphics.pose().pushMatrix();
@@ -102,7 +120,7 @@ final class DropFeedHud implements MovableHud {
 
     @Override
     public int height() {
-        return DropFeed.MAX_LINES * LINE_HEIGHT;
+        return 2 * DropFeed.MAX_LINES * LINE_HEIGHT;
     }
 
     @Override

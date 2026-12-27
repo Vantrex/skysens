@@ -79,8 +79,9 @@ things that come in bursts, give those their own HUD.
 
 With *Chat Filter → Collect Cheap Drops* on, `features/chatfilter/CheapDropFilter` hides cheap non-boss drop lines
 (known price under the limit) and hands them to `CheapDropFeedFeature`: the drop feed HUD (`DropFeed`, one line per
-item id, at most 5, gone some seconds after the item's last drop) and a client-side chat summary every few minutes
-(`DropSummary`, timed from the first drop since the last one). Both have their own toggle; with both off the drops
+item id, at most 5, gone some seconds after the item's last drop; below them one line per Pristine proc, newest first,
+also at most 5, never added up) and a client-side chat summary every few minutes (`DropSummary`, per item including
+the procs, timed from the first drop since the last one). Both have their own toggle; with both off the drops
 stay in chat. Collected drops are kept over server switches and cleared on disconnect. Only the chat line is hidden:
 trackers, loot share and BI read the raw packet and see every drop.
 

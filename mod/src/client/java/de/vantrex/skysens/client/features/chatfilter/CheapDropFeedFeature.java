@@ -60,6 +60,19 @@ public class CheapDropFeedFeature implements AfterTickFeature, HudRenderFeature 
         if (config().dropFeed) {
             this.feed.add(id, name, amount, coins, now, feedDurationMs());
         }
+        this.addToSummary(id, name, amount, coins, now);
+    }
+
+    /** Like {@link #add}, but the feed shows the drop on a line of its own that starts with {@code prefix}. */
+    void addProc(Component prefix, String id, Component name, long amount, double coins) {
+        final long now = System.currentTimeMillis();
+        if (config().dropFeed) {
+            this.feed.addProc(prefix, id, name, amount, coins, now, feedDurationMs());
+        }
+        this.addToSummary(id, name, amount, coins, now);
+    }
+
+    private void addToSummary(String id, Component name, long amount, double coins, long now) {
         if (config().dropSummary) {
             this.summary.add(id, name, amount, coins, now);
         }
