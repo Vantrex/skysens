@@ -32,12 +32,12 @@ public class ChatFilterCategory {
     @Expose
     public float cheapDropLimitThousands = 500f;
 
-    @ConfigOption(name = "Drop Feed", desc = "Show collected cheap drops on the HUD, one line per item with amount and coins. Move it with /skysens hud")
+    @ConfigOption(name = "Drop Feed", desc = "Show collected cheap drops on the HUD, one line per item with amount and coins. Every Pristine proc gets its own line below them. Move it with /skysens hud")
     @ConfigEditorBoolean
     @Expose
     public boolean dropFeed = true;
 
-    @ConfigOption(name = "Drop Feed Duration (seconds)", desc = "How long a drop feed line stays after the item's last drop")
+    @ConfigOption(name = "Drop Feed Duration (seconds)", desc = "How long a drop feed line stays after its last drop")
     @ConfigEditorSlider(minValue = 2f, maxValue = 30f, minStep = 1f)
     @Expose
     public float dropFeedSeconds = 5f;
