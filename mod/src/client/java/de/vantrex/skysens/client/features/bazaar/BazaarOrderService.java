@@ -1,5 +1,6 @@
 package de.vantrex.skysens.client.features.bazaar;
 
+import de.vantrex.skysens.client.notification.NotificationDisplayTypeEnum;
 import de.vantrex.skysens.client.notification.NotificationLevelEnum;
 import de.vantrex.skysens.client.notification.NotificationService;
 import de.vantrex.skysens.client.skyblock.location.LocationService;
@@ -25,6 +26,8 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -315,7 +318,7 @@ public class BazaarOrderService {
         if (value >= 999.5) {
             return NumberUtil.formatCoins(value);
         }
-        return java.math.BigDecimal.valueOf(value).setScale(1, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+        return BigDecimal.valueOf(value).setScale(1, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
     }
 
     /**
@@ -369,7 +372,7 @@ public class BazaarOrderService {
             ClientUtil.sendMessage(chatLine);
             return;
         }
-        final boolean chat = config.displayType == de.vantrex.skysens.client.notification.NotificationDisplayTypeEnum.CHAT;
+        final boolean chat = config.displayType == NotificationDisplayTypeEnum.CHAT;
         NotificationService.getInstance().sendNotification(Notification.builder()
                 .text(chat ? chatLine : title)
                 .subtitle(chat ? null : subtitle)

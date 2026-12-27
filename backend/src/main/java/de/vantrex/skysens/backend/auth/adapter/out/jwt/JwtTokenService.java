@@ -21,7 +21,9 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.security.SecureRandom;
 import java.text.ParseException;
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.Date;
 import java.util.Optional;
@@ -127,7 +129,7 @@ public class JwtTokenService implements TokenService {
     public IssuedToken issue(UUID playerUuid, String playerName, Instant loginAt) {
         Instant now = clock.instant();
         // JWT times have second precision; truncate so expiresAt matches the exp claim exactly.
-        Instant expiresAt = now.plus(properties.tokenTtl()).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        Instant expiresAt = now.plus(properties.tokenTtl()).truncatedTo(ChronoUnit.SECONDS);
         JWTClaimsSet claims = new JWTClaimsSet.Builder()
                 .subject(playerUuid.toString())
                 .claim("name", playerName)
@@ -181,7 +183,7 @@ public class JwtTokenService implements TokenService {
             }
             return Optional.of(new LoginSession(new AuthenticatedPlayer(UUID.fromString(claims.getSubject()), name),
                     loginAt));
-        } catch (ParseException | JOSEException | IllegalArgumentException | java.time.DateTimeException e) {
+        } catch (ParseException | JOSEException | IllegalArgumentException | DateTimeException e) {
             return Optional.empty();
         }
     }

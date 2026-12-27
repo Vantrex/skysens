@@ -1,5 +1,8 @@
 package de.vantrex.skysens.client.util;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 public class NumberUtil {
 
     public static Double convertFloatToDouble(Float f) {
@@ -31,8 +34,8 @@ public class NumberUtil {
     }
 
     private static String trim(double value, int decimals) {
-        final java.math.BigDecimal rounded = java.math.BigDecimal.valueOf(value)
-                .setScale(decimals, java.math.RoundingMode.HALF_UP)
+        final BigDecimal rounded = BigDecimal.valueOf(value)
+                .setScale(decimals, RoundingMode.HALF_UP)
                 .stripTrailingZeros();
         return rounded.toPlainString();
     }

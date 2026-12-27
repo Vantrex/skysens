@@ -1,9 +1,17 @@
 package de.vantrex.skysens.client;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import de.vantrex.skysens.client.backend.PremiumStatus;
+import de.vantrex.skysens.client.backend.SkysensBackend;
 import de.vantrex.skysens.client.bi.BiRecorder;
 import de.vantrex.skysens.client.config.SkysensConfig;
+import de.vantrex.skysens.client.features.bi.BiCommands;
+import de.vantrex.skysens.client.features.diana.DianaCommands;
+import de.vantrex.skysens.client.features.macro.action.TransferWaitQueue;
+import de.vantrex.skysens.client.features.networth.NetworthCommands;
+import de.vantrex.skysens.client.features.visuals.SharedPlayerScaleService;
 import de.vantrex.skysens.client.features.visuals.VisualsSettingsTransfer;
+import de.vantrex.skysens.client.skyblock.server.TransferCooldownTracker;
 import de.vantrex.skysens.client.update.DevUpdateService;
 import de.vantrex.skysens.client.ui.HudEditorScreen;
 import de.vantrex.skysens.client.ui.SkysensConfigScreen;
@@ -42,6 +50,7 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 
 import java.io.File;
+import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 
@@ -73,7 +82,7 @@ public class SkysensClient implements ClientModInitializer {
         RepositoryRegistry.loadRepositories();
         SkysensConfig.getConfig(); // creating the config loads it from disk
         MacroService.getInstance().init();
-        de.vantrex.skysens.client.features.macro.action.TransferWaitQueue.init();
+        TransferWaitQueue.init();
         this.locationService = LocationService.getInstance();
         this.initHypixelApiHandler();
         Runtime.getRuntime().addShutdownHook(new Thread(SkysensConfig.getConfig()::saveToFile));
@@ -88,11 +97,11 @@ public class SkysensClient implements ClientModInitializer {
         TooltipHandlers.register();
         PreviewRendererHooks.register(); // config screen previews (T067)
         ProfitService.getInstance(); // starts counting time on SkyBlock
-        de.vantrex.skysens.client.backend.SkysensBackend.getInstance().start(); // backend login at game start, renewals
-        de.vantrex.skysens.client.backend.PremiumStatus.getInstance().init(); // premium flag, refreshed on every backend login
-        de.vantrex.skysens.client.features.visuals.SharedPlayerScaleService.getInstance().init(); // shared player scales
+        SkysensBackend.getInstance().start(); // backend login at game start, renewals
+        PremiumStatus.getInstance().init(); // premium flag, refreshed on every backend login
+        SharedPlayerScaleService.getInstance().init(); // shared player scales
         BiRecorder.getInstance().init(); // BI: session cache always, queue/upload only when enabled
-        de.vantrex.skysens.client.features.bi.BiCommands.init(); // lets the BI options open the dashboard
+        BiCommands.init(); // lets the BI options open the dashboard
         DevUpdateService.getInstance().init();
     }
 
@@ -111,7 +120,7 @@ public class SkysensClient implements ClientModInitializer {
         api.createHandler(ClientboundLocationPacket.class, packet -> {
             this.serverName = packet.getServerName();
             final String switchedTo = this.serverName;
-            Minecraft.getInstance().execute(() -> de.vantrex.skysens.client.skyblock.server.TransferCooldownTracker.getInstance().onServerSwitch(switchedTo));
+            Minecraft.getInstance().execute(() -> TransferCooldownTracker.getInstance().onServerSwitch(switchedTo));
             var serverType = (GameType) packet.getServerType()
                     .filter(serverType1 -> serverType1 instanceof GameType)
                     .orElse(null);
@@ -147,7 +156,7 @@ public class SkysensClient implements ClientModInitializer {
         ClientUtil.sendPrefixed(RewardChestFeature.summary("session", FeatureService.getInstance().getRewardChestFeature().getSession()));
         ClientUtil.sendPrefixed(RewardChestFeature.summary("all time", RepositoryRegistry.PROFIT_REPOSITORY.dungeonChests));
         RepositoryRegistry.PROFIT_REPOSITORY.dungeonChests.byKey.entrySet().stream()
-                .sorted(java.util.Map.Entry.comparingByKey())
+                .sorted(Map.Entry.comparingByKey())
                 .forEach(entry -> ClientUtil.sendPrefixed(RewardChestFeature.summary(entry.getKey(), entry.getValue())));
         return 1;
     }
@@ -175,9 +184,9 @@ public class SkysensClient implements ClientModInitializer {
                                 return 1;
                             }))
                     .then(MacroCommands.node())
-                    .then(de.vantrex.skysens.client.features.bi.BiCommands.node())
-                    .then(de.vantrex.skysens.client.features.diana.DianaCommands.node())
-                    .then(de.vantrex.skysens.client.features.networth.NetworthCommands.node())
+                    .then(BiCommands.node())
+                    .then(DianaCommands.node())
+                    .then(NetworthCommands.node())
                     .then(ClientCommands.literal("hud")
                             .executes(context -> {
                                 HudEditorScreen.open();
@@ -214,7 +223,7 @@ public class SkysensClient implements ClientModInitializer {
                     .requires(source -> CommandAliases.isAvailable(CommandAliases.SENS))
                     .executes(skysensNode.getCommand())
                     .redirect(skysensNode));
-            dispatcher.register(de.vantrex.skysens.client.features.bi.BiCommands.node()
+            dispatcher.register(BiCommands.node()
                     .requires(source -> CommandAliases.isAvailable(CommandAliases.BI)));
             dispatcher.register(ClientCommands.literal("mocklocation")
                     .then(ClientCommands.argument("location", StringArgumentType.string())

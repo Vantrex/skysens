@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import de.vantrex.skysens.client.features.macro.condition.ConditionType;
 import de.vantrex.skysens.client.features.macro.condition.ConditionTypes;
 import de.vantrex.skysens.client.features.macro.editor.canvas.NodeRenderer;
+import de.vantrex.skysens.client.features.macro.model.MacroNode;
 import de.vantrex.skysens.client.features.macro.node.NodeCategory;
 import de.vantrex.skysens.client.features.macro.node.NodeType;
 import de.vantrex.skysens.client.features.macro.node.NodeTypes;
@@ -124,7 +125,7 @@ public final class NodePicker {
                     continue;
                 }
                 // a wire needs a node with an input; triggers have none, and a condition shortcut is an If node
-                if (this.needInput && entry.node() != null && entry.node().inputs(new de.vantrex.skysens.client.features.macro.model.MacroNode()).isEmpty()) {
+                if (this.needInput && entry.node() != null && entry.node().inputs(new MacroNode()).isEmpty()) {
                     continue;
                 }
                 if (query.isEmpty() || (entry.title() + " " + entry.group() + " " + entry.subtitle()).toLowerCase(Locale.ROOT).contains(query)) {

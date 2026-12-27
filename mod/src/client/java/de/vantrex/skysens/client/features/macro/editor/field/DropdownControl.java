@@ -15,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -180,10 +181,10 @@ public final class DropdownControl {
     }
 
     private void refilter() {
-        final String query = this.filter.text().toLowerCase(java.util.Locale.ROOT);
+        final String query = this.filter.text().toLowerCase(Locale.ROOT);
         final List<Choice> out = new ArrayList<>();
         for (Choice c : this.choices.get()) {
-            if (query.isEmpty() || c.label().toLowerCase(java.util.Locale.ROOT).contains(query)) {
+            if (query.isEmpty() || c.label().toLowerCase(Locale.ROOT).contains(query)) {
                 out.add(c);
             }
         }

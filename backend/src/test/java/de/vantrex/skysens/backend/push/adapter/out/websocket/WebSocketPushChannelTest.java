@@ -9,15 +9,18 @@ import static org.mockito.Mockito.when;
 
 import de.vantrex.skysens.backend.auth.domain.AuthenticatedPlayer;
 import de.vantrex.skysens.backend.push.application.service.PushProperties;
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.PingMessage;
 import org.springframework.web.socket.TextMessage;
@@ -114,7 +117,7 @@ class WebSocketPushChannelTest {
     void aFailingSendClosesThatConnectionOnly() throws Exception {
         WebSocketSession broken = session(UUID.randomUUID());
         WebSocketSession fine = session(UUID.randomUUID());
-        org.mockito.Mockito.doThrow(new java.io.IOException("gone")).when(broken).sendMessage(any());
+        Mockito.doThrow(new IOException("gone")).when(broken).sendMessage(any());
 
         channel.sendToAll(new Hello("hello", 2));
 
@@ -135,7 +138,7 @@ class WebSocketPushChannelTest {
         }
 
         @Override
-        public Clock withZone(java.time.ZoneId zone) {
+        public Clock withZone(ZoneId zone) {
             return this;
         }
 

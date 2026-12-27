@@ -4,6 +4,7 @@ import de.vantrex.skysens.shared.bi.api.ApiPaths;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
+import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletionStage;
@@ -197,7 +198,7 @@ public final class BackendPush {
         }
 
         @Override
-        public CompletionStage<?> onPing(WebSocket webSocket, java.nio.ByteBuffer message) {
+        public CompletionStage<?> onPing(WebSocket webSocket, ByteBuffer message) {
             lastHeardAt = System.currentTimeMillis();
             webSocket.request(1);
             return null;

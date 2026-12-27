@@ -20,6 +20,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
 
 /**
  * The popover of the range bar's "Custom" segment: "Last N days" or "From - to" (dates {@code dd.mm.yyyy}, optional
@@ -70,7 +71,7 @@ final class CustomRangeEditor {
         this.toTime = field("hh:mm", 5, CustomRangeEditor::timeChar);
     }
 
-    private SearchField field(String placeholder, int maxLength, java.util.function.IntPredicate filter) {
+    private SearchField field(String placeholder, int maxLength, IntPredicate filter) {
         return new SearchField(text -> validate()).noHint().placeholder(placeholder).maxLength(maxLength)
                 .charFilter(filter).onEnter(this::tryApply);
     }

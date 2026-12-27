@@ -18,6 +18,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.LoggerFactory;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -250,7 +251,7 @@ final class BiSessionTracker {
         try {
             recorder.networth().beforeSessionEnd(); // last networth reading while the store is still on
         } catch (RuntimeException e) {
-            org.slf4j.LoggerFactory.getLogger("skysens").warn("[SkySens] Networth: no reading at session end", e);
+            LoggerFactory.getLogger("skysens").warn("[SkySens] Networth: no reading at session end", e);
         }
         recorder.record(BiEvent.mark(EventTypes.SESSION_END)
                 .profileId(sessionProfileId)

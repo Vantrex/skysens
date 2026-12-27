@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 
@@ -334,7 +335,7 @@ enum DashboardTabs {
             EventTypes.PET_LEVELUP, EventTypes.MINING_EVENT);
 
     /** Words {@link #pretty} keeps in capitals. */
-    private static final java.util.Set<String> ACRONYMS = java.util.Set.of("ah", "npc", "bin", "xp", "mf", "rng");
+    private static final Set<String> ACRONYMS = Set.of("ah", "npc", "bin", "xp", "mf", "rng");
 
     private final String title;
     private final String description;

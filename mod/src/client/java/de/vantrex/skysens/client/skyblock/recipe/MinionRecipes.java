@@ -5,9 +5,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,11 +42,11 @@ public final class MinionRecipes {
     public static @NotNull MinionRecipes of(@NotNull Map<String, List<Material>> byMinion) {
         final Map<String, List<Material>> copy = new LinkedHashMap<>();
         byMinion.forEach((id, list) -> copy.put(id, List.copyOf(list)));
-        return new MinionRecipes(java.util.Collections.unmodifiableMap(copy));
+        return new MinionRecipes(Collections.unmodifiableMap(copy));
     }
 
     /** The materials of {@code <type>_GENERATOR_<tier>}, or null if no recipe is known (tier 1 always has some). */
-    public @org.jetbrains.annotations.Nullable List<Material> materials(@NotNull String type, int tier) {
+    public @Nullable List<Material> materials(@NotNull String type, int tier) {
         return this.byMinion.get(type + "_GENERATOR_" + tier);
     }
 

@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.User;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -23,11 +24,14 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * The BI API for features: {@code BiRecorder.getInstance().record(BiEvent...)}. Also wires the BI services together
@@ -73,7 +77,7 @@ public final class BiRecorder {
     /** Client thread only. */
     private @Nullable String lastBackendUrl;
     /** Opens the dashboard ({@code true}: with the delete confirmation); set by {@code features/bi}. */
-    private @Nullable java.util.function.Consumer<Boolean> dashboardOpener;
+    private @Nullable Consumer<Boolean> dashboardOpener;
 
     private BiRecorder() {
     }
@@ -118,7 +122,7 @@ public final class BiRecorder {
         final String mode = onSkyBlock ? location.getCurrentMode() : null;
         final String island = event.islandSet ? event.island : mode;
         // the zone is the live one: it only describes the event if the event is about the island the player is on
-        final String zone = onSkyBlock && location.getCurrentZone() != null && java.util.Objects.equals(island, mode)
+        final String zone = onSkyBlock && location.getCurrentZone() != null && Objects.equals(island, mode)
                 ? LocationService.getZoneName(location.getCurrentZone()) : null;
         final EventDto dto = new EventDto(
                 UUID.randomUUID().toString(),
@@ -126,7 +130,7 @@ public final class BiRecorder {
                 event.kind.name(),
                 event.occurredAt != null ? event.occurredAt : System.currentTimeMillis(),
                 event.durationMs,
-                EventValidator.isUuid(profileId) ? profileId.toLowerCase(java.util.Locale.ROOT) : null,
+                EventValidator.isUuid(profileId) ? profileId.toLowerCase(Locale.ROOT) : null,
                 session == null ? null : session.toString(),
                 island,
                 zone,
@@ -198,17 +202,17 @@ public final class BiRecorder {
     }
 
     /** Set once at startup by the dashboard feature, so the BI options can open it without depending on it. */
-    public void setDashboardOpener(@NotNull java.util.function.Consumer<Boolean> opener) {
+    public void setDashboardOpener(@NotNull Consumer<Boolean> opener) {
         this.dashboardOpener = opener;
     }
 
     /** {@link #openDashboardTab(String)}: the Patch radar tab (T087). */
     public static final String TAB_PATCH_RADAR = "patchradar";
 
-    private @Nullable java.util.function.Consumer<String> dashboardTabOpener;
+    private @Nullable Consumer<String> dashboardTabOpener;
 
     /** Set once at startup by the dashboard feature: opens the dashboard on a tab by key. */
-    public void setDashboardTabOpener(@NotNull java.util.function.Consumer<String> opener) {
+    public void setDashboardTabOpener(@NotNull Consumer<String> opener) {
         this.dashboardTabOpener = opener;
     }
 
@@ -288,7 +292,7 @@ public final class BiRecorder {
         coopShare.onClientTick();
         // a new backend URL must not wait for the old URL's backoff; the uploader debounces typing itself
         final String url = SkysensConfig.getInstance().biCategory.backendUrl;
-        if (!java.util.Objects.equals(url, lastBackendUrl)) {
+        if (!Objects.equals(url, lastBackendUrl)) {
             final boolean first = lastBackendUrl == null;
             lastBackendUrl = url;
             if (!first && uploader != null) {
@@ -324,7 +328,7 @@ public final class BiRecorder {
      */
     static @Nullable UUID account() {
         final Minecraft minecraft = Minecraft.getInstance();
-        final net.minecraft.client.User user = minecraft == null ? null : minecraft.getUser();
+        final User user = minecraft == null ? null : minecraft.getUser();
         return user == null ? null : user.getProfileId();
     }
 }

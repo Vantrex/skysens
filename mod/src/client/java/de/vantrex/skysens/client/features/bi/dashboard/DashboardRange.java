@@ -3,6 +3,7 @@ package de.vantrex.skysens.client.features.bi.dashboard;
 import de.vantrex.skysens.shared.bi.api.SeriesBucket;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.DateTimeException;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
@@ -298,7 +299,7 @@ final class DashboardRange {
                 final String[] p = text.split("\\.");
                 return LocalDate.of(Integer.parseInt(p[2]), Integer.parseInt(p[1]), Integer.parseInt(p[0]));
             }
-        } catch (java.time.DateTimeException e) {
+        } catch (DateTimeException e) {
             return null; // 31.02., month 13, ...
         }
         return null;

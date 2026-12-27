@@ -15,6 +15,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -174,7 +175,7 @@ public final class SkyHanniTrackerReader {
 
     /** The trackers held by a SkyHanni object: itself, tracker fields, or maps of trackers (e.g. per slayer type). */
     private Map<String, Object> findTrackers(Object holder, String name) throws IllegalAccessException {
-        final Map<String, Object> trackers = new java.util.LinkedHashMap<>();
+        final Map<String, Object> trackers = new LinkedHashMap<>();
         if (this.trackerClass.isInstance(holder)) {
             trackers.put(name, holder);
             return trackers;

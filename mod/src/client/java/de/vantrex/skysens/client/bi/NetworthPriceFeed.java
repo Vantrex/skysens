@@ -15,6 +15,7 @@ import de.vantrex.skysens.shared.bi.api.NetworthCatalogResponse;
 import de.vantrex.skysens.shared.bi.api.NetworthPriceMode;
 import de.vantrex.skysens.shared.networth.catalog.CatalogItems;
 import de.vantrex.skysens.shared.networth.catalog.ItemCatalog;
+import de.vantrex.skysens.shared.networth.constants.PetConstants;
 import de.vantrex.skysens.shared.networth.price.BazaarPrices;
 import de.vantrex.skysens.shared.networth.price.NetworthPriceBook;
 import de.vantrex.skysens.shared.networth.price.PriceBook;
@@ -30,6 +31,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -206,7 +208,7 @@ final class NetworthPriceFeed {
     static @NotNull String neuId(@NotNull String id) {
         Matcher m = PET.matcher(id);
         if (m.matches()) {
-            final int tier = de.vantrex.skysens.shared.networth.constants.PetConstants.TIERS.indexOf(m.group(1));
+            final int tier = PetConstants.TIERS.indexOf(m.group(1));
             if (tier >= 0) {
                 return m.group(2) + ";" + tier;
             }
@@ -299,7 +301,7 @@ final class NetworthPriceFeed {
             }
             try {
                 Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+            } catch (AtomicMoveNotSupportedException e) {
                 Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {

@@ -3,6 +3,8 @@ package de.vantrex.skysens.client.features.macro.action.placeholder;
 import de.vantrex.skysens.client.features.macro.action.MacroSender;
 import de.vantrex.skysens.client.features.macro.facts.MacroContext;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -17,7 +19,7 @@ public final class PlaceholderRenderer {
 
     /** The paths of all placeholders in the template (also those with a default). */
     public static List<String> paths(String template) {
-        final List<String> out = new java.util.ArrayList<>();
+        final List<String> out = new ArrayList<>();
         final Matcher matcher = PLACEHOLDER.matcher(template);
         while (matcher.find()) {
             out.add(matcher.group(1));
@@ -48,7 +50,7 @@ public final class PlaceholderRenderer {
     /** "{{ party.leader }} not known yet" for the paths {@link #render} could not fill (each listed once). */
     public static String notKnownMessage(List<String> unresolved) {
         final StringBuilder sb = new StringBuilder();
-        for (String path : new java.util.LinkedHashSet<>(unresolved)) {
+        for (String path : new LinkedHashSet<>(unresolved)) {
             if (!sb.isEmpty()) {
                 sb.append(", ");
             }

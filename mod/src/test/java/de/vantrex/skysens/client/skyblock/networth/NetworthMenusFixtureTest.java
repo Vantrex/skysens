@@ -5,6 +5,7 @@ import de.vantrex.skysens.client.skyblock.networth.NetworthMenus.MenuReading;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -157,13 +158,13 @@ class NetworthMenusFixtureTest {
     void bankMenusShowExactBalances() {
         final MenuFixtures overview = MenuFixtures.load("bank");
         assertNull(overview.match());
-        assertEquals(java.util.Map.of(ContainerKind.BANK_COOP, 1_000_000_000.0, ContainerKind.BANK_PERSONAL, 2.5),
+        assertEquals(Map.of(ContainerKind.BANK_COOP, 1_000_000_000.0, ContainerKind.BANK_PERSONAL, 2.5),
                 NetworthMenus.bankBalances(overview.title(), overview.slots()));
         final MenuFixtures coop = MenuFixtures.load("bank-coop-account");
-        assertEquals(java.util.Map.of(ContainerKind.BANK_COOP, 1_000_000_000.0),
+        assertEquals(Map.of(ContainerKind.BANK_COOP, 1_000_000_000.0),
                 NetworthMenus.bankBalances(coop.title(), coop.slots()));
         final MenuFixtures personal = MenuFixtures.load("bank-personal-account");
-        assertEquals(java.util.Map.of(ContainerKind.BANK_PERSONAL, 2.5),
+        assertEquals(Map.of(ContainerKind.BANK_PERSONAL, 2.5),
                 NetworthMenus.bankBalances(personal.title(), personal.slots()));
         assertTrue(NetworthMenus.bankBalances("Quiver", coop.slots()).isEmpty());
     }
@@ -171,12 +172,12 @@ class NetworthMenusFixtureTest {
     @Test
     void essenceFromTheGuideAndShops() {
         final MenuFixtures guide = MenuFixtures.load("essence-guide");
-        final java.util.Map<String, Long> essence = NetworthMenus.essenceBalances(guide.title(), guide.slots());
+        final Map<String, Long> essence = NetworthMenus.essenceBalances(guide.title(), guide.slots());
         assertEquals(11, essence.size());
         assertEquals(15_557L, essence.get("UNDEAD"));
         assertEquals(0L, essence.get("WITHER"));
         final MenuFixtures shop = MenuFixtures.load("undead-essence-shop");
-        assertEquals(java.util.Map.of("UNDEAD", 15_557L), NetworthMenus.essenceBalances(shop.title(), shop.slots()),
+        assertEquals(Map.of("UNDEAD", 15_557L), NetworthMenus.essenceBalances(shop.title(), shop.slots()),
                 "a mod's summary line (Essence Owned: 15.557) is not read");
     }
 

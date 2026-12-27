@@ -7,6 +7,7 @@ import de.vantrex.skysens.client.config.annotation.ConfigEditorMultiSelect;
 import de.vantrex.skysens.client.config.categories.misc.MiscCategory;
 import de.vantrex.skysens.client.config.categories.dev.DevCategory;
 import de.vantrex.skysens.client.config.migration.ConfigMigrations;
+import de.vantrex.skysens.client.features.chatfilter.config.ChatFilterCategory;
 import de.vantrex.skysens.client.features.dungeon.config.DungeonCategory;
 import de.vantrex.skysens.client.features.bazaar.config.BazaarCategory;
 import de.vantrex.skysens.client.features.fishing.config.FishingCategory;
@@ -15,6 +16,7 @@ import de.vantrex.skysens.client.config.categories.general.GeneralCategory;
 import de.vantrex.skysens.client.features.macro.config.MacroCategory;
 import de.vantrex.skysens.client.features.mining.config.MiningCategory;
 import de.vantrex.skysens.client.config.categories.qol.QolCategory;
+import de.vantrex.skysens.client.features.patchradar.config.PatchRadarCategory;
 import de.vantrex.skysens.client.features.slayer.config.SlayerCategory;
 import de.vantrex.skysens.client.features.visuals.config.VisualsCategory;
 import io.github.notenoughupdates.moulconfig.Config;
@@ -78,7 +80,7 @@ public class SkysensConfig extends Config {
     public SlayerCategory slayerCategory = new SlayerCategory();
     @Category(name = "Chat Filter", desc = "Hide spammy chat messages one by one")
     @Expose
-    public de.vantrex.skysens.client.features.chatfilter.config.ChatFilterCategory chatFilterCategory = new de.vantrex.skysens.client.features.chatfilter.config.ChatFilterCategory();
+    public ChatFilterCategory chatFilterCategory = new ChatFilterCategory();
 
     @Category(name = "Misc", desc = "Year of the Witch ingredients, Crimson Isle volcano eruptions")
     @Expose
@@ -90,8 +92,8 @@ public class SkysensConfig extends Config {
 
     @Category(name = "Patch Radar", desc = "Alerts on new SkyBlock alpha and patch notes with the items they name")
     @Expose
-    public de.vantrex.skysens.client.features.patchradar.config.PatchRadarCategory patchRadarCategory =
-            new de.vantrex.skysens.client.features.patchradar.config.PatchRadarCategory();
+    public PatchRadarCategory patchRadarCategory =
+            new PatchRadarCategory();
 
     @Category(name = "BI", desc = "Record your SkyBlock economy and time for the BI dashboard (opt-in)")
     @Expose

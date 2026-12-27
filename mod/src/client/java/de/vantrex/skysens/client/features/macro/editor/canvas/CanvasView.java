@@ -32,6 +32,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -940,7 +941,7 @@ public final class CanvasView {
             return;
         }
         final int[] after = MoveNodesCommand.bounds(node);
-        if (java.util.Arrays.equals(after, this.resizeBefore)) {
+        if (Arrays.equals(after, this.resizeBefore)) {
             return;
         }
         this.state.history().record(new MoveNodesCommand(this.shown, Map.of(node.id, this.resizeBefore), Map.of(node.id, after), "Resize note"));

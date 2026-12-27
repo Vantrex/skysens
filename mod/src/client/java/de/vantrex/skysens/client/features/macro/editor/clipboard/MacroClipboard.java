@@ -11,7 +11,9 @@ import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Copy, cut, paste, export and import through the system clipboard, using the macro JSON envelope. Copied text is
@@ -152,7 +154,7 @@ public final class MacroClipboard {
     }
 
     private static void removeDanglingWires(List<MacroNode> nodes, List<Connection> connections) {
-        final java.util.Set<String> ids = new java.util.HashSet<>();
+        final Set<String> ids = new HashSet<>();
         nodes.forEach(n -> ids.add(n.id));
         connections.removeIf(c -> !ids.contains(c.from) || !ids.contains(c.to));
     }

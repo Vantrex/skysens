@@ -8,6 +8,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.OptionalDouble;
 
@@ -162,7 +163,7 @@ public final class GemstoneSellAdvisor {
     }
 
     /** The display rules: best instant (NPC before insta-sell on a tie), best offer if better, lower-quality fallback behind a Perfect. */
-    private static <T> List<T> select(Map<Target, T> all, Map<Target, T> lower, ToDoubleFunction<T> coins, java.util.function.Predicate<T> perfect) {
+    private static <T> List<T> select(Map<Target, T> all, Map<Target, T> lower, ToDoubleFunction<T> coins, Predicate<T> perfect) {
         final List<T> shown = new ArrayList<>();
         final T npc = all.get(Target.NPC);
         final T insta = all.get(Target.INSTA_SELL);

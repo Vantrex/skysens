@@ -27,8 +27,10 @@ import de.vantrex.skysens.shared.bi.event.NetworthCategories;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -344,7 +346,7 @@ final class NetworthApiView {
             if (trackedNow != null && trackedNow.members() != null) {
                 for (NetworthMemberDto m : trackedNow.members()) {
                     if (m.member() != null && m.totals() != null) {
-                        tracked.put(m.member().toLowerCase(java.util.Locale.ROOT), m.totals());
+                        tracked.put(m.member().toLowerCase(Locale.ROOT), m.totals());
                     }
                 }
             }
@@ -357,7 +359,7 @@ final class NetworthApiView {
             final List<Row> rows = new ArrayList<>();
             for (NetworthApiMemberDto m : members) {
                 final double value = m.totals() == null ? 0 : settings.pick(m.totals());
-                final NetworthValues t = tracked.get(m.member().toLowerCase(java.util.Locale.ROOT));
+                final NetworthValues t = tracked.get(m.member().toLowerCase(Locale.ROOT));
                 final String trackedCell = !m.shared() ? "not shared" : t == null ? "-" : Format.compact(settings.pick(t));
                 final String name = (m.name() == null ? NetworthTab.shortId(m.member()) : m.name())
                         + (m.self() ? " (you)" : "");
@@ -377,7 +379,7 @@ final class NetworthApiView {
                     pets.add(new OwnedPet(pet, owner));
                 }
             }
-            pets.sort(java.util.Comparator.comparingDouble((OwnedPet p) -> petValue(p.pet())).reversed());
+            pets.sort(Comparator.comparingDouble((OwnedPet p) -> petValue(p.pet())).reversed());
             final double max = pets.isEmpty() ? 1 : Math.max(1, petValue(pets.getFirst().pet()));
             final List<Row> rows = new ArrayList<>();
             for (int i = 0; i < Math.min(PET_ROWS, pets.size()); i++) {

@@ -1,12 +1,19 @@
 package de.vantrex.skysens.client.persistence;
 
 import de.vantrex.skysens.client.features.bazaar.BazaarOrderRepository;
+import de.vantrex.skysens.client.features.bi.dashboard.RecentRangesRepository;
 import de.vantrex.skysens.client.features.dungeon.DungeonRunRepository;
 import de.vantrex.skysens.client.features.fishing.trophyfrog.TrophyFrogRepository;
 import de.vantrex.skysens.client.features.macro.MacroRepository;
+import de.vantrex.skysens.client.features.slayer.profit.SlayerProfitRepository;
 import de.vantrex.skysens.client.features.slayer.rng.SlayerRngRepository;
 import de.vantrex.skysens.client.features.witch.WitchIngredientRepository;
+import de.vantrex.skysens.client.skyblock.bazaar.BazaarTaxRepository;
+import de.vantrex.skysens.client.skyblock.compactor.CompactorRepository;
 import de.vantrex.skysens.client.skyblock.coop.CoopRepository;
+import de.vantrex.skysens.client.skyblock.crimson.CrimsonRepository;
+import de.vantrex.skysens.client.skyblock.diana.DianaStatsRepository;
+import de.vantrex.skysens.client.skyblock.dungeon.DungeonClassRepository;
 import de.vantrex.skysens.client.skyblock.pet.ActivePetRepository;
 import de.vantrex.skysens.client.skyblock.profit.ProfitRepository;
 
@@ -14,7 +21,10 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import de.vantrex.skysens.client.features.sensitivity.SensitivityConfiguration;
+import de.vantrex.skysens.client.skyblock.server.TransferCooldownRepository;
 import net.fabricmc.loader.api.FabricLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.IOException;
@@ -27,24 +37,24 @@ public final class RepositoryRegistry {
 
     public static SimpleKeyValueRepository KEY_VALUE_REPOSITORY;
     public static ProfitRepository PROFIT_REPOSITORY;
-    public static de.vantrex.skysens.client.skyblock.diana.DianaStatsRepository DIANA_STATS_REPOSITORY;
+    public static DianaStatsRepository DIANA_STATS_REPOSITORY;
     public static CoopRepository COOP_REPOSITORY;
     public static BazaarOrderRepository BAZAAR_ORDER_REPOSITORY;
     public static DungeonRunRepository DUNGEON_RUN_REPOSITORY;
     public static SlayerRngRepository SLAYER_RNG_REPOSITORY;
-    public static de.vantrex.skysens.client.features.slayer.profit.SlayerProfitRepository SLAYER_PROFIT_REPOSITORY;
+    public static SlayerProfitRepository SLAYER_PROFIT_REPOSITORY;
     public static TrophyFrogRepository TROPHY_FROG_REPOSITORY;
     public static WitchIngredientRepository WITCH_INGREDIENT_REPOSITORY;
     public static ActivePetRepository ACTIVE_PET_REPOSITORY;
-    public static de.vantrex.skysens.client.skyblock.crimson.CrimsonRepository CRIMSON_REPOSITORY;
-    public static de.vantrex.skysens.client.skyblock.dungeon.DungeonClassRepository DUNGEON_CLASS_REPOSITORY;
+    public static CrimsonRepository CRIMSON_REPOSITORY;
+    public static DungeonClassRepository DUNGEON_CLASS_REPOSITORY;
     public static MacroRepository MACRO_REPOSITORY;
-    public static de.vantrex.skysens.client.skyblock.server.TransferCooldownRepository TRANSFER_COOLDOWN_REPOSITORY;
-    public static de.vantrex.skysens.client.skyblock.compactor.CompactorRepository COMPACTOR_REPOSITORY;
-    public static de.vantrex.skysens.client.features.bi.dashboard.RecentRangesRepository RECENT_RANGES_REPOSITORY;
-    public static de.vantrex.skysens.client.skyblock.bazaar.BazaarTaxRepository BAZAAR_TAX_REPOSITORY;
+    public static TransferCooldownRepository TRANSFER_COOLDOWN_REPOSITORY;
+    public static CompactorRepository COMPACTOR_REPOSITORY;
+    public static RecentRangesRepository RECENT_RANGES_REPOSITORY;
+    public static BazaarTaxRepository BAZAAR_TAX_REPOSITORY;
 
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(RepositoryRegistry.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RepositoryRegistry.class);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path BASE_DIR = FabricLoader.getInstance().getConfigDir().resolve("skysens/repositories");
 
@@ -52,22 +62,22 @@ public final class RepositoryRegistry {
         initBaseDir();
         KEY_VALUE_REPOSITORY = loadRepository(SimpleKeyValueRepository.class);
         PROFIT_REPOSITORY = loadRepository(ProfitRepository.class);
-        DIANA_STATS_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.diana.DianaStatsRepository.class);
+        DIANA_STATS_REPOSITORY = loadRepository(DianaStatsRepository.class);
         COOP_REPOSITORY = loadRepository(CoopRepository.class);
         BAZAAR_ORDER_REPOSITORY = loadRepository(BazaarOrderRepository.class);
         DUNGEON_RUN_REPOSITORY = loadRepository(DungeonRunRepository.class);
         SLAYER_RNG_REPOSITORY = loadRepository(SlayerRngRepository.class);
-        SLAYER_PROFIT_REPOSITORY = loadRepository(de.vantrex.skysens.client.features.slayer.profit.SlayerProfitRepository.class);
+        SLAYER_PROFIT_REPOSITORY = loadRepository(SlayerProfitRepository.class);
         TROPHY_FROG_REPOSITORY = loadRepository(TrophyFrogRepository.class);
         WITCH_INGREDIENT_REPOSITORY = loadRepository(WitchIngredientRepository.class);
         ACTIVE_PET_REPOSITORY = loadRepository(ActivePetRepository.class);
-        CRIMSON_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.crimson.CrimsonRepository.class);
-        DUNGEON_CLASS_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.dungeon.DungeonClassRepository.class);
+        CRIMSON_REPOSITORY = loadRepository(CrimsonRepository.class);
+        DUNGEON_CLASS_REPOSITORY = loadRepository(DungeonClassRepository.class);
         MACRO_REPOSITORY = loadRepository(MacroRepository.class);
-        TRANSFER_COOLDOWN_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.server.TransferCooldownRepository.class);
-        COMPACTOR_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.compactor.CompactorRepository.class);
-        RECENT_RANGES_REPOSITORY = loadRepository(de.vantrex.skysens.client.features.bi.dashboard.RecentRangesRepository.class);
-        BAZAAR_TAX_REPOSITORY = loadRepository(de.vantrex.skysens.client.skyblock.bazaar.BazaarTaxRepository.class);
+        TRANSFER_COOLDOWN_REPOSITORY = loadRepository(TransferCooldownRepository.class);
+        COMPACTOR_REPOSITORY = loadRepository(CompactorRepository.class);
+        RECENT_RANGES_REPOSITORY = loadRepository(RecentRangesRepository.class);
+        BAZAAR_TAX_REPOSITORY = loadRepository(BazaarTaxRepository.class);
     }
 
     /** Re-reads MacroRepository.json from disk, discarding the in-memory state. */

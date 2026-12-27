@@ -116,7 +116,7 @@ public final class AttributeKeys {
     public static final String LEGACY_SCOPE = "legacyScope";
 
     // networth.item (T074/T075); at most 14 of the 16 attributes. {@link #UNPRICED} is shared with drop.chest.
-    /** One of {@link de.vantrex.skysens.shared.bi.event.NetworthItemOps}. */
+    /** One of {@link NetworthItemOps}. */
     public static final String NW_OP = "op";
     /** Item identity (hashed, never a raw item uuid). */
     public static final String NW_UID = "uid";

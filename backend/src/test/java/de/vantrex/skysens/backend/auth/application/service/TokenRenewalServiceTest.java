@@ -25,6 +25,7 @@ import de.vantrex.skysens.shared.bi.api.TokenResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -121,7 +122,7 @@ class TokenRenewalServiceTest {
         SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), legacy);
         jwt.sign(new MACSigner(SECRET.getBytes(StandardCharsets.UTF_8)));
         assertThat(tokens.verifySession(jwt.serialize()).orElseThrow().loginAt())
-                .isEqualTo(clock.instant().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+                .isEqualTo(clock.instant().truncatedTo(ChronoUnit.SECONDS));
         assertThat(renewal.renew(jwt.serialize(), IP).playerUuid()).isEqualTo(uuid.toString());
     }
 

@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -70,7 +71,7 @@ final class NeuRepoDownloader {
         }
     }
 
-    private static Repo read(InputStream in, @Nullable String etag) throws java.io.IOException {
+    private static Repo read(InputStream in, @Nullable String etag) throws IOException {
         final List<JsonObject> items = new ArrayList<>();
         final Map<String, List<MinionRecipes.Material>> minions = new LinkedHashMap<>();
         final ZipInputStream zip = new ZipInputStream(in, StandardCharsets.UTF_8);

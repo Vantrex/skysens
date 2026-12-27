@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 
 import java.util.ArrayList;
@@ -106,7 +107,7 @@ public final class MultiLineParamField extends ParamField {
     }
 
     @Override
-    protected java.util.List<net.minecraft.util.FormattedCharSequence> descriptionLines(int w) {
+    protected List<FormattedCharSequence> descriptionLines(int w) {
         return List.of();
     }
 

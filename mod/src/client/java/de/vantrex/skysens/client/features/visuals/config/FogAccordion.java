@@ -12,6 +12,7 @@ import io.github.notenoughupdates.moulconfig.annotations.ConfigOption;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /** Custom fog: a dense, flat coloured fog close to the player. Render-side only. */
 public class FogAccordion {
@@ -169,7 +170,7 @@ public class FogAccordion {
         if (this.islands == null) {
             this.islands = new ArrayList<>();
         }
-        this.islands.removeIf(java.util.Objects::isNull);
+        this.islands.removeIf(Objects::isNull);
     }
 
 }

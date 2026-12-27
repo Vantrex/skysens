@@ -3,6 +3,7 @@ package de.vantrex.skysens.client.skyblock.gemstone;
 import de.vantrex.skysens.client.util.NumberUtil;
 import org.jetbrains.annotations.NotNull;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -104,7 +105,7 @@ public final class GemstoneSellHint {
     }
 
     private static String trim(double value) {
-        return new java.math.BigDecimal(Double.toString(value)).stripTrailingZeros().toPlainString();
+        return new BigDecimal(Double.toString(value)).stripTrailingZeros().toPlainString();
     }
 
     private static String title(String gem) {

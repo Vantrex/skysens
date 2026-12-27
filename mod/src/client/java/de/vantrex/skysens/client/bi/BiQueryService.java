@@ -34,7 +34,9 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
+import java.net.ConnectException;
 import java.net.URLEncoder;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -424,9 +426,9 @@ public final class BiQueryService {
                 throw new QueryException(Problem.UNREACHABLE, e.shortText());
             }
             throw new QueryException(Problem.REFUSED, e.shortText());
-        } catch (java.net.http.HttpTimeoutException e) {
+        } catch (HttpTimeoutException e) {
             throw new QueryException(Problem.UNREACHABLE, "timed out");
-        } catch (java.net.ConnectException e) {
+        } catch (ConnectException e) {
             throw new QueryException(Problem.UNREACHABLE, "connection refused");
         } catch (IOException e) {
             throw new QueryException(Problem.UNREACHABLE,
