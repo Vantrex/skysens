@@ -68,6 +68,22 @@ The hint and the element labels use the SkySens font and theme (`UiText`); the p
 is, in the game's font. The snap rules and the placement of the help box (it moves out of the way of elements and is hidden while dragging) are
 in `ui/HudEditorLayout`, which has no Minecraft dependencies and is unit tested.
 
+## Secondary action bar
+
+`ClientUtil.sendSecondaryActionBar` shows one line above the vanilla action bar. Without override a message waits
+while another one is shown, and is thrown away if it has waited more than 5 s (`notification/MessageQueue`), so
+nothing shows up long after it happened. With override it replaces the shown message at once. Don't use it for
+things that come in bursts, give those their own HUD.
+
+## Cheap drop feed
+
+With *Chat Filter → Collect Cheap Drops* on, `features/chatfilter/CheapDropFilter` hides cheap non-boss drop lines
+(known price under the limit) and hands them to `CheapDropFeedFeature`: the drop feed HUD (`DropFeed`, one line per
+item id, at most 5, gone some seconds after the item's last drop) and a client-side chat summary every few minutes
+(`DropSummary`, timed from the first drop since the last one). Both have their own toggle; with both off the drops
+stay in chat. Collected drops are kept over server switches and cleared on disconnect. Only the chat line is hidden:
+trackers, loot share and BI read the raw packet and see every drop.
+
 ## Adding a feature
 
 1. Create `features/<name>/<Name>Feature.java`, annotate it with `@SkySensFeature` (a marker only) and implement the

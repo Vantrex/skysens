@@ -9,7 +9,6 @@ import de.vantrex.skysens.client.skyblock.location.LocationService;
 import de.vantrex.skysens.client.skyblock.location.zone.TheEndZoneEnum;
 import de.vantrex.skysens.client.skyblock.diana.DianaTracker;
 import de.vantrex.skysens.client.skyblock.slayer.SlayerTracker;
-import de.vantrex.skysens.client.util.ClientUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
@@ -17,7 +16,8 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 
 /**
- * Moves cheap drop lines ("RARE DROP! ...", "PET DROP! ...") from the chat to the second action bar. Boss drops stay
+ * Takes cheap drop lines ("RARE DROP! ...", "PET DROP! ...") out of the chat and hands them to
+ * {@link CheapDropFeedFeature} (drop feed HUD and chat summary). Boss drops stay
  * in the chat: slayer (boss up or just killed), dungeon and Kuudra runs, the Dragon's Nest in the End and Diana's
  * mythological mobs. So do drops whose price is unknown and drops at or over the limit.
  * <p>
@@ -26,15 +26,14 @@ import java.util.OptionalDouble;
  */
 final class CheapDropFilter {
 
-    private static final long DURATION_MS = 6_000;
-
     private CheapDropFilter() {
     }
 
-    /** Shows the line in the second action bar and returns true if it is a cheap non-boss drop to take out of the chat. */
-    static boolean moveToActionBar(Component message) {
+    /** Records the drop and returns true if it is a cheap non-boss drop to take out of the chat. */
+    static boolean collect(Component message) {
         final ChatFilterCategory config = SkysensConfig.getInstance().chatFilterCategory;
-        if (!config.cheapDropsToActionBar) {
+        // with neither of the two on, the drop would disappear, so it stays in chat
+        if (!config.cheapDropsToActionBar || !config.dropFeed && !config.dropSummary) {
             return false;
         }
         final String text = ChatFormatting.stripFormatting(message.getString());
@@ -46,7 +45,9 @@ final class CheapDropFilter {
         if (!isCheap(value, config.cheapDropLimitThousands * 1000.0)) {
             return false;
         }
-        ClientUtil.sendSecondaryActionBar(message, DURATION_MS);
+        final ChatDrop found = drop.get();
+        CheapDropFeedFeature.getInstance().add(found.id(), DropItemName.of(message, found.name()), found.amount(),
+                value.getAsDouble());
         return true;
     }
 
