@@ -13,10 +13,11 @@ import net.minecraft.network.chat.MutableComponent;
 import java.util.List;
 
 /**
- * Draws the drop feed, one line per item and below them one per Pristine proc. By default it sits in the top left corner, clear of the sidebar, the hotbar
- * and the other HUDs. A moved feed on the right half of the screen has right aligned lines and {@link HudPosition#x} is
- * its right edge, otherwise the lines are left aligned and it is the left edge, so long names stay on screen. The height
- * is always that of a full feed, so snapping in the HUD editor knows how far it reaches.
+ * Draws the drop feed, one line per item and below them one per Pristine proc. By default it sits in the top left corner,
+ * clear of the sidebar and the hotbar; on small GUI sizes a full feed reaches the default places of the Trophy Frog and
+ * Year of the Witch displays. A moved feed on the right half of the screen has right aligned lines and
+ * {@link HudPosition#x} is its right edge, otherwise the lines are left aligned and it is the left edge, so long names
+ * stay on screen. The height is always that of a full feed, so snapping in the HUD editor knows how far it reaches.
  */
 final class DropFeedHud implements MovableHud {
 
