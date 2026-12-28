@@ -49,10 +49,14 @@ final class CheapDropFilter {
         final ChatDrop found = drop.get();
         final CheapDropFeedFeature feed = CheapDropFeedFeature.getInstance();
         final Component name = DropItemName.of(message, found.name());
-        if (found.signal() == DropSignal.PRISTINE) {
+        if (found.signal() == DropSignal.PRISTINE || found.signal() == DropSignal.COMPACT) {
             feed.addProc(DropItemName.of(message, found.prefix()), found.id(), name, found.amount(), value.getAsDouble());
+        } else if (found.signal() == DropSignal.PEST) {
+            // pest loot has no rarity in its message
+            feed.add(found.id(), null, null, name, found.amount(), value.getAsDouble());
         } else {
-            feed.add(found.id(), name, found.amount(), value.getAsDouble());
+            feed.add(found.id(), found.prefix(), DropItemName.of(message, found.prefix()), name, found.amount(),
+                    value.getAsDouble());
         }
         return true;
     }

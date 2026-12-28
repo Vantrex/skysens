@@ -32,7 +32,7 @@ public class ChatFilterCategory {
     @Expose
     public float cheapDropLimitThousands = 500f;
 
-    @ConfigOption(name = "Drop Feed", desc = "Show collected cheap drops on the HUD, one line per item with amount and coins. Every Pristine proc gets its own line below them. Move it with /skysens hud")
+    @ConfigOption(name = "Drop Feed", desc = "Show collected cheap drops on the HUD, one line per item and drop rarity with amount and coins. Every Pristine proc and Compact find gets its own line below them. Move it with /skysens hud")
     @ConfigEditorBoolean
     @Expose
     public boolean dropFeed = true;

@@ -4,11 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The lines of the drop feed, in two blocks. On top one line per item: a drop of an item that is already listed adds to
- * its line, which keeps its place; a line disappears once its item hasn't dropped for the feed duration. A new item on a
- * full block takes the place of the line whose last drop is the oldest. Below them one line per proc (Pristine), newest
- * first, which never adds up; a new proc on a full block pushes out the oldest. The two blocks don't affect each other.
- * Times are passed in, no Minecraft types.
+ * The lines of the drop feed, in two blocks. On top one line per item and rarity: a drop that is already listed adds to
+ * its line, which keeps its place; a line disappears once it hasn't got a drop for the feed duration. A new line on a
+ * full block takes the place of the one whose last drop is the oldest. Below them one line per proc (Pristine, Compact),
+ * newest first, which never adds up; a new proc on a full block pushes out the oldest. The two blocks don't affect each
+ * other. Times are passed in, no Minecraft types.
  */
 final class DropFeed<N> {
 
@@ -16,25 +16,25 @@ final class DropFeed<N> {
     static final int MAX_LINES = 5;
 
     /**
-     * One line and when its item dropped last. {@code prefix} is what a proc line starts with ("PRISTINE!"), null for a
-     * line that adds up an item.
+     * One line and when it got its last drop. {@code key} is what drops add up by (item and rarity), for a proc line
+     * just the item. {@code prefix} is what the line starts with ("RARE DROP!", "COMPACT!"), null for none.
      */
-    record Line<N>(String id, DropTally<N> tally, long lastDropMs, N prefix) {
+    record Line<N>(String key, DropTally<N> tally, long lastDropMs, N prefix) {
     }
 
     private final List<Line<N>> lines = new ArrayList<>();
     private final List<Line<N>> procs = new ArrayList<>();
 
-    void add(String id, N name, long amount, double coins, long now, long durationMs) {
+    void add(String key, N prefix, N name, long amount, double coins, long now, long durationMs) {
         this.prune(now, durationMs);
         for (int i = 0; i < this.lines.size(); i++) {
             final Line<N> line = this.lines.get(i);
-            if (line.id().equals(id)) {
-                this.lines.set(i, new Line<>(id, line.tally().plus(amount, coins), now, null));
+            if (line.key().equals(key)) {
+                this.lines.set(i, new Line<>(key, line.tally().plus(amount, coins), now, line.prefix()));
                 return;
             }
         }
-        final Line<N> added = new Line<>(id, new DropTally<>(name, amount, coins), now, null);
+        final Line<N> added = new Line<>(key, new DropTally<>(name, amount, coins), now, prefix);
         if (this.lines.size() < MAX_LINES) {
             this.lines.add(added);
             return;

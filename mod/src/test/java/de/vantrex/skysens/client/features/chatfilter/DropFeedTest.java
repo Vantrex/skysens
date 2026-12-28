@@ -13,7 +13,7 @@ class DropFeedTest {
     private final DropFeed<String> feed = new DropFeed<>();
 
     private void add(String id, long now) {
-        this.feed.add(id, id, 1, 10, now, DURATION);
+        this.feed.add(id, null, id, 1, 10, now, DURATION);
     }
 
     private void proc(String id, long amount, long now) {
@@ -25,14 +25,14 @@ class DropFeedTest {
     }
 
     private List<String> ids(long now) {
-        return this.feed.lines(now, DURATION).stream().map(DropFeed.Line::id).toList();
+        return this.feed.lines(now, DURATION).stream().map(DropFeed.Line::key).toList();
     }
 
     @Test
     void sameItemAddsUpKeepsItsPlaceAndRestartsItsTimer() {
-        this.feed.add("A", "A", 21, 100, 0, DURATION);
+        this.feed.add("A", null, "A", 21, 100, 0, DURATION);
         add("B", 1_000);
-        this.feed.add("A", "A", 42, 200, 4_000, DURATION);
+        this.feed.add("A", null, "A", 42, 200, 4_000, DURATION);
 
         assertEquals(List.of("A", "B"), ids(4_000));
         assertEquals(new DropTally<>("A", 63, 300), this.feed.lines(4_000, DURATION).getFirst().tally());
@@ -42,8 +42,8 @@ class DropFeedTest {
 
     @Test
     void anExpiredItemStartsOver() {
-        this.feed.add("A", "A", 5, 50, 0, DURATION);
-        this.feed.add("A", "A", 2, 20, DURATION, DURATION);
+        this.feed.add("A", null, "A", 5, 50, 0, DURATION);
+        this.feed.add("A", null, "A", 2, 20, DURATION, DURATION);
 
         assertEquals(new DropTally<>("A", 2, 20), this.feed.lines(DURATION, DURATION).getFirst().tally());
     }
@@ -106,6 +106,17 @@ class DropFeedTest {
         add("new", 30);
         assertEquals(List.of("new", "item1", "item2", "item3", "item4",
                 "proc5", "proc4", "proc3", "proc2", "proc1"), ids(30));
+    }
+
+    @Test
+    void pristineAndCompactProcsShareOneBlock() {
+        proc("A", 30, 0);
+        for (int i = 1; i <= DropFeed.MAX_LINES; i++) {
+            this.feed.addProc("COMPACT!", "B", "B", 1, 10, i, DURATION);
+        }
+
+        assertEquals(List.of("B", "B", "B", "B", "B"), ids(10));
+        assertEquals("COMPACT!", this.feed.lines(10, DURATION).getFirst().prefix());
     }
 
     @Test
