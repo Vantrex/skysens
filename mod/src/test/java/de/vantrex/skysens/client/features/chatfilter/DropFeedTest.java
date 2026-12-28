@@ -13,7 +13,7 @@ class DropFeedTest {
     private final DropFeed<String> feed = new DropFeed<>();
 
     private void add(String id, long now) {
-        this.feed.add(id, id, 1, 10, now, DURATION);
+        this.feed.add(id, null, id, 1, 10, now, DURATION);
     }
 
     private void proc(String id, long amount, long now) {
@@ -25,14 +25,14 @@ class DropFeedTest {
     }
 
     private List<String> ids(long now) {
-        return this.feed.lines(now, DURATION).stream().map(DropFeed.Line::id).toList();
+        return this.feed.lines(now, DURATION).stream().map(DropFeed.Line::key).toList();
     }
 
     @Test
     void sameItemAddsUpKeepsItsPlaceAndRestartsItsTimer() {
-        this.feed.add("A", "A", 21, 100, 0, DURATION);
+        this.feed.add("A", null, "A", 21, 100, 0, DURATION);
         add("B", 1_000);
-        this.feed.add("A", "A", 42, 200, 4_000, DURATION);
+        this.feed.add("A", null, "A", 42, 200, 4_000, DURATION);
 
         assertEquals(List.of("A", "B"), ids(4_000));
         assertEquals(new DropTally<>("A", 63, 300), this.feed.lines(4_000, DURATION).getFirst().tally());
@@ -42,8 +42,8 @@ class DropFeedTest {
 
     @Test
     void anExpiredItemStartsOver() {
-        this.feed.add("A", "A", 5, 50, 0, DURATION);
-        this.feed.add("A", "A", 2, 20, DURATION, DURATION);
+        this.feed.add("A", null, "A", 5, 50, 0, DURATION);
+        this.feed.add("A", null, "A", 2, 20, DURATION, DURATION);
 
         assertEquals(new DropTally<>("A", 2, 20), this.feed.lines(DURATION, DURATION).getFirst().tally());
     }
