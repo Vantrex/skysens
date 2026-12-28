@@ -13,7 +13,7 @@ import net.minecraft.network.chat.MutableComponent;
 import java.util.List;
 
 /**
- * Draws the drop feed, one line per item and below them one per Pristine proc. By default it sits in the top left corner,
+ * Draws the drop feed, one line per item and below them one per Pristine or Compact proc. By default it sits in the top left corner,
  * clear of the sidebar and the hotbar; on small GUI sizes a full feed reaches the default places of the Trophy Frog and
  * Year of the Witch displays. A moved feed on the right half of the screen has right aligned lines and
  * {@link HudPosition#x} is its right edge, otherwise the lines are left aligned and it is the left edge, so long names
@@ -32,18 +32,26 @@ final class DropFeedHud implements MovableHud {
             sample("§9", "Foul Flesh", 3, 75_000),
             sample("§a", "Enchanted Glacite", 1, 2_000),
             sample("§a", "Enchanted Mithril", 4, 6_000),
-            proc("Flawed Peridot Gemstone", 40, 96_000),
-            proc("Flawed Peridot Gemstone", 24, 57_600),
-            proc("Flawed Ruby Gemstone", 31, 74_000),
-            proc("Flawed Peridot Gemstone", 43, 103_000),
-            proc("Flawed Peridot Gemstone", 28, 67_200));
+            pristine("Flawed Peridot Gemstone", 40, 96_000),
+            compact("Enchanted Hard Stone", 1, 600),
+            pristine("Flawed Ruby Gemstone", 31, 74_000),
+            pristine("Flawed Peridot Gemstone", 43, 103_000),
+            pristine("Flawed Peridot Gemstone", 28, 67_200));
 
     private static Component sample(String color, String name, int amount, double coins) {
         return line(null, new DropTally<>(Component.literal(color + name), amount, coins));
     }
 
-    private static Component proc(String name, int amount, double coins) {
-        return line(Component.literal("§d§lPRISTINE!"), new DropTally<>(Component.literal("§a" + name), amount, coins));
+    private static Component pristine(String name, int amount, double coins) {
+        return proc("§d§lPRISTINE!", name, amount, coins);
+    }
+
+    private static Component compact(String name, int amount, double coins) {
+        return proc("§9§lCOMPACT!", name, amount, coins);
+    }
+
+    private static Component proc(String prefix, String name, int amount, double coins) {
+        return line(Component.literal(prefix), new DropTally<>(Component.literal("§a" + name), amount, coins));
     }
 
     /** "+63x Flawed Peridot Gemstone  151k", a proc with its prefix in front: "PRISTINE! +40x ...". */

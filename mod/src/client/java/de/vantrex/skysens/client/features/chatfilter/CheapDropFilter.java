@@ -49,7 +49,7 @@ final class CheapDropFilter {
         final ChatDrop found = drop.get();
         final CheapDropFeedFeature feed = CheapDropFeedFeature.getInstance();
         final Component name = DropItemName.of(message, found.name());
-        if (found.signal() == DropSignal.PRISTINE) {
+        if (found.signal() == DropSignal.PRISTINE || found.signal() == DropSignal.COMPACT) {
             feed.addProc(DropItemName.of(message, found.prefix()), found.id(), name, found.amount(), value.getAsDouble());
         } else {
             feed.add(found.id(), name, found.amount(), value.getAsDouble());

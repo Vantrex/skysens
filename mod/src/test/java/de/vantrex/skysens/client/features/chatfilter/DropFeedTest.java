@@ -109,6 +109,17 @@ class DropFeedTest {
     }
 
     @Test
+    void pristineAndCompactProcsShareOneBlock() {
+        proc("A", 30, 0);
+        for (int i = 1; i <= DropFeed.MAX_LINES; i++) {
+            this.feed.addProc("COMPACT!", "B", "B", 1, 10, i, DURATION);
+        }
+
+        assertEquals(List.of("B", "B", "B", "B", "B"), ids(10));
+        assertEquals("COMPACT!", this.feed.lines(10, DURATION).getFirst().prefix());
+    }
+
+    @Test
     void clearEmptiesBothBlocks() {
         add("A", 0);
         proc("A", 1, 0);

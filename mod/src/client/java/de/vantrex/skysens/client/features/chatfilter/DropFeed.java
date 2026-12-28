@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * The lines of the drop feed, in two blocks. On top one line per item: a drop of an item that is already listed adds to
  * its line, which keeps its place; a line disappears once its item hasn't dropped for the feed duration. A new item on a
- * full block takes the place of the line whose last drop is the oldest. Below them one line per proc (Pristine), newest
+ * full block takes the place of the line whose last drop is the oldest. Below them one line per proc (Pristine, Compact), newest
  * first, which never adds up; a new proc on a full block pushes out the oldest. The two blocks don't affect each other.
  * Times are passed in, no Minecraft types.
  */
@@ -16,7 +16,7 @@ final class DropFeed<N> {
     static final int MAX_LINES = 5;
 
     /**
-     * One line and when its item dropped last. {@code prefix} is what a proc line starts with ("PRISTINE!"), null for a
+     * One line and when its item dropped last. {@code prefix} is what a proc line starts with ("PRISTINE!", "COMPACT!"), null for a
      * line that adds up an item.
      */
     record Line<N>(String id, DropTally<N> tally, long lastDropMs, N prefix) {
