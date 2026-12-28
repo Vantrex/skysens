@@ -16,6 +16,7 @@ import de.vantrex.skysens.client.util.TabListUtil;
 import de.vantrex.skysens.shared.bi.event.AttributeKeys;
 import de.vantrex.skysens.shared.bi.event.EventTypes;
 import lombok.Getter;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -56,8 +57,10 @@ public final class PowderTracker implements AfterTickFeature {
 
     @Override
     public void afterTick() {
-        if (++this.ticks % READ_EVERY_TICKS != 0 || !SkysensClient.getInstance().isOnSkyBlock()
-                || !MINING_ISLANDS.contains(LocationService.getInstance().getCurrentLocation())) {
+        if (++this.ticks % READ_EVERY_TICKS != 0 || !SkysensClient.getInstance().isOnSkyBlock()) {
+            return;
+        }
+        if (!isMiningIsland(LocationService.getInstance().getCurrentLocation())) {
             return;
         }
         Map<String, Long> powder = PowderReadings.fromTab(TabListUtil.lines());
@@ -82,6 +85,11 @@ public final class PowderTracker implements AfterTickFeature {
                         .attribute(AttributeKeys.ACTIVITY_GROUP, ProfitService.activityGroup(activity)));
             }
         }
+    }
+
+    /** {@code location} is null on an island we don't know or without island info, and {@code Set.of} rejects null. */
+    static boolean isMiningIsland(final @Nullable SkyblockLocationEnum location) {
+        return location != null && MINING_ISLANDS.contains(location);
     }
 
     @Override
