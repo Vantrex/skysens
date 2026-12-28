@@ -11,6 +11,8 @@ import de.vantrex.skysens.client.features.macro.action.TransferWaitQueue;
 import de.vantrex.skysens.client.features.networth.NetworthCommands;
 import de.vantrex.skysens.client.features.visuals.SharedPlayerScaleService;
 import de.vantrex.skysens.client.features.visuals.VisualsSettingsTransfer;
+import de.vantrex.skysens.client.features.visuals.fireveil.FireVeilCommands;
+import de.vantrex.skysens.client.features.visuals.fireveil.FireVeilSimulator;
 import de.vantrex.skysens.client.skyblock.server.TransferCooldownTracker;
 import de.vantrex.skysens.client.update.DevUpdateService;
 import de.vantrex.skysens.client.ui.HudEditorScreen;
@@ -26,6 +28,7 @@ import de.vantrex.skysens.client.platform.hook.PreviewRendererHooks;
 import de.vantrex.skysens.client.platform.hook.KeyHandlers;
 import de.vantrex.skysens.client.platform.hook.TickHandlers;
 import de.vantrex.skysens.client.platform.hook.UseHandlers;
+import de.vantrex.skysens.client.platform.hook.WorldRenderHandlers;
 import de.vantrex.skysens.client.features.dungeon.RewardChestFeature;
 import de.vantrex.skysens.client.skyblock.profit.ProfitService;
 import de.vantrex.skysens.client.core.feature.FeatureService;
@@ -95,6 +98,8 @@ public class SkysensClient implements ClientModInitializer {
         KeyHandlers.register();
         HudHandlers.register();
         TooltipHandlers.register();
+        WorldRenderHandlers.register();
+        FireVeilSimulator.getInstance().init();
         PreviewRendererHooks.register(); // config screen previews (T067)
         ProfitService.getInstance(); // starts counting time on SkyBlock
         SkysensBackend.getInstance().start(); // backend login at game start, renewals
@@ -187,6 +192,7 @@ public class SkysensClient implements ClientModInitializer {
                     .then(BiCommands.node())
                     .then(DianaCommands.node())
                     .then(NetworthCommands.node())
+                    .then(FireVeilCommands.node())
                     .then(ClientCommands.literal("hud")
                             .executes(context -> {
                                 HudEditorScreen.open();

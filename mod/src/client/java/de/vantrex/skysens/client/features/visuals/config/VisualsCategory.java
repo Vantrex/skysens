@@ -46,6 +46,11 @@ public class VisualsCategory {
     @Expose
     public FogAccordion fog = new FogAccordion();
 
+    @ConfigOption(name = "Fire Veil", desc = "Hide the flames of Fire Veil Wands and draw something nicer instead")
+    @Accordion
+    @Expose
+    public FireVeilAccordion fireVeil = new FireVeilAccordion();
+
     public void copyFrom(VisualsCategory other) {
         this.playerScale.copyFrom(other.playerScale);
         this.npcScale.copyFrom(other.npcScale);
@@ -54,6 +59,7 @@ public class VisualsCategory {
         this.misc.copyFrom(other.misc);
         this.swingAnimation.copyFrom(other.swingAnimation);
         this.fog.copyFrom(other.fog);
+        this.fireVeil.copyFrom(other.fireVeil);
     }
 
     public void clamp() {
@@ -64,6 +70,7 @@ public class VisualsCategory {
         this.misc.clamp();
         this.swingAnimation.clamp();
         this.fog.clamp();
+        this.fireVeil.clamp();
     }
 
 }

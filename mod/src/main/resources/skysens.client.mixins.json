@@ -24,6 +24,7 @@
     "HudMixin",
     "ServerStatsMixin",
     "ServerTickMixin",
+    "ServerParticlesMixin",
     "SystemChatPacketMixin",
     "PlayerTabOverlayAccessor",
     "AbstractContainerScreenAccessor",

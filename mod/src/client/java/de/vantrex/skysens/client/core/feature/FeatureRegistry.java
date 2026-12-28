@@ -24,6 +24,8 @@ public final class FeatureRegistry {
     private final List<RawInputFeature> rawInputFeature = new ArrayList<>();
     private final List<FogFeature> fogFeature = new ArrayList<>();
     private final List<TooltipFeature> tooltipFeature = new ArrayList<>();
+    private final List<ServerParticleFeature> serverParticleFeature = new ArrayList<>();
+    private final List<WorldRenderFeature> worldRenderFeature = new ArrayList<>();
 
     public void register(Feature feature) {
         if (feature instanceof HandledScreenFeature handledScreenFeature) {
@@ -71,6 +73,12 @@ public final class FeatureRegistry {
         if (feature instanceof TooltipFeature tooltipFeature) {
             this.tooltipFeature.add(tooltipFeature);
         }
+        if (feature instanceof ServerParticleFeature serverParticleFeature) {
+            this.serverParticleFeature.add(serverParticleFeature);
+        }
+        if (feature instanceof WorldRenderFeature worldRenderFeature) {
+            this.worldRenderFeature.add(worldRenderFeature);
+        }
         this.sort();
     }
 
@@ -89,6 +97,8 @@ public final class FeatureRegistry {
         CollectionsKt.sortBy(this.rawInputFeature, Feature::priority);
         CollectionsKt.sortBy(this.fogFeature, Feature::priority);
         CollectionsKt.sortBy(this.tooltipFeature, Feature::priority);
+        CollectionsKt.sortBy(this.serverParticleFeature, Feature::priority);
+        CollectionsKt.sortBy(this.worldRenderFeature, Feature::priority);
     }
 
 }
