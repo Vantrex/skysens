@@ -169,6 +169,17 @@ sh ./gradlew runClient
 - After changing options, check that `run/config/skysens/config.json` holds them, that they survive a restart, and
   that no `config.json.broken-*` file appears.
 
+### Fire Veil
+
+- `/skysens fireveil test` plays a veil around you and one around a dummy with a wand that walks in a circle next to you,
+  overlapping yours. It hands real particle packets to the packet listener and works anywhere, also off SkyBlock and
+  outside the *Where* option. `/skysens fireveil test centre` lets the flames start at the caster instead of on the ring.
+- Check every *Replacement* in first and third person, *Hide Own Flames* and *Hide Other Players' Flames* one at a time
+  (only that player's flames disappear), and a torch next to you (keeps its flames).
+- `/skysens fireveil capture` (on Hypixel) writes every flame packet to `config/skysens/fireveil/capture-<time>.jsonl`:
+  count, offsets, speed, the players within 10 blocks with their distance and held item, and which caster it was matched
+  to. Run it again to stop; it stops by itself after 10 minutes. Compare it with `VeilRules`.
+
 ## BI (backend down and up)
 
 Design: [architecture/bi.md](architecture/bi.md). The client must work the same whether the backend is running,

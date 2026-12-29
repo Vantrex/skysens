@@ -24,6 +24,8 @@ All extend `Feature` (`isActive()`, `priority()`; lower priority runs first).
 | `RawInputFeature` | `KeyboardHandlerMixin` (`keyPress`), `MouseMixin` (`onButton`) | Raw key and mouse button events (press, release, repeat) at the head of the handler, before screens and key mappings. Cancelling `ci` swallows the event. Used by `MacroFeature` |
 | `TooltipFeature` | `platform/hook/TooltipHandlers` (Fabric `ItemTooltipCallback`) | Every item tooltip, every frame, **only while on SkyBlock**: the feature appends lines to the list. Check the open screen/item yourself and keep it to cheap lookups. Used by `GemstoneSellHintFeature` |
 | `HudRenderFeature` | `platform/hook/HudHandlers` | Every frame on top of the HUD, **only while on SkyBlock** and not hidden with F1 |
+| `ServerParticleFeature` | `ServerParticlesMixin` | Every particle packet of the server, before its particles spawn; cancelling `ci` drops them. Also off SkyBlock. Client-side particles (torches, ...) never come through. Up to hundreds per tick, so check the particle type first. Used by `FireVeilFeature` |
+| `WorldRenderFeature` | `platform/hook/WorldRenderHandlers` (Fabric `LevelRenderEvents.COLLECT_SUBMITS`) | Every frame, also off SkyBlock: submit in-world geometry, relative to the camera. Used by `FireVeilFeature` |
 | `FogFeature` | `AtmosphericFogEnvironmentMixin`, `FogRendererMixin`, `LevelRendererSkyMixin`, `EntityRenderDispatcherMixin`, `BlockEntityRenderDispatcherMixin`, `SectionOcclusionGraphMixin` | Every frame: changes the computed atmospheric `FogData` (never called for water, lava, powder snow, blindness or darkness fog; gets the `ClientLevel`, the `Camera` and the rain level), `fogComputed` after every `setupFog` (also for inactive features), can skip the sky pass and report a `cullDistance()` beyond which terrain, entities and block entities are not drawn (via `FogCulling`). Render-side only, used by `CustomFogFeature`, which also implements `AfterTickFeature` to spawn its Moist Air particles |
 
 The dispatchers check `isActive()` first, with one exception: `GameMessageListeningFeature` is called
@@ -85,6 +87,24 @@ also at most 5, never added up) and a client-side chat summary every few minutes
 the procs, timed from the first drop since the last one). Both have their own toggle; with both off the drops
 stay in chat. Collected drops are kept over server switches and cleared on disconnect. Only the chat line is hidden:
 trackers, loot share and BI read the raw packet and see every drop.
+
+## Fire Veil
+
+*Visuals → Fire Veil* hides the flames of Fire Veil Wands, separately for the own and for other players' wands, and can
+show a replacement around those casters (`features/visuals/fireveil/`).
+
+- The server only sends flame particles, not who cast them. `VeilTracker` (pure, unit tested) works that out: candidates
+  are players who hold the wand or held it in the last seconds, for the own player only after using it. A flame with the
+  veil's speed goes to the candidate whose ring it fits best, judged against their positions of the last half second,
+  because client and server positions differ while moving. Candidates that already have a veil win close calls.
+- A veil is *active* (its replacement is drawn) once flames were seen on several sides of the caster, and ends shortly
+  after its last flame. So a failed cast draws nothing, and neither does someone who only holds the wand next to a caster.
+  Two players casting on the same spot can't be told apart; only one replacement is drawn then.
+- Flames that fit nobody stay visible.
+- `VeilRules` holds everything assumed about the server's packets (speed, radius, durations). Check it against a capture
+  when flames stay visible, see [../testing.md](../testing.md#fire-veil).
+- `render/`: `VeilRenderer` follows the caster and fades, `VeilShapes` has one method per drawn style, `VeilMesh` writes
+  soft-edged shapes. To add a style: a constant in `FireVeilStyle` and a method in `VeilShapes`.
 
 ## Adding a feature
 

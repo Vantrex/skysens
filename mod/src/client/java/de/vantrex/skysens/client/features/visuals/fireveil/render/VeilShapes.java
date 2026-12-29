@@ -30,7 +30,7 @@ final class VeilShapes {
     VeilShapes(int rgb) {
         this.base = VeilTint.of(rgb);
         this.hot = this.base.lighter(0.65f);
-        this.accent = this.base.turned(28f).lighter(0.15f);
+        this.accent = this.base.turned(18f).lighter(0.15f);
     }
 
     /** {@code time} in seconds, {@code radius} of the ring in blocks. */
@@ -50,7 +50,7 @@ final class VeilShapes {
         final float turn = phase(time, 0.32);
         final float breath = 0.9f + 0.1f * Mth.sin(phase(time, 0.45));
         mesh.weights(angle -> 1f);
-        mesh.paint(this.base, 0.45f);
+        mesh.paint(this.base, 0.2f);
         mesh.band(radius * 0.45f, GROUND, 0, radius, GROUND, 0.34f * breath);
         mesh.band(radius, GROUND, 0.34f * breath, radius + 0.55f, GROUND, 0);
         for (int wave = 0; wave < 2; wave++) {
@@ -58,11 +58,11 @@ final class VeilShapes {
             mesh.circle(radius * progress, GROUND + 0.005f, 0.28f, 0.35f * Mth.sin(progress * Mth.PI) * progress);
         }
         mesh.weights(angle -> 0.6f + 0.4f * comet(angle, turn, 2, 3f));
-        mesh.paint(this.base, 0.7f);
+        mesh.paint(this.base, 0.32f);
         mesh.band(radius, GROUND, 0.75f, radius, 0.42f, 0);
         mesh.circle(radius, GROUND + 0.01f, 0.2f, 0.95f);
         mesh.weights(angle -> 0.35f + 0.65f * comet(angle, turn, 2, 5f));
-        mesh.paint(this.hot, 0.6f);
+        mesh.paint(this.hot, 0.27f);
         mesh.circle(radius, GROUND + 0.02f, 0.08f, 1f);
         mesh.band(radius, GROUND, 0.7f, radius, 0.2f, 0);
     }
@@ -76,23 +76,24 @@ final class VeilShapes {
             this.heights[i] = 0.95f + 0.16f * Mth.sin(3 * angle + fast) + 0.09f * Mth.sin(7 * angle - 2 * slow);
         }
         mesh.weights(angle -> 1f);
-        mesh.paint(this.base, 0.5f);
+        mesh.paint(this.base, 0.23f);
         mesh.band(radius - 0.7f, GROUND, 0, radius, GROUND, 0.4f);
         mesh.band(radius, GROUND, 0.4f, radius + 0.5f, GROUND, 0);
         mesh.weights(angle -> 0.8f + 0.2f * Mth.sin(5 * angle - fast));
-        mesh.paint(this.base, 0.35f);
-        mesh.curtain(radius, 0.03f, 0.3f, 0.62f, 0.4f, this.heights);
-        mesh.curtain(radius, 0.3f, 0.7f, 0.4f, 0.2f, this.heights);
-        mesh.curtain(radius, 0.7f, 1f, 0.2f, 0.1f, this.heights);
+        mesh.paint(this.base, 0.16f);
+        mesh.curtain(radius, 0.03f, 0.3f, 0.68f, 0.48f, this.heights);
+        mesh.curtain(radius, 0.3f, 0.7f, 0.48f, 0.3f, this.heights);
+        mesh.curtain(radius, 0.7f, 1f, 0.3f, 0.2f, this.heights);
         // folds of light drifting through the curtain
         mesh.weights(angle -> pow4(0.5f + 0.5f * Mth.sin(9 * angle + fast + 1.5f * Mth.sin(2 * angle - slow))));
-        mesh.paint(this.accent, 0.8f);
+        mesh.paint(this.accent, 0.36f);
         mesh.curtain(radius - 0.02f, 0.03f, 0.5f, 0.55f, 0.35f, this.heights);
         mesh.curtain(radius - 0.02f, 0.5f, 1.15f, 0.35f, 0, this.heights);
         mesh.weights(angle -> 0.75f + 0.25f * Mth.sin(3 * angle + fast));
-        mesh.paint(this.hot, 0.6f);
-        mesh.curtain(radius, 0.94f, 1f, 0, 0.55f, this.heights);
-        mesh.curtain(radius, 1f, 1.05f, 0.55f, 0, this.heights);
+        mesh.paint(this.base.lighter(0.3f), 0.34f);
+        mesh.curtain(radius, 0.91f, 1f, 0, 0.7f, this.heights);
+        mesh.curtain(radius, 1f, 1.06f, 0.7f, 0, this.heights);
+        mesh.paint(this.hot, 0.27f);
         mesh.circle(radius, GROUND + 0.01f, 0.09f, 0.95f);
     }
 
@@ -100,30 +101,33 @@ final class VeilShapes {
     private void runes(VeilMesh mesh, double time, float radius) {
         final float inner = radius - 0.72f;
         mesh.weights(angle -> 1f);
-        mesh.paint(this.base, 0.4f);
+        mesh.paint(this.base, 0.18f);
         mesh.band(inner, GROUND, 0.16f, radius, GROUND, 0.26f);
         mesh.band(radius * 0.5f, GROUND, 0, inner, GROUND, 0.16f);
         mesh.band(radius, GROUND, 0.26f, radius + 0.4f, GROUND, 0);
-        mesh.paint(this.base, 0.6f);
+        mesh.paint(this.base, 0.27f);
         mesh.circle(radius, GROUND + 0.01f, 0.1f, 0.95f);
         mesh.circle(inner, GROUND + 0.01f, 0.08f, 0.85f);
 
         final float starTurn = -phase(time, 0.035);
-        mesh.paint(this.accent, 0.6f);
+        mesh.paint(this.accent, 0.36f);
         for (int corner = 0; corner < 6; corner++) {
             final float from = starTurn + TAU * corner / 6;
             final float to = from + TAU / 3;
             mesh.groundLine(inner * Mth.cos(from), inner * Mth.sin(from), inner * Mth.cos(to), inner * Mth.sin(to),
-                    GROUND + 0.015f, 0.07f, 0.6f);
+                    GROUND + 0.015f, 0.07f, 0.8f);
         }
 
         final int lying = 20;
         final float lyingTurn = phase(time, 0.03);
-        mesh.paint(this.hot, 0.5f);
         for (int i = 0; i < lying; i++) {
             final float shimmer = 0.6f + 0.4f * Mth.sin(phase(time, 0.4) + i * 2.4f);
-            this.glyph(mesh, i, new VeilMesh.GlyphAnchor(lyingTurn + TAU * i / lying, inner + 0.15f, GROUND + 0.02f, false),
-                    0.3f, 0.045f, shimmer);
+            final VeilMesh.GlyphAnchor anchor =
+                    new VeilMesh.GlyphAnchor(lyingTurn + TAU * i / lying, inner + 0.15f, GROUND + 0.02f, false);
+            mesh.paint(this.base, 0.2f);
+            this.glyph(mesh, i, anchor, 0.3f, 0.1f, 0.45f * shimmer);
+            mesh.paint(this.hot, 0.2f);
+            this.glyph(mesh, i, anchor, 0.3f, 0.045f, shimmer);
         }
         final int floating = 12;
         final float floatingTurn = -phase(time, 0.045);
@@ -131,9 +135,9 @@ final class VeilShapes {
             final float bob = Mth.sin(phase(time, 0.3) + i * 1.7f);
             final VeilMesh.GlyphAnchor anchor = new VeilMesh.GlyphAnchor(
                     floatingTurn + TAU * i / floating, radius, 0.4f + 0.07f * bob, true);
-            mesh.paint(this.base, 0.7f);
-            this.glyph(mesh, i + 3, anchor, 0.34f, 0.13f, 0.4f);
-            mesh.paint(this.hot, 0.5f);
+            mesh.paint(this.base, 0.32f);
+            this.glyph(mesh, i + 3, anchor, 0.34f, 0.1f, 0.5f);
+            mesh.paint(this.hot, 0.23f);
             this.glyph(mesh, i + 3, anchor, 0.34f, 0.045f, 0.85f + 0.15f * bob);
         }
     }
@@ -149,19 +153,19 @@ final class VeilShapes {
     private void vortex(VeilMesh mesh, double time, float radius) {
         final float turn = phase(time, 0.28);
         mesh.weights(angle -> 0.7f + 0.3f * comet(angle, turn, 5, 2f));
-        mesh.paint(this.base, 0.5f);
+        mesh.paint(this.base, 0.23f);
         mesh.band(radius - 1.1f, GROUND, 0, radius, GROUND, 0.42f);
         mesh.band(radius, GROUND, 0.42f, radius + 0.5f, GROUND, 0);
-        mesh.paint(this.hot, 0.6f);
+        mesh.paint(this.hot, 0.27f);
         mesh.circle(radius, GROUND + 0.01f, 0.07f, 0.7f);
         for (int ribbon = 0; ribbon < 5; ribbon++) {
             final float start = turn + TAU * ribbon / 5;
-            mesh.paint(ribbon % 2 == 0 ? this.base : this.accent, 0.45f);
+            mesh.paint(ribbon % 2 == 0 ? this.base : this.accent, 0.2f);
             ribbon(mesh, start, radius, 0.2f, 0.8f);
-            mesh.paint(this.hot, 0.6f);
+            mesh.paint(this.hot, 0.27f);
             ribbon(mesh, start, radius, 0.05f, 0.95f);
         }
-        mesh.paint(this.hot, 0.8f);
+        mesh.paint(this.hot, 0.36f);
         for (int i = 0; i < 26; i++) {
             final float seed = fraction(i * 0.618034);
             final float life = fraction(time * (0.35 + 0.25 * seed) + seed * 7);

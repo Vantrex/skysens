@@ -10,7 +10,8 @@ injection point and delegates to them.
   `HudHandlers` (HUD elements: the secondary action bar, see `ClientUtil.sendSecondaryActionBar`; wraps the vanilla
   action bar and the secondary one so `ActionBarLayout` can lift them above Inventory HUD+; and one element that
   draws every `HudRenderFeature`), `PreviewRendererHooks` (picture-in-picture renderers of the config screen
-  previews, see [config-and-persistence.md](config-and-persistence.md#live-previews-configpreview)).
+  previews, see [config-and-persistence.md](config-and-persistence.md#live-previews-configpreview)),
+  `WorldRenderHandlers` (in-world drawing of every `WorldRenderFeature`, see [World rendering](#world-rendering)).
 
 ## Current mixins
 
@@ -41,6 +42,7 @@ injection point and delegates to them.
 | `ServerCommandTreeMixin` | `ClientPacketListener` | Reads the server's command tree (priority 500, before Fabric merges client commands) for `CommandAliases` |
 | `ServerStatsMixin` | `ClientPacketListener` | Feeds time and pong packets to `InternalStatsProvider`; the game time of time packets to `ServerTickCounter` from `handleSetTime` HEAD on the network thread (arrival time, the client-thread second call is skipped) |
 | `ServerTickMixin` | `ClientCommonPacketListenerImpl` | `handlePing` (after `ensureRunningOnSameThread`, client thread): every `ClientboundPingPacket` → `ServerTickCounter`, only counted for the lag debug line (Hypixel doesn't send one per tick, T094) |
+| `ServerParticlesMixin` | `ClientPacketListener` | `ServerParticleFeature`: `handleParticleEvent` after `ensureRunningOnSameThread` (client thread, once per packet), cancellable. Only the server's particles, never client-side ones |
 | `SystemChatPacketMixin` | `ClientPacketListener` | `RawGameMessageListeningFeature`: system chat before Fabric's message events and other mods. Also `ServerTickCounter`: network-thread arrival time of each non-overlay chat packet (HEAD, off the client thread), and which packet the client thread is handling (until RETURN), so run start/end marks use the line's arrival time |
 | `ChatComponentMixin` | `ChatComponent` | Messages other mods add straight to chat (no game message event) → `DungeonRunDetector` |
 | `PlayerTabOverlayAccessor` | `PlayerTabOverlay` | `@Invoker` for the tab list entries |
@@ -116,6 +118,17 @@ its colour is the clear colour of the frame.
   far beacon beams and outline boxes. See-through text (`IS_SEE_THROUGH` in `text.fsh`) and GUI are not fogged.
 - These hooks only change values the renderer computed for the current frame. They never touch `Options` (changing
   render distance sends `ServerboundClientInformationPacket`), the camera, the player or the network.
+
+## World rendering
+
+`WorldRenderHandlers` calls every active `WorldRenderFeature` from Fabric's `LevelRenderEvents.COLLECT_SUBMITS`. Features
+don't draw there, they submit: `context.submitNodeCollector().submitCustomGeometry(poseStack, renderType, renderer)`. The
+renderer runs later in the frame, so copy what it needs (positions, colours) first. The pose has no translation: subtract
+`context.levelState().cameraRenderState.pos` from world positions, as doubles, before making floats of them.
+
+`features/visuals/fireveil/render/VeilRenderType` is an example of an own pipeline for translucent light: premultiplied
+alpha (so one draw can cover and add light), depth tested without writing depth (depth is reversed, so the test is
+`GREATER_THAN_OR_EQUAL`), no culling, fades into fog.
 
 ## Access widener
 
