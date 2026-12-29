@@ -65,6 +65,7 @@ import de.vantrex.skysens.client.features.mining.PickaxeAbilityResetNotification
 import de.vantrex.skysens.client.features.mining.PowderPumpkinBuffNotificationFeature;
 import de.vantrex.skysens.client.features.junkhighlight.JunkHighlightFeature;
 import de.vantrex.skysens.client.features.visuals.SwingAnimationFeature;
+import de.vantrex.skysens.client.features.visuals.fireveil.FireVeilFeature;
 import de.vantrex.skysens.client.features.visuals.CameraTweaksFeature;
 import de.vantrex.skysens.client.features.visuals.CustomFogFeature;
 import de.vantrex.skysens.client.features.visuals.EntityScaleFeature;
@@ -102,6 +103,7 @@ public class FeatureService {
         this.featureRegistry.register(new HideOtherPlayersFeature());
         this.featureRegistry.register(new OwnNameTagFeature());
         this.featureRegistry.register(new CustomFogFeature());
+        this.featureRegistry.register(FireVeilFeature.getInstance());
         this.featureRegistry.register(new LocationBasedSensitivityFeature());
         this.featureRegistry.register(new ZoneBasedSensitivityFeature());
 
