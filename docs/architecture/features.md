@@ -103,7 +103,9 @@ show a replacement around those casters (`features/visuals/fireveil/`).
 - Flames that fit nobody stay visible.
 - `VeilRules` holds everything assumed about the server's packets (speed, radius, durations). Check it against a capture
   when flames stay visible, see [../testing.md](../testing.md#fire-veil).
-- The dummy of `/skysens fireveil test` (`FireVeilSimulator`) exists only on the client, so it must not be clickable,
+- `/skysens fireveil test` (`FireVeilSimulator`) is only for singleplayer worlds that aren't open to LAN: the command
+  `requires` it, `start` checks it and a running test stops without it. `capture` works everywhere.
+- The test's dummy exists only on the client, so it must not be clickable,
   push anyone or block placing: otherwise the client sends packets with an id the server doesn't know, or moves
   differently.
 - `render/`: `VeilRenderer` follows the caster and fades, `VeilShapes` has one method per drawn style, `VeilMesh` writes
