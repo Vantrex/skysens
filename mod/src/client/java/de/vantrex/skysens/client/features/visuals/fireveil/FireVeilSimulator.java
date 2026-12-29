@@ -29,7 +29,8 @@ import java.util.UUID;
 /**
  * {@code /skysens fireveil test}: plays a veil around the player and one around a client-side dummy with a wand that
  * walks in a small circle next to them. The flames are real particle packets given to the packet listener, so they take
- * the same way as the server's. Nothing is sent. Also works off SkyBlock and outside the configured scope.
+ * the same way as the server's. Nothing is sent about the dummy: it can't be clicked, pushes nobody and doesn't block
+ * placing blocks. Also works off SkyBlock and outside the configured scope.
  */
 public final class FireVeilSimulator {
 
@@ -78,7 +79,7 @@ public final class FireVeilSimulator {
         this.level = minecraft.level;
         final double yaw = Math.toRadians(player.getYRot());
         this.dummyCentre = player.position().add(-Math.sin(yaw) * DUMMY_DISTANCE, 0, Math.cos(yaw) * DUMMY_DISTANCE);
-        this.dummy = new RemotePlayer(this.level, new GameProfile(UUID.randomUUID(), "FireVeilTest"));
+        this.dummy = new Dummy(this.level, new GameProfile(UUID.randomUUID(), "FireVeilTest"));
         this.dummy.setId(DUMMY_ENTITY_ID);
         this.dummy.setItemInHand(InteractionHand.MAIN_HAND, wand());
         this.moveDummy();
@@ -152,6 +153,31 @@ public final class FireVeilSimulator {
         tag.putString("id", HeldItems.WAND_ID);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         return stack;
+    }
+
+    /** A player only to the eye: the server doesn't know its id, so nothing may act on it. */
+    private static final class Dummy extends RemotePlayer {
+
+        private Dummy(ClientLevel level, GameProfile profile) {
+            super(level, profile);
+            // checked before the client places a block
+            this.blocksBuilding = false;
+        }
+
+        @Override
+        public boolean isPickable() {
+            return false;
+        }
+
+        @Override
+        public boolean isPushable() {
+            return false;
+        }
+
+        /** On the client, this is how another player pushes the own one, whether or not it is pushable itself. */
+        @Override
+        protected void pushEntities() {
+        }
     }
 
 }

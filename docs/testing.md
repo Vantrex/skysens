@@ -174,6 +174,8 @@ sh ./gradlew runClient
 - `/skysens fireveil test` plays a veil around you and one around a dummy with a wand that walks in a circle next to you,
   overlapping yours. It hands real particle packets to the packet listener and works anywhere, also off SkyBlock and
   outside the *Where* option. `/skysens fireveil test centre` lets the flames start at the caster instead of on the ring.
+- The dummy is only drawn: clicks and pick block go through it, walking into it doesn't move you, and you can place a
+  block where it stands. Nothing about it may reach the server.
 - Check every *Replacement* in first and third person, *Hide Own Flames* and *Hide Other Players' Flames* one at a time
   (only that player's flames disappear), and a torch next to you (keeps its flames).
 - `/skysens fireveil capture` (on Hypixel) writes every flame packet to `config/skysens/fireveil/capture-<time>.jsonl`:
