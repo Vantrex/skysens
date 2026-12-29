@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -29,7 +30,8 @@ import java.util.UUID;
 /**
  * {@code /skysens fireveil test}: plays a veil around the player and one around a client-side dummy with a wand that
  * walks in a small circle next to them. The flames are real particle packets given to the packet listener, so they take
- * the same way as the server's. Nothing is sent. Also works off SkyBlock and outside the configured scope.
+ * the same way as the server's. Only for singleplayer worlds that aren't open to LAN, see {@link #isAvailable()}; there
+ * it also works outside the configured scope. The dummy can't be clicked, pushes nobody and doesn't block placing blocks.
  */
 public final class FireVeilSimulator {
 
@@ -63,11 +65,18 @@ public final class FireVeilSimulator {
         return this.running;
     }
 
+    /** Whether the own client runs the world and nobody else can join it: not on servers, Realms or LAN. */
+    static boolean isAvailable() {
+        final Minecraft minecraft = Minecraft.getInstance();
+        final IntegratedServer server = minecraft.getSingleplayerServer();
+        return minecraft.hasSingleplayerServer() && server != null && !server.isPublished();
+    }
+
     /** {@code fromCentre}: the flames start at the caster and fly outwards, instead of starting on the ring. */
     int start(boolean fromCentre) {
         final Minecraft minecraft = Minecraft.getInstance();
         final LocalPlayer player = minecraft.player;
-        if (player == null || minecraft.level == null) {
+        if (player == null || minecraft.level == null || !isAvailable()) {
             return 0;
         }
         this.stop();
@@ -78,7 +87,7 @@ public final class FireVeilSimulator {
         this.level = minecraft.level;
         final double yaw = Math.toRadians(player.getYRot());
         this.dummyCentre = player.position().add(-Math.sin(yaw) * DUMMY_DISTANCE, 0, Math.cos(yaw) * DUMMY_DISTANCE);
-        this.dummy = new RemotePlayer(this.level, new GameProfile(UUID.randomUUID(), "FireVeilTest"));
+        this.dummy = new Dummy(this.level, new GameProfile(UUID.randomUUID(), "FireVeilTest"));
         this.dummy.setId(DUMMY_ENTITY_ID);
         this.dummy.setItemInHand(InteractionHand.MAIN_HAND, wand());
         this.moveDummy();
@@ -104,7 +113,15 @@ public final class FireVeilSimulator {
     }
 
     private void tick(Minecraft minecraft) {
-        if (!this.running || minecraft.isPaused()) {
+        if (!this.running) {
+            return;
+        }
+        // checked while paused too: a world is opened to LAN from the pause menu
+        if (!isAvailable()) {
+            this.stop();
+            return;
+        }
+        if (minecraft.isPaused()) {
             return;
         }
         if (minecraft.level != this.level || minecraft.player == null || this.tick > VEIL_TICKS + TAIL_TICKS) {
@@ -152,6 +169,31 @@ public final class FireVeilSimulator {
         tag.putString("id", HeldItems.WAND_ID);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         return stack;
+    }
+
+    /** A player only to the eye: the server doesn't know its id, so nothing may act on it. */
+    private static final class Dummy extends RemotePlayer {
+
+        private Dummy(ClientLevel level, GameProfile profile) {
+            super(level, profile);
+            // checked before the client places a block
+            this.blocksBuilding = false;
+        }
+
+        @Override
+        public boolean isPickable() {
+            return false;
+        }
+
+        @Override
+        public boolean isPushable() {
+            return false;
+        }
+
+        /** On the client, this is how another player pushes the own one, whether or not it is pushable itself. */
+        @Override
+        protected void pushEntities() {
+        }
     }
 
 }

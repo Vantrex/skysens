@@ -20,7 +20,7 @@ public class FireVeilAccordion {
     @Expose
     public boolean hideOthers = false;
 
-    @ConfigOption(name = "Replacement", desc = "Shown around a player instead of their hidden flames, for as long as the veil lasts. Try it with /skysens fireveil test")
+    @ConfigOption(name = "Replacement", desc = "Shown around a player instead of their hidden flames, for as long as the veil lasts. Try it in singleplayer with /skysens fireveil test")
     @ConfigEditorDropdown
     @Expose
     public FireVeilStyle style = FireVeilStyle.NONE;
